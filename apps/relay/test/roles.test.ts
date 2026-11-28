@@ -6,6 +6,10 @@ import { securityDb } from "../src/db/security/client";
 import { member, organizationRole, user } from "../src/db/security/schema";
 import { addMember, BASE, cookieFor, createWorkspace, headersFor, json, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
+import { requireActor } from "../src/console/actor";
+import { createRole, deleteRole, listRoles } from "../src/services/roles";
+import { roleInput } from "../src/console/schemas";
+import { hiddenRole } from "../src/shared/roles";
 import { loadGrants } from "../src/auth/role-grants";
 import { ORG_PERMISSIONS, allows, type Permission } from "../src/shared/permissions";
 
@@ -59,7 +63,7 @@ describe("dynamic access control", () => {
     await addMember(workspaceId, "roles-b@example.com", "member");
     const a = await memberIdOf(workspaceId, "roles-a@example.com");
     const b = await memberIdOf(workspaceId, "roles-b@example.com");
-    const res = await post(cookie, "/organization/update-member-role", { memberId: a, role: ["member", `x-${b}`] });
+    const res = await post(cookie, "/organization/update-member-role", { memberId: a, role: ["member", hiddenRole(b)] });
     expect(res.status).toBe(400);
   });
 });
@@ -79,5 +83,50 @@ describe("grants parity", () => {
         expect(allows(grants, need), `${resource}:${action}`).toBe(ba.success);
       }
     }
+  });
+});
+
+describe("roles service", () => {
+  async function setup(slug: string) {
+    const { cookie, workspaceId } = await ownerWorkspace(`${slug}-owner@example.com`, slug);
+    const headers = headersFor(cookie);
+    return { headers, workspaceId, p: await requireActor(env, headers) };
+  }
+
+  it("lists built-ins then custom roles, hiding x- roles", async () => {
+    const { headers, workspaceId, p } = await setup("roles-list");
+    await createRole(env, p, headers, { name: "support", statements: { campaign: ["read"] } });
+    await db.insert(organizationRole).values({ organizationId: workspaceId, role: hiddenRole("mbr_X"), permission: "{}" });
+    const names = (await listRoles(env, p)).map((r) => r.name);
+    expect(names).toEqual(["owner", "admin", "member", "billing", "support"]);
+  });
+
+  it("refuses a built-in or reserved name", () => {
+    for (const name of ["Admin", "x-foo", "a,b", ""]) {
+      expect(roleInput.safeParse({ name, statements: { campaign: ["read"] } }).success, name).toBe(false);
+    }
+    expect(roleInput.safeParse({ name: "Support", statements: { campaign: ["read"] } }).data?.name).toBe("support");
+    expect(roleInput.safeParse({ name: "support", statements: { campaign: ["fly"] } }).success).toBe(false);
+  });
+
+  it("cannot grant beyond own permissions", async () => {
+    const { workspaceId } = await setup("roles-grant");
+    const adminCookie = await addMember(workspaceId, "roles-grant-admin@example.com", "admin");
+    const headers = headersFor(adminCookie);
+    const p = await requireActor(env, headers);
+    await expect(createRole(env, p, headers, { name: "boss", statements: { organization: ["delete"] } })).rejects.toThrow("forbidden");
+  });
+
+  it("refuses deleting a role in use, then allows it once unassigned", async () => {
+    const { headers, workspaceId, p } = await setup("roles-del");
+    const { id } = await createRole(env, p, headers, { name: "support", statements: { campaign: ["read"] } });
+    await addMember(workspaceId, "roles-del-m@example.com", "member");
+    const mid = await memberIdOf(workspaceId, "roles-del-m@example.com");
+    await db.update(member).set({ role: "support" }).where(eq(member.id, mid));
+    await expect(deleteRole(env, p, headers, id)).rejects.toThrow("role in use");
+    expect((await listRoles(env, p)).find((r) => r.name === "support")?.members).toBe(1);
+    await db.update(member).set({ role: "member" }).where(eq(member.id, mid));
+    await deleteRole(env, p, headers, id);
+    expect((await listRoles(env, p)).some((r) => r.name === "support")).toBe(false);
   });
 });

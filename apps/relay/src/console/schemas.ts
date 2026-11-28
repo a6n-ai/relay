@@ -4,7 +4,8 @@ import { id, name } from "../services/schemas";
 import { recordFailure } from "../core/log";
 import { AUTOMATION_DELAY_MAX, NAME_MAX } from "../shared/limits";
 import { emailSchema, idSchema, slugSchema } from "../shared/schemas";
-import { ORG_ROLES } from "../shared/roles";
+import { CUSTOM_ROLE_NAME, isHiddenRole, ORG_ROLES } from "../shared/roles";
+import { ORG_PERMISSIONS, type Resource } from "../shared/permissions";
 
 // Only .validator() calls use these. Top-level zod consts in .fns.ts survive the client compile and pull zod into the entry chunk.
 // A failed parse is a 400 with a fixed message; the issue JSON would otherwise reach the form as a raw 500.
@@ -42,3 +43,18 @@ export const automationInput = z.object({
   delayHours: z.number().int().min(0).max(AUTOMATION_DELAY_MAX),
 });
 export const automationPatch = automationInput.omit({ listId: true }).partial();
+
+const RESERVED = new Set<string>(ORG_ROLES);
+export const roleName = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(CUSTOM_ROLE_NAME)
+  .refine((n) => !RESERVED.has(n) && !isHiddenRole(n));
+
+// Only resources and actions in the permission table; at least one action.
+export const statements = z
+  .record(z.string(), z.array(z.string()).max(20))
+  .refine((s) => Object.entries(s).every(([r, a]) => Object.hasOwn(ORG_PERMISSIONS, r) && a.every((x) => Object.hasOwn(ORG_PERMISSIONS[r as Resource], x))))
+  .transform((s) => Object.fromEntries(Object.entries(s).filter(([, a]) => a.length > 0).map(([r, a]) => [r, [...new Set(a)]])));
+export const roleInput = z.object({ name: roleName, statements: statements.refine((s) => Object.keys(s).length > 0) });
