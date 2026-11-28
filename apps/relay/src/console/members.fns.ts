@@ -7,7 +7,6 @@ import { WRITE } from "./needs";
 import {
   acceptInvite,
   cancelInvite,
-  changeRole,
   createTeam,
   deleteTeam,
   getInvite,
@@ -15,10 +14,11 @@ import {
   listPeople,
   removeMember,
   renameTeam,
+  setMemberAccess,
   setTeamMember,
   suggestMailboxFor,
 } from "../services/members";
-import { inviteInput, role, validate } from "./schemas";
+import { inviteInput, role, statements, validate } from "./schemas";
 import { id, name } from "../services/schemas";
 
 // Null means no workspace or no access: the page shows a denied state with a 200, not an error status. A suspended workspace still reads; only writes are refused.
@@ -38,9 +38,9 @@ export const cancelInviteFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id })))
   .handler(({ data }) => run(WRITE("invitation", "cancel"), (p) => cancelInvite(env, p, getRequestHeaders(), data.id)));
 
-export const changeRoleFn = createServerFn({ method: "POST" })
-  .validator(validate(z.object({ memberId: id, role })))
-  .handler(({ data }) => run(WRITE("member", "update"), (p) => changeRole(env, p, getRequestHeaders(), data.memberId, data.role)));
+export const setMemberAccessFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ memberId: id, role, extras: statements })))
+  .handler(({ data }) => run(WRITE("member", "update"), (p) => setMemberAccess(env, p, getRequestHeaders(), data)));
 
 export const removeMemberFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ memberId: id })))

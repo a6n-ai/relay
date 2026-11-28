@@ -26,7 +26,8 @@ export const slug = slugSchema;
 export const appId = idSchema;
 export const displayName = z.string().trim().max(NAME_MAX).optional();
 export const replyTo = emailSchema.nullable().optional();
-export const role = z.enum(ORG_ROLES);
+// A built-in role or a custom role name; Better Auth refuses a custom name that does not exist.
+export const role = z.union([z.enum(ORG_ROLES), z.lazy(() => roleName)]);
 const plainInvite = z.object({ kind: z.literal("plain"), email: emailSchema, role });
 const mailboxInvite = z.object({ kind: z.literal("mailbox"), name, recoveryEmail: emailSchema, mailbox: emailSchema, appId, role });
 // A body without `kind` is a plain invite, the shape callers sent before mailbox invites.

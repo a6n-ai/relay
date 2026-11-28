@@ -4,7 +4,7 @@ import { address, sendingDomain } from "../db/core/schema";
 import { createPersonalAddress } from "../core/addresses";
 import { refreshWorkspaceLimits } from "./limits";
 import { securityDb } from "../db/security/client";
-import { account, app, invitation, member, session, team, teamMember, user, workspace } from "../db/security/schema";
+import { account, app, invitation, member, organizationRole, session, team, teamMember, user, workspace } from "../db/security/schema";
 import type { Env } from "../env";
 import { inviteCap, invitesInWindow } from "../core/workspace-profile";
 import { createAuth } from "../auth";
@@ -13,7 +13,10 @@ import { authError } from "../auth/errors";
 import { parseRoles } from "../auth/session";
 import type { Principal, Session } from "./principal";
 import { type ErrorCode, RelayError } from "../shared/errors";
-import { type OrgRole } from "../shared/roles";
+import { hiddenRole, isHiddenRole, isOrgRole, ROLE_LABEL } from "../shared/roles";
+import { canGrant, type Statements } from "../shared/permissions";
+import { roleNames } from "../auth/role-grants";
+import { roleCall } from "./roles";
 import { isSuspended } from "../shared/limits";
 
 async function authCall<T>(call: () => Promise<T>): Promise<T> {
@@ -62,8 +65,22 @@ export async function listPeople(env: Env, p: Principal) {
       .where(eq(team.organizationId, ws)),
   ]);
   const memberByUser = new Map(rows.map((m) => [m.userId, m.id]));
+  const hiddenRows = await db
+    .select({ role: organizationRole.role, permission: organizationRole.permission })
+    .from(organizationRole)
+    .where(eq(organizationRole.organizationId, ws));
+  const extrasOf = new Map(hiddenRows.filter((r) => isHiddenRole(r.role)).map((r) => [r.role, JSON.parse(r.permission) as Statements]));
   return {
-    members: rows.map(({ role, ...m }) => ({ ...m, roles: parseRoles(role) })),
+    members: rows.map(({ role, ...m }) => {
+      const main = roleNames(role).find((r) => !isHiddenRole(r)) ?? "member";
+      return {
+        ...m,
+        roles: parseRoles(role),
+        role: main,
+        roleLabel: isOrgRole(main) ? ROLE_LABEL[main] : main,
+        extras: extrasOf.get(hiddenRole(m.id)) ?? {},
+      };
+    }),
     invites: invites.map((i) => ({
       id: i.id,
       email: i.email,
@@ -82,8 +99,8 @@ export async function listPeople(env: Env, p: Principal) {
 }
 
 export type InviteInput =
-  | { kind?: "plain"; email: string; role: OrgRole }
-  | { kind: "mailbox"; name: string; recoveryEmail: string; mailbox: string; appId: string; role: OrgRole };
+  | { kind?: "plain"; email: string; role: string }
+  | { kind: "mailbox"; name: string; recoveryEmail: string; mailbox: string; appId: string; role: string };
 
 // The mailbox must sit on one of this workspace's verified domains, with an app of this workspace.
 async function verifiedDomain(env: Env, workspaceId: string, domain: string): Promise<boolean> {
@@ -172,11 +189,38 @@ async function ownMember(env: Env, p: Principal, memberId: string) {
   return { ...row, roles: parseRoles(row.role) };
 }
 
-export async function changeRole(env: Env, p: Principal, headers: Headers, memberId: string, role: OrgRole): Promise<void> {
-  const target = await ownMember(env, p, memberId);
-  const touchesOwner = role === "owner" || target.roles.includes("owner");
+// One main role (built-in or custom) plus this member's own extras, kept as the hidden role. Better Auth checks both on every call.
+export async function setMemberAccess(
+  env: Env,
+  p: Principal,
+  headers: Headers,
+  input: { memberId: string; role: string; extras: Statements },
+): Promise<void> {
+  const target = await ownMember(env, p, input.memberId);
+  const touchesOwner = input.role === "owner" || target.roles.includes("owner");
   if (touchesOwner && !p.roles?.includes("owner")) throw new RelayError("forbidden");
-  await authCall(() => createAuth(env).api.updateMemberRole({ headers, body: { memberId, role } }));
+  if (!isOrgRole(input.role) && !(await customRoleExists(env, p.workspaceId, input.role))) throw new RelayError("invalid input");
+  if (!canGrant(p.grants ?? [], input.extras)) throw new RelayError("forbidden");
+  const auth = createAuth(env);
+  const hidden = hiddenRole(input.memberId);
+  const had = await customRoleExists(env, p.workspaceId, hidden);
+  const permission = input.extras as Record<string, string[]>;
+  if (Object.keys(input.extras).length > 0) {
+    if (had) await roleCall(() => auth.api.updateOrgRole({ headers, body: { roleName: hidden, data: { permission } } }));
+    else await roleCall(() => auth.api.createOrgRole({ headers, body: { role: hidden, permission } }));
+    await authCall(() => auth.api.updateMemberRole({ headers, body: { memberId: input.memberId, role: [input.role, hidden] } }));
+    return;
+  }
+  await authCall(() => auth.api.updateMemberRole({ headers, body: { memberId: input.memberId, role: [input.role] } }));
+  if (had) await roleCall(() => auth.api.deleteOrgRole({ headers, body: { roleName: hidden } }));
+}
+
+async function customRoleExists(env: Env, workspaceId: string, name: string): Promise<boolean> {
+  const [row] = await securityDb(env)
+    .select({ id: organizationRole.id })
+    .from(organizationRole)
+    .where(and(eq(organizationRole.organizationId, workspaceId), eq(organizationRole.role, name)));
+  return !!row;
 }
 
 // better-auth refuses removing the last owner; that refusal comes back as a 400.
@@ -184,6 +228,10 @@ export async function removeMember(env: Env, p: Principal, headers: Headers, mem
   const target = await ownMember(env, p, memberId);
   if (target.roles.includes("owner") && !p.roles?.includes("owner")) throw new RelayError("forbidden");
   await authCall(() => createAuth(env).api.removeMember({ headers, body: { memberIdOrEmail: memberId } }));
+  // The member row is gone, so their extras role is no longer in use; nothing else holds it.
+  await securityDb(env)
+    .delete(organizationRole)
+    .where(and(eq(organizationRole.organizationId, p.workspaceId), eq(organizationRole.role, hiddenRole(memberId))));
 }
 
 export async function createTeam(env: Env, headers: Headers, name: string): Promise<{ id: string }> {

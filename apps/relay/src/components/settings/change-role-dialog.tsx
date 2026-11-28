@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
 import { type FormEvent, useState } from "react";
-import { changeRoleFn } from "../../console/members.fns";
+import { setMemberAccessFn } from "../../console/members.fns";
 import { FormActions, FormBody, FormError } from "../form/form-parts";
 import { RoleChoice } from "./role-select";
 import { type OrgRole } from "../../shared/roles";
@@ -22,7 +22,7 @@ export function ChangeRoleDialog({
   async function submit(event: FormEvent) {
     event.preventDefault();
     await run(async () => {
-      await changeRoleFn({ data: { memberId: member.id, role } });
+      await setMemberAccessFn({ data: { memberId: member.id, role, extras: {} } });
     }, "Could not change the role.", { success: "Role updated", description: member.name, after: () => onOpenChange(false) });
   }
 

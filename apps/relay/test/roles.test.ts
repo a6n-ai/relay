@@ -4,10 +4,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createAuth } from "../src/auth";
 import { securityDb } from "../src/db/security/client";
 import { member, organizationRole, user } from "../src/db/security/schema";
-import { addMember, BASE, cookieFor, createWorkspace, headersFor, json, ORIGIN, setActive } from "./console-helpers";
+import { addMember, BASE, cookieFor, createWorkspace, headersFor, json, ORIGIN, setActive, signIn } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 import { requireActor } from "../src/console/actor";
 import { createRole, deleteRole, listRoles } from "../src/services/roles";
+import { listPeople, removeMember, setMemberAccess } from "../src/services/members";
 import { roleInput } from "../src/console/schemas";
 import { hiddenRole } from "../src/shared/roles";
 import { loadGrants } from "../src/auth/role-grants";
@@ -128,5 +129,75 @@ describe("roles service", () => {
     await db.update(member).set({ role: "member" }).where(eq(member.id, mid));
     await deleteRole(env, p, headers, id);
     expect((await listRoles(env, p)).some((r) => r.name === "support")).toBe(false);
+  });
+});
+
+describe("member access", () => {
+  async function team(slug: string) {
+    const { cookie, workspaceId } = await ownerWorkspace(`${slug}-owner@example.com`, slug);
+    const headers = headersFor(cookie);
+    const p = await requireActor(env, headers);
+    const aCookie = await addMember(workspaceId, `${slug}-a@example.com`, "member");
+    await addMember(workspaceId, `${slug}-b@example.com`, "member");
+    const a = await memberIdOf(workspaceId, `${slug}-a@example.com`);
+    return { headers, workspaceId, p, a, aCookie, bCookie: await signInAgain(`${slug}-b@example.com`, workspaceId) };
+  }
+  const signInAgain = async (email: string, workspaceId: string) => {
+    const cookie = await signIn(email);
+    await setActive(cookie, workspaceId);
+    return cookie;
+  };
+  const hidden = (workspaceId: string, memberId: string) =>
+    db.select().from(organizationRole).where(and(eq(organizationRole.organizationId, workspaceId), eq(organizationRole.role, hiddenRole(memberId))));
+  const SEND = { permission: { campaign: ["send"] } } as const;
+
+  it("extras apply to one member only", async () => {
+    const { headers, p, a, aCookie, bCookie } = await team("acc-one");
+    await setMemberAccess(env, p, headers, { memberId: a, role: "member", extras: { campaign: ["send"] } });
+    await expect(requireActor(env, headersFor(aCookie), SEND)).resolves.toBeTruthy();
+    await expect(requireActor(env, headersFor(bCookie), SEND)).rejects.toThrow("forbidden");
+  });
+
+  it("keeps extras when the main role changes", async () => {
+    const { headers, workspaceId, p, a } = await team("acc-keep");
+    await createRole(env, p, headers, { name: "support", statements: { list: ["read"] } });
+    await setMemberAccess(env, p, headers, { memberId: a, role: "member", extras: { campaign: ["send"] } });
+    await setMemberAccess(env, p, headers, { memberId: a, role: "support", extras: { campaign: ["send"] } });
+    const [m] = await db.select({ role: member.role }).from(member).where(eq(member.id, a));
+    expect(m.role).toBe(`support,${hiddenRole(a)}`);
+    const people = await listPeople(env, p);
+    expect(people.members.find((x) => x.id === a)).toMatchObject({ role: "support", roleLabel: "support", extras: { campaign: ["send"] } });
+    expect(await hidden(workspaceId, a)).toHaveLength(1);
+  });
+
+  it("clearing extras deletes the hidden role", async () => {
+    const { headers, workspaceId, p, a } = await team("acc-clear");
+    await setMemberAccess(env, p, headers, { memberId: a, role: "member", extras: { campaign: ["send"] } });
+    await setMemberAccess(env, p, headers, { memberId: a, role: "member", extras: {} });
+    const [m] = await db.select({ role: member.role }).from(member).where(eq(member.id, a));
+    expect(m.role).toBe("member");
+    expect(await hidden(workspaceId, a)).toHaveLength(0);
+  });
+
+  it("removing a member deletes their hidden role", async () => {
+    const { headers, workspaceId, p, a } = await team("acc-remove");
+    await setMemberAccess(env, p, headers, { memberId: a, role: "member", extras: { campaign: ["send"] } });
+    await removeMember(env, p, headers, a);
+    expect(await hidden(workspaceId, a)).toHaveLength(0);
+  });
+
+  it("better-auth endpoints honour extras", async () => {
+    const { headers, p, a, aCookie } = await team("acc-ba");
+    await setMemberAccess(env, p, headers, { memberId: a, role: "member", extras: { invitation: ["create"] } });
+    const res = await createAuth(env).api.createInvitation({ headers: headersFor(aCookie), body: { email: "acc-ba-new@example.com", role: "member" } });
+    expect(res.email).toBe("acc-ba-new@example.com");
+  });
+
+  it("cannot grant beyond own permissions", async () => {
+    const { workspaceId, a } = await team("acc-limit");
+    const adminCookie = await addMember(workspaceId, "acc-limit-admin@example.com", "admin");
+    const headers = headersFor(adminCookie);
+    const p = await requireActor(env, headers);
+    await expect(setMemberAccess(env, p, headers, { memberId: a, role: "member", extras: { organization: ["delete"] } })).rejects.toThrow("forbidden");
   });
 });

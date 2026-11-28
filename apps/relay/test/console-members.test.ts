@@ -5,7 +5,7 @@ import { requireActor, requireUser } from "../src/console/actor";
 import {
   acceptInvite,
   cancelInvite,
-  changeRole,
+  setMemberAccess,
   createTeam,
   getInvite,
   inviteMember,
@@ -128,7 +128,7 @@ describe("console members, teams and invites", { timeout: 60_000 }, () => {
 
     const actorA = await requireActor(env, headersFor(a.cookie), INVITE);
     await expect(cancelInvite(env, actorA, headersFor(a.cookie), id)).rejects.toMatchObject({ status: 404, message: "not found" });
-    await expect(changeRole(env, actorA, headersFor(a.cookie), bMember, "member")).rejects.toMatchObject({ status: 404 });
+    await expect(setMemberAccess(env, actorA, headersFor(a.cookie), { memberId: bMember, role: "member", extras: {} })).rejects.toMatchObject({ status: 404 });
     await expect(removeMember(env, actorA, headersFor(a.cookie), bMember)).rejects.toMatchObject({ status: 404 });
 
     const [still] = await db.select().from(invitation).where(eq(invitation.id, id));
