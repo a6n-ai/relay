@@ -40,6 +40,8 @@ export async function guardRequest(env: Env, ctx: HookCtx): Promise<void> {
   // Role names are checked in the console (no built-in names, no x- prefix); over HTTP a role named "member" would widen every member.
   if (ctx.request && ["/organization/create-role", "/organization/update-role", "/organization/delete-role"].includes(ctx.path))
     throw new APIError("BAD_REQUEST", { message: "manage roles through the console" });
+  // removeMember checks the actor holds all the target has and cleans up their extras role; over HTTP neither would run.
+  if (ctx.request && ctx.path === "/organization/remove-member") throw new APIError("BAD_REQUEST", { message: "remove members through the console" });
   // Custom and x- roles are assigned only through the console, which checks the actor holds all of the role. Over HTTP only built-ins pass.
   if (ctx.request && (ctx.path === "/organization/update-member-role" || ctx.path === "/organization/invite-member")) {
     const roles = [ctx.body?.role].flat().flatMap((r) => (typeof r === "string" ? r.split(",") : [])).map((r) => r.trim());

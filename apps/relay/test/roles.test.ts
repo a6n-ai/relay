@@ -238,6 +238,12 @@ describe("no access wider than your own", () => {
     await expect(inviteMember(env, dp, headersFor(dCookie), { email: "esc-inv-alt2@example.com", role: "admin" })).rejects.toThrow("forbidden");
   });
 
+  it("refuses remove-member over HTTP", async () => {
+    const { admin, adminCookie, d } = await delegate("esc-rm", { member: ["delete"] });
+    expect((await post(adminCookie, "/organization/remove-member", { memberIdOrEmail: d })).status).toBe(400);
+    expect(admin).toBeTruthy();
+  });
+
   it("cannot demote or remove someone holding more", async () => {
     const { admin, dCookie, dp } = await delegate("esc-demote", { member: ["update", "delete"] });
     await expect(setMemberAccess(env, dp, headersFor(dCookie), { memberId: admin, role: "member", extras: {} })).rejects.toThrow("forbidden");
