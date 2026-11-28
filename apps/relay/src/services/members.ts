@@ -11,11 +11,11 @@ import { createAuth } from "../auth";
 import { mailboxFree, suggestMailbox } from "../core/mailbox-name";
 import { authError } from "../auth/errors";
 import { parseRoles } from "../auth/session";
-import type { Principal, Session } from "./principal";
+import { audit, type Principal, type Session } from "./principal";
 import { type ErrorCode, RelayError } from "../shared/errors";
 import { hiddenRole, isHiddenRole, isOrgRole, ROLE_LABEL } from "../shared/roles";
-import { canGrant, type Statements } from "../shared/permissions";
-import { roleNames } from "../auth/role-grants";
+import { builtInStatements, canGrant, type Grants, type Statements } from "../shared/permissions";
+import { loadGrants, mayChangeAccess, roleNames } from "../auth/role-grants";
 import { roleCall } from "./roles";
 import { isSuspended } from "../shared/limits";
 
@@ -200,7 +200,7 @@ export async function setMemberAccess(
   const target = await ownMember(env, p, input.memberId);
   const touchesOwner = input.role === "owner" || target.roles.includes("owner");
   if (touchesOwner && !p.roles?.includes("owner")) throw new RelayError("forbidden");
-  await assertMayAssign(env, p, input.role);
+  await assertMayAssign(env, p, input.role, await loadGrants(env, p.workspaceId, target.role));
   if (!canGrant(p.grants ?? [], input.extras)) throw new RelayError("forbidden");
   const auth = createAuth(env);
   const hidden = hiddenRole(input.memberId);
@@ -210,21 +210,25 @@ export async function setMemberAccess(
     if (had) await roleCall(() => auth.api.updateOrgRole({ headers, body: { roleName: hidden, data: { permission } } }));
     else await roleCall(() => auth.api.createOrgRole({ headers, body: { role: hidden, permission } }));
     await authCall(() => auth.api.updateMemberRole({ headers, body: { memberId: input.memberId, role: [input.role, hidden] } }));
-    return;
+  } else {
+    await authCall(() => auth.api.updateMemberRole({ headers, body: { memberId: input.memberId, role: [input.role] } }));
+    if (had) await roleCall(() => auth.api.deleteOrgRole({ headers, body: { roleName: hidden } }));
   }
-  await authCall(() => auth.api.updateMemberRole({ headers, body: { memberId: input.memberId, role: [input.role] } }));
-  if (had) await roleCall(() => auth.api.deleteOrgRole({ headers, body: { roleName: hidden } }));
+  await audit(env, p, "member.access", input.memberId, { role: input.role, extras: input.extras });
 }
 
 // A custom role is assigned only by someone who holds all of it, so an admin cannot hand out a role an owner made.
-async function assertMayAssign(env: Env, p: Principal, role: string): Promise<void> {
-  if (isOrgRole(role)) return;
+async function assertMayAssign(env: Env, p: Principal, role: string, target: Grants = []): Promise<void> {
+  if (isOrgRole(role)) {
+    if (!mayChangeAccess(p.grants ?? [], [builtInStatements(role)], target)) throw new RelayError("forbidden");
+    return;
+  }
   const [row] = await securityDb(env)
     .select({ permission: organizationRole.permission })
     .from(organizationRole)
     .where(and(eq(organizationRole.organizationId, p.workspaceId), eq(organizationRole.role, role)));
   if (!row || isHiddenRole(role)) throw new RelayError("invalid input");
-  if (!canGrant(p.grants ?? [], JSON.parse(row.permission) as Statements)) throw new RelayError("forbidden");
+  if (!mayChangeAccess(p.grants ?? [], [JSON.parse(row.permission) as Statements], target)) throw new RelayError("forbidden");
 }
 
 async function customRoleExists(env: Env, workspaceId: string, name: string): Promise<boolean> {
@@ -239,6 +243,7 @@ async function customRoleExists(env: Env, workspaceId: string, name: string): Pr
 export async function removeMember(env: Env, p: Principal, headers: Headers, memberId: string): Promise<void> {
   const target = await ownMember(env, p, memberId);
   if (target.roles.includes("owner") && !p.roles?.includes("owner")) throw new RelayError("forbidden");
+  if (!mayChangeAccess(p.grants ?? [], [], await loadGrants(env, p.workspaceId, target.role))) throw new RelayError("forbidden");
   await authCall(() => createAuth(env).api.removeMember({ headers, body: { memberIdOrEmail: memberId } }));
   // The member row is gone, so their extras role is no longer in use; nothing else holds it.
   await securityDb(env)

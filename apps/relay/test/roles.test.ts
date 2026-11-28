@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createAuth } from "../src/auth";
 import { securityDb } from "../src/db/security/client";
-import { member, organizationRole, user } from "../src/db/security/schema";
+import { member, organizationRole, securityAudit, user } from "../src/db/security/schema";
 import { addMember, BASE, cookieFor, createWorkspace, headersFor, json, ORIGIN, setActive, signIn } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 import { requireActor } from "../src/console/actor";
@@ -211,5 +211,52 @@ describe("member access", () => {
     const headers = headersFor(adminCookie);
     const p = await requireActor(env, headers);
     await expect(setMemberAccess(env, p, headers, { memberId: a, role: "member", extras: { organization: ["delete"] } })).rejects.toThrow("forbidden");
+  });
+});
+
+describe("no access wider than your own", () => {
+  async function delegate(slug: string, extras: Record<string, string[]>) {
+    const { cookie, workspaceId } = await ownerWorkspace(`${slug}-owner@example.com`, slug);
+    const owner = await requireActor(env, headersFor(cookie));
+    const dCookie = await addMember(workspaceId, `${slug}-d@example.com`, "member");
+    const d = await memberIdOf(workspaceId, `${slug}-d@example.com`);
+    await setMemberAccess(env, owner, headersFor(cookie), { memberId: d, role: "member", extras });
+    const adminCookie = await addMember(workspaceId, `${slug}-admin@example.com`, "admin");
+    const admin = await memberIdOf(workspaceId, `${slug}-admin@example.com`);
+    return { workspaceId, d, dCookie, admin, adminCookie, dp: await requireActor(env, headersFor(dCookie)) };
+  }
+
+  it("member:update alone cannot make anyone admin, over HTTP or the console", async () => {
+    const { d, dCookie, dp } = await delegate("esc-self", { member: ["update"] });
+    expect((await post(dCookie, "/organization/update-member-role", { memberId: d, role: "admin" })).status).toBe(403);
+    await expect(setMemberAccess(env, dp, headersFor(dCookie), { memberId: d, role: "admin", extras: {} })).rejects.toThrow("forbidden");
+  });
+
+  it("invitation:create alone cannot invite an admin", async () => {
+    const { dCookie, dp } = await delegate("esc-inv", { invitation: ["create"] });
+    expect((await post(dCookie, "/organization/invite-member", { email: "esc-inv-alt@example.com", role: "admin" })).status).toBe(403);
+    await expect(inviteMember(env, dp, headersFor(dCookie), { email: "esc-inv-alt2@example.com", role: "admin" })).rejects.toThrow("forbidden");
+  });
+
+  it("cannot demote or remove someone holding more", async () => {
+    const { admin, dCookie, dp } = await delegate("esc-demote", { member: ["update", "delete"] });
+    await expect(setMemberAccess(env, dp, headersFor(dCookie), { memberId: admin, role: "member", extras: {} })).rejects.toThrow("forbidden");
+    expect((await post(dCookie, "/organization/update-member-role", { memberId: admin, role: "member" })).status).toBe(403);
+    await expect(removeMember(env, dp, headersFor(dCookie), admin)).rejects.toThrow("forbidden");
+  });
+
+  it("caps custom roles without counting hidden ones, and audits role changes", async () => {
+    const { cookie, workspaceId } = await ownerWorkspace("cap-owner@example.com", "roles-cap");
+    const p = await requireActor(env, headersFor(cookie));
+    for (let i = 0; i < 99; i += 10) {
+      await db.insert(organizationRole).values(
+        Array.from({ length: Math.min(10, 99 - i) }, (_, k) => ({ organizationId: workspaceId, role: `r${i + k}`, permission: '{"campaign":["read"]}' })),
+      );
+    }
+    await db.insert(organizationRole).values({ organizationId: workspaceId, role: hiddenRole("mbr_cap"), permission: "{}" });
+    const { id } = await createRole(env, p, headersFor(cookie), { name: "last", statements: { campaign: ["read"] } });
+    await expect(createRole(env, p, headersFor(cookie), { name: "over", statements: { campaign: ["read"] } })).rejects.toThrow("role limit reached");
+    const rows = await db.select().from(securityAudit).where(and(eq(securityAudit.action, "role.create"), eq(securityAudit.target, id)));
+    expect(rows).toHaveLength(1);
   });
 });

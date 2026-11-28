@@ -5,6 +5,8 @@ import { emailWithinCap } from "../rate-limit";
 import { needsFreshSignIn, STALE_SESSION_MESSAGE } from "../password";
 import type { HookCtx } from "./types";
 import { isOrgRole } from "../../shared/roles";
+import { builtInStatements } from "../../shared/permissions";
+import { mayChangeAccess, memberGrants } from "../role-grants";
 
 // Per-request refusals that run before any endpoint handler.
 export async function guardRequest(env: Env, ctx: HookCtx): Promise<void> {
@@ -42,5 +44,12 @@ export async function guardRequest(env: Env, ctx: HookCtx): Promise<void> {
   if (ctx.request && (ctx.path === "/organization/update-member-role" || ctx.path === "/organization/invite-member")) {
     const roles = [ctx.body?.role].flat().flatMap((r) => (typeof r === "string" ? r.split(",") : [])).map((r) => r.trim());
     if (roles.some((r) => !isOrgRole(r))) throw new APIError("BAD_REQUEST", { message: "assign custom roles through the console" });
+    // Better Auth checks only member:update or invitation:create; Relay also needs the caller to hold the role and what the target has.
+    const current = await getAuthoritativeSessionFromCtx(ctx);
+    const workspaceId = (ctx.body?.organizationId as string | undefined) ?? current?.session.activeOrganizationId;
+    if (!current || !workspaceId) return;
+    const actor = (await memberGrants(env, workspaceId, { userId: current.user.id })) ?? [];
+    const target = ctx.path === "/organization/update-member-role" ? ((await memberGrants(env, workspaceId, { memberId: String(ctx.body?.memberId) })) ?? []) : [];
+    if (!mayChangeAccess(actor, roles.filter(isOrgRole).map(builtInStatements), target)) throw new APIError("FORBIDDEN");
   }
 }

@@ -147,7 +147,8 @@ export function createAuth(env: Env) {
         ac: orgAc,
         roles: orgRoles,
         teams: { enabled: true, defaultTeam: { enabled: false }, allowRemovingAllTeams: true },
-        dynamicAccessControl: { enabled: true, maximumRolesPerOrganization: 100 },
+        // Hidden x- extras roles count here too; Relay caps custom roles at CUSTOM_ROLE_CAP itself.
+        dynamicAccessControl: { enabled: true, maximumRolesPerOrganization: 1000 },
         // Better Auth passes the stored row, so recoveryEmail comes from the server-created invitation, never from a request body.
         sendInvitationEmail: async ({ id, email, role, invitation }) => {
           const recovery = (invitation as { recoveryEmail?: string | null }).recoveryEmail;

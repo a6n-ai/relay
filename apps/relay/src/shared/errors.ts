@@ -38,6 +38,7 @@ export const ERRORS = {
   "mailbox taken": { status: 409, copy: "That mailbox address is already in use. Pick another." },
   "role in use": { status: 409, copy: "Someone still has this role. Give them another role first." },
   "role name taken": { status: 409, copy: "A role with that name already exists." },
+  "role limit reached": { status: 409, copy: "This workspace has the most custom roles it can have. Delete one first." },
   "personal mailbox": { status: 409, copy: "A personal mailbox can't be used for this." },
   "invite accepted": { status: 409, copy: "This invite is no longer open." },
   "invite rejected": { status: 409, copy: "This invite is no longer open." },

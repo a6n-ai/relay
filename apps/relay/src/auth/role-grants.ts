@@ -1,8 +1,9 @@
 import { and, eq, inArray } from "drizzle-orm";
+import { member } from "../db/security/schema";
 import { securityDb } from "../db/security/client";
 import { organizationRole } from "../db/security/schema";
 import type { Env } from "../env";
-import { builtInStatements, type Grants, type Statements } from "../shared/permissions";
+import { builtInStatements, canGrant, type Grants, type Statements } from "../shared/permissions";
 import { isOrgRole } from "../shared/roles";
 
 export const roleNames = (raw: string): string[] => raw.split(",").map((r) => r.trim()).filter(Boolean);
@@ -38,4 +39,24 @@ export async function loadGrants(env: Env, workspaceId: string, raw: string): Pr
         .where(and(eq(organizationRole.organizationId, workspaceId), inArray(organizationRole.role, names)))
     : [];
   return resolveGrants(raw, rows);
+}
+
+// Everything any of these roles grants, as one set: what an actor must hold to change or hand out access like it.
+export function flatten(grants: Grants): Statements {
+  const out: Record<string, Set<string>> = {};
+  for (const s of grants) for (const [r, actions] of Object.entries(s)) for (const a of actions) (out[r] ??= new Set()).add(a);
+  return Object.fromEntries(Object.entries(out).map(([r, set]) => [r, [...set]]));
+}
+
+export async function memberGrants(env: Env, workspaceId: string, by: { userId: string } | { memberId: string }): Promise<Grants | null> {
+  const [row] = await securityDb(env)
+    .select({ role: member.role })
+    .from(member)
+    .where(and(eq(member.organizationId, workspaceId), "userId" in by ? eq(member.userId, by.userId) : eq(member.id, by.memberId)));
+  return row ? loadGrants(env, workspaceId, row.role) : null;
+}
+
+// Nobody hands out or changes access wider than their own: the roles being given, and whatever the target already holds.
+export function mayChangeAccess(actor: Grants, give: Grants, target: Grants = []): boolean {
+  return canGrant(actor, flatten([...give, ...target]));
 }
