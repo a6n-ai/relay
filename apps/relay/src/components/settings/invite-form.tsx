@@ -1,7 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { TextField } from "../form/text-field";
 import { RoleChoice } from "./role-select";
-import { type OrgRole } from "../../shared/roles";
 import { inviteMemberFn, suggestMailboxFn } from "../../console/members.fns";
 import { FormError, FormBody, FormActions } from "../form/form-parts";
 import { ChoiceField } from "../form/choice-field";
@@ -16,11 +15,13 @@ export function InviteForm({
   canGrantOwner,
   domains,
   apps,
+  customRoles = [],
 }: {
   done: () => void;
   canGrantOwner: boolean;
   domains: { domain: string; status: string }[];
   apps: { id: string; name: string }[];
+  customRoles?: string[];
 }) {
   const [mode, setMode] = useState<Mode>(domains.some((d) => d.status === "verified") ? "mailbox" : "plain");
   const [email, setEmail] = useState("");
@@ -28,7 +29,7 @@ export function InviteForm({
   const [mailbox, setMailbox] = useState({ local: "", domain: "" });
   const [pickedApp, setAppId] = useState("");
   const appId = apps.length === 1 ? apps[0].id : pickedApp;
-  const [role, setRole] = useState<OrgRole>("member");
+  const [role, setRole] = useState("member");
   const { pending, error, run } = useSubmit();
   const withMailbox = mode === "mailbox";
   const address = `${mailbox.local}@${mailbox.domain}`;
@@ -80,7 +81,7 @@ export function InviteForm({
           {apps.length > 1 ? <AppField apps={apps} value={appId} onChange={setAppId} id="invite-app" /> : null}
         </>
       ) : null}
-      <RoleChoice id="invite-role" value={role} onChange={setRole} canGrantOwner={canGrantOwner} />
+      <RoleChoice id="invite-role" value={role} onChange={setRole} canGrantOwner={canGrantOwner} custom={customRoles} />
       <FormError message={error} />
       <FormActions
         cancel

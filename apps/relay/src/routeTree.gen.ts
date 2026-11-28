@@ -39,6 +39,7 @@ import { Route as AppMessagesFailuresRouteImport } from './routes/_app/messages_
 import { Route as AppMessagesSuppressionsRouteImport } from './routes/_app/messages_.suppressions'
 import { Route as AppSettingsInvitesRouteImport } from './routes/_app/settings_.invites'
 import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings_.members'
+import { Route as AppSettingsRolesRouteImport } from './routes/_app/settings_.roles'
 import { Route as AppSettingsTeamsRouteImport } from './routes/_app/settings_.teams'
 import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces_.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -223,6 +224,11 @@ const AppSettingsInvitesRoute = AppSettingsInvitesRouteImport.update({
 const AppSettingsMembersRoute = AppSettingsMembersRouteImport.update({
   id: '/settings_/members',
   path: '/settings/members',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRolesRoute = AppSettingsRolesRouteImport.update({
+  id: '/settings_/roles',
+  path: '/settings/roles',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsTeamsRoute = AppSettingsTeamsRouteImport.update({
@@ -444,6 +450,7 @@ export interface FileRoutesByFullPath {
   '/messages/suppressions': typeof AppMessagesSuppressionsRoute
   '/settings/invites': typeof AppSettingsInvitesRoute
   '/settings/members': typeof AppSettingsMembersRoute
+  '/settings/roles': typeof AppSettingsRolesRoute
   '/settings/teams': typeof AppSettingsTeamsRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -511,6 +518,7 @@ export interface FileRoutesByTo {
   '/messages/suppressions': typeof AppMessagesSuppressionsRoute
   '/settings/invites': typeof AppSettingsInvitesRoute
   '/settings/members': typeof AppSettingsMembersRoute
+  '/settings/roles': typeof AppSettingsRolesRoute
   '/settings/teams': typeof AppSettingsTeamsRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -580,6 +588,7 @@ export interface FileRoutesById {
   '/_app/messages_/suppressions': typeof AppMessagesSuppressionsRoute
   '/_app/settings_/invites': typeof AppSettingsInvitesRoute
   '/_app/settings_/members': typeof AppSettingsMembersRoute
+  '/_app/settings_/roles': typeof AppSettingsRolesRoute
   '/_app/settings_/teams': typeof AppSettingsTeamsRoute
   '/_app/workspaces_/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -649,6 +658,7 @@ export interface FileRouteTypes {
     | '/messages/suppressions'
     | '/settings/invites'
     | '/settings/members'
+    | '/settings/roles'
     | '/settings/teams'
     | '/workspaces/new'
     | '/api/auth/$'
@@ -716,6 +726,7 @@ export interface FileRouteTypes {
     | '/messages/suppressions'
     | '/settings/invites'
     | '/settings/members'
+    | '/settings/roles'
     | '/settings/teams'
     | '/workspaces/new'
     | '/api/auth/$'
@@ -784,6 +795,7 @@ export interface FileRouteTypes {
     | '/_app/messages_/suppressions'
     | '/_app/settings_/invites'
     | '/_app/settings_/members'
+    | '/_app/settings_/roles'
     | '/_app/settings_/teams'
     | '/_app/workspaces_/new'
     | '/api/auth/$'
@@ -1056,6 +1068,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/members'
       fullPath: '/settings/members'
       preLoaderRoute: typeof AppSettingsMembersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings_/roles': {
+      id: '/_app/settings_/roles'
+      path: '/settings/roles'
+      fullPath: '/settings/roles'
+      preLoaderRoute: typeof AppSettingsRolesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings_/teams': {
@@ -1336,6 +1355,7 @@ interface AppRouteChildren {
   AppMessagesSuppressionsRoute: typeof AppMessagesSuppressionsRoute
   AppSettingsInvitesRoute: typeof AppSettingsInvitesRoute
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
+  AppSettingsRolesRoute: typeof AppSettingsRolesRoute
   AppSettingsTeamsRoute: typeof AppSettingsTeamsRoute
   AppWorkspacesNewRoute: typeof AppWorkspacesNewRoute
   AppAppsAppIdWebhooksRoute: typeof AppAppsAppIdWebhooksRoute
@@ -1372,6 +1392,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMessagesSuppressionsRoute: AppMessagesSuppressionsRoute,
   AppSettingsInvitesRoute: AppSettingsInvitesRoute,
   AppSettingsMembersRoute: AppSettingsMembersRoute,
+  AppSettingsRolesRoute: AppSettingsRolesRoute,
   AppSettingsTeamsRoute: AppSettingsTeamsRoute,
   AppWorkspacesNewRoute: AppWorkspacesNewRoute,
   AppAppsAppIdWebhooksRoute: AppAppsAppIdWebhooksRoute,

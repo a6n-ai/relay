@@ -82,6 +82,7 @@ const NAV: RawGroup[] = [
           { id: "general", label: "General", to: "/settings" },
           { id: "members", to: "/settings/members" },
           { id: "teams", to: "/settings/teams" },
+          { id: "roles", to: "/settings/roles", need: { ac: ["read"] } },
         ],
       },
     ],

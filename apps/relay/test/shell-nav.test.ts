@@ -28,6 +28,14 @@ describe("visibleNav", () => {
     ]);
     expect(groups.find((g) => g.id === "platform")?.items.map((i) => i.id)).toEqual(["admin"]);
   });
+
+  it("shows the Roles tab to roles that can read roles", () => {
+    const tabs = (roles: Parameters<typeof grantsFor>[0]) =>
+      sectionTabs(grantsFor(roles), "/settings/roles", {}, pageOf)?.tabs.map((t) => t.label) ?? [];
+    expect(tabs(["owner"])).toEqual(["General", "Members", "Teams", "Roles"]);
+    expect(tabs(["member"])).toContain("Roles");
+    expect(tabs(["billing"])).not.toContain("Roles");
+  });
 });
 
 describe("activeNav", () => {

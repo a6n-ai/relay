@@ -1,11 +1,14 @@
-import { ROLE_HINT, ROLE_LABEL, type OrgRole } from "../../shared/roles";
+import { ROLE_HINT, ROLE_LABEL, isOrgRole, type OrgRole } from "../../shared/roles";
 import { ChoiceField, type ChoiceOption } from "../form/choice-field";
 
 // Owners are offered only to owners, so the picker never shows a role the actor cannot grant.
-function roleOptions(canGrantOwner: boolean): ChoiceOption[] {
-  return (Object.keys(ROLE_LABEL) as OrgRole[])
-    .filter((r) => r !== "owner" || canGrantOwner)
-    .map((r) => ({ value: r, label: ROLE_LABEL[r], description: ROLE_HINT[r] }));
+function roleOptions(canGrantOwner: boolean, custom: string[]): ChoiceOption[] {
+  return [
+    ...(Object.keys(ROLE_LABEL) as OrgRole[])
+      .filter((r) => r !== "owner" || canGrantOwner)
+      .map((r) => ({ value: r, label: ROLE_LABEL[r], description: ROLE_HINT[r] })),
+    ...custom.map((r) => ({ value: r, label: r, description: "Custom role." })),
+  ];
 }
 
 export function RoleChoice({
@@ -13,13 +16,26 @@ export function RoleChoice({
   value,
   onChange,
   canGrantOwner,
+  custom = [],
   autoFocus,
 }: {
   id: string;
-  value: OrgRole;
-  onChange: (role: OrgRole) => void;
+  value: string;
+  onChange: (role: string) => void;
   canGrantOwner: boolean;
+  custom?: string[];
   autoFocus?: boolean;
 }) {
-  return <ChoiceField id={id} label="Role" value={value} onChange={(v) => onChange(v as OrgRole)} options={roleOptions(canGrantOwner)} describe={false} hint={ROLE_HINT[value]} autoFocus={autoFocus} />;
+  return (
+    <ChoiceField
+      id={id}
+      label="Role"
+      value={value}
+      onChange={onChange}
+      options={roleOptions(canGrantOwner, custom)}
+      describe={false}
+      hint={isOrgRole(value) ? ROLE_HINT[value] : "Custom role."}
+      autoFocus={autoFocus}
+    />
+  );
 }

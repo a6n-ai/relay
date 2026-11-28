@@ -10,9 +10,10 @@ import { ListSkeleton } from "../../components/page/page-skeleton";
 import { ResourceTable } from "../../components/page/resource-table";
 import { CreateDialog } from "../../components/page/create-dialog";
 import { StatusBadge } from "../../components/page/status-badge";
-import { type OrgRole, ROLE_LABEL } from "../../shared/roles";
+import { ROLE_LABEL, isOrgRole } from "../../shared/roles";
 import { confirmAction } from "../../components/lib/run-action";
-import { ChangeRoleDialog } from "../../components/settings/change-role-dialog";
+import { EditAccessDialog } from "../../components/settings/edit-access-dialog";
+import { fetchRoles } from "../../console/roles.fns";
 import { InviteForm } from "../../components/settings/invite-form";
 import { SuspendedNotice } from "../../components/settings/suspended-notice";
 import { PageHeader } from "../../components/shell/page-header";
@@ -29,7 +30,10 @@ export const Route = createFileRoute("/_app/settings_/members")({
     q: str(search.q),
     new: flag(search.new, 1, "1") && 1,
   }),
-  loader: async () => ({ people: await fetchPeople(), domains: (await fetchDomains()) ?? [] }),
+  loader: async () => {
+    const [people, domains, roles] = await Promise.all([fetchPeople(), fetchDomains(), fetchRoles()]);
+    return { people, domains: domains ?? [], customRoles: (roles ?? []).filter((r) => !r.builtIn).map((r) => r.name) };
+  },
   pendingComponent: () => <ListSkeleton columns={4} search action />,
   component: MembersPage,
 });
@@ -40,7 +44,7 @@ type Row =
   | { kind: "invite"; id: string; name: string; email: string; role: string; status: "invited" | "expired" };
 
 function MembersPage() {
-  const { people, domains } = Route.useLoaderData();
+  const { people, domains, customRoles } = Route.useLoaderData();
   const [q, setQ] = useUrlFilter("q");
   const { shell } = Route.useRouteContext();
   const router = useRouter();
@@ -60,10 +64,10 @@ function MembersPage() {
     return <PageDenied />;
   }
   const all: Row[] = [
-    ...people.members.map((m) => ({ kind: "member" as const, id: m.id, name: m.name, email: m.email, role: m.roles.map((r) => ROLE_LABEL[r as OrgRole]).join(", "), status: "active" as const })),
+    ...people.members.map((m) => ({ kind: "member" as const, id: m.id, name: m.name, email: m.email, role: Object.keys(m.extras).length > 0 ? `${m.roleLabel} + extras` : m.roleLabel, status: "active" as const })),
     ...people.invites
       .filter((i) => i.status === "pending" || i.status === "expired")
-      .map((i) => ({ kind: "invite" as const, id: i.id, name: "", email: i.email, role: ROLE_LABEL[i.role as OrgRole] ?? i.role, status: i.status === "pending" ? ("invited" as const) : ("expired" as const) })),
+      .map((i) => ({ kind: "invite" as const, id: i.id, name: "", email: i.email, role: isOrgRole(i.role) ? ROLE_LABEL[i.role] : i.role, status: i.status === "pending" ? ("invited" as const) : ("expired" as const) })),
   ];
   const needle = q.trim().toLowerCase();
   const rows = needle ? all.filter((r) => `${r.name} ${r.email}`.toLowerCase().includes(needle)) : all;
@@ -78,7 +82,7 @@ function MembersPage() {
         actions={
           canInvite && !suspended ? (
             <CreateDialog trigger="Invite member" title="Invite member" open={open} onOpenChange={setOpen}>
-              {(done) => <InviteForm done={done} canGrantOwner={ownerActor} domains={domains} apps={shell.apps} />}
+              {(done) => <InviteForm done={done} canGrantOwner={ownerActor} domains={domains} apps={shell.apps} customRoles={customRoles} />}
             </CreateDialog>
           ) : null
         }
@@ -106,7 +110,7 @@ function MembersPage() {
             ? [{ label: "Cancel invite", destructive: true, hidden: !canCancel || r.status !== "invited", onSelect: () => setCancelling(r.id) }]
             : [
                 {
-                  label: "Change role",
+                  label: "Edit access",
                   hidden: !canManage || (!ownerActor && people.members.find((m) => m.id === r.id)?.roles.includes("owner")),
                   onSelect: () => setChanging(r.id),
                 },
@@ -115,10 +119,12 @@ function MembersPage() {
         }
       />
       {changingMember ? (
-        <ChangeRoleDialog
+        <EditAccessDialog
           key={changingMember.id}
-          member={{ id: changingMember.id, name: changingMember.name, role: (changingMember.roles[0] ?? "member") as OrgRole }}
+          member={changingMember}
+          customRoles={customRoles}
           canGrantOwner={ownerActor}
+          grants={shell.active?.grants ?? []}
           onOpenChange={(o) => !o && setChanging(null)}
         />
       ) : null}
