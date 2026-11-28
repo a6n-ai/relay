@@ -6,5 +6,5 @@ import { isSuspended } from "../../shared/limits";
 export function useCan(permission: Permission): boolean {
   const { shell } = useRouteContext({ from: "/_app" });
   if (!shell.active || isSuspended(shell.active.status)) return false;
-  return allows(shell.active.roles, permission);
+  return allows(shell.active.grants, permission);
 }

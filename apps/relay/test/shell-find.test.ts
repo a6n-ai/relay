@@ -1,3 +1,4 @@
+import { grantsFor } from "../src/shared/permissions";
 import { describe, expect, it } from "vitest";
 import { pageOf } from "./shell-pages";
 import { findEntries, pushRecent, readRecent } from "../src/components/shell/find";
@@ -7,7 +8,7 @@ import { type Shell } from "../src/shared/views";
 const shell = (roles: OrgRole[], over: Partial<Shell> = {}): Shell => ({
   user: { id: "u", email: "u@x.co", name: "U" },
   platformAdmin: false,
-  active: { id: "w", name: "W", slug: "w", status: "active", roles },
+  active: { id: "w", name: "W", slug: "w", status: "active", roles, grants: grantsFor(roles) },
   workspaces: [{ id: "w", name: "W" }],
   apps: [{ id: "a1", name: "Alpha" }, { id: "a2", name: "Beta" }],
   ...over,
@@ -29,7 +30,7 @@ describe("findEntries", () => {
   });
 
   it("suspended workspace has no actions", () => {
-    const entries = findEntries(shell(["owner"], { active: { id: "w", name: "W", slug: "w", status: "suspended", roles: ["owner"] } }), pageOf);
+    const entries = findEntries(shell(["owner"], { active: { id: "w", name: "W", slug: "w", status: "suspended", roles: ["owner"], grants: grantsFor(["owner"]) } }), pageOf);
     expect(entries.some((e) => e.group === "Actions")).toBe(false);
   });
 });

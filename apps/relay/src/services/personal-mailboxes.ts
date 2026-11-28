@@ -15,7 +15,7 @@ import { refreshWorkspaceLimits } from "./limits";
 const MANAGE = { mailbox: ["manage"] } as const;
 
 function requireManage(p: Principal) {
-  if (!allows(p.roles ?? [], MANAGE)) throw new RelayError("forbidden");
+  if (!allows(p.grants ?? [], MANAGE)) throw new RelayError("forbidden");
 }
 
 async function personalRow(env: Env, p: Principal, id: string) {

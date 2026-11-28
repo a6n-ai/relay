@@ -10,9 +10,8 @@ import Megaphone from "lucide-react/icons/megaphone";
 import Settings from "lucide-react/icons/settings";
 import Shield from "lucide-react/icons/shield";
 import type { FileRouteTypes } from "../../routeTree.gen";
-import { allows, type Permission } from "../../shared/permissions";
+import { allows, type Grants, type Permission } from "../../shared/permissions";
 import type { PageOf } from "./page-data";
-import { type OrgRole } from "../../shared/roles";
 import { trimSlash } from "../lib/path";
 
 // A nav entry's label is its route's `staticData.title`; `label` is set only where one route has several entries (Sent/Received) or the entry names the page differently (General).
@@ -114,16 +113,16 @@ const CREATE: CreateItem[] = [
   },
 ];
 
-const permitted = (roles: OrgRole[], need?: Permission) => !need || allows(roles, need);
+const permitted = (grants: Grants, need?: Permission) => !need || allows(grants, need);
 
-export function visibleNav(roles: OrgRole[], platformAdmin: boolean, hasWorkspace: boolean, pageOf: PageOf): NavGroup[] {
+export function visibleNav(grants: Grants, platformAdmin: boolean, hasWorkspace: boolean, pageOf: PageOf): NavGroup[] {
   const label = (leaf: NavLeaf) => leaf.label ?? pageOf(leaf.to)?.title ?? leaf.id;
   return NAV.flatMap((group) => {
     if (group.id === "platform" ? !platformAdmin : !hasWorkspace) return [];
     const items = group.items.flatMap((item): NavItem[] => {
       const named = { ...item, label: label(item) };
-      if (!item.children) return permitted(roles, item.need) ? [{ ...named, children: undefined }] : [];
-      const children = item.children.filter((child) => permitted(roles, child.need)).map((c) => ({ ...c, label: label(c) }));
+      if (!item.children) return permitted(grants, item.need) ? [{ ...named, children: undefined }] : [];
+      const children = item.children.filter((child) => permitted(grants, child.need)).map((c) => ({ ...c, label: label(c) }));
       return children.length > 0 ? [{ ...named, children }] : [];
     });
     return items.length > 0 ? [{ ...group, items }] : [];
@@ -154,16 +153,16 @@ export function activeNav(
   return child ? { item: item.id, child: child.id } : { item: item.id };
 }
 
-export function createItems(roles: OrgRole[], suspended: boolean): CreateItem[] {
+export function createItems(grants: Grants, suspended: boolean): CreateItem[] {
   if (suspended) return [];
-  return CREATE.filter((c) => allows(roles, c.need));
+  return CREATE.filter((c) => allows(grants, c.need));
 }
 
 export type SectionTab = { id: string; label: string; to: FileRouteTypes["to"]; params?: Record<string, string>; search?: Record<string, string> };
 
 // Section tabs show on a section's own pages (the children of a nav item); detail pages get a back link instead.
 export function sectionTabs(
-  roles: OrgRole[],
+  grants: Grants,
   pathname: string,
   search: Record<string, unknown>,
   pageOf: PageOf,
@@ -183,7 +182,7 @@ export function sectionTabs(
   }
   const item = NAV.flatMap((g) => g.items).find((i) => i.children?.some((c) => c.to === path));
   if (!item) return null;
-  const tabs = visibleNav(roles, true, true, pageOf).flatMap((g) => g.items).find((i) => i.id === item.id)?.children ?? [];
+  const tabs = visibleNav(grants, true, true, pageOf).flatMap((g) => g.items).find((i) => i.id === item.id)?.children ?? [];
   if (tabs.length < 2) return null;
   const child = activeNav(path, search)?.child;
   const active = tabs.some((t) => t.id === child) ? (child as string) : (tabs.find((t) => t.to === path)?.id ?? tabs[0].id);

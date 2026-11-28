@@ -26,7 +26,7 @@ export function ScopeSwitcher() {
   const needle = query.trim().toLowerCase();
   const apps = shell.apps.filter((a) => a.name.toLowerCase().includes(needle));
   const current = pickApp(shell.apps, appId, all);
-  const canCreateApp = createItems(shell.active?.roles ?? [], isSuspended(shell.active?.status)).some((i) => i.id === "app");
+  const canCreateApp = createItems(shell.active?.grants ?? [], isSuspended(shell.active?.status)).some((i) => i.id === "app");
   const close = () => {
     setOpen(false);
     setQuery("");

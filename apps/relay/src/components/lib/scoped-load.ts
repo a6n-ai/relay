@@ -15,7 +15,7 @@ export const orMissing = <T>(call: Promise<T>): Promise<T | { missing: true }> =
 type Apps = Shell["apps"];
 
 // Reading apps needs tenant:read (as fetchApps did); without it a scoped page is denied even when there is no app to fetch.
-export const canReadApps = (shell: Shell): boolean => !!shell.active && allows(shell.active.roles, { tenant: ["read"] });
+export const canReadApps = (shell: Shell): boolean => !!shell.active && allows(shell.active.grants, { tenant: ["read"] });
 
 // A scoped page's loader data: null is denied (no workspace, suspended, or no permission), `missing` is an app or record that is not there.
 export type Scoped<T extends object> = null | { missing: true } | ({ apps: Apps; appId: string | undefined } & T);

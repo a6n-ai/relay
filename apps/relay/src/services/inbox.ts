@@ -29,8 +29,8 @@ type ConsoleMessage = Omit<
 };
 
 export async function messageAccess(env: Env, p: Principal): Promise<MessageAccess> {
-  const out = allows(p.roles ?? [], { log: ["read"] });
-  if (allows(p.roles ?? [], { mailbox: ["manage"] })) {
+  const out = allows(p.grants ?? [], { log: ["read"] });
+  if (allows(p.grants ?? [], { mailbox: ["manage"] })) {
     if ((await getWorkspaceProfile(env, p.workspaceId)).adminsReadPersonal) return { out, inbound: "all" };
     const others = await coreDb(env)
       .select({ id: address.id, owner: address.ownerUserId })
@@ -38,7 +38,7 @@ export async function messageAccess(env: Env, p: Principal): Promise<MessageAcce
       .where(and(eq(address.workspaceId, p.workspaceId), eq(address.kind, "personal")));
     return { out, inbound: "all", exceptInbound: others.filter((a) => a.owner !== p.userId).map((a) => a.id) };
   }
-  if (!allows(p.roles ?? [], { mailbox: ["read"] })) return { out, inbound: [] };
+  if (!allows(p.grants ?? [], { mailbox: ["read"] })) return { out, inbound: [] };
   return { out, inbound: await grantedAddressIds(env, p) };
 }
 
@@ -76,7 +76,7 @@ export async function grantedAddressIds(env: Env, p: Principal): Promise<string[
 
 export async function listMessages(env: Env, p: Principal, q: MessageQuery) {
   const access = await messageAccess(env, p);
-  const inboundAllowed = allows(p.roles ?? [], { mailbox: ["read"] });
+  const inboundAllowed = allows(p.grants ?? [], { mailbox: ["read"] });
   if (q.direction === "out" ? !access.out : !inboundAllowed) throw new RelayError("forbidden");
   if (q.cursor !== undefined && !decodeCursor(q.cursor)) throw new RelayError("invalid cursor");
   const { rows, nextCursor } = await clientFor(env, p.workspaceId).listMessages(

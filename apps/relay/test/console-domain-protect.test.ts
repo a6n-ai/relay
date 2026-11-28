@@ -10,7 +10,7 @@ import { sendingDomain } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
 import { securityAudit } from "../src/db/security/schema";
 import { roles } from "../src/auth/permissions";
-import { allows } from "../src/shared/permissions";
+import { allows, grantsFor } from "../src/shared/permissions";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -80,7 +80,7 @@ describe("protected sending domains", { timeout: 60_000 }, () => {
   it("grants domain:delete_protected to the super admin role only", async () => {
     expect(roles.admin.authorize({ domain: ["delete_protected"] }).success).toBe(true);
     expect(roles.user.authorize({ domain: ["delete_protected"] }).success).toBe(false);
-    expect(allows(["owner", "admin", "member", "billing"], { domain: ["delete_protected"] } as never)).toBe(false);
+    expect(allows(grantsFor(["owner", "admin", "member", "billing"]), { domain: ["delete_protected"] } as never)).toBe(false);
   });
 
   it("inserts adopted shared domains protected and a custom domain not, with no console toggle needed", async () => {

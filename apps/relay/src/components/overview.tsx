@@ -14,7 +14,7 @@ import { isSuspended } from "../shared/limits";
 type OverviewData = NonNullable<Awaited<ReturnType<typeof fetchOverview>>>;
 
 function GetStarted({ shell }: { shell: Shell }) {
-  const rows = createItems(shell.active?.roles ?? [], isSuspended(shell.active?.status)).flatMap((c) => (c.start ? [{ ...c, ...c.start }] : []));
+  const rows = createItems(shell.active?.grants ?? [], isSuspended(shell.active?.status)).flatMap((c) => (c.start ? [{ ...c, ...c.start }] : []));
   if (rows.length === 0) return null;
   return (
     <Card>

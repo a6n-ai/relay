@@ -8,7 +8,7 @@ import { isSuspended } from "../../shared/limits";
 
 export function AddNewMenu() {
   const { shell } = useRouteContext({ from: "/_app" });
-  const allowed = createItems(shell.active?.roles ?? [], isSuspended(shell.active?.status));
+  const allowed = createItems(shell.active?.grants ?? [], isSuspended(shell.active?.status));
   const items = allowed.filter((c) => c.menu !== false);
   if (items.length === 0) return null;
   return (

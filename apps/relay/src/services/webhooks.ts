@@ -18,7 +18,7 @@ export async function listDeliveries(env: Env, p: Principal, appId: string, webh
   if (cursor !== undefined && !decodeCursor(cursor)) throw new RelayError("invalid cursor");
   const webhook = (await listWebhooks(env, p, appId)).find((w) => w.id === webhookId);
   if (!webhook) throw new RelayError("not found");
-  const visible = allows(p.roles ?? [], { webhook: ["log_all"] }) ? "all" : await grantedAddressIds(env, p);
+  const visible = allows(p.grants ?? [], { webhook: ["log_all"] }) ? "all" : await grantedAddressIds(env, p);
   const page = await clientFor(env, p.workspaceId).listWebhookDeliveries(p.workspaceId, appId, webhookId, visible, cursor);
   // Explicit fields: a spread of the RPC result would carry its Symbol.dispose member into the serialized loader data.
   return { webhook, rows: page.rows, nextCursor: page.nextCursor };

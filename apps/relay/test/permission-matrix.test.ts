@@ -1,7 +1,8 @@
 import { ownerAc, adminAc, memberAc } from "better-auth/plugins/organization/access";
 import { describe, expect, it } from "vitest";
 import { orgRoles } from "../src/auth/permissions";
-import { ORG_PERMISSIONS, allows, type Permission } from "../src/shared/permissions";
+import { ORG_PERMISSIONS, allows, canGrant, grantsFor, type Grants, type Permission } from "../src/shared/permissions";
+import { resolveGrants } from "../src/auth/role-grants";
 import { ORG_ROLES } from "../src/shared/roles";
 
 describe("permission table", () => {
@@ -10,7 +11,7 @@ describe("permission table", () => {
       for (const [resource, actions] of Object.entries(ORG_PERMISSIONS)) {
         for (const action of Object.keys(actions)) {
           const need = { [resource]: [action] };
-          expect(allows([role], need as Permission), `${role} ${resource}:${action}`).toBe(
+          expect(allows(grantsFor([role]), need as Permission), `${role} ${resource}:${action}`).toBe(
             orgRoles[role].authorize(need).success,
           );
         }
@@ -23,13 +24,13 @@ describe("permission table", () => {
     for (const [role, ac] of Object.entries(builtin)) {
       for (const [resource, actions] of Object.entries(ac.statements)) {
         for (const action of actions as string[]) {
-          expect(allows([role as "owner"], { [resource]: [action] } as Permission), `${role} ${resource}:${action}`).toBe(true);
+          expect(allows(grantsFor([role as "owner"]), { [resource]: [action] } as Permission), `${role} ${resource}:${action}`).toBe(true);
         }
       }
     }
     for (const resource of ["organization", "member", "invitation", "team", "ac"] as const) {
       for (const action of Object.keys(ORG_PERMISSIONS[resource])) {
-        const held = ORG_ROLES.filter((r) => allows([r], { [resource]: [action] } as Permission));
+        const held = ORG_ROLES.filter((r) => allows(grantsFor([r]), { [resource]: [action] } as Permission));
         const expected = Object.entries(builtin)
           .filter(([, ac]) => (ac.statements as Record<string, readonly string[]>)[resource]?.includes(action))
           .map(([r]) => r);
@@ -39,9 +40,9 @@ describe("permission table", () => {
   });
 
   it("needs every listed action and a resource that exists", () => {
-    expect(allows(["member"], { campaign: ["read", "write"] })).toBe(false);
-    expect(allows(["member", "admin"], { campaign: ["read", "write"] })).toBe(true);
-    expect(allows(["owner"], { nope: ["read"] } as never)).toBe(false);
+    expect(allows(grantsFor(["member"]), { campaign: ["read", "write"] })).toBe(false);
+    expect(allows(grantsFor(["member", "admin"]), { campaign: ["read", "write"] })).toBe(true);
+    expect(allows(grantsFor(["owner"]), { nope: ["read"] } as never)).toBe(false);
   });
 });
 
@@ -75,5 +76,23 @@ describe("every POST server function is a write", () => {
 
   it.each(cases)("%s", (_name, guarded) => {
     expect(guarded).toBe(true);
+  });
+});
+
+describe("resolved grants", () => {
+  it("ignores unknown role names", () => {
+    expect(resolveGrants("member,gone", [])).toEqual(grantsFor(["member"]));
+  });
+
+  it("a db row named like a built-in extends it", () => {
+    const g = resolveGrants("member", [{ role: "member", permission: '{"campaign":["send"]}' }]);
+    expect(allows(g, { campaign: ["send"] })).toBe(true);
+    expect(allows(g, { campaign: ["read"] })).toBe(true);
+  });
+
+  it("canGrant checks each action alone", () => {
+    const g: Grants = [{ campaign: ["read"] }, { list: ["write"] }];
+    expect(canGrant(g, { campaign: ["read"], list: ["write"] })).toBe(true);
+    expect(allows(g, { campaign: ["read"], list: ["write"] })).toBe(false);
   });
 });

@@ -4,6 +4,7 @@ import { Badge } from '../stageshow/controls/Badge'
 import { Stage } from '../stageshow/stage'
 import { STATUS } from '../../page/status-badge'
 import { visibleNav } from '../../shell/nav'
+import { grantsFor } from '../../../shared/permissions'
 import { usePageOf } from '../../shell/page-data'
 import './relay.css'
 
@@ -39,7 +40,7 @@ export function RStage<S extends object>({ className, ...props }: StageProps<S>)
 
 // The console's own sidebar: the owner's work and setup groups from shell/nav.ts, labelled by the routes' titles, with the active item's children open.
 export function Side({ on, child }: { on: string; child?: string }) {
-  const groups = visibleNav(['owner'], false, true, usePageOf()).filter((g) => g.id !== 'platform')
+  const groups = visibleNav(grantsFor(['owner']), false, true, usePageOf()).filter((g) => g.id !== 'platform')
   return (
     <aside className="rl-side">
       {groups.map((g, gi) => (

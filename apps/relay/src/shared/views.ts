@@ -1,6 +1,7 @@
 // Shapes the console UI and the server modules both read. Type-only: nothing here may import app code.
 import type { WorkspaceStatus } from "./limits";
 import type { OrgRole } from "./roles";
+import type { Grants } from "./permissions";
 import type { Stream, SuppressionReason } from "./mail";
 
 type CampaignStatus = "draft" | "scheduled" | "sending" | "paused" | "sent" | "cancelled";
@@ -117,7 +118,7 @@ export type DeliveryView = {
 export type Shell = {
   user: { id: string; email: string; name: string };
   platformAdmin: boolean;
-  active: { id: string; name: string; slug: string; status: WorkspaceStatus; roles: OrgRole[] } | null;
+  active: { id: string; name: string; slug: string; status: WorkspaceStatus; roles: OrgRole[]; grants: Grants } | null;
   workspaces: { id: string; name: string }[];
   apps: { id: string; name: string }[];
 };

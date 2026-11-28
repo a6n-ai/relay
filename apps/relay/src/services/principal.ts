@@ -2,6 +2,7 @@ import type { Env } from "../env";
 import { writeAudit } from "../auth/audit";
 import { RelayError } from "../shared/errors";
 import type { OrgRole } from "../shared/roles";
+import type { Grants } from "../shared/permissions";
 import type { WorkspaceStatus } from "../shared/limits";
 
 // Who is acting: a console user (userId, roles) or an API key (keyId, pinned to one app). The transport checks permission and suspension, then builds this once.
@@ -12,6 +13,7 @@ export type Principal = {
   keyId: string | null;
   platformAdmin?: boolean;
   roles?: OrgRole[];
+  grants?: Grants;
   workspaceStatus?: WorkspaceStatus;
 };
 

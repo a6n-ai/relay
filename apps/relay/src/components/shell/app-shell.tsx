@@ -80,7 +80,7 @@ function Groups({ groups, active }: { groups: NavGroup[]; active: Active }) {
 
 export function AppShell({ shell, find, children }: { shell: Shell; find?: ReactNode; children: ReactNode }) {
   const { pathname, search } = useLocation();
-  const groups = visibleNav(shell.active?.roles ?? [], shell.platformAdmin, shell.active !== null, usePageOf());
+  const groups = visibleNav(shell.active?.grants ?? [], shell.platformAdmin, shell.active !== null, usePageOf());
   const active = activeNav(pathname, search as Record<string, unknown>);
   return (
     <SidebarProvider>

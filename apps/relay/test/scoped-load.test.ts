@@ -1,3 +1,4 @@
+import { grantsFor } from "../src/shared/permissions";
 import { describe, expect, it } from "vitest";
 import { scopedLoad } from "../src/components/lib/scoped-load";
 import type { Shell } from "../src/shared/views";
@@ -6,7 +7,7 @@ import type { OrgRole } from "../src/shared/roles";
 const shell = (roles: OrgRole[], apps: Shell["apps"] = []): Shell => ({
   user: { id: "u", email: "u@x.test", name: "U" },
   platformAdmin: false,
-  active: { id: "w", name: "W", slug: "w", status: "active", roles },
+  active: { id: "w", name: "W", slug: "w", status: "active", roles, grants: grantsFor(roles) },
   workspaces: [],
   apps,
 });

@@ -26,7 +26,7 @@ export function PageHeader({ crumbs, badge, actions, description }: { crumbs?: C
   const appId = (search as { appId?: string }).appId;
   const trail = crumbs ?? [{ label: page?.title ?? "" }];
   const last = trail.length - 1;
-  const section = sectionTabs(shell.active?.roles ?? [], pathname, search as Record<string, unknown>, pageOf);
+  const section = sectionTabs(shell.active?.grants ?? [], pathname, search as Record<string, unknown>, pageOf);
   const tab = section?.tabs.find((t) => t.id === section.active)?.label;
   const label = (section?.title ? tab : undefined) ?? trail[last]?.label;
   const title = section?.title ?? label;

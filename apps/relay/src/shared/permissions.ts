@@ -39,11 +39,51 @@ export type Resource = keyof typeof ORG_PERMISSIONS;
 export type ActionOf<R extends Resource> = keyof (typeof ORG_PERMISSIONS)[R] & string;
 export type Permission = { [R in Resource]?: readonly ActionOf<R>[] };
 
-const holds = (role: OrgRole, need: Permission): boolean =>
-  (Object.entries(need) as [Resource, readonly string[]][]).every(([resource, actions]) => {
-    const table: Record<string, readonly OrgRole[]> = ORG_PERMISSIONS[resource] ?? {};
-    return actions.every((a) => table[a]?.includes(role));
-  });
+// One entry per role a member holds: resource -> granted actions. Built-ins come from ORG_PERMISSIONS, custom and x- roles from the database.
+export type Statements = Record<string, readonly string[]>;
+export type Grants = readonly Statements[];
 
-// No better-auth import, so the client nav, useCan and the server guard all answer the same way.
-export const allows = (roles: readonly OrgRole[], need: Permission): boolean => roles.some((r) => holds(r, need));
+export const builtInStatements = (role: OrgRole): Statements =>
+  Object.fromEntries(
+    Object.entries(ORG_PERMISSIONS as Record<string, Record<string, readonly OrgRole[]>>)
+      .map(([resource, actions]) => [resource, Object.keys(actions).filter((a) => actions[a].includes(role))] as const)
+      .filter(([, granted]) => granted.length > 0),
+  );
+
+export const grantsFor = (roles: readonly OrgRole[]): Grants => roles.map(builtInStatements);
+
+const holdsAll = (s: Statements, need: Statements) => Object.entries(need).every(([r, actions]) => actions.every((a) => s[r]?.includes(a)));
+
+// Better Auth's hasPermission rule: one role must hold the whole need. No better-auth import, so the client nav, useCan and the server guard answer alike.
+export const allows = (grants: Grants, need: Permission): boolean => grants.some((s) => holdsAll(s, need as Statements));
+
+// Better Auth's rule for granting a role: each action alone must be held by some role the actor has.
+export const canGrant = (grants: Grants, want: Statements): boolean =>
+  Object.entries(want).every(([r, actions]) => actions.every((a) => grants.some((s) => s[r]?.includes(a))));
+
+const RESOURCE_LABEL: Partial<Record<Resource, string>> = {
+  organization: "Workspace",
+  member: "Members",
+  invitation: "Invites",
+  team: "Teams",
+  ac: "Roles",
+  tenant: "Apps",
+  sending: "Sending",
+  mailbox: "Mailboxes",
+  campaign: "Campaigns",
+  list: "Lists",
+  template: "Templates",
+  webhook: "Webhooks",
+  log: "Message log",
+  settings: "Settings",
+  workspace: "Usage",
+};
+
+const actionLabel = (a: string) => (a === "log_all" ? "All logs" : a.charAt(0).toUpperCase() + a.slice(1));
+
+// What the role and extras grids offer. staff is internal and never granted from the screen.
+export const PERMISSION_GRID = (Object.keys(RESOURCE_LABEL) as Resource[]).map((resource) => ({
+  resource,
+  label: RESOURCE_LABEL[resource] as string,
+  actions: Object.keys(ORG_PERMISSIONS[resource]).map((action) => ({ action, label: actionLabel(action) })),
+}));

@@ -4,6 +4,7 @@ import { app, member, user, workspace } from "../db/security/schema";
 import type { Env } from "../env";
 import { createAuth } from "../auth";
 import { parseRoles } from "../auth/session";
+import { loadGrants } from "../auth/role-grants";
 import type { Session } from "./principal";
 import { type Shell } from "../shared/views";
 
@@ -44,7 +45,7 @@ export async function loadShell(env: Env, { headers, userId, platformAdmin, acti
   return {
     user: u,
     platformAdmin,
-    active: current && { id: current.id, name: current.name, slug: current.slug, status: current.status, roles: parseRoles(current.role) },
+    active: current && { id: current.id, name: current.name, slug: current.slug, status: current.status, roles: parseRoles(current.role), grants: await loadGrants(env, current.id, current.role) },
     workspaces: memberships.map(({ id, name }) => ({ id, name })),
     apps,
   };

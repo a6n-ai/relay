@@ -6,6 +6,8 @@ import { securityDb } from "../src/db/security/client";
 import { member, organizationRole, user } from "../src/db/security/schema";
 import { addMember, BASE, cookieFor, createWorkspace, headersFor, json, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
+import { loadGrants } from "../src/auth/role-grants";
+import { ORG_PERMISSIONS, allows, type Permission } from "../src/shared/permissions";
 
 const db = securityDb(env);
 
@@ -59,5 +61,23 @@ describe("dynamic access control", () => {
     const b = await memberIdOf(workspaceId, "roles-b@example.com");
     const res = await post(cookie, "/organization/update-member-role", { memberId: a, role: ["member", `x-${b}`] });
     expect(res.status).toBe(400);
+  });
+});
+
+describe("grants parity", () => {
+  it("relay and better-auth agree for a custom role", async () => {
+    const { cookie, workspaceId } = await ownerWorkspace("roles-owner4@example.com", "roles-four");
+    await createAuth(env).api.createOrgRole({ headers: headersFor(cookie), body: { role: "support", permission: { campaign: ["read", "send"] } } });
+    const memberCookie = await addMember(workspaceId, "roles-c@example.com", "member");
+    const id = await memberIdOf(workspaceId, "roles-c@example.com");
+    await db.update(member).set({ role: "support" }).where(eq(member.id, id));
+    const grants = await loadGrants(env, workspaceId, "support");
+    for (const [resource, actions] of Object.entries(ORG_PERMISSIONS)) {
+      for (const action of Object.keys(actions)) {
+        const need = { [resource]: [action] } as Permission;
+        const ba = await createAuth(env).api.hasPermission({ headers: headersFor(memberCookie), body: { permissions: need as Record<string, string[]> } });
+        expect(allows(grants, need), `${resource}:${action}`).toBe(ba.success);
+      }
+    }
   });
 });

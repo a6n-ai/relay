@@ -3,6 +3,7 @@ import { securityDb } from "../db/security/client";
 import { member, workspace } from "../db/security/schema";
 import type { Env } from "../env";
 import { allows } from "../shared/permissions";
+import { loadGrants } from "../auth/role-grants";
 import { assertSameOrigin, parseRoles, requireSession } from "../auth/session";
 import type { Principal, Session } from "../services/principal";
 import { RelayError } from "../shared/errors";
@@ -26,14 +27,15 @@ export async function requireActor(
   if (!row) throw new RelayError("not a member");
 
   const roles = parseRoles(row.role);
+  const grants = await loadGrants(env, activeWorkspaceId, row.role);
   const permission = need.permission;
-  if (permission && !allows(roles, permission)) {
+  if (permission && !allows(grants, permission)) {
     throw new RelayError("forbidden");
   }
 
   if (need.write && isSuspended(row.status)) throw new RelayError("workspace suspended");
 
-  return { userId, platformAdmin, workspaceId: activeWorkspaceId, appId: null, keyId: null, roles, workspaceStatus: row.status };
+  return { userId, platformAdmin, workspaceId: activeWorkspaceId, appId: null, keyId: null, roles, grants, workspaceStatus: row.status };
 }
 
 // A write checks the origin before the session, so a cross-origin request never learns whether it was signed in.

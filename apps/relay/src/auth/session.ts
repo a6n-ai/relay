@@ -1,7 +1,7 @@
 import type { Env } from "../env";
 import { createAuth } from "./index";
 import { RelayError } from "../shared/errors";
-import { ORG_ROLES, type OrgRole } from "../shared/roles";
+import { isOrgRole, type OrgRole } from "../shared/roles";
 
 // The cookie cache can hold a role or suspension decision from before a change, so the session is read from the database.
 export async function requireSession(
@@ -18,7 +18,6 @@ export async function requireSession(
   };
 }
 
-const isOrgRole = (role: string): role is OrgRole => (ORG_ROLES as readonly string[]).includes(role);
 export const parseRoles = (raw: string): OrgRole[] => raw.split(",").map((r) => r.trim()).filter(isOrgRole);
 
 // D1 names the violated index in the message; drizzle may wrap the error, so the cause chain is walked too.

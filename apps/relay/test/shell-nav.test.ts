@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allows } from "../src/shared/permissions";
+import { allows, grantsFor } from "../src/shared/permissions";
 import { pageOf } from "./shell-pages";
 import { activeNav, createItems, sectionTabs, visibleNav } from "../src/components/shell/nav";
 
@@ -7,15 +7,15 @@ const ids = (groups: ReturnType<typeof visibleNav>) => groups.map((g) => g.id);
 
 describe("visibleNav", () => {
   it("shows a platform admin with no workspace only Admin", () => {
-    expect(visibleNav([], true, false, pageOf).flatMap((g) => g.items.map((i) => i.id))).toEqual(["admin"]);
+    expect(visibleNav(grantsFor([]), true, false, pageOf).flatMap((g) => g.items.map((i) => i.id))).toEqual(["admin"]);
   });
 
   it("hides the platform group from a member", () => {
-    expect(ids(visibleNav(["member"], false, true, pageOf))).not.toContain("platform");
+    expect(ids(visibleNav(grantsFor(["member"]), false, true, pageOf))).not.toContain("platform");
   });
 
   it("shows only the platform group and unrestricted items to a platform admin with no roles", () => {
-    const groups = visibleNav([], true, true, pageOf);
+    const groups = visibleNav(grantsFor([]), true, true, pageOf);
     expect(ids(groups)).toEqual(["work", "setup", "platform"]);
     const work = groups.find((g) => g.id === "work");
     const setup = groups.find((g) => g.id === "setup");
@@ -51,30 +51,30 @@ describe("activeNav", () => {
 
 describe("createItems", () => {
   it("is empty when the workspace is suspended", () => {
-    expect(createItems(["owner"], true)).toEqual([]);
+    expect(createItems(grantsFor(["owner"]), true)).toEqual([]);
   });
 
   it("returns only the create actions a member may use", () => {
-    const items = createItems(["member"], false);
-    const expected = createItems(["owner"], false).filter((i) => allows(["member"], i.need));
+    const items = createItems(grantsFor(["member"]), false);
+    const expected = createItems(grantsFor(["owner"]), false).filter((i) => allows(grantsFor(["member"]), i.need));
     expect(items.map((i) => i.id)).toEqual(expected.map((i) => i.id));
-    expect(items.every((i) => allows(["member"], i.need))).toBe(true);
+    expect(items.every((i) => allows(grantsFor(["member"]), i.need))).toBe(true);
     expect(items.map((i) => i.id)).not.toContain("app");
   });
 });
 
 describe("sectionTabs", () => {
   it("lists Messages tabs and follows the dir search", () => {
-    expect(sectionTabs(["owner"], "/messages", { dir: "in" }, pageOf)).toMatchObject({ title: "Messages", active: "received" });
-    expect(sectionTabs(["owner"], "/messages", {}, pageOf)?.tabs.map((t) => t.label)).toEqual(["Sent", "Received", "Failed", "Suppressed"]);
+    expect(sectionTabs(grantsFor(["owner"]), "/messages", { dir: "in" }, pageOf)).toMatchObject({ title: "Messages", active: "received" });
+    expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)?.tabs.map((t) => t.label)).toEqual(["Sent", "Received", "Failed", "Suppressed"]);
   });
 
   it("has no tabs on a detail page or a page without sections", () => {
-    expect(sectionTabs(["owner"], "/messages/abc", {}, pageOf)).toBeNull();
-    expect(sectionTabs(["owner"], "/domains", {}, pageOf)).toBeNull();
+    expect(sectionTabs(grantsFor(["owner"]), "/messages/abc", {}, pageOf)).toBeNull();
+    expect(sectionTabs(grantsFor(["owner"]), "/domains", {}, pageOf)).toBeNull();
   });
 
   it("gives an app its Overview and Webhooks tabs", () => {
-    expect(sectionTabs(["owner"], "/apps/a1/webhooks", {}, pageOf)).toMatchObject({ title: null, active: "webhooks" });
+    expect(sectionTabs(grantsFor(["owner"]), "/apps/a1/webhooks", {}, pageOf)).toMatchObject({ title: null, active: "webhooks" });
   });
 });

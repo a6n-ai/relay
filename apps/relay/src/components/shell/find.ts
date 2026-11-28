@@ -14,7 +14,7 @@ export type FindEntry = {
 };
 
 export function findEntries(shell: Shell, pageOf: PageOf): FindEntry[] {
-  const roles = shell.active?.roles ?? [];
+  const roles = shell.active?.grants ?? [];
   const pages = visibleNav(roles, shell.platformAdmin, shell.active !== null, pageOf).flatMap((g) =>
     g.items.flatMap((item): FindEntry[] =>
       item.children
