@@ -8,7 +8,7 @@ import { isOrgRole } from "../shared/roles";
 
 export const roleNames = (raw: string): string[] => raw.split(",").map((r) => r.trim()).filter(Boolean);
 
-function parse(json: string): Statements | null {
+export function parseStatements(json: string): Statements | null {
   try {
     const v = JSON.parse(json) as unknown;
     return v && typeof v === "object" && !Array.isArray(v) ? (v as Statements) : null;
@@ -19,7 +19,7 @@ function parse(json: string): Statements | null {
 
 // Same merge as Better Auth's hasPermission: a row named like a built-in adds to it; a name with neither is skipped.
 export function resolveGrants(raw: string, rows: { role: string; permission: string }[]): Grants {
-  const byName = new Map(rows.map((r) => [r.role, parse(r.permission)]));
+  const byName = new Map(rows.map((r) => [r.role, parseStatements(r.permission)]));
   return roleNames(raw).flatMap((name) => {
     const base = isOrgRole(name) ? builtInStatements(name) : null;
     const extra = byName.get(name) ?? null;

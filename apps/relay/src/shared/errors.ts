@@ -36,7 +36,7 @@ export const ERRORS = {
   "domain name does not match": { status: 400, copy: "Type the domain name exactly to confirm the delete." },
   "invite limit reached": { status: 429, copy: "This workspace has reached its daily invite limit. Try again tomorrow." },
   "mailbox taken": { status: 409, copy: "That mailbox address is already in use. Pick another." },
-  "role in use": { status: 409, copy: "Someone still has this role. Give them another role first." },
+  "role in use": { status: 409, copy: "Someone still has this role, or a pending invite uses it. Change their role or cancel the invite first." },
   "role name taken": { status: 409, copy: "A role with that name already exists." },
   "role limit reached": { status: 409, copy: "This workspace has the most custom roles it can have. Delete one first." },
   "personal mailbox": { status: 409, copy: "A personal mailbox can't be used for this." },

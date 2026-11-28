@@ -2,9 +2,9 @@ import { isAPIError } from "better-auth/api";
 import { and, eq } from "drizzle-orm";
 import { createAuth } from "../auth";
 import { authError } from "../auth/errors";
-import { roleNames } from "../auth/role-grants";
+import { parseStatements, roleNames } from "../auth/role-grants";
 import { securityDb } from "../db/security/client";
-import { member, organizationRole } from "../db/security/schema";
+import { invitation, member, organizationRole } from "../db/security/schema";
 import type { Env } from "../env";
 import { builtInStatements, canGrant, type Statements } from "../shared/permissions";
 import { RelayError } from "../shared/errors";
@@ -28,13 +28,7 @@ export async function roleCall<T>(call: () => Promise<T>): Promise<T> {
   }
 }
 
-const parse = (json: string): Statements => {
-  try {
-    return JSON.parse(json) as Statements;
-  } catch {
-    return {};
-  }
-};
+const parse = (json: string): Statements => parseStatements(json) ?? {};
 
 export async function listRoles(env: Env, p: Principal): Promise<RoleView[]> {
   const db = securityDb(env);
@@ -86,6 +80,13 @@ export async function updateRole(env: Env, p: Principal, headers: Headers, input
 
 export async function deleteRole(env: Env, p: Principal, headers: Headers, id: string): Promise<void> {
   const row = await ownRole(env, p, id);
+  // Better Auth counts members only; a pending invite with this role would accept into a role that no longer exists.
+  const [pending] = await securityDb(env)
+    .select({ id: invitation.id })
+    .from(invitation)
+    .where(and(eq(invitation.organizationId, p.workspaceId), eq(invitation.role, row.role), eq(invitation.status, "pending")))
+    .limit(1);
+  if (pending) throw new RelayError("role in use");
   await roleCall(() => createAuth(env).api.deleteOrgRole({ headers, body: { roleId: id } }));
   await audit(env, p, "role.delete", id, { name: row.role });
 }

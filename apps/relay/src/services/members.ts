@@ -15,7 +15,7 @@ import { audit, type Principal, type Session } from "./principal";
 import { type ErrorCode, RelayError } from "../shared/errors";
 import { hiddenRole, isHiddenRole, isOrgRole, ROLE_LABEL } from "../shared/roles";
 import { builtInStatements, canGrant, type Grants, type Statements } from "../shared/permissions";
-import { loadGrants, mayChangeAccess, roleNames } from "../auth/role-grants";
+import { loadGrants, mayChangeAccess, parseStatements, resolveGrants, roleNames } from "../auth/role-grants";
 import { roleCall } from "./roles";
 import { isSuspended } from "../shared/limits";
 
@@ -69,16 +69,21 @@ export async function listPeople(env: Env, p: Principal) {
     .select({ role: organizationRole.role, permission: organizationRole.permission })
     .from(organizationRole)
     .where(eq(organizationRole.organizationId, ws));
-  const extrasOf = new Map(hiddenRows.filter((r) => isHiddenRole(r.role)).map((r) => [r.role, JSON.parse(r.permission) as Statements]));
+  const extrasOf = new Map(hiddenRows.filter((r) => isHiddenRole(r.role)).map((r) => [r.role, parseStatements(r.permission) ?? {}]));
+  const label = (name: string) => (isOrgRole(name) ? ROLE_LABEL[name] : name);
   return {
     members: rows.map(({ role, ...m }) => {
-      const main = roleNames(role).find((r) => !isHiddenRole(r)) ?? "member";
+      const visible = roleNames(role).filter((r) => !isHiddenRole(r));
+      const main = visible[0] ?? "member";
       return {
         ...m,
         roles: parseRoles(role),
         role: main,
-        roleLabel: isOrgRole(main) ? ROLE_LABEL[main] : main,
+        // Every visible role is named, so a member holding two never looks like one; saving Edit access keeps only the chosen role.
+        roleLabel: visible.map(label).join(", ") || label(main),
         extras: extrasOf.get(hiddenRole(m.id)) ?? {},
+        // Same rule the server applies on save and remove: the actor must hold everything this member holds.
+        canEdit: mayChangeAccess(p.grants ?? [], [], resolveGrants(role, hiddenRows)),
       };
     }),
     invites: invites.map((i) => ({

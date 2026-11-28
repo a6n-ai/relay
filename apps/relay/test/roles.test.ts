@@ -266,3 +266,37 @@ describe("no access wider than your own", () => {
     expect(rows).toHaveLength(1);
   });
 });
+
+describe("review follow-ups", () => {
+  it("a bad permission row does not break the members list, and every role is named", async () => {
+    const { cookie, workspaceId } = await ownerWorkspace("fu-bad-owner@example.com", "fu-bad");
+    const p = await requireActor(env, headersFor(cookie));
+    await addMember(workspaceId, "fu-bad-m@example.com", "member");
+    const m = await memberIdOf(workspaceId, "fu-bad-m@example.com");
+    await db.insert(organizationRole).values({ organizationId: workspaceId, role: hiddenRole(m), permission: "{bad" });
+    await db.update(member).set({ role: `member,billing,${hiddenRole(m)}` }).where(eq(member.id, m));
+    const row = (await listPeople(env, p)).members.find((x) => x.id === m);
+    expect(row).toMatchObject({ extras: {}, roleLabel: "Member, Billing", canEdit: true });
+  });
+
+  it("refuses deleting a role a pending invite uses", async () => {
+    const { cookie } = await ownerWorkspace("fu-inv-owner@example.com", "fu-inv");
+    const headers = headersFor(cookie);
+    const p = await requireActor(env, headers);
+    const { id } = await createRole(env, p, headers, { name: "support", statements: { campaign: ["read"] } });
+    await inviteMember(env, p, headers, { email: "fu-inv-new@example.com", role: "support" });
+    await expect(deleteRole(env, p, headers, id)).rejects.toThrow("role in use");
+  });
+
+  it("marks members the actor cannot edit", async () => {
+    const { cookie, workspaceId } = await ownerWorkspace("fu-edit-owner@example.com", "fu-edit");
+    const owner = await requireActor(env, headersFor(cookie));
+    const dCookie = await addMember(workspaceId, "fu-edit-d@example.com", "member");
+    const d = await memberIdOf(workspaceId, "fu-edit-d@example.com");
+    await setMemberAccess(env, owner, headersFor(cookie), { memberId: d, role: "member", extras: { member: ["update"] } });
+    await addMember(workspaceId, "fu-edit-admin@example.com", "admin");
+    const admin = await memberIdOf(workspaceId, "fu-edit-admin@example.com");
+    const people = await listPeople(env, await requireActor(env, headersFor(dCookie)));
+    expect(people.members.find((x) => x.id === admin)?.canEdit).toBe(false);
+  });
+});

@@ -14,6 +14,7 @@ import { ROLE_LABEL, isOrgRole } from "../../shared/roles";
 import { confirmAction } from "../../components/lib/run-action";
 import { EditAccessDialog } from "../../components/settings/edit-access-dialog";
 import { fetchRoles } from "../../console/roles.fns";
+import { canGrant } from "../../shared/permissions";
 import { InviteForm } from "../../components/settings/invite-form";
 import { SuspendedNotice } from "../../components/settings/suspended-notice";
 import { PageHeader } from "../../components/shell/page-header";
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/_app/settings_/members")({
   }),
   loader: async () => {
     const [people, domains, roles] = await Promise.all([fetchPeople(), fetchDomains(), fetchRoles()]);
-    return { people, domains: domains ?? [], customRoles: (roles ?? []).filter((r) => !r.builtIn).map((r) => r.name) };
+    return { people, domains: domains ?? [], customRoles: (roles ?? []).filter((r) => !r.builtIn).map((r) => ({ name: r.name, statements: r.statements })) };
   },
   pendingComponent: () => <ListSkeleton columns={4} search action />,
   component: MembersPage,
@@ -44,13 +45,16 @@ type Row =
   | { kind: "invite"; id: string; name: string; email: string; role: string; status: "invited" | "expired" };
 
 function MembersPage() {
-  const { people, domains, customRoles } = Route.useLoaderData();
+  const { people, domains, customRoles: allCustom } = Route.useLoaderData();
   const [q, setQ] = useUrlFilter("q");
   const { shell } = Route.useRouteContext();
   const router = useRouter();
   const suspended = isSuspended(shell.active?.status);
   const ownerActor = (shell.active?.roles ?? []).includes("owner");
   const canManage = useCan({ member: ["update"] });
+  const grants = shell.active?.grants ?? [];
+  // Only roles the actor holds in full; the server refuses the rest.
+  const customRoles = allCustom.filter((r) => canGrant(grants, r.statements)).map((r) => r.name);
   const canRemove = useCan({ member: ["delete"] });
   const canInvite = useCan({ invitation: ["create"] });
   const canCancel = useCan({ invitation: ["cancel"] });
@@ -111,10 +115,10 @@ function MembersPage() {
             : [
                 {
                   label: "Edit access",
-                  hidden: !canManage || (!ownerActor && people.members.find((m) => m.id === r.id)?.roles.includes("owner")),
+                  hidden: !canManage || !people.members.find((m) => m.id === r.id)?.canEdit || (!ownerActor && people.members.find((m) => m.id === r.id)?.roles.includes("owner")),
                   onSelect: () => setChanging(r.id),
                 },
-                { label: "Remove member", destructive: true, hidden: !canRemove, onSelect: () => setRemoving(r.id) },
+                { label: "Remove member", destructive: true, hidden: !canRemove || !people.members.find((m) => m.id === r.id)?.canEdit, onSelect: () => setRemoving(r.id) },
               ]
         }
       />
@@ -124,7 +128,7 @@ function MembersPage() {
           member={changingMember}
           customRoles={customRoles}
           canGrantOwner={ownerActor}
-          grants={shell.active?.grants ?? []}
+          grants={grants}
           onOpenChange={(o) => !o && setChanging(null)}
         />
       ) : null}
