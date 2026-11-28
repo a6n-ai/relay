@@ -117,6 +117,20 @@ export const teamMember = sqliteTable("team_member", {
   createdAt: createdAt(),
 });
 
+// Better Auth dynamic access control: a workspace's custom roles, and each member's hidden x-<memberId> extras role.
+export const organizationRole = sqliteTable(
+  "organization_role",
+  {
+    id: id("rol"),
+    organizationId: text("organization_id").notNull().references(() => workspace.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    permission: text("permission").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("organization_role_org_role").on(t.organizationId, t.role)],
+);
+
 export const app = sqliteTable(
   "app",
   {

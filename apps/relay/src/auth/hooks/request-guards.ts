@@ -34,4 +34,12 @@ export async function guardRequest(env: Env, ctx: HookCtx): Promise<void> {
   if (ctx.request && ctx.path === "/organization/accept-invitation") throw new APIError("BAD_REQUEST", { message: "accept through the console" });
   // A resend mails again without beforeCreateInvitation, so it would skip the daily cap.
   if (ctx.path === "/organization/invite-member" && ctx.body?.resend) throw new APIError("BAD_REQUEST", { message: "resend is not supported" });
+  // Role names are checked in the console (no built-in names, no x- prefix); over HTTP a role named "member" would widen every member.
+  if (ctx.request && ["/organization/create-role", "/organization/update-role", "/organization/delete-role"].includes(ctx.path))
+    throw new APIError("BAD_REQUEST", { message: "manage roles through the console" });
+  // x-<memberId> holds one member's extras; it may only sit on that member.
+  if (ctx.request && ctx.path === "/organization/update-member-role") {
+    const roles = [ctx.body?.role].flat().flatMap((r) => (typeof r === "string" ? r.split(",") : [])).map((r) => r.trim());
+    if (roles.some((r) => r.startsWith("x-") && r !== `x-${ctx.body?.memberId}`)) throw new APIError("BAD_REQUEST", { message: "invalid role" });
+  }
 }

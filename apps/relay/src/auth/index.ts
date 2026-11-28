@@ -16,6 +16,7 @@ import {
   team,
   teamMember,
   user,
+  organizationRole,
   rateLimit,
   verification,
   workspace,
@@ -51,6 +52,7 @@ const ID_PREFIX: Record<string, string> = {
   teamMember: "tmm",
   rateLimit: "rtl",
   apikey: "key",
+  organizationRole: "rol",
 };
 
 const DAY_S = 24 * 60 * 60;
@@ -72,7 +74,7 @@ export function createAuth(env: Env) {
     onAPIError: { errorURL: "/sign-in" },
     database: drizzleAdapter(securityDb(env), {
       provider: "sqlite",
-      schema: { user, session, account, verification, workspace, member, invitation, team, teamMember, rateLimit, apikey: apiKey },
+      schema: { user, session, account, verification, workspace, member, invitation, team, teamMember, organizationRole, rateLimit, apikey: apiKey },
     }),
     // Invite-only: Google never creates a user (disableSignUp), and a Google email with no user row is refused with signup_disabled.
     // google is deliberately not in trustedProviders: that would link on an unverified Google email. Without it, linking needs Google's email_verified.
@@ -145,6 +147,7 @@ export function createAuth(env: Env) {
         ac: orgAc,
         roles: orgRoles,
         teams: { enabled: true, defaultTeam: { enabled: false }, allowRemovingAllTeams: true },
+        dynamicAccessControl: { enabled: true, maximumRolesPerOrganization: 100 },
         // Better Auth passes the stored row, so recoveryEmail comes from the server-created invitation, never from a request body.
         sendInvitationEmail: async ({ id, email, role, invitation }) => {
           const recovery = (invitation as { recoveryEmail?: string | null }).recoveryEmail;
