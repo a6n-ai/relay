@@ -122,6 +122,7 @@ async function checkMailboxTarget(env: Env, workspaceId: string, mailbox: string
 
 export async function inviteMember(env: Env, p: Principal, headers: Headers, input: InviteInput): Promise<{ id: string }> {
   if (input.role === "owner" && !p.roles?.includes("owner")) throw new RelayError("forbidden");
+  await assertMayAssign(env, p, input.role);
   // beforeCreateInvitation refuses at the cap; the recount below catches concurrent requests that all passed it.
   const cap = await inviteCap(env, p.workspaceId);
   const mailbox = input.kind === "mailbox" ? input : null;
@@ -199,7 +200,7 @@ export async function setMemberAccess(
   const target = await ownMember(env, p, input.memberId);
   const touchesOwner = input.role === "owner" || target.roles.includes("owner");
   if (touchesOwner && !p.roles?.includes("owner")) throw new RelayError("forbidden");
-  if (!isOrgRole(input.role) && !(await customRoleExists(env, p.workspaceId, input.role))) throw new RelayError("invalid input");
+  await assertMayAssign(env, p, input.role);
   if (!canGrant(p.grants ?? [], input.extras)) throw new RelayError("forbidden");
   const auth = createAuth(env);
   const hidden = hiddenRole(input.memberId);
@@ -213,6 +214,17 @@ export async function setMemberAccess(
   }
   await authCall(() => auth.api.updateMemberRole({ headers, body: { memberId: input.memberId, role: [input.role] } }));
   if (had) await roleCall(() => auth.api.deleteOrgRole({ headers, body: { roleName: hidden } }));
+}
+
+// A custom role is assigned only by someone who holds all of it, so an admin cannot hand out a role an owner made.
+async function assertMayAssign(env: Env, p: Principal, role: string): Promise<void> {
+  if (isOrgRole(role)) return;
+  const [row] = await securityDb(env)
+    .select({ permission: organizationRole.permission })
+    .from(organizationRole)
+    .where(and(eq(organizationRole.organizationId, p.workspaceId), eq(organizationRole.role, role)));
+  if (!row || isHiddenRole(role)) throw new RelayError("invalid input");
+  if (!canGrant(p.grants ?? [], JSON.parse(row.permission) as Statements)) throw new RelayError("forbidden");
 }
 
 async function customRoleExists(env: Env, workspaceId: string, name: string): Promise<boolean> {

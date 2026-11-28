@@ -8,7 +8,7 @@ import { addMember, BASE, cookieFor, createWorkspace, headersFor, json, ORIGIN, 
 import { applyMigrations } from "./migrate";
 import { requireActor } from "../src/console/actor";
 import { createRole, deleteRole, listRoles } from "../src/services/roles";
-import { listPeople, removeMember, setMemberAccess } from "../src/services/members";
+import { inviteMember, listPeople, removeMember, setMemberAccess } from "../src/services/members";
 import { roleInput } from "../src/console/schemas";
 import { hiddenRole } from "../src/shared/roles";
 import { loadGrants } from "../src/auth/role-grants";
@@ -191,6 +191,18 @@ describe("member access", () => {
     await setMemberAccess(env, p, headers, { memberId: a, role: "member", extras: { invitation: ["create"] } });
     const res = await createAuth(env).api.createInvitation({ headers: headersFor(aCookie), body: { email: "acc-ba-new@example.com", role: "member" } });
     expect(res.email).toBe("acc-ba-new@example.com");
+  });
+
+  it("cannot assign a custom role holding more than the actor", async () => {
+    const { headers: ownerHeaders, workspaceId, p: owner, a } = await team("acc-esc");
+    await createRole(env, owner, ownerHeaders, { name: "boss", statements: { organization: ["delete"] } });
+    const adminCookie = await addMember(workspaceId, "acc-esc-admin@example.com", "admin");
+    const headers = headersFor(adminCookie);
+    const p = await requireActor(env, headers);
+    await expect(setMemberAccess(env, p, headers, { memberId: a, role: "boss", extras: {} })).rejects.toThrow("forbidden");
+    await expect(inviteMember(env, p, headers, { email: "acc-esc-new@example.com", role: "boss" })).rejects.toThrow("forbidden");
+    const res = await post(adminCookie, "/organization/update-member-role", { memberId: a, role: "boss" });
+    expect(res.status).toBe(400);
   });
 
   it("cannot grant beyond own permissions", async () => {

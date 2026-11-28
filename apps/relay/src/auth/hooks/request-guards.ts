@@ -4,7 +4,7 @@ import type { Env } from "../../env";
 import { emailWithinCap } from "../rate-limit";
 import { needsFreshSignIn, STALE_SESSION_MESSAGE } from "../password";
 import type { HookCtx } from "./types";
-import { hiddenRole } from "../../shared/roles";
+import { isOrgRole } from "../../shared/roles";
 
 // Per-request refusals that run before any endpoint handler.
 export async function guardRequest(env: Env, ctx: HookCtx): Promise<void> {
@@ -38,9 +38,9 @@ export async function guardRequest(env: Env, ctx: HookCtx): Promise<void> {
   // Role names are checked in the console (no built-in names, no x- prefix); over HTTP a role named "member" would widen every member.
   if (ctx.request && ["/organization/create-role", "/organization/update-role", "/organization/delete-role"].includes(ctx.path))
     throw new APIError("BAD_REQUEST", { message: "manage roles through the console" });
-  // x-<memberId> holds one member's extras; it may only sit on that member.
-  if (ctx.request && ctx.path === "/organization/update-member-role") {
+  // Custom and x- roles are assigned only through the console, which checks the actor holds all of the role. Over HTTP only built-ins pass.
+  if (ctx.request && (ctx.path === "/organization/update-member-role" || ctx.path === "/organization/invite-member")) {
     const roles = [ctx.body?.role].flat().flatMap((r) => (typeof r === "string" ? r.split(",") : [])).map((r) => r.trim());
-    if (roles.some((r) => r.startsWith("x-") && r !== hiddenRole(String(ctx.body?.memberId)))) throw new APIError("BAD_REQUEST", { message: "invalid role" });
+    if (roles.some((r) => !isOrgRole(r))) throw new APIError("BAD_REQUEST", { message: "assign custom roles through the console" });
   }
 }
