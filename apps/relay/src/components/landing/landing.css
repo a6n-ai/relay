@@ -58,7 +58,7 @@
 .ld-link:hover .ld-arrow {
   transform: translateX(2px);
 }
-/* Buttons: hover is instant (DESIGN.md). Docs floods with the foreground, Sign in inverts to an outline. */
+/* Buttons: hover is instant (.agents/docs/DESIGN.md). Docs floods with the foreground, Sign in inverts to an outline. */
 .ld-docs,
 .ld-signin {
   transition: none;

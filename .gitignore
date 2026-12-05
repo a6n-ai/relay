@@ -21,3 +21,10 @@ apps/relay/cloudflare/dist-raw
 # Specs and plans stay local
 docs/superpowers/
 docs/plans/
+
+# Local issue tracker and specs
+.scratch/
+
+# Docs stay local
+/docs/
+.agents/docs/

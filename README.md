@@ -15,7 +15,7 @@ pnpm --filter relay db:migrate:local
 pnpm dev
 ```
 
-Checks: `pnpm typecheck` and `pnpm test`. More in [`TESTING.md`](TESTING.md).
+Checks: `pnpm typecheck` and `pnpm test`.
 
 ## Deploy
 
