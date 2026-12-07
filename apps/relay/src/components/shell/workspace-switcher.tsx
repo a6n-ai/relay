@@ -10,6 +10,7 @@ import { useState } from "react";
 import { isSuspended, type WorkspaceStatus } from "../../shared/limits";
 import { type OrgRole } from "../../shared/roles";
 import { authFetch } from "../lib/auth-fetch";
+import { afterSwitch } from "../lib/path";
 
 type Active = { id: string; name: string; status: WorkspaceStatus; roles: OrgRole[] };
 
@@ -27,6 +28,9 @@ export function WorkspaceSwitcher({ active, workspaces }: { active: Active | nul
       return;
     }
     setError(null);
+    const { location, matches } = router.state;
+    // Search filters can hold ids from the old workspace, so they are dropped too.
+    await router.navigate({ to: afterSwitch(location.pathname, matches.at(-1)?.params ?? {}), search: {}, replace: true });
     await router.invalidate();
   }
 

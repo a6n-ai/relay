@@ -53,6 +53,8 @@ export function AppError({ error }: { error: unknown }) {
   // Outside _app (sign-in, invite) there is no match, so the shell is undefined and only the generic copy can show.
   const shell = useMatch({ from: "/_app", shouldThrow: false, select: (m) => m.context.shell });
   const code = codeOf(error);
+  // A stale link, a deleted record or another workspace's record is not a crash.
+  if (code === "not found") return <DeniedState reason="not-found" />;
   if (!isDenied(code)) {
     return (
       <p role="alert" className="p-6 text-sm text-destructive">
