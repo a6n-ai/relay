@@ -1,0 +1,28 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  One extra SES sending domain for Relay, sending through the existing configuration set so bounces and
+  complaints reach Relay. Add its three DKIM CNAMEs to DNS, and name the domain in worker-iam.yaml so the
+  Worker may send from it. Stack name relay-ses-<client>.
+Parameters:
+  Domain:
+    Type: String
+    Description: Sending domain, for example gharka.a6n.ai
+  ConfigurationSetName:
+    Type: String
+    Default: relay-prod
+Resources:
+  Identity:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: !Ref Domain
+      DkimSigningAttributes:
+        NextSigningKeyLength: RSA_2048_BIT
+      ConfigurationSetAttributes:
+        ConfigurationSetName: !Ref ConfigurationSetName
+      Tags:
+        - { Key: app, Value: relay }
+        - { Key: env, Value: prod }
+Outputs:
+  Dkim:
+    Description: Three CNAMEs, <token>._domainkey.<domain> -> <token>.dkim.amazonses.com
+    Value: !Join [",", [!GetAtt Identity.DkimDNSTokenValue1, !GetAtt Identity.DkimDNSTokenValue2, !GetAtt Identity.DkimDNSTokenValue3]]

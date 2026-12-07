@@ -24,6 +24,10 @@ Parameters:
     Type: String
     Default: ""
     Description: Optional second SES identity, for example tiffingrab.ca when campaigns send from the root domain
+  SesAdditionalIdentity:
+    Type: String
+    Default: ""
+    Description: Optional third SES identity in ResourceRegion, for example gharka.a6n.ai
   SesConfigurationSet:
     Type: String
     Description: SES configuration set name, for example xplorers-prod
@@ -69,7 +73,7 @@ Parameters:
     Type: String
     AllowedValues: ["true", "false"]
     Default: "false"
-    Description: "true drops the Deny on deleting the named SES identities (SesIdentity, SesExtraIdentity, SesUsEastIdentity, SesUsEastExtraIdentity) so Relay can release a domain it created. Sends are unaffected either way. Leave false unless the owner has chosen to allow deletes."
+    Description: "true drops the Deny on deleting the named SES identities (SesIdentity, SesExtraIdentity, SesAdditionalIdentity, SesUsEastIdentity, SesUsEastExtraIdentity) so Relay can release a domain it created. Sends are unaffected either way. Leave false unless the owner has chosen to allow deletes."
 
 Conditions:
   AwsLocation: !Equals [!Ref EnableAwsLocation, "true"]
@@ -77,6 +81,7 @@ Conditions:
   DenyNamedIdentityDelete: !Equals [!Ref AllowDeleteSharedIdentities, "false"]
   ExtraConfigSet: !Not [!Equals [!Ref SesExtraConfigurationSet, ""]]
   ExtraIdentity: !Not [!Equals [!Ref SesExtraIdentity, ""]]
+  AdditionalIdentity: !Not [!Equals [!Ref SesAdditionalIdentity, ""]]
   SesEventSettings: !Not [!Equals [!Join ["", !Ref SesEventConfigSets], ""]]
   S3Files: !Not [!Equals [!Ref FilesBucketName, ""]]
   AdditionalConfigSet: !Not [!Equals [!Ref SesAdditionalConfigurationSet, ""]]
@@ -115,6 +120,10 @@ Resources:
               - !If
                 - ExtraIdentity
                 - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/${SesExtraIdentity}"
+                - !Ref AWS::NoValue
+              - !If
+                - AdditionalIdentity
+                - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/${SesAdditionalIdentity}"
                 - !Ref AWS::NoValue
               - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:configuration-set/${SesConfigurationSet}"
               - !If
@@ -186,6 +195,10 @@ Resources:
                 - !If
                   - ExtraIdentity
                   - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/${SesExtraIdentity}"
+                  - !Ref AWS::NoValue
+                - !If
+                  - AdditionalIdentity
+                  - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/${SesAdditionalIdentity}"
                   - !Ref AWS::NoValue
                 - !If
                   - ExtraIdentity
