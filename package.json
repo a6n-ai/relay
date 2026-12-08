@@ -10,7 +10,7 @@
     "check": "turbo run typecheck test"
   },
   "devDependencies": {
-    "turbo": "^2.11.10",
+    "turbo": "^2.11.14",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }

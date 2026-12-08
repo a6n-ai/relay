@@ -33,6 +33,8 @@ overrides:
   body-parser: "^2.4.0"
   qs: "^6.16.1"
   better-auth: "^1.7.12"
+  # One copy only: a second one splits @better-auth/core and the plugin endpoints vanish from auth.api types.
+  "@better-auth/utils": "0.5.1"
   "@foundry/ai": "github:a6n-ai/foundry#path:packages/ai"
   "@foundry/cloud": "github:a6n-ai/foundry#path:packages/cloud"
   "@foundry/auth": "github:a6n-ai/foundry#path:packages/auth"

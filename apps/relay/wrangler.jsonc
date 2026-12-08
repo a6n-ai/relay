@@ -4,6 +4,8 @@
   "compatibility_date": "2026-11-23",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "main": "src/server.ts",
+  // The server bundle is minified; the maps keep production stack traces readable.
+  "upload_source_maps": true,
   "observability": { "enabled": true, "traces": { "enabled": true } },
   // The Vite plugin supplies the directory (dist/client); the binding lets the Worker serve the docs 404 page.
   "assets": { "binding": "ASSETS" },
