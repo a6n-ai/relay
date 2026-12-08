@@ -127,6 +127,10 @@ export interface AudienceDeps {
  * LAST and over the final address set, so a recipient reached through both a
  * segment and a list cannot slip past it on one path.
  */
+// requireVerifiedPhone only narrows: a segment without an order rule would match every customer.
+const hasOrderRule = (s: NonNullable<AudienceDef["segment"]>) =>
+  !!(s.minOrderCount || s.minTotalSpend || s.lastOrderAfter || s.lastOrderBefore);
+
 export async function resolveAudienceDetailed(
   deps: AudienceDeps,
   def: AudienceDef,
@@ -138,7 +142,7 @@ export async function resolveAudienceDetailed(
   let lapsedListMembers = 0;
   let unsubscribedListMembers = 0;
 
-  if (def.segment) {
+  if (def.segment && hasOrderRule(def.segment)) {
     const ids = await deps.resolveSegment(def.segment);
     if (ids.length > 0) {
       const select: Record<string, unknown> = {

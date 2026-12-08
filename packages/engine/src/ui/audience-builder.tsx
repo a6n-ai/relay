@@ -4,9 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { UsersIcon } from "lucide-react";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
-// @foundry/ui ships no checkbox; Switch is the existing toggle primitive.
+import { Button } from "@foundry/ui/button";
+import { Checkbox } from "@foundry/ui/checkbox";
 import { Switch } from "@foundry/ui/switch";
 import { Skeleton } from "@foundry/ui/skeleton";
+import { setLists, withSegment } from "./audience-selection";
 import { formatConsentDate } from "./date";
 
 export interface ContactListOption {
@@ -83,15 +85,14 @@ export function AudienceBuilder({
     return () => clearTimeout(t);
   }, [value, refresh, hideCount]);
 
-  const setSegment = (patch: Partial<NonNullable<AudienceValue["segment"]>>) =>
-    onChange({ ...value, segment: { ...value.segment, ...patch } });
+  const setSegment = (patch: NonNullable<AudienceValue["segment"]>) => onChange(withSegment(value, patch));
 
-  const toggleList = (id: string) => {
-    const ids = new Set(value.listIds ?? []);
-    if (ids.has(id)) ids.delete(id);
-    else ids.add(id);
-    onChange({ ...value, listIds: [...ids] });
-  };
+  const [query, setQuery] = useState("");
+  const selected = new Set(value.listIds ?? []);
+  const needle = query.trim().toLowerCase();
+  const shown = lists.filter((l) => l.name.toLowerCase().includes(needle));
+  const shownSelected = shown.filter((l) => selected.has(l.publicId)).length;
+  const select = (ids: string[], on: boolean) => onChange({ ...value, listIds: setLists([...selected], ids, on) });
 
   return (
     <div className="space-y-5">
@@ -121,6 +122,9 @@ export function AudienceBuilder({
           <Input
             id="lastOrderAfter"
             type="date"
+            defaultValue={
+              value.segment?.lastOrderAfter ? new Date(value.segment.lastOrderAfter).toISOString().slice(0, 10) : ""
+            }
             onChange={(e) =>
               setSegment({
                 lastOrderAfter: e.target.value ? new Date(e.target.value).getTime() : undefined,
@@ -147,27 +151,69 @@ export function AudienceBuilder({
       )}
 
       <div className="space-y-2">
-        <Label>Contact lists</Label>
+        <div className="flex items-baseline justify-between gap-3">
+          <Label>Contact lists</Label>
+          {lists.length > 0 && (
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {lists.filter((l) => selected.has(l.publicId)).length} of {lists.length} selected
+            </span>
+          )}
+        </div>
         {lists.length === 0 ? (
           <p className="text-sm text-muted-foreground">No contact lists yet.</p>
         ) : (
-          <ul className="space-y-1.5">
-            {lists.map((l) => (
-              <li key={l.publicId}>
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch
-                    checked={(value.listIds ?? []).includes(l.publicId)}
-                    onCheckedChange={() => toggleList(l.publicId)}
+          <div className="overflow-hidden rounded-lg border">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2">
+              <div className="flex items-center gap-3">
+                <label className="flex items-center gap-3 text-sm font-medium">
+                  <Checkbox
+                    checked={shown.length > 0 && shownSelected === shown.length}
+                    disabled={shown.length === 0}
+                    onCheckedChange={(on) => select(shown.map((l) => l.publicId), on === true)}
                   />
-                  <span className="font-medium">{l.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {l.memberCount} · {l.consentSource.replace(/_/g, " ")} ·{" "}
-                    {formatConsentDate(l.consentAt, timeZone)}
-                  </span>
+                  {needle ? `Select all ${shown.length} shown` : "Select all"}
                 </label>
-              </li>
-            ))}
-          </ul>
+                {selected.size > 0 && (
+                  <Button type="button" variant="ghost" onClick={() => onChange({ ...value, listIds: [] })}>
+                    Clear
+                  </Button>
+                )}
+              </div>
+              <Input
+                type="search"
+                aria-label="Search lists"
+                placeholder="Search lists"
+                className="w-full sm:w-56"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+            {shown.length === 0 ? (
+              <p className="px-3 py-6 text-center text-sm text-muted-foreground">No list matches that name.</p>
+            ) : (
+              <ul className="max-h-96 divide-y overflow-y-auto">
+                {shown.map((l) => (
+                  <li key={l.publicId}>
+                    <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-muted/40">
+                      <Checkbox
+                        checked={selected.has(l.publicId)}
+                        onCheckedChange={(on) => select([l.publicId], on === true)}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{l.name}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {l.consentSource.replace(/_/g, " ")} · {formatConsentDate(l.consentAt, timeZone)}
+                        </span>
+                      </span>
+                      <span className="tabular-nums text-muted-foreground">
+                        {l.memberCount.toLocaleString("en-US")}
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </div>
 

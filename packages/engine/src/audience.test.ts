@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { IMPLIED_CONSENT_MS } from "./compliance";
-import { classifyAudience, dedupeRecipients, isConsentValid } from "./audience";
+import { classifyAudience, dedupeRecipients, isConsentValid, resolveAudienceDetailed } from "./audience";
 
 const DAY = 86_400_000;
 
@@ -109,5 +109,23 @@ describe("classifyAudience — review minors", () => {
     });
     expect(out.recipients).toEqual([]);
     expect(out.breakdown.excluded.suppressed).toBe(1);
+  });
+});
+
+describe("resolveAudienceDetailed segment", () => {
+  const run = async (segment: Record<string, unknown>) => {
+    const resolveSegment = vi.fn(async () => [] as bigint[]);
+    await resolveAudienceDetailed({ db: {} as never, tables: {} as never, users: {} as never, resolveSegment }, { segment });
+    return resolveSegment.mock.calls.length;
+  };
+
+  it("matches no one without an order rule", async () => {
+    expect(await run({})).toBe(0);
+    expect(await run({ requireVerifiedPhone: false })).toBe(0);
+    expect(await run({ requireVerifiedPhone: true })).toBe(0);
+  });
+
+  it("runs once an order rule is set", async () => {
+    expect(await run({ minOrderCount: 1 })).toBe(1);
   });
 });
