@@ -31,14 +31,12 @@ const EMAIL_SCOPE: Partial<Record<string, string>> = {
   "/request-password-reset": "reset-email",
 };
 
-// One upsert keeps the count race-free. Resolves true for paths with no per-address cap.
-export async function emailWithinCap(env: Env, path: string, email: string, device: string | null = null): Promise<boolean> {
-  const scope = EMAIL_SCOPE[path];
-  if (!scope) return true;
+// All known browsers of one person together may try this many times the shared limit, so collecting passes buys nothing.
+const KNOWN_CEILING = 3;
+
+// One upsert keeps the count race-free.
+async function count(env: Env, key: string): Promise<number> {
   const now = Date.now();
-  const key = device
-    ? `${scope}-device:${device}`
-    : `${scope}:${toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email))))}`;
   const expired = sql`${rateLimit.lastRequest} < ${now - WINDOW_S * 1000}`;
   const [row] = await securityDb(env)
     .insert(rateLimit)
@@ -51,5 +49,16 @@ export async function emailWithinCap(env: Env, path: string, email: string, devi
       },
     })
     .returning({ count: rateLimit.count });
-  return row.count <= PATH_MAX[path as keyof typeof PATH_MAX];
+  return row.count;
+}
+
+// Resolves true for paths with no per-address cap.
+export async function emailWithinCap(env: Env, path: string, email: string, device: string | null = null): Promise<boolean> {
+  const scope = EMAIL_SCOPE[path];
+  if (!scope) return true;
+  const max = PATH_MAX[path as keyof typeof PATH_MAX];
+  const who = toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email))));
+  if (!device) return (await count(env, `${scope}:${who}`)) <= max;
+  // The device count first: a device over its own limit does not spend any of the shared ceiling.
+  return (await count(env, `${scope}-device:${device}`)) <= max && (await count(env, `${scope}-known:${who}`)) <= max * KNOWN_CEILING;
 }

@@ -58,6 +58,16 @@ describe("a stranger cannot lock someone out", () => {
     expect(statuses[10]).toBe(429);
   });
 
+  it("gives no extra tries for collecting many passes", async () => {
+    await withPassword("kd-many@example.com");
+    const passes: string[] = [];
+    for (let i = 0; i < 4; i++) passes.push(knownCookie(await signInWith("kd-many@example.com", PASSWORD))!);
+    for (const pass of passes.slice(0, 3)) {
+      for (let i = 0; i < 10; i++) expect((await signInWith("kd-many@example.com", WRONG, pass)).status).toBe(401);
+    }
+    expect((await signInWith("kd-many@example.com", WRONG, passes[3])).status).toBe(429);
+  }, 60_000);
+
   it("ends the pass when the password changes", async () => {
     await withPassword("kd-change@example.com");
     const old = knownCookie(await signInWith("kd-change@example.com", PASSWORD))!;
