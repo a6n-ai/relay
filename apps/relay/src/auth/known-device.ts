@@ -54,6 +54,7 @@ export async function rememberBrowser(env: Env, ctx: HookCtx, resetEmail: string
       maxAge: MAX_AGE_S,
     });
   } catch (error) {
-    console.error(`remember browser failed: ${error instanceof Error ? error.message : "unknown"}`);
+    // The name only: a database error message carries the query parameters, here the address.
+    console.error(`remember browser failed: ${error instanceof Error ? error.name : "unknown"}`);
   }
 }
