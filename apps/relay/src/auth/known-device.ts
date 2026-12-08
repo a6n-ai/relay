@@ -39,16 +39,21 @@ export async function deviceFor(env: Env, email: string, pass: string, now = Dat
 
 /** After a request that proved who is at this browser. `resetEmail` is set by a password reset in this request. */
 export async function rememberBrowser(env: Env, ctx: HookCtx, resetEmail: string): Promise<void> {
-  // An explicit list: impersonation also makes a session, and the admin has not proved they are that person.
-  const signsIn = ctx.path.startsWith("/sign-in/") || ctx.path.startsWith("/callback/") || ctx.path === "/change-password";
-  const proved = signsIn ? ctx.context.newSession?.user.email : ctx.path === "/reset-password" ? resetEmail : "";
-  const pass = proved ? await issuePass(env, proved) : null;
-  if (!pass) return;
-  await ctx.setSignedCookie(KNOWN_COOKIE, pass, ctx.context.secret, {
-    httpOnly: true,
-    secure: env.BETTER_AUTH_URL.startsWith("https://"),
-    sameSite: "lax",
-    path: "/api/auth",
-    maxAge: MAX_AGE_S,
-  });
+  // Best effort: the person has already signed in, so a failure here must not turn that into an error.
+  try {
+    // An explicit list: impersonation also makes a session, and the admin has not proved they are that person.
+    const signsIn = ctx.path.startsWith("/sign-in/") || ctx.path.startsWith("/callback/") || ctx.path === "/change-password";
+    const proved = signsIn ? ctx.context.newSession?.user.email : ctx.path === "/reset-password" ? resetEmail : "";
+    const pass = proved ? await issuePass(env, proved) : null;
+    if (!pass) return;
+    await ctx.setSignedCookie(KNOWN_COOKIE, pass, ctx.context.secret, {
+      httpOnly: true,
+      secure: env.BETTER_AUTH_URL.startsWith("https://"),
+      sameSite: "lax",
+      path: "/api/auth",
+      maxAge: MAX_AGE_S,
+    });
+  } catch (error) {
+    console.error(`remember browser failed: ${error instanceof Error ? error.message : "unknown"}`);
+  }
 }
