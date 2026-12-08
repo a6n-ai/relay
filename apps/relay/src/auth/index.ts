@@ -28,6 +28,7 @@ import { auditAfterRequest, requestMeta, userAuditHooks } from "./hooks/audit";
 import { accountCreateBefore } from "./hooks/oauth-link";
 import { organizationHooks } from "./hooks/org";
 import { guardRequest } from "./hooks/request-guards";
+import { rememberBrowser } from "./known-device";
 import { gateSuspendedWorkspace } from "./hooks/suspended";
 import type { AdminLinkState } from "./hooks/types";
 import { pickInviteMailer, pickMailer } from "./mailers";
@@ -65,6 +66,7 @@ export function createAuth(env: Env) {
   const google = googleConfig(env);
   // createAuth runs once per request, so this only ever describes the current callback.
   const linkState: AdminLinkState = { refused: false };
+  let resetEmail = "";
 
   return betterAuth({
     secret: env.BETTER_AUTH_SECRET,
@@ -95,6 +97,7 @@ export function createAuth(env: Env) {
         }
       },
       onPasswordReset: async ({ user }, request) => {
+        resetEmail = user.email;
         await recordPasswordChange(env, user, "password.reset", request ? requestMeta({ request }) : {});
       },
     },
@@ -121,7 +124,10 @@ export function createAuth(env: Env) {
         await guardRequest(env, ctx);
         await gateSuspendedWorkspace(env, ctx);
       }),
-      after: createAuthMiddleware((ctx) => auditAfterRequest(env, ctx, linkState)),
+      after: createAuthMiddleware(async (ctx) => {
+        await auditAfterRequest(env, ctx, linkState);
+        await rememberBrowser(env, ctx, resetEmail);
+      }),
     },
     user: { additionalFields: { recoveryEmail: { type: "string", required: false, input: false } } },
     session: {

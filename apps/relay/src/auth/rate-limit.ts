@@ -24,6 +24,7 @@ export const customRules = {
 };
 
 // The same paths also count per address, so rotating IPs cannot mail-bomb or guess against one address. The scope names are stored in the key.
+// A known browser (known-device.ts) counts under its own device id instead, with the same limit.
 const EMAIL_SCOPE: Partial<Record<string, string>> = {
   "/email-otp/send-verification-otp": "otp-email",
   "/sign-in/email": "pw-email",
@@ -31,15 +32,17 @@ const EMAIL_SCOPE: Partial<Record<string, string>> = {
 };
 
 // One upsert keeps the count race-free. Resolves true for paths with no per-address cap.
-export async function emailWithinCap(env: Env, path: string, email: string): Promise<boolean> {
+export async function emailWithinCap(env: Env, path: string, email: string, device: string | null = null): Promise<boolean> {
   const scope = EMAIL_SCOPE[path];
   if (!scope) return true;
   const now = Date.now();
-  const hex = toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email))));
+  const key = device
+    ? `${scope}-device:${device}`
+    : `${scope}:${toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email))))}`;
   const expired = sql`${rateLimit.lastRequest} < ${now - WINDOW_S * 1000}`;
   const [row] = await securityDb(env)
     .insert(rateLimit)
-    .values({ id: newId("rtl"), key: `${scope}:${hex}`, count: 1, lastRequest: now })
+    .values({ id: newId("rtl"), key, count: 1, lastRequest: now })
     .onConflictDoUpdate({
       target: rateLimit.key,
       set: {

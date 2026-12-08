@@ -1,6 +1,7 @@
 import { APIError, getAuthoritativeSessionFromCtx } from "better-auth/api";
 import { normalizeEmail } from "../../core/mask-emails";
 import type { Env } from "../../env";
+import { deviceFor, KNOWN_COOKIE } from "../known-device";
 import { emailWithinCap } from "../rate-limit";
 import { needsFreshSignIn, STALE_SESSION_MESSAGE } from "../password";
 import type { HookCtx } from "./types";
@@ -21,7 +22,11 @@ export async function guardRequest(env: Env, ctx: HookCtx): Promise<void> {
   if ((ctx.path === "/sign-in/social" || ctx.path === "/link-social") && ctx.body?.idToken) throw new APIError("FORBIDDEN");
   // better-auth's limiter keys on IP and path; this caps one address across IPs. Unknown and known addresses count alike.
   const email = normalizeEmail(ctx.body?.email);
-  if (email && !(await emailWithinCap(env, ctx.path, email))) throw new APIError("TOO_MANY_REQUESTS");
+  // Only the two ways of starting a sign-in; reset mail stays on the shared count.
+  const startsSignIn = ctx.path === "/sign-in/email" || ctx.path === "/email-otp/send-verification-otp";
+  const pass = email && startsSignIn ? await ctx.getSignedCookie(KNOWN_COOKIE, ctx.context.secret) : null;
+  const device = pass ? await deviceFor(env, email, pass) : null;
+  if (email && !(await emailWithinCap(env, ctx.path, email, device))) throw new APIError("TOO_MANY_REQUESTS");
   // The reset link always lands on our reset page, whatever the client asked for.
   if (ctx.path === "/request-password-reset" && ctx.body) ctx.body.redirectTo = "/reset-password";
   if (ctx.path === "/change-password") {
