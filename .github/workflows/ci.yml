@@ -33,5 +33,10 @@ jobs:
           key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}
           restore-keys: turbo-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
+      - name: No framework imports in packages
+        run: |
+          rg --version
+          if rg -n "from ['\"](next(/|['\"])|@tanstack/)|import\(['\"](next|@tanstack/)" packages --glob '!**/node_modules/**' --glob '!**/boundary.test.ts'; then exit 1; fi
+          if rg -n '"(next|@tanstack/react-start)":' packages/*/package.json; then exit 1; fi
       - run: pnpm run check
       - run: pnpm --filter relay build

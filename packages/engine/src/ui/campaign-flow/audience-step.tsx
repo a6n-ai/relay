@@ -1,8 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useRouter } from "@foundry/ui/navigation";
 import { Loader2Icon } from "lucide-react";
 import type { AudienceBreakdown } from "../../audience";
 import { apiFetch } from "@foundry/ui/api-fetch";

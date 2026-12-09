@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@foundry/ui/navigation";
 import { CAMPAIGN_VARIABLE_SAMPLES, CAMPAIGN_VARIABLES } from "../../email-content/variables";
 import type { FooterInfo } from "../../template";
 import { CampaignAttachments, type CampaignAttachment } from "../campaign-attachments";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@foundry/ui/navigation";
 /* eslint-disable react-hooks/set-state-in-effect --
  * The draft fields are seeded from the row for the active channel/locale tab, and both
  * tab state and draft state live in this one component, so there is no prop to key a
@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
  */
 
 import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
+import { lazyClient } from "@foundry/ui/lazy-client";
 import { BellIcon, TriangleAlertIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { apiAction, apiFetch } from "@foundry/ui/api-fetch";
@@ -24,7 +24,7 @@ import { Skeleton } from "@foundry/ui/skeleton";
 import { EmailTemplateBuilder, type EmailTemplateBuilderHandle } from "./email-template-builder";
 import type { FooterInfo } from "../template";
 
-const MDEditor = dynamic(() => import("@uiw/react-md-editor"), { ssr: false });
+const MDEditor = lazyClient(() => import("@uiw/react-md-editor"), { ssr: false });
 
 const editorShell = {
   root: "space-y-4",

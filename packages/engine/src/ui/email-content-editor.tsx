@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
+import { lazyClient } from "@foundry/ui/lazy-client";
 import { CircleCheckIcon, ExternalLinkIcon, MonitorIcon, SmartphoneIcon, TriangleAlertIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";
@@ -33,7 +33,7 @@ const REACT_STARTER = `export default function Email() {
 const EDITOR_PANE_HEIGHT = "h-[72vh] min-h-[560px]";
 
 // ssr:false keeps CodeMirror out of the server bundle: Workers bundle every reachable import().
-const CodePane = dynamic(() => import("./email-editor/code-pane").then((m) => m.CodePane), {
+const CodePane = lazyClient(() => import("./email-editor/code-pane").then((m) => m.CodePane), {
   ssr: false,
   loading: () => <Skeleton className="size-full" />,
 });

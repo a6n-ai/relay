@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@foundry/ui/navigation";
 import { toast } from "@foundry/ui/toast";
 import { mapRows, parseCsv, looksLikeEmail, type RejectedRow } from "@foundry/commons";
 import { Badge } from "@foundry/ui/badge";

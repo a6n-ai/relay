@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useRouter } from "@foundry/ui/navigation";
 import { ArrowLeftIcon, CheckIcon } from "lucide-react";
 import { Badge } from "@foundry/ui/badge";
 import { cn } from "@foundry/ui/cn";

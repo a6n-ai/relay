@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@foundry/ui/navigation";
 import { CircleAlertIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { Button } from "@foundry/ui/button";

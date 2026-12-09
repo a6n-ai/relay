@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@foundry/ui/navigation";
 import { ExternalLinkIcon, PencilIcon, TriangleAlertIcon } from "lucide-react";
 import { toast } from "@foundry/ui/toast";
 import { Badge } from "@foundry/ui/badge";
