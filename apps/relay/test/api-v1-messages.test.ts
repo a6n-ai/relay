@@ -34,15 +34,19 @@ async function seed(slug: string) {
 
 type Row = { appId: string; direction?: "in" | "out"; status?: string; toEmail: string; createdAt: number };
 
-async function rows(workspaceId: string, list: Row[]) {
+async function rows(workspaceId: string, list: Row[]): Promise<string[]> {
+  const ids: string[] = [];
   await runInDurableObject(clientFor(env, workspaceId), (_i, state) => {
     for (const r of list) {
+      const id = newId("msg");
+      ids.push(id);
       state.storage.sql.exec(
         "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, created_at, updated_at) VALUES (?, ?, ?, 'transactional', ?, 'from@example.com', ?, 'Hi', ?, ?)",
-        newId("msg"), r.appId, r.direction ?? "out", r.status ?? "sent", r.toEmail, r.createdAt, r.createdAt,
+        id, r.appId, r.direction ?? "out", r.status ?? "sent", r.toEmail, r.createdAt, r.createdAt,
       );
     }
   });
+  return ids;
 }
 
 const get = (path: string, bearer: string, origin?: string) =>
@@ -64,6 +68,18 @@ describe("GET /api/v1/messages", () => {
     const body = (await res.json()) as Page;
     expect(body.data.map((m) => m.toEmail)).toEqual(["a1@example.com"]);
     expect(body.data.every((m) => m.appId === t.appA && m.direction === "out")).toBe(true);
+  });
+
+  it("keeps inbound mail out of a token's reach on the detail route too", async () => {
+    const t = await seed("msg-detail-in");
+    const [outId, inId] = await rows(t.ws.id, [
+      { appId: t.appA, toEmail: "o@example.com", createdAt: 1000 },
+      { appId: t.appA, direction: "in", toEmail: "in@example.com", createdAt: 1001 },
+    ]);
+    const token = await t.mint({ log: ["read"] });
+    expect((await get(`/messages/${outId}`, token, ORIGIN)).status).toBe(200);
+    expect((await get(`/messages/${inId}`, token, ORIGIN)).status).toBe(404);
+    expect((await get(`/messages/${inId}`, t.keyA)).status).toBe(200);
   });
 
   it("refuses a token without log.read", async () => {

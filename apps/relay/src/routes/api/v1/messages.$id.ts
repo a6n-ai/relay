@@ -8,7 +8,9 @@ export const Route = createFileRoute("/api/v1/messages/$id")({
     handlers: {
       GET: apiRoute(async ({ env, p, params }) => {
         const view = await getMessage(env, p, params.id);
-        return view ? Response.json(view) : json({ error: "not found" }, 404);
+        // log.read is the sent-mail log; inbound mail needs the mailbox grant, which a browser token never holds.
+        if (!view || ("tokenId" in p && view.direction === "in")) return json({ error: "not found" }, 404);
+        return Response.json(view);
       }, { browser: true, need: { log: ["read"] } }),
       OPTIONS: corsPreflight(["GET"]),
     },
