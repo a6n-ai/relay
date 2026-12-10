@@ -51,6 +51,7 @@ import { Route as ApiV1CampaignsRouteImport } from './routes/api/v1/campaigns'
 import { Route as ApiV1ListsRouteImport } from './routes/api/v1/lists'
 import { Route as ApiV1MessagesRouteImport } from './routes/api/v1/messages'
 import { Route as ApiV1SessionsRouteImport } from './routes/api/v1/sessions'
+import { Route as ApiV1SuppressionsRouteImport } from './routes/api/v1/suppressions'
 import { Route as ApiV1TemplatesRouteImport } from './routes/api/v1/templates'
 import { Route as ApiV1WebhooksRouteImport } from './routes/api/v1/webhooks'
 import { Route as ApiWebhooksSesRouteImport } from './routes/api/webhooks/ses'
@@ -66,6 +67,7 @@ import { Route as AppListsListIdImportRouteImport } from './routes/_app/lists_.$
 import { Route as ApiV1CampaignsIdRouteImport } from './routes/api/v1/campaigns.$id'
 import { Route as ApiV1ListsIdRouteImport } from './routes/api/v1/lists.$id'
 import { Route as ApiV1MessagesIdRouteImport } from './routes/api/v1/messages.$id'
+import { Route as ApiV1SuppressionsEmailRouteImport } from './routes/api/v1/suppressions.$email'
 import { Route as ApiV1TemplatesIdRouteImport } from './routes/api/v1/templates.$id'
 import { Route as ApiV1TemplatesSendRouteImport } from './routes/api/v1/templates.send'
 import { Route as ApiV1WebhooksIdRouteImport } from './routes/api/v1/webhooks.$id'
@@ -287,6 +289,11 @@ const ApiV1SessionsRoute = ApiV1SessionsRouteImport.update({
   path: '/api/v1/sessions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1SuppressionsRoute = ApiV1SuppressionsRouteImport.update({
+  id: '/api/v1/suppressions',
+  path: '/api/v1/suppressions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1TemplatesRoute = ApiV1TemplatesRouteImport.update({
   id: '/api/v1/templates',
   path: '/api/v1/templates',
@@ -366,6 +373,11 @@ const ApiV1MessagesIdRoute = ApiV1MessagesIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => ApiV1MessagesRoute,
+} as any)
+const ApiV1SuppressionsEmailRoute = ApiV1SuppressionsEmailRouteImport.update({
+  id: '/$email',
+  path: '/$email',
+  getParentRoute: () => ApiV1SuppressionsRoute,
 } as any)
 const ApiV1TemplatesIdRoute = ApiV1TemplatesIdRouteImport.update({
   id: '/$id',
@@ -468,6 +480,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/lists': typeof ApiV1ListsRouteWithChildren
   '/api/v1/messages': typeof ApiV1MessagesRouteWithChildren
   '/api/v1/sessions': typeof ApiV1SessionsRoute
+  '/api/v1/suppressions': typeof ApiV1SuppressionsRouteWithChildren
   '/api/v1/templates': typeof ApiV1TemplatesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRouteWithChildren
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
@@ -483,6 +496,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
   '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
   '/api/v1/messages/$id': typeof ApiV1MessagesIdRoute
+  '/api/v1/suppressions/$email': typeof ApiV1SuppressionsEmailRoute
   '/api/v1/templates/$id': typeof ApiV1TemplatesIdRoute
   '/api/v1/templates/send': typeof ApiV1TemplatesSendRoute
   '/api/v1/webhooks/$id': typeof ApiV1WebhooksIdRoute
@@ -537,6 +551,7 @@ export interface FileRoutesByTo {
   '/api/v1/lists': typeof ApiV1ListsRouteWithChildren
   '/api/v1/messages': typeof ApiV1MessagesRouteWithChildren
   '/api/v1/sessions': typeof ApiV1SessionsRoute
+  '/api/v1/suppressions': typeof ApiV1SuppressionsRouteWithChildren
   '/api/v1/templates': typeof ApiV1TemplatesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRouteWithChildren
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
@@ -552,6 +567,7 @@ export interface FileRoutesByTo {
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
   '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
   '/api/v1/messages/$id': typeof ApiV1MessagesIdRoute
+  '/api/v1/suppressions/$email': typeof ApiV1SuppressionsEmailRoute
   '/api/v1/templates/$id': typeof ApiV1TemplatesIdRoute
   '/api/v1/templates/send': typeof ApiV1TemplatesSendRoute
   '/api/v1/webhooks/$id': typeof ApiV1WebhooksIdRoute
@@ -608,6 +624,7 @@ export interface FileRoutesById {
   '/api/v1/lists': typeof ApiV1ListsRouteWithChildren
   '/api/v1/messages': typeof ApiV1MessagesRouteWithChildren
   '/api/v1/sessions': typeof ApiV1SessionsRoute
+  '/api/v1/suppressions': typeof ApiV1SuppressionsRouteWithChildren
   '/api/v1/templates': typeof ApiV1TemplatesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRouteWithChildren
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
@@ -623,6 +640,7 @@ export interface FileRoutesById {
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
   '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
   '/api/v1/messages/$id': typeof ApiV1MessagesIdRoute
+  '/api/v1/suppressions/$email': typeof ApiV1SuppressionsEmailRoute
   '/api/v1/templates/$id': typeof ApiV1TemplatesIdRoute
   '/api/v1/templates/send': typeof ApiV1TemplatesSendRoute
   '/api/v1/webhooks/$id': typeof ApiV1WebhooksIdRoute
@@ -679,6 +697,7 @@ export interface FileRouteTypes {
     | '/api/v1/lists'
     | '/api/v1/messages'
     | '/api/v1/sessions'
+    | '/api/v1/suppressions'
     | '/api/v1/templates'
     | '/api/v1/webhooks'
     | '/api/webhooks/ses'
@@ -694,6 +713,7 @@ export interface FileRouteTypes {
     | '/api/v1/campaigns/$id'
     | '/api/v1/lists/$id'
     | '/api/v1/messages/$id'
+    | '/api/v1/suppressions/$email'
     | '/api/v1/templates/$id'
     | '/api/v1/templates/send'
     | '/api/v1/webhooks/$id'
@@ -748,6 +768,7 @@ export interface FileRouteTypes {
     | '/api/v1/lists'
     | '/api/v1/messages'
     | '/api/v1/sessions'
+    | '/api/v1/suppressions'
     | '/api/v1/templates'
     | '/api/v1/webhooks'
     | '/api/webhooks/ses'
@@ -763,6 +784,7 @@ export interface FileRouteTypes {
     | '/api/v1/campaigns/$id'
     | '/api/v1/lists/$id'
     | '/api/v1/messages/$id'
+    | '/api/v1/suppressions/$email'
     | '/api/v1/templates/$id'
     | '/api/v1/templates/send'
     | '/api/v1/webhooks/$id'
@@ -818,6 +840,7 @@ export interface FileRouteTypes {
     | '/api/v1/lists'
     | '/api/v1/messages'
     | '/api/v1/sessions'
+    | '/api/v1/suppressions'
     | '/api/v1/templates'
     | '/api/v1/webhooks'
     | '/api/webhooks/ses'
@@ -833,6 +856,7 @@ export interface FileRouteTypes {
     | '/api/v1/campaigns/$id'
     | '/api/v1/lists/$id'
     | '/api/v1/messages/$id'
+    | '/api/v1/suppressions/$email'
     | '/api/v1/templates/$id'
     | '/api/v1/templates/send'
     | '/api/v1/webhooks/$id'
@@ -864,6 +888,7 @@ export interface RootRouteChildren {
   ApiV1ListsRoute: typeof ApiV1ListsRouteWithChildren
   ApiV1MessagesRoute: typeof ApiV1MessagesRouteWithChildren
   ApiV1SessionsRoute: typeof ApiV1SessionsRoute
+  ApiV1SuppressionsRoute: typeof ApiV1SuppressionsRouteWithChildren
   ApiV1TemplatesRoute: typeof ApiV1TemplatesRouteWithChildren
   ApiV1WebhooksRoute: typeof ApiV1WebhooksRouteWithChildren
   ApiWebhooksSesRoute: typeof ApiWebhooksSesRoute
@@ -1167,6 +1192,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1SessionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/suppressions': {
+      id: '/api/v1/suppressions'
+      path: '/api/v1/suppressions'
+      fullPath: '/api/v1/suppressions'
+      preLoaderRoute: typeof ApiV1SuppressionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/templates': {
       id: '/api/v1/templates'
       path: '/api/v1/templates'
@@ -1271,6 +1303,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/v1/messages/$id'
       preLoaderRoute: typeof ApiV1MessagesIdRouteImport
       parentRoute: typeof ApiV1MessagesRoute
+    }
+    '/api/v1/suppressions/$email': {
+      id: '/api/v1/suppressions/$email'
+      path: '/$email'
+      fullPath: '/api/v1/suppressions/$email'
+      preLoaderRoute: typeof ApiV1SuppressionsEmailRouteImport
+      parentRoute: typeof ApiV1SuppressionsRoute
     }
     '/api/v1/templates/$id': {
       id: '/api/v1/templates/$id'
@@ -1505,6 +1544,17 @@ const ApiV1MessagesRouteWithChildren = ApiV1MessagesRoute._addFileChildren(
   ApiV1MessagesRouteChildren,
 )
 
+interface ApiV1SuppressionsRouteChildren {
+  ApiV1SuppressionsEmailRoute: typeof ApiV1SuppressionsEmailRoute
+}
+
+const ApiV1SuppressionsRouteChildren: ApiV1SuppressionsRouteChildren = {
+  ApiV1SuppressionsEmailRoute: ApiV1SuppressionsEmailRoute,
+}
+
+const ApiV1SuppressionsRouteWithChildren =
+  ApiV1SuppressionsRoute._addFileChildren(ApiV1SuppressionsRouteChildren)
+
 interface ApiV1TemplatesRouteChildren {
   ApiV1TemplatesIdRoute: typeof ApiV1TemplatesIdRoute
   ApiV1TemplatesSendRoute: typeof ApiV1TemplatesSendRoute
@@ -1549,6 +1599,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1ListsRoute: ApiV1ListsRouteWithChildren,
   ApiV1MessagesRoute: ApiV1MessagesRouteWithChildren,
   ApiV1SessionsRoute: ApiV1SessionsRoute,
+  ApiV1SuppressionsRoute: ApiV1SuppressionsRouteWithChildren,
   ApiV1TemplatesRoute: ApiV1TemplatesRouteWithChildren,
   ApiV1WebhooksRoute: ApiV1WebhooksRouteWithChildren,
   ApiWebhooksSesRoute: ApiWebhooksSesRoute,

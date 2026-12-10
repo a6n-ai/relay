@@ -20,6 +20,8 @@ export const ORG_PERMISSIONS = {
   template: { read: OAM, write: OA },
   webhook: { read: OAM, write: OA, log_all: OA },
   log: { read: ALL },
+  suppression: { read: OAM, write: OA },
+  automation: { read: OAM, write: OA },
   settings: { read: OAM, write: OA },
   workspace: { usage: OAB, limits: OAB },
   staff: { read: OAM },
