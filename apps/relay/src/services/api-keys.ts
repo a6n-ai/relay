@@ -4,7 +4,9 @@ import { apiKey, app, member, workspace } from "../db/security/schema";
 import type { Env } from "../env";
 import { createAuth } from "../auth";
 import { RelayError } from "../shared/errors";
-import type { KeyPrincipal } from "./principal";
+import { TOKEN_PREFIX } from "../shared/embed";
+import { resolveSession } from "./embed-sessions";
+import type { KeyPrincipal, TokenPrincipal } from "./principal";
 
 // Keys are created as the workspace owner, who holds the organization's apiKey create permission.
 export async function createApiKey(
@@ -72,8 +74,9 @@ export async function withinRateLimit(env: Env, keyId: string): Promise<boolean>
   return (await env.API_LIMIT.limit({ key: keyId })).success;
 }
 
-// Every key-authenticated route must also call withinRateLimit.
-export async function resolveBearer(env: Env, request: Request): Promise<KeyPrincipal | null> {
+// An rs_ bearer is an embed session token, anything else is an API key. Every authenticated route must also call withinRateLimit.
+export async function resolveBearer(env: Env, request: Request): Promise<KeyPrincipal | TokenPrincipal | null> {
   const secret = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
-  return secret ? resolveApiKey(env, secret) : null;
+  if (!secret) return null;
+  return secret.startsWith(TOKEN_PREFIX) ? resolveSession(env, secret) : resolveApiKey(env, secret);
 }

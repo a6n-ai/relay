@@ -1,12 +1,16 @@
 import { env } from "cloudflare:workers";
 import { ZodError } from "zod";
 import { resolveBearer, withinRateLimit } from "../services/api-keys";
-import type { KeyPrincipal } from "../services/principal";
+import type { KeyPrincipal, TokenPrincipal } from "../services/principal";
+import { allows, type Permission } from "../shared/permissions";
 import { logFailure } from "../core/log";
 import { ERRORS, RelayError, statusOf } from "../shared/errors";
 import type { Env } from "../env";
 
-type ApiCtx = { env: Env; p: KeyPrincipal; request: Request; params: Record<string, string> };
+export type ApiCtx = { env: Env; p: KeyPrincipal | TokenPrincipal; request: Request; params: Record<string, string> };
+export type ApiRouteOptions = { browser?: boolean; need?: Permission | ((ctx: ApiCtx) => Permission) };
+
+const forbidden = () => json({ error: "forbidden" }, 403);
 
 export const json = (body: unknown, status = 200) => Response.json(body, { status });
 export const data = (value: unknown, status = 200) => Response.json({ data: value }, { status });
@@ -40,14 +44,26 @@ export async function readJson(request: Request, max = MAX_API_BODY_BYTES): Prom
   }
 }
 
+// A token reaches only routes flagged browser, from the origin it was minted for, and only with a grant that covers the route's need.
+function tokenAllowed(ctx: ApiCtx, p: TokenPrincipal, opts: ApiRouteOptions): boolean {
+  if (!opts.browser || !opts.need) return false;
+  if (ctx.request.headers.get("origin") !== p.origin) return false;
+  return allows(p.grants, typeof opts.need === "function" ? opts.need(ctx) : opts.need);
+}
+
 // The one auth and rate-limit path for /api/v1 routes. A malformed body is a 400, never a 500.
-export function apiRoute(handler: (ctx: ApiCtx) => Promise<Response>) {
+export function apiRoute(handler: (ctx: ApiCtx) => Promise<Response>, opts: ApiRouteOptions = {}) {
   return async ({ request, params }: { request: Request; params: Record<string, string> }): Promise<Response> => {
     const p = await resolveBearer(env, request);
     if (!p) return json({ error: "unauthorized" }, 401);
-    if (!(await withinRateLimit(env, p.keyId))) return json({ error: "rate limited" }, ERRORS["rate limited"].status);
+    const ctx: ApiCtx = { env, p, request, params };
+    // An rk_ key is a server secret: a request carrying an Origin header came from a browser.
+    if ("tokenId" in p ? !tokenAllowed(ctx, p, opts) : request.headers.has("origin")) return forbidden();
+    if (!(await withinRateLimit(env, p.keyId)) || ("tokenId" in p && !(await withinRateLimit(env, p.tokenId)))) {
+      return json({ error: "rate limited" }, ERRORS["rate limited"].status);
+    }
     try {
-      return await handler({ env, p, request, params });
+      return await handler(ctx);
     } catch (err) {
       const where = `api ${request.method} ${new URL(request.url).pathname} key=${p.keyId}`;
       const fail = (error: string, status: number, cause: unknown = err) => {
