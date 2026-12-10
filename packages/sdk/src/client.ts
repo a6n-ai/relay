@@ -1,4 +1,9 @@
+import { automations } from "./automations";
+import { campaigns } from "./campaigns";
 import { RelayError } from "./error";
+import { lists } from "./lists";
+import { messages } from "./messages";
+import { templates } from "./templates";
 
 export const DEFAULT_BASE_URL = "https://relay.a6n.ai";
 
@@ -10,12 +15,18 @@ export type RelayClientOptions = {
 };
 
 export type RequestOptions = { query?: Record<string, string | undefined>; body?: unknown };
+export type Requester = <T = unknown>(method: string, path: string, opts?: RequestOptions) => Promise<T>;
 
 export class RelayClientBase {
   readonly #base: string;
   readonly #fetch: typeof fetch;
   readonly #getToken?: () => Promise<string>;
   #token?: string;
+  readonly campaigns = campaigns(this.request.bind(this));
+  readonly messages = messages(this.request.bind(this));
+  readonly automations = automations(this.request.bind(this));
+  readonly lists = lists(this.request.bind(this));
+  readonly templates = templates(this.request.bind(this));
 
   constructor(opts: RelayClientOptions) {
     if (!opts.token && !opts.getToken) throw new RelayError("token or getToken is required", 0);
@@ -69,6 +80,8 @@ export class RelayClientBase {
   }
 }
 
-export function createRelayClient(opts: RelayClientOptions): RelayClientBase {
+export type RelayClient = RelayClientBase;
+
+export function createRelayClient(opts: RelayClientOptions): RelayClient {
   return new RelayClientBase(opts);
 }
