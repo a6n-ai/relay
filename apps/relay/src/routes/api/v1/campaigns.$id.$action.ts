@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { corsPreflight } from "../../../api/cors";
 import { apiRoute, data, json, readJson } from "../../../api/route";
 import { cancelCampaign, pauseCampaign, resumeCampaign, scheduleCampaign } from "../../../services/campaigns";
 
@@ -22,7 +23,8 @@ export const Route = createFileRoute("/api/v1/campaigns/$id/$action")({
           default:
             return json({ error: "not found" }, 404);
         }
-      }),
+      }, { browser: true, need: { campaign: ["send"] } }),
+      OPTIONS: corsPreflight(["POST"]),
     },
   },
 });

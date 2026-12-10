@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { ZodError } from "zod";
+import { withCors } from "./cors";
 import { resolveBearer, withinRateLimit } from "../services/api-keys";
 import type { KeyPrincipal, TokenPrincipal } from "../services/principal";
 import { allows, type Permission } from "../shared/permissions";
@@ -53,7 +54,15 @@ function tokenAllowed(ctx: ApiCtx, p: TokenPrincipal, opts: ApiRouteOptions): bo
 
 // The one auth and rate-limit path for /api/v1 routes. A malformed body is a 400, never a 500.
 export function apiRoute(handler: (ctx: ApiCtx) => Promise<Response>, opts: ApiRouteOptions = {}) {
-  return async ({ request, params }: { request: Request; params: Record<string, string> }): Promise<Response> => {
+  const serve = authedRoute(handler, opts);
+  // Browser-safe routes answer CORS on every outcome, so the SDK can read a 401 and fetch a fresh token.
+  return opts.browser ? async (args: RouteArgs) => withCors(env, args.request, await serve(args)) : serve;
+}
+
+type RouteArgs = { request: Request; params: Record<string, string> };
+
+function authedRoute(handler: (ctx: ApiCtx) => Promise<Response>, opts: ApiRouteOptions) {
+  return async ({ request, params }: RouteArgs): Promise<Response> => {
     const p = await resolveBearer(env, request);
     if (!p) return json({ error: "unauthorized" }, 401);
     const ctx: ApiCtx = { env, p, request, params };
