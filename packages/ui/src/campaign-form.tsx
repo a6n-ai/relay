@@ -7,23 +7,44 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRelayAction, useRelayQuery } from "./hooks";
 import { ErrorState, FormError, errorCopy } from "./parts/error-state";
 
-type Values = { name: string; fromEmail: string; subject: string; html: string; text: string; listIds: string[] };
-type Problems = Partial<Record<"name" | "fromEmail" | "subject" | "html", string>>;
+export type AudienceSlot = {
+  value: string | null;
+  onChange: (next: string | null) => void;
+  readOnly: boolean;
+};
+export type AudienceProp = { render: (slot: AudienceSlot) => ReactNode };
 
-const BLANK: Values = { name: "", fromEmail: "", subject: "", html: "", text: "", listIds: [] };
+type Values = {
+  name: string;
+  fromEmail: string;
+  subject: string;
+  html: string;
+  text: string;
+  listIds: string[];
+  audienceKind: Campaign["audienceKind"];
+  audienceQuery: string;
+};
+type Problems = Partial<Record<"name" | "fromEmail" | "subject" | "html" | "audience", string>>;
+
+const BLANK: Values = { name: "", fromEmail: "", subject: "", html: "", text: "", listIds: [], audienceKind: "lists", audienceQuery: "" };
+const MAX_AUDIENCE = 1000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const valuesOf = (c: Campaign): Values => ({ name: c.name, fromEmail: c.fromEmail ?? "", subject: c.subject, html: c.html, text: c.text, listIds: c.listIds });
+const valuesOf = (c: Campaign): Values => ({ name: c.name, fromEmail: c.fromEmail ?? "", subject: c.subject, html: c.html, text: c.text, listIds: c.listIds, audienceKind: c.audienceKind, audienceQuery: c.audienceQuery ?? "" });
 
 const trimmed = (v: Values): Values => ({ ...v, name: v.name.trim(), fromEmail: v.fromEmail.trim(), subject: v.subject.trim(), html: v.html.trim(), text: v.text.trim() });
 
-function validate(v: Values): Problems {
+function validate(v: Values, hasAudience: boolean): Problems {
   const p: Problems = {};
   if (!v.name) p.name = "Name is required";
   if (!v.fromEmail) p.fromEmail = "From email is required";
   else if (!EMAIL.test(v.fromEmail)) p.fromEmail = "Enter a valid email address";
   if (!v.subject) p.subject = "Subject is required";
   if (!v.html) p.html = "HTML is required";
+  if (hasAudience) {
+    if (!v.audienceQuery) p.audience = "Choose who receives this";
+    else if (v.audienceQuery.length > MAX_AUDIENCE) p.audience = "That audience is too large. Narrow the segment.";
+  }
   return p;
 }
 
@@ -37,14 +58,18 @@ function diff(next: Values, base: Values): CampaignPatch {
   if (next.html !== base.html) patch.html = next.html;
   if (next.text !== base.text) patch.text = next.text;
   if (!sameIds(next.listIds, base.listIds)) patch.listIds = next.listIds;
+  if (next.audienceKind !== base.audienceKind) patch.audienceKind = next.audienceKind;
+  if (next.audienceQuery !== base.audienceQuery) patch.audienceQuery = next.audienceQuery || null;
   return patch;
 }
 
-export function CampaignForm({ id, lists, onDone }: { id?: string; lists: ListSummary[]; onDone: (id: string) => void }) {
-  return id ? <EditLoader id={id} lists={lists} onDone={onDone} /> : <Fields lists={lists} onDone={onDone} />;
+type FormProps = { lists: ListSummary[]; onDone: (id: string) => void; audience?: AudienceProp };
+
+export function CampaignForm({ id, ...rest }: FormProps & { id?: string }) {
+  return id ? <EditLoader id={id} {...rest} /> : <Fields {...rest} />;
 }
 
-function EditLoader({ id, lists, onDone }: { id: string; lists: ListSummary[]; onDone: (id: string) => void }) {
+function EditLoader({ id, ...rest }: FormProps & { id: string }) {
   const { data, error, reload } = useRelayQuery([id], (c) => c.campaigns.get(id));
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data)
@@ -53,7 +78,7 @@ function EditLoader({ id, lists, onDone }: { id: string; lists: ListSummary[]; o
         Loading
       </p>
     );
-  return <Fields campaign={data} lists={lists} onDone={onDone} />;
+  return <Fields campaign={data} {...rest} />;
 }
 
 function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
@@ -66,7 +91,7 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
   );
 }
 
-function Fields({ campaign, lists, onDone }: { campaign?: Campaign; lists: ListSummary[]; onDone: (id: string) => void }) {
+function Fields({ campaign, lists, onDone, audience }: FormProps & { campaign?: Campaign }) {
   const [values, setValues] = useState<Values>(campaign ? valuesOf(campaign) : BLANK);
   const [problems, setProblems] = useState<Problems>({});
   const [savedId, setSavedId] = useState(campaign?.id);
@@ -93,7 +118,7 @@ function Fields({ campaign, lists, onDone }: { campaign?: Campaign; lists: ListS
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const next = trimmed(values);
-    const found = validate(next);
+    const found = validate(next, audience !== undefined);
     setProblems(found);
     if (Object.keys(found).length > 0) return;
     const target = await save.run(next);
@@ -118,24 +143,36 @@ function Fields({ campaign, lists, onDone }: { campaign?: Campaign; lists: ListS
       <Field id="relay-cf-text" label="Plain text">
         <Textarea id="relay-cf-text" rows={4} value={values.text} disabled={readOnly} onChange={(e) => set("text", e.target.value)} />
       </Field>
-      <fieldset className="grid gap-2" disabled={readOnly}>
-        <legend className="mb-1 text-sm font-medium">Lists</legend>
-        {lists.length === 0 ? <p className="text-sm text-muted-foreground">No lists yet.</p> : null}
-        {lists.map((l) => (
-          <div key={l.id} className="flex items-center gap-2 text-sm">
-            <input
-              id={`relay-cf-list-${l.id}`}
-              type="checkbox"
-              className="size-4 accent-primary"
-              checked={values.listIds.includes(l.id)}
-              disabled={readOnly}
-              onChange={(e) => set("listIds", e.target.checked ? [...values.listIds, l.id] : values.listIds.filter((x) => x !== l.id))}
-            />
-            <label htmlFor={`relay-cf-list-${l.id}`}>{l.name}</label>
-            <span className="text-muted-foreground">{l.members} members</span>
-          </div>
-        ))}
-      </fieldset>
+      {audience ? (
+        <fieldset className="grid gap-2" disabled={readOnly}>
+          <legend className="mb-1 text-sm font-medium">Audience</legend>
+          {audience.render({
+            value: values.audienceQuery || null,
+            onChange: (next) => setValues((v) => ({ ...v, audienceKind: "hook", audienceQuery: next ?? "" })),
+            readOnly,
+          })}
+          {problems.audience ? <p className="text-sm text-destructive">{problems.audience}</p> : null}
+        </fieldset>
+      ) : (
+        <fieldset className="grid gap-2" disabled={readOnly}>
+          <legend className="mb-1 text-sm font-medium">Lists</legend>
+          {lists.length === 0 ? <p className="text-sm text-muted-foreground">No lists yet.</p> : null}
+          {lists.map((l) => (
+            <div key={l.id} className="flex items-center gap-2 text-sm">
+              <input
+                id={`relay-cf-list-${l.id}`}
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={values.listIds.includes(l.id)}
+                disabled={readOnly}
+                onChange={(e) => set("listIds", e.target.checked ? [...values.listIds, l.id] : values.listIds.filter((x) => x !== l.id))}
+              />
+              <label htmlFor={`relay-cf-list-${l.id}`}>{l.name}</label>
+              <span className="text-muted-foreground">{l.members} members</span>
+            </div>
+          ))}
+        </fieldset>
+      )}
       <FormError message={errorCopy(save.error)} />
       {readOnly ? null : (
         <div>

@@ -1,7 +1,7 @@
 import { RelayError, type Campaign, type ListSummary, type RelayClient } from "@relay/sdk";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CampaignForm } from "./campaign-form";
+import { CampaignForm, type AudienceProp } from "./campaign-form";
 import { RelayProvider } from "./provider";
 
 afterEach(cleanup);
@@ -33,7 +33,7 @@ const existing = (status: Campaign["status"] = "draft"): Campaign => ({
   text: "Hello",
 });
 
-function setup(over: Record<string, unknown> = {}, id?: string) {
+function setup(over: Record<string, unknown> = {}, id?: string, audience?: AudienceProp) {
   const campaigns = {
     create: vi.fn().mockResolvedValue(existing()),
     update: vi.fn().mockResolvedValue(existing()),
@@ -43,7 +43,7 @@ function setup(over: Record<string, unknown> = {}, id?: string) {
   const onDone = vi.fn();
   render(
     <RelayProvider client={{ campaigns } as unknown as RelayClient}>
-      <CampaignForm id={id} lists={lists} onDone={onDone} />
+      <CampaignForm id={id} lists={lists} onDone={onDone} audience={audience} />
     </RelayProvider>,
   );
   return { campaigns, onDone };
@@ -150,5 +150,76 @@ describe("CampaignForm edit", () => {
   it("shows the access state for a 403", async () => {
     setup({ get: vi.fn().mockRejectedValue(new RelayError("forbidden", 403)) }, "c1");
     expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+  });
+});
+
+describe("CampaignForm audience slot", () => {
+  const picker: AudienceProp = { render: (s) => <button type="button" onClick={() => s.onChange("group:g1")}>pick</button> };
+  const create = () => screen.getByRole("button", { name: "Create campaign" });
+
+  it("with an audience prop the lists fieldset is not rendered and the slot is", () => {
+    setup({}, undefined, picker);
+    expect(screen.queryByText("Lists")).toBeNull();
+    expect(screen.queryByLabelText("Customers")).toBeNull();
+    expect(screen.getByText("Audience")).toBeTruthy();
+    expect(screen.getByText("pick")).toBeTruthy();
+  });
+
+  it("saving with a picked audience sends audienceKind hook and the query", async () => {
+    const { campaigns, onDone } = setup({}, undefined, picker);
+    fillAll();
+    fireEvent.click(screen.getByText("pick"));
+    fireEvent.click(create());
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith("c1"));
+    expect(campaigns.create).toHaveBeenCalledWith({ name: "Spring sale" });
+    expect(campaigns.update).toHaveBeenCalledWith("c1", {
+      fromEmail: "hello@shop.test",
+      subject: "Hi",
+      html: "<p>Hello</p>",
+      text: "Hello",
+      audienceKind: "hook",
+      audienceQuery: "group:g1",
+    });
+  });
+
+  it("saving with nothing picked shows the audience message and makes no create call", () => {
+    const { campaigns } = setup({}, undefined, picker);
+    fillAll();
+    fireEvent.click(create());
+    expect(screen.getByText("Choose who receives this")).toBeTruthy();
+    expect(campaigns.create).not.toHaveBeenCalled();
+  });
+
+  it("an audience string over 1000 characters is refused in the form", () => {
+    const { campaigns } = setup({}, undefined, { render: (s) => <button type="button" onClick={() => s.onChange("x".repeat(1001))}>pick</button> });
+    fillAll();
+    fireEvent.click(screen.getByText("pick"));
+    fireEvent.click(create());
+    expect(screen.getByText("That audience is too large. Narrow the segment.")).toBeTruthy();
+    expect(campaigns.create).not.toHaveBeenCalled();
+  });
+
+  it("passes the saved value and readOnly false for a draft", async () => {
+    const seen = vi.fn();
+    setup({ get: vi.fn().mockResolvedValue({ ...existing(), audienceKind: "hook", audienceQuery: "group:g9" }) }, "c1", {
+      render: (s) => {
+        seen(s.value, s.readOnly);
+        return null;
+      },
+    });
+    await screen.findByLabelText("Subject");
+    expect(seen).toHaveBeenLastCalledWith("group:g9", false);
+  });
+
+  it("a scheduled campaign passes readOnly true to the slot", async () => {
+    const seen = vi.fn();
+    setup({ get: vi.fn().mockResolvedValue(existing("scheduled")) }, "c1", {
+      render: (s) => {
+        seen(s.readOnly);
+        return null;
+      },
+    });
+    await screen.findByText("This campaign can no longer be edited");
+    expect(seen).toHaveBeenLastCalledWith(true);
   });
 });
