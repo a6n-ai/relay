@@ -1,9 +1,10 @@
 import { describeError } from "../core/log";
 import { releaseStalePendingDomains } from "../services/domain-state";
+import { pruneExpiredSessions } from "../services/embed-sessions";
 import type { Env } from "../env";
 import { sweepWorkspaces } from "./do-sweep";
 
-// A release failure is logged, never fatal to the sweep.
+// A release or prune failure is logged, never fatal to the sweep.
 export async function sweepAll(env: Env) {
   const swept = await sweepWorkspaces(env);
   let releasedDomains = 0;
@@ -11,6 +12,11 @@ export async function sweepAll(env: Env) {
     releasedDomains = await releaseStalePendingDomains(env);
   } catch (err) {
     console.error("stale domain release failed", describeError(err));
+  }
+  try {
+    await pruneExpiredSessions(env);
+  } catch (err) {
+    console.error("embed session prune failed", describeError(err));
   }
   return { ...swept, releasedDomains };
 }
