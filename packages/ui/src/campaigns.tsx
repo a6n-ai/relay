@@ -2,7 +2,7 @@ import { Button } from "@foundry/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@foundry/ui/table";
 import { usePagedQuery } from "./hooks";
 import { EmptyState } from "./parts/empty-state";
-import { ErrorState, FormError } from "./parts/error-state";
+import { ErrorState, FormError, errorCopy } from "./parts/error-state";
 import { formatWhen } from "./parts/format";
 import { StatusBadge } from "./parts/status-badge";
 
@@ -52,7 +52,7 @@ export function Campaigns({ onOpen, onCreate }: { onOpen: (id: string) => void; 
           ))}
         </TableBody>
       </Table>
-      <FormError message={list.moreError?.message} />
+      <FormError message={errorCopy(list.moreError)} />
       {list.hasMore ? (
         <div className="flex justify-center">
           <Button variant="outline" disabled={list.loadingMore} onClick={() => void list.loadMore()}>

@@ -20,6 +20,9 @@ export function ErrorState({ error, onRetry }: { error: RelayError; onRetry: () 
   );
 }
 
+// A refused action reads the same as a refused screen, not the raw server word.
+export const errorCopy = (e: RelayError | undefined): string | undefined => (e ? (e.status === 403 ? DENIED : e.message) : undefined);
+
 export function FormError({ message }: { message: string | null | undefined }) {
   if (!message) return null;
   return (

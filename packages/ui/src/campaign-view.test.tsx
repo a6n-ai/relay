@@ -131,6 +131,12 @@ describe("CampaignView", () => {
     expect(campaigns.get).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the access wording when an action is refused with a 403", async () => {
+    setup("sending", { pause: vi.fn().mockRejectedValue(new RelayError("forbidden", 403)) });
+    fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("You don't have access to this");
+  });
+
   it("shows the access state for a 403", async () => {
     setup("sent", { get: vi.fn().mockRejectedValue(new RelayError("forbidden", 403)) });
     expect(await screen.findByText("You don't have access to this")).toBeTruthy();

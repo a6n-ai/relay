@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useState, type FormEvent } from "react";
 import { usePagedQuery, useRelayQuery } from "./hooks";
 import { EmptyState } from "./parts/empty-state";
-import { ErrorState, FormError } from "./parts/error-state";
+import { ErrorState, FormError, errorCopy } from "./parts/error-state";
 import { formatWhen } from "./parts/format";
 import { NativeSelect } from "./parts/native-select";
 import { StatusBadge, statusLabel } from "./parts/status-badge";
@@ -86,7 +86,7 @@ export function Logs() {
               ))}
             </TableBody>
           </Table>
-          <FormError message={list.moreError?.message} />
+          <FormError message={errorCopy(list.moreError)} />
           {list.hasMore ? (
             <div className="flex justify-center">
               <Button variant="outline" disabled={list.loadingMore} onClick={() => void list.loadMore()}>

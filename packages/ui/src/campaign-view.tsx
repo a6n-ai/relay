@@ -4,7 +4,7 @@ import { Label } from "@foundry/ui/label";
 import type { RelayClient } from "@relay/sdk";
 import { useState } from "react";
 import { useRelayAction, useRelayQuery } from "./hooks";
-import { ErrorState, FormError } from "./parts/error-state";
+import { ErrorState, FormError, errorCopy } from "./parts/error-state";
 import { MeterBar } from "./parts/meter-bar";
 import { StatTile } from "./parts/stat-tile";
 import { StatusBadge } from "./parts/status-badge";
@@ -111,7 +111,7 @@ export function CampaignView({ id, onBack, onEdit }: { id: string; onBack: () =>
         </div>
       ) : null}
 
-      <FormError message={act.error?.message} />
+      <FormError message={errorCopy(act.error)} />
 
       <div className="flex items-center gap-3">
         <MeterBar percent={percent} />

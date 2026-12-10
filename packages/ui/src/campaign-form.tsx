@@ -5,7 +5,7 @@ import { Textarea } from "@foundry/ui/textarea";
 import type { Campaign, CampaignPatch, ListSummary, RelayClient } from "@relay/sdk";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRelayAction, useRelayQuery } from "./hooks";
-import { ErrorState, FormError } from "./parts/error-state";
+import { ErrorState, FormError, errorCopy } from "./parts/error-state";
 
 type Values = { name: string; fromEmail: string; subject: string; html: string; text: string; listIds: string[] };
 type Problems = Partial<Record<"name" | "fromEmail" | "subject" | "html", string>>;
@@ -136,7 +136,7 @@ function Fields({ campaign, lists, onDone }: { campaign?: Campaign; lists: ListS
           </div>
         ))}
       </fieldset>
-      <FormError message={save.error?.message} />
+      <FormError message={errorCopy(save.error)} />
       {readOnly ? null : (
         <div>
           <Button type="submit" disabled={save.pending}>

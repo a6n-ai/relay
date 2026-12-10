@@ -68,17 +68,18 @@ export function useRelayAction<A extends unknown[], R>(
 
 // First page by key, then "load more" pages appended; pages loaded for another key are dropped.
 export function usePagedQuery<T>(key: unknown[], load: (c: RelayClient, cursor?: string) => Promise<Page<T>>) {
-  const keyText = JSON.stringify(key);
   const first = useRelayQuery<Page<T>>(key, (c) => load(c));
-  const [loaded, setLoaded] = useState<{ key: string; rows: T[]; next: string | null } | null>(null);
+  const [loaded, setLoaded] = useState<{ base: Page<T>; rows: T[]; next: string | null } | null>(null);
   const more = useRelayAction((c, cursor: string) => load(c, cursor));
-  const extra = loaded?.key === keyText ? loaded : null;
+  // Extra pages belong to the exact first page they followed, so a new key or a reload starts clean.
+  const extra = loaded && loaded.base === first.data ? loaded : null;
   const next = extra ? extra.next : (first.data?.nextCursor ?? null);
 
   const loadMore = async () => {
     if (!next) return;
+    const base = first.data;
     const page = await more.run(next);
-    if (page) setLoaded({ key: keyText, rows: [...(extra?.rows ?? []), ...page.data], next: page.nextCursor });
+    if (page && base) setLoaded({ base, rows: [...(extra?.rows ?? []), ...page.data], next: page.nextCursor });
   };
   const reload = () => {
     setLoaded(null);

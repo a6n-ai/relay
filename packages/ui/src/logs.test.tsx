@@ -51,6 +51,24 @@ describe("Logs", () => {
     await waitFor(() => expect(list).toHaveBeenLastCalledWith({ status: "failed", email: "ana@mail.test" }));
   });
 
+  it("drops loaded extra pages when the filter changes and comes back", async () => {
+    const list = vi.fn(async (q: { status?: string; cursor?: string }) => {
+      if (q.cursor) return { data: [row({ id: "old-p2", subject: "Old page two" })], nextCursor: null };
+      if (q.status === "failed") return { data: [row({ id: "f1", subject: "Failed one" })], nextCursor: null };
+      return { data: [row({ id: "p1", subject: "Fresh page one" })], nextCursor: "c1" };
+    });
+    setup({ list });
+    await screen.findByText("Fresh page one");
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await screen.findByText("Old page two");
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "failed" } });
+    await screen.findByText("Failed one");
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "" } });
+    await screen.findByText("Fresh page one");
+    expect(screen.queryByText("Old page two")).toBeNull();
+    expect(screen.getByRole("button", { name: "Load more" })).toBeTruthy();
+  });
+
   it("loads more with the next cursor", async () => {
     const list = vi
       .fn()

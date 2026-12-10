@@ -98,6 +98,13 @@ describe("CampaignForm create", () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
+  it("shows the access wording when saving is refused with a 403", async () => {
+    setup({ create: vi.fn().mockRejectedValue(new RelayError("forbidden", 403)) });
+    fillAll();
+    fireEvent.click(screen.getByRole("button", { name: "Create campaign" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("You don't have access to this");
+  });
+
   it("does not create a second draft when saving the details failed", async () => {
     const update = vi.fn().mockRejectedValueOnce(new RelayError("sender not verified", 400)).mockResolvedValue(existing());
     const { campaigns, onDone } = setup({ update });
