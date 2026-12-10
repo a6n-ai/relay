@@ -23,6 +23,9 @@ export type Session = { headers: Headers; userId: string; platformAdmin: boolean
 // An API key reaches one app, so these two are always set.
 export type KeyPrincipal = Principal & { appId: string; keyId: string };
 
+// A browser token minted by an app server for one staff member: the key's app, the grants it was minted with, and the origin it is bound to.
+export type TokenPrincipal = KeyPrincipal & { grants: Grants; subject: { id: string; name?: string }; tokenId: string; origin: string };
+
 export const audit = (env: Env, p: Principal, action: string, target: string, data?: Record<string, unknown>) =>
   writeAudit(env, {
     action,

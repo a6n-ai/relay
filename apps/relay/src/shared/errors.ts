@@ -110,6 +110,7 @@ export const ERRORS = {
   "auth refused": { status: 403 },
   "workspace not empty": { status: 409 },
   "rate limited": { status: 429 },
+  "origin not registered": { status: 400 },
 } as const satisfies Record<string, Row>;
 
 export type ErrorCode = keyof typeof ERRORS;
