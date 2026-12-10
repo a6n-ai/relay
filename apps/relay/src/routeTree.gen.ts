@@ -47,6 +47,7 @@ import { Route as ApiDevOtpRouteImport } from './routes/api/dev/otp'
 import { Route as ApiInternalDoSweepRouteImport } from './routes/api/internal/do-sweep'
 import { Route as ApiInternalSeedRouteImport } from './routes/api/internal/seed'
 import { Route as ApiV1AudienceHookRouteImport } from './routes/api/v1/audience-hook'
+import { Route as ApiV1AutomationsRouteImport } from './routes/api/v1/automations'
 import { Route as ApiV1CampaignsRouteImport } from './routes/api/v1/campaigns'
 import { Route as ApiV1ListsRouteImport } from './routes/api/v1/lists'
 import { Route as ApiV1MessagesRouteImport } from './routes/api/v1/messages'
@@ -64,6 +65,7 @@ import { Route as AppCampaignsTemplatesNewRouteImport } from './routes/_app/camp
 import { Route as AppDomainsAddressesAddressIdRouteImport } from './routes/_app/domains_.addresses.$addressId'
 import { Route as AppDomainsAddressesNewRouteImport } from './routes/_app/domains_.addresses.new'
 import { Route as AppListsListIdImportRouteImport } from './routes/_app/lists_.$listId_.import'
+import { Route as ApiV1AutomationsIdRouteImport } from './routes/api/v1/automations.$id'
 import { Route as ApiV1CampaignsIdRouteImport } from './routes/api/v1/campaigns.$id'
 import { Route as ApiV1ListsIdRouteImport } from './routes/api/v1/lists.$id'
 import { Route as ApiV1MessagesIdRouteImport } from './routes/api/v1/messages.$id'
@@ -73,6 +75,7 @@ import { Route as ApiV1TemplatesSendRouteImport } from './routes/api/v1/template
 import { Route as ApiV1WebhooksIdRouteImport } from './routes/api/v1/webhooks.$id'
 import { Route as AppAppsAppIdWebhooksWebhookIdRouteImport } from './routes/_app/apps_.$appId_.webhooks_.$webhookId'
 import { Route as ApiConsoleMessagesIdPartRouteImport } from './routes/api/console/messages.$id.$part'
+import { Route as ApiV1AutomationsIdActionRouteImport } from './routes/api/v1/automations.$id.$action'
 import { Route as ApiV1CampaignsIdActionRouteImport } from './routes/api/v1/campaigns.$id.$action'
 import { Route as ApiV1CampaignsIdStatsRouteImport } from './routes/api/v1/campaigns.$id.stats'
 import { Route as ApiV1ListsIdExportRouteImport } from './routes/api/v1/lists.$id.export'
@@ -269,6 +272,11 @@ const ApiV1AudienceHookRoute = ApiV1AudienceHookRouteImport.update({
   path: '/api/v1/audience-hook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1AutomationsRoute = ApiV1AutomationsRouteImport.update({
+  id: '/api/v1/automations',
+  path: '/api/v1/automations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1CampaignsRoute = ApiV1CampaignsRouteImport.update({
   id: '/api/v1/campaigns',
   path: '/api/v1/campaigns',
@@ -359,6 +367,11 @@ const AppListsListIdImportRoute = AppListsListIdImportRouteImport.update({
   path: '/lists/$listId/import',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiV1AutomationsIdRoute = ApiV1AutomationsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiV1AutomationsRoute,
+} as any)
 const ApiV1CampaignsIdRoute = ApiV1CampaignsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -405,6 +418,12 @@ const ApiConsoleMessagesIdPartRoute =
     id: '/api/console/messages/$id/$part',
     path: '/api/console/messages/$id/$part',
     getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1AutomationsIdActionRoute =
+  ApiV1AutomationsIdActionRouteImport.update({
+    id: '/$action',
+    path: '/$action',
+    getParentRoute: () => ApiV1AutomationsIdRoute,
   } as any)
 const ApiV1CampaignsIdActionRoute = ApiV1CampaignsIdActionRouteImport.update({
   id: '/$action',
@@ -476,6 +495,7 @@ export interface FileRoutesByFullPath {
   '/api/internal/do-sweep': typeof ApiInternalDoSweepRoute
   '/api/internal/seed': typeof ApiInternalSeedRoute
   '/api/v1/audience-hook': typeof ApiV1AudienceHookRoute
+  '/api/v1/automations': typeof ApiV1AutomationsRouteWithChildren
   '/api/v1/campaigns': typeof ApiV1CampaignsRouteWithChildren
   '/api/v1/lists': typeof ApiV1ListsRouteWithChildren
   '/api/v1/messages': typeof ApiV1MessagesRouteWithChildren
@@ -493,6 +513,7 @@ export interface FileRoutesByFullPath {
   '/domains/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/domains/addresses/new': typeof AppDomainsAddressesNewRoute
   '/lists/$listId/import': typeof AppListsListIdImportRoute
+  '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
   '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
   '/api/v1/messages/$id': typeof ApiV1MessagesIdRoute
@@ -502,6 +523,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/webhooks/$id': typeof ApiV1WebhooksIdRoute
   '/apps/$appId/webhooks/$webhookId': typeof AppAppsAppIdWebhooksWebhookIdRoute
   '/api/console/messages/$id/$part': typeof ApiConsoleMessagesIdPartRoute
+  '/api/v1/automations/$id/$action': typeof ApiV1AutomationsIdActionRoute
   '/api/v1/campaigns/$id/$action': typeof ApiV1CampaignsIdActionRoute
   '/api/v1/campaigns/$id/stats': typeof ApiV1CampaignsIdStatsRoute
   '/api/v1/lists/$id/export': typeof ApiV1ListsIdExportRoute
@@ -547,6 +569,7 @@ export interface FileRoutesByTo {
   '/api/internal/do-sweep': typeof ApiInternalDoSweepRoute
   '/api/internal/seed': typeof ApiInternalSeedRoute
   '/api/v1/audience-hook': typeof ApiV1AudienceHookRoute
+  '/api/v1/automations': typeof ApiV1AutomationsRouteWithChildren
   '/api/v1/campaigns': typeof ApiV1CampaignsRouteWithChildren
   '/api/v1/lists': typeof ApiV1ListsRouteWithChildren
   '/api/v1/messages': typeof ApiV1MessagesRouteWithChildren
@@ -564,6 +587,7 @@ export interface FileRoutesByTo {
   '/domains/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/domains/addresses/new': typeof AppDomainsAddressesNewRoute
   '/lists/$listId/import': typeof AppListsListIdImportRoute
+  '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
   '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
   '/api/v1/messages/$id': typeof ApiV1MessagesIdRoute
@@ -573,6 +597,7 @@ export interface FileRoutesByTo {
   '/api/v1/webhooks/$id': typeof ApiV1WebhooksIdRoute
   '/apps/$appId/webhooks/$webhookId': typeof AppAppsAppIdWebhooksWebhookIdRoute
   '/api/console/messages/$id/$part': typeof ApiConsoleMessagesIdPartRoute
+  '/api/v1/automations/$id/$action': typeof ApiV1AutomationsIdActionRoute
   '/api/v1/campaigns/$id/$action': typeof ApiV1CampaignsIdActionRoute
   '/api/v1/campaigns/$id/stats': typeof ApiV1CampaignsIdStatsRoute
   '/api/v1/lists/$id/export': typeof ApiV1ListsIdExportRoute
@@ -620,6 +645,7 @@ export interface FileRoutesById {
   '/api/internal/do-sweep': typeof ApiInternalDoSweepRoute
   '/api/internal/seed': typeof ApiInternalSeedRoute
   '/api/v1/audience-hook': typeof ApiV1AudienceHookRoute
+  '/api/v1/automations': typeof ApiV1AutomationsRouteWithChildren
   '/api/v1/campaigns': typeof ApiV1CampaignsRouteWithChildren
   '/api/v1/lists': typeof ApiV1ListsRouteWithChildren
   '/api/v1/messages': typeof ApiV1MessagesRouteWithChildren
@@ -637,6 +663,7 @@ export interface FileRoutesById {
   '/_app/domains_/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/_app/domains_/addresses/new': typeof AppDomainsAddressesNewRoute
   '/_app/lists_/$listId_/import': typeof AppListsListIdImportRoute
+  '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
   '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
   '/api/v1/messages/$id': typeof ApiV1MessagesIdRoute
@@ -646,6 +673,7 @@ export interface FileRoutesById {
   '/api/v1/webhooks/$id': typeof ApiV1WebhooksIdRoute
   '/_app/apps_/$appId_/webhooks_/$webhookId': typeof AppAppsAppIdWebhooksWebhookIdRoute
   '/api/console/messages/$id/$part': typeof ApiConsoleMessagesIdPartRoute
+  '/api/v1/automations/$id/$action': typeof ApiV1AutomationsIdActionRoute
   '/api/v1/campaigns/$id/$action': typeof ApiV1CampaignsIdActionRoute
   '/api/v1/campaigns/$id/stats': typeof ApiV1CampaignsIdStatsRoute
   '/api/v1/lists/$id/export': typeof ApiV1ListsIdExportRoute
@@ -693,6 +721,7 @@ export interface FileRouteTypes {
     | '/api/internal/do-sweep'
     | '/api/internal/seed'
     | '/api/v1/audience-hook'
+    | '/api/v1/automations'
     | '/api/v1/campaigns'
     | '/api/v1/lists'
     | '/api/v1/messages'
@@ -710,6 +739,7 @@ export interface FileRouteTypes {
     | '/domains/addresses/$addressId'
     | '/domains/addresses/new'
     | '/lists/$listId/import'
+    | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
     | '/api/v1/lists/$id'
     | '/api/v1/messages/$id'
@@ -719,6 +749,7 @@ export interface FileRouteTypes {
     | '/api/v1/webhooks/$id'
     | '/apps/$appId/webhooks/$webhookId'
     | '/api/console/messages/$id/$part'
+    | '/api/v1/automations/$id/$action'
     | '/api/v1/campaigns/$id/$action'
     | '/api/v1/campaigns/$id/stats'
     | '/api/v1/lists/$id/export'
@@ -764,6 +795,7 @@ export interface FileRouteTypes {
     | '/api/internal/do-sweep'
     | '/api/internal/seed'
     | '/api/v1/audience-hook'
+    | '/api/v1/automations'
     | '/api/v1/campaigns'
     | '/api/v1/lists'
     | '/api/v1/messages'
@@ -781,6 +813,7 @@ export interface FileRouteTypes {
     | '/domains/addresses/$addressId'
     | '/domains/addresses/new'
     | '/lists/$listId/import'
+    | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
     | '/api/v1/lists/$id'
     | '/api/v1/messages/$id'
@@ -790,6 +823,7 @@ export interface FileRouteTypes {
     | '/api/v1/webhooks/$id'
     | '/apps/$appId/webhooks/$webhookId'
     | '/api/console/messages/$id/$part'
+    | '/api/v1/automations/$id/$action'
     | '/api/v1/campaigns/$id/$action'
     | '/api/v1/campaigns/$id/stats'
     | '/api/v1/lists/$id/export'
@@ -836,6 +870,7 @@ export interface FileRouteTypes {
     | '/api/internal/do-sweep'
     | '/api/internal/seed'
     | '/api/v1/audience-hook'
+    | '/api/v1/automations'
     | '/api/v1/campaigns'
     | '/api/v1/lists'
     | '/api/v1/messages'
@@ -853,6 +888,7 @@ export interface FileRouteTypes {
     | '/_app/domains_/addresses/$addressId'
     | '/_app/domains_/addresses/new'
     | '/_app/lists_/$listId_/import'
+    | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
     | '/api/v1/lists/$id'
     | '/api/v1/messages/$id'
@@ -862,6 +898,7 @@ export interface FileRouteTypes {
     | '/api/v1/webhooks/$id'
     | '/_app/apps_/$appId_/webhooks_/$webhookId'
     | '/api/console/messages/$id/$part'
+    | '/api/v1/automations/$id/$action'
     | '/api/v1/campaigns/$id/$action'
     | '/api/v1/campaigns/$id/stats'
     | '/api/v1/lists/$id/export'
@@ -884,6 +921,7 @@ export interface RootRouteChildren {
   ApiInternalDoSweepRoute: typeof ApiInternalDoSweepRoute
   ApiInternalSeedRoute: typeof ApiInternalSeedRoute
   ApiV1AudienceHookRoute: typeof ApiV1AudienceHookRoute
+  ApiV1AutomationsRoute: typeof ApiV1AutomationsRouteWithChildren
   ApiV1CampaignsRoute: typeof ApiV1CampaignsRouteWithChildren
   ApiV1ListsRoute: typeof ApiV1ListsRouteWithChildren
   ApiV1MessagesRoute: typeof ApiV1MessagesRouteWithChildren
@@ -1164,6 +1202,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1AudienceHookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/automations': {
+      id: '/api/v1/automations'
+      path: '/api/v1/automations'
+      fullPath: '/api/v1/automations'
+      preLoaderRoute: typeof ApiV1AutomationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/campaigns': {
       id: '/api/v1/campaigns'
       path: '/api/v1/campaigns'
@@ -1283,6 +1328,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppListsListIdImportRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/v1/automations/$id': {
+      id: '/api/v1/automations/$id'
+      path: '/$id'
+      fullPath: '/api/v1/automations/$id'
+      preLoaderRoute: typeof ApiV1AutomationsIdRouteImport
+      parentRoute: typeof ApiV1AutomationsRoute
+    }
     '/api/v1/campaigns/$id': {
       id: '/api/v1/campaigns/$id'
       path: '/$id'
@@ -1345,6 +1397,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/console/messages/$id/$part'
       preLoaderRoute: typeof ApiConsoleMessagesIdPartRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/automations/$id/$action': {
+      id: '/api/v1/automations/$id/$action'
+      path: '/$action'
+      fullPath: '/api/v1/automations/$id/$action'
+      preLoaderRoute: typeof ApiV1AutomationsIdActionRouteImport
+      parentRoute: typeof ApiV1AutomationsIdRoute
     }
     '/api/v1/campaigns/$id/$action': {
       id: '/api/v1/campaigns/$id/$action'
@@ -1467,6 +1526,28 @@ const AppRouteChildren: AppRouteChildren = {
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
+interface ApiV1AutomationsIdRouteChildren {
+  ApiV1AutomationsIdActionRoute: typeof ApiV1AutomationsIdActionRoute
+}
+
+const ApiV1AutomationsIdRouteChildren: ApiV1AutomationsIdRouteChildren = {
+  ApiV1AutomationsIdActionRoute: ApiV1AutomationsIdActionRoute,
+}
+
+const ApiV1AutomationsIdRouteWithChildren =
+  ApiV1AutomationsIdRoute._addFileChildren(ApiV1AutomationsIdRouteChildren)
+
+interface ApiV1AutomationsRouteChildren {
+  ApiV1AutomationsIdRoute: typeof ApiV1AutomationsIdRouteWithChildren
+}
+
+const ApiV1AutomationsRouteChildren: ApiV1AutomationsRouteChildren = {
+  ApiV1AutomationsIdRoute: ApiV1AutomationsIdRouteWithChildren,
+}
+
+const ApiV1AutomationsRouteWithChildren =
+  ApiV1AutomationsRoute._addFileChildren(ApiV1AutomationsRouteChildren)
 
 interface ApiV1CampaignsIdRouteChildren {
   ApiV1CampaignsIdActionRoute: typeof ApiV1CampaignsIdActionRoute
@@ -1595,6 +1676,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiInternalDoSweepRoute: ApiInternalDoSweepRoute,
   ApiInternalSeedRoute: ApiInternalSeedRoute,
   ApiV1AudienceHookRoute: ApiV1AudienceHookRoute,
+  ApiV1AutomationsRoute: ApiV1AutomationsRouteWithChildren,
   ApiV1CampaignsRoute: ApiV1CampaignsRouteWithChildren,
   ApiV1ListsRoute: ApiV1ListsRouteWithChildren,
   ApiV1MessagesRoute: ApiV1MessagesRouteWithChildren,
