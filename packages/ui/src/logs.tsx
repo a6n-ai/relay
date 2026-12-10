@@ -2,11 +2,10 @@ import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@foundry/ui/table";
-import type { MessageSummary, Page } from "@relay/sdk";
 import { useState, type FormEvent } from "react";
-import { useRelayAction, useRelayQuery } from "./hooks";
+import { usePagedQuery, useRelayQuery } from "./hooks";
 import { EmptyState } from "./parts/empty-state";
-import { ErrorState } from "./parts/error-state";
+import { ErrorState, FormError } from "./parts/error-state";
 import { formatWhen } from "./parts/format";
 import { NativeSelect } from "./parts/native-select";
 import { StatusBadge, statusLabel } from "./parts/status-badge";
@@ -19,24 +18,11 @@ export function Logs() {
   const [email, setEmail] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const filter = { ...(status ? { status } : {}), ...(email ? { email } : {}) };
-  const key = JSON.stringify(filter);
-  const first = useRelayQuery<Page<MessageSummary>>([key], (c) => c.messages.list(filter));
-  // Later pages belong to the filter they were loaded for; changing the filter drops them.
-  const [loaded, setLoaded] = useState<{ key: string; rows: MessageSummary[]; next: string | null } | null>(null);
-  const extra = loaded?.key === key ? loaded : null;
-  const loadMore = useRelayAction((c, cursor: string) => c.messages.list({ ...filter, cursor }));
-
-  const rows = [...(first.data?.data ?? []), ...(extra?.rows ?? [])];
-  const next = extra ? extra.next : (first.data?.nextCursor ?? null);
+  const list = usePagedQuery([filter], (c, cursor) => c.messages.list(cursor ? { ...filter, cursor } : filter));
 
   const search = (e: FormEvent) => {
     e.preventDefault();
     setEmail(typed.trim());
-  };
-  const loadNext = async () => {
-    if (!next) return;
-    const page = await loadMore.run(next);
-    if (page) setLoaded({ key, rows: [...(extra?.rows ?? []), ...page.data], next: page.nextCursor });
   };
 
   return (
@@ -62,13 +48,13 @@ export function Logs() {
         </Button>
       </form>
 
-      {first.error ? (
-        <ErrorState error={first.error} onRetry={first.reload} />
-      ) : first.loading && !first.data ? (
+      {list.error ? (
+        <ErrorState error={list.error} onRetry={list.reload} />
+      ) : list.loading ? (
         <p role="status" className="p-4 text-sm text-muted-foreground">
           Loading
         </p>
-      ) : rows.length === 0 ? (
+      ) : list.rows.length === 0 ? (
         <EmptyState title="No messages found" description="Messages show up here as soon as they are sent." />
       ) : (
         <>
@@ -83,7 +69,7 @@ export function Logs() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((m) => (
+              {list.rows.map((m) => (
                 <TableRow key={m.id}>
                   <TableCell>{m.fromEmail ?? "-"}</TableCell>
                   <TableCell>{m.toEmail ?? "-"}</TableCell>
@@ -100,10 +86,10 @@ export function Logs() {
               ))}
             </TableBody>
           </Table>
-          {loadMore.error ? <p role="alert" className="text-sm text-destructive">{loadMore.error.message}</p> : null}
-          {next ? (
+          <FormError message={list.moreError?.message} />
+          {list.hasMore ? (
             <div className="flex justify-center">
-              <Button variant="outline" disabled={loadMore.pending} onClick={() => void loadNext()}>
+              <Button variant="outline" disabled={list.loadingMore} onClick={() => void list.loadMore()}>
                 Load more
               </Button>
             </div>

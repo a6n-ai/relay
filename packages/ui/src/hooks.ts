@@ -1,4 +1,4 @@
-import { RelayError, type RelayClient } from "@relay/sdk";
+import { RelayError, type Page, type RelayClient } from "@relay/sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRelay } from "./provider";
 
@@ -64,4 +64,34 @@ export function useRelayAction<A extends unknown[], R>(
     [client],
   );
   return { run: exec, ...state };
+}
+
+// First page by key, then "load more" pages appended; pages loaded for another key are dropped.
+export function usePagedQuery<T>(key: unknown[], load: (c: RelayClient, cursor?: string) => Promise<Page<T>>) {
+  const keyText = JSON.stringify(key);
+  const first = useRelayQuery<Page<T>>(key, (c) => load(c));
+  const [loaded, setLoaded] = useState<{ key: string; rows: T[]; next: string | null } | null>(null);
+  const more = useRelayAction((c, cursor: string) => load(c, cursor));
+  const extra = loaded?.key === keyText ? loaded : null;
+  const next = extra ? extra.next : (first.data?.nextCursor ?? null);
+
+  const loadMore = async () => {
+    if (!next) return;
+    const page = await more.run(next);
+    if (page) setLoaded({ key: keyText, rows: [...(extra?.rows ?? []), ...page.data], next: page.nextCursor });
+  };
+  const reload = () => {
+    setLoaded(null);
+    first.reload();
+  };
+  return {
+    rows: [...(first.data?.data ?? []), ...(extra?.rows ?? [])],
+    hasMore: next !== null,
+    loading: first.loading && !first.data,
+    error: first.error,
+    reload,
+    loadMore,
+    loadingMore: more.pending,
+    moreError: more.error,
+  };
 }
