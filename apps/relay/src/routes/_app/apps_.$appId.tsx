@@ -8,7 +8,7 @@ import { KeyRoundIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { confirmAction } from "../../components/lib/run-action";
 import { ChoiceField, type ChoiceOption } from "../../components/form/choice-field";
-import { NameField } from "../../components/form/text-field";
+import { NameField, TextField } from "../../components/form/text-field";
 import { FixedField } from "../../components/form/fixed-field";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "../../components/page/create-dialog";
@@ -28,7 +28,9 @@ import {
   deleteAudienceHookFn,
   fetchAppDetail,
   fetchAudienceHook,
+  fetchEmbedOrigins,
   revokeKeyFn,
+  saveEmbedOrigins,
   setAppDefaultSendersFn,
   setAudienceHookFn,
 } from "../../console/apps.fns";
@@ -40,13 +42,16 @@ import { Hint } from "../../components/form/text";
 import { hostOf } from "../../components/lib/path";
 import { useSubmit } from "../../components/lib/use-submit";
 import { AUDIENCE_BINDINGS } from "../../shared/audience";
+import { MAX_ORIGINS, parseOrigin } from "../../shared/embed";
+import { URL_MAX } from "../../shared/limits";
 
 export const Route = createFileRoute("/_app/apps_/$appId")({
   pendingComponent: () => <FormSkeleton crumbs={[{ label: "Apps", to: "/apps" }, { label: "App" }]} cards={3} action />,
   loader: async ({ params }) => {
     const data = await fetchAppDetail({ data: { appId: params.appId } });
     if (!data) return null;
-    return { ...data, hook: await fetchAudienceHook({ data: { appId: params.appId } }) };
+    const [hook, origins] = await Promise.all([fetchAudienceHook({ data: { appId: params.appId } }), fetchEmbedOrigins({ data: { appId: params.appId } })]);
+    return { ...data, hook, origins: origins ?? [] };
   },
   component: AppPage,
 });
@@ -63,7 +68,7 @@ function AppPage() {
   if (!data) {
     return <PageDenied crumbs={[{ label: "Apps", to: "/apps" }, { label: "App" }]} />;
   }
-  const { app, keys, hook, senders } = data;
+  const { app, keys, hook, senders, origins } = data;
   const revoking = keys.find((k) => k.id === revokeId);
   const renaming = keys.find((k) => k.id === renameId);
   const deleting = keys.find((k) => k.id === deleteId);
@@ -120,6 +125,7 @@ function AppPage() {
             }
           />
         </SettingsCard>
+        <AllowedWebsitesPanel appId={app.id} origins={origins} canWrite={canWrite} />
         <DefaultSendersPanel appId={app.id} senders={senders} canWrite={canWrite} />
         <AudiencePanel
           appId={app.id}
@@ -193,6 +199,82 @@ function AppDetailsPanel({ appId, name, slug, canWrite }: { appId: string; name:
       <FixedField label="Short name" value={slug} hint="Create a new app to use a different short name." />
       <FormError message={error} />
     </SettingsForm>
+  );
+}
+
+const ORIGIN_HELP = "Use a full https address like https://staff.example.com";
+
+function AllowedWebsitesPanel({ appId, origins, canWrite }: { appId: string; origins: string[]; canWrite: boolean }) {
+  const router = useRouter();
+  const [value, setValue] = useState("");
+  const [removing, setRemoving] = useState<string | null>(null);
+  const { pending, error, run } = useSubmit();
+  const typed = value.trim();
+  const parsed = parseOrigin(typed);
+  const full = origins.length >= MAX_ORIGINS;
+  const problem = !typed ? undefined : !parsed ? ORIGIN_HELP : origins.includes(parsed) ? "That website is already on the list." : undefined;
+
+  async function add(event: FormEvent) {
+    event.preventDefault();
+    if (!parsed || problem) return;
+    await run(
+      async () => {
+        await saveEmbedOrigins({ data: { appId, origins: [...origins, parsed] } });
+      },
+      "Could not add the website.",
+      { success: "Website added", after: () => setValue("") },
+    );
+  }
+
+  return (
+    <>
+      <SettingsForm
+        title="Allowed websites"
+        description="Websites that may show Relay screens inside your own app."
+        hint={full ? `You can add up to ${MAX_ORIGINS} websites.` : undefined}
+        dirty={typed !== ""}
+        pending={pending}
+        saveLabel="Add website"
+        canWrite={canWrite && !full}
+        invalidReason={!typed ? "Enter a website first." : problem}
+        onSubmit={add}
+      >
+        <ResourceTable
+          columns={[{ header: "Website", kind: "url", cell: (o) => o }]}
+          rows={origins}
+          rowKey={(o) => o}
+          menu={canWrite ? (o) => [{ label: "Remove website", destructive: true, onSelect: () => setRemoving(o) }] : undefined}
+          empty="No websites yet. Screens from Relay can't be shown inside your app until you add one."
+        />
+        {canWrite && !full ? (
+          <TextField
+            id="allowed-website"
+            label="Website"
+            type="url"
+            inputMode="url"
+            placeholder="https://staff.example.com"
+            hint="The address of the site, with https and no page after it."
+            error={typed && problem ? problem : null}
+            value={value}
+            maxLength={URL_MAX}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        ) : null}
+        <FormError message={error} />
+      </SettingsForm>
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(o) => {
+          if (!o) setRemoving(null);
+        }}
+        title={`Remove ${removing ? hostOf(removing) : "this website"}?`}
+        description="Relay screens stop showing inside that website right away."
+        confirmLabel="Remove website"
+        onConfirm={async () => {
+          if (removing) await confirmAction(() => saveEmbedOrigins({ data: { appId, origins: origins.filter((o) => o !== removing) } }), "Website removed", () => router.invalidate());
+        }}
+      />
+    </>
   );
 }
 

@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { securityDb } from "../src/db/security/client";
 import { app, securityAudit, workspace } from "../src/db/security/schema";
-import { embedOrigins, setEmbedOrigins } from "../src/services/embed-origins";
+import { embedOrigins, getEmbedOrigins, setEmbedOrigins } from "../src/services/embed-origins";
 import type { Principal } from "../src/services/principal";
 import { applyMigrations } from "./migrate";
 
@@ -54,6 +54,14 @@ describe("embed origins", () => {
     const other = await seed("eo-own-b");
     await expect(setEmbedOrigins(env, other.p, appId, ["https://x.test"])).rejects.toThrow("not found");
     expect(await embedOrigins(env, appId)).toEqual([]);
+  });
+
+  it("lists an app's origins for its own workspace only", async () => {
+    const { appId, p } = await seed("eo-list-a");
+    const other = await seed("eo-list-b");
+    await setEmbedOrigins(env, p, appId, ["https://x.test"]);
+    expect(await getEmbedOrigins(env, p, appId)).toEqual(["https://x.test"]);
+    await expect(getEmbedOrigins(env, other.p, appId)).rejects.toThrow("not found");
   });
 
   it("audits each save", async () => {

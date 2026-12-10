@@ -4,10 +4,11 @@ import { z } from "zod";
 import { read, run } from "./guard";
 import { READ, WRITE } from "./needs";
 import { addApp, createKey, deleteKey, getApp, getDefaultSenders, listApps, listKeys, renameApp, renameKey, revokeKey, setDefaultSenders } from "../services/apps";
-import { setEmbedOrigins } from "../services/embed-origins";
+import { getEmbedOrigins, setEmbedOrigins } from "../services/embed-origins";
 import { deleteAudienceHook, getAudienceHook, setAudienceHook } from "../services/audience-hook";
 import { appId, slug, validate } from "./schemas";
 import { id, name } from "../services/schemas";
+import { MAX_ORIGINS } from "../shared/embed";
 import { URL_MAX } from "../shared/limits";
 
 const VIEW = READ("tenant", "read");
@@ -71,6 +72,10 @@ export const renameKeyFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id, name })))
   .handler(({ data }) => run(EDIT, (p) => renameKey(env, p, data.id, data.name)));
 
+export const fetchEmbedOrigins = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ appId })))
+  .handler(({ data }) => read(VIEW, (p) => getEmbedOrigins(env, p, data.appId)));
+
 export const saveEmbedOrigins = createServerFn({ method: "POST" })
-  .validator(validate(z.object({ appId, origins: z.array(z.string().max(URL_MAX)).max(10) })))
+  .validator(validate(z.object({ appId, origins: z.array(z.string().max(URL_MAX)).max(MAX_ORIGINS) })))
   .handler(({ data }) => run(EDIT, (p) => setEmbedOrigins(env, p, data.appId, data.origins)));

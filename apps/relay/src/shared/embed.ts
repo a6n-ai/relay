@@ -12,3 +12,17 @@ export const TOKEN_PREFIX = "rs_";
 export const DEFAULT_TTL_SECONDS = 600;
 export const MAX_TTL_SECONDS = 1800;
 export const SUBJECT_ID_MAX = 200;
+export const MAX_ORIGINS = 10;
+
+// One website as the browser sends it: https, exact host, no path. Null when it is not one.
+export function parseOrigin(value: unknown): string | null {
+  if (typeof value !== "string" || value.includes("*")) return null;
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.pathname !== "/" || url.search || url.hash || url.username || url.password) return null;
+  return url.origin;
+}
