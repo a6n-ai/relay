@@ -126,6 +126,21 @@ describe("401 handling", () => {
     expect(n).toBe(2);
   });
 
+  it("shares one token fetch across parallel requests, at first use and after a 401", async () => {
+    let n = 0;
+    const first = fake(reply(200, { data: 1 }), reply(200, { data: 2 }), reply(200, { data: 3 }));
+    const c1 = createRelayClient({ getToken: async () => `t${++n}`, fetch: first.fetch });
+    await Promise.all([c1.request("GET", "/a"), c1.request("GET", "/b"), c1.request("GET", "/c")]);
+    expect(n).toBe(1);
+
+    n = 0;
+    const stale = fake(reply(401, { error: "unauthorized" }), reply(401, { error: "unauthorized" }), reply(200, { data: 1 }), reply(200, { data: 2 }));
+    const c2 = createRelayClient({ token: "old", getToken: async () => `t${++n}`, fetch: stale.fetch });
+    await Promise.all([c2.request("GET", "/a"), c2.request("GET", "/b")]);
+    expect(n).toBe(1);
+    expect(stale.calls.slice(2).map((x) => header(x, "authorization"))).toEqual(["Bearer t1", "Bearer t1"]);
+  });
+
   it("does not retry other statuses", async () => {
     const { calls, fetch } = fake(reply(403, { error: "forbidden" }));
     const c = createRelayClient({ getToken: async () => "t", fetch });

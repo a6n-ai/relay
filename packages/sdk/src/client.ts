@@ -22,6 +22,7 @@ export class RelayClientBase {
   readonly #fetch: typeof fetch;
   readonly #getToken?: () => Promise<string>;
   #token?: string;
+  #refreshing?: Promise<void>;
   readonly campaigns = campaigns(this.request.bind(this));
   readonly messages = messages(this.request.bind(this));
   readonly automations = automations(this.request.bind(this));
@@ -38,13 +39,27 @@ export class RelayClientBase {
 
   // One authenticated call. A 401 with getToken fetches a fresh token and retries once; the second answer is final.
   async request<T = unknown>(method: string, path: string, opts: RequestOptions = {}): Promise<T> {
-    this.#token ??= await this.#getToken!();
+    if (!this.#token) await this.#refresh();
+    const used = this.#token;
     let res = await this.#send(method, path, opts);
     if (res.status === 401 && this.#getToken) {
-      this.#token = await this.#getToken();
+      await this.#refresh(used);
       res = await this.#send(method, path, opts);
     }
     return this.#read<T>(res);
+  }
+
+  // Parallel requests share one getToken call, and a request whose token was already replaced just uses the new one.
+  async #refresh(stale?: string): Promise<void> {
+    if (this.#token && this.#token !== stale) return;
+    this.#refreshing ??= this.#getToken!()
+      .then((t) => {
+        this.#token = t;
+      })
+      .finally(() => {
+        this.#refreshing = undefined;
+      });
+    await this.#refreshing;
   }
 
   #scrub(text: string): string {
@@ -73,7 +88,7 @@ export class RelayClientBase {
     const json = (await res.json().catch(() => undefined)) as Record<string, unknown> | undefined;
     if (!res.ok) {
       const text = typeof json?.error === "string" ? json.error : `HTTP ${res.status}`;
-      throw new RelayError(this.#scrub(text), res.status, typeof json?.code === "string" ? json.code : undefined);
+      throw new RelayError(this.#scrub(text), res.status, typeof json?.code === "string" ? this.#scrub(json.code) : undefined);
     }
     // A page keeps its cursor; a single record or a plain body comes back as it is.
     return (json && "data" in json && !("nextCursor" in json) ? json.data : json) as T;
