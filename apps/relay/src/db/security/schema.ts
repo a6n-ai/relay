@@ -141,6 +141,8 @@ export const app = sqliteTable(
     // Ids of relay-core address rows: no cross-database FK, so addresses.ts clears them on delete.
     defaultTransactionalAddressId: text("default_transactional_address_id"),
     defaultMarketingAddressId: text("default_marketing_address_id"),
+    // JSON array of https origins allowed to embed this app's staff screens.
+    embedOrigins: text("embed_origins").notNull().default("[]"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -175,6 +177,25 @@ export const apiKey = sqliteTable(
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("apikey_key").on(t.key), index("apikey_reference").on(t.referenceId)],
+);
+
+// A short-lived browser token minted by an app server. Only the SHA-256 of the token is stored; the key cascade ends the token with its key.
+export const embedSession = sqliteTable(
+  "embed_session",
+  {
+    id: id("ems"),
+    tokenHash: text("token_hash").notNull(),
+    keyId: text("key_id").notNull().references(() => apiKey.id, { onDelete: "cascade" }),
+    workspaceId: text("workspace_id").notNull(),
+    appId: text("app_id").notNull(),
+    subjectId: text("subject_id").notNull(),
+    subjectName: text("subject_name"),
+    grants: text("grants").notNull(),
+    origin: text("origin").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("embed_session_token_hash").on(t.tokenHash), index("embed_session_expires").on(t.expiresAt)],
 );
 
 // addressId is checked in code against relay-core: D1 cannot foreign-key across databases.

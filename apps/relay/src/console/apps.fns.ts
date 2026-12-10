@@ -4,6 +4,7 @@ import { z } from "zod";
 import { read, run } from "./guard";
 import { READ, WRITE } from "./needs";
 import { addApp, createKey, deleteKey, getApp, getDefaultSenders, listApps, listKeys, renameApp, renameKey, revokeKey, setDefaultSenders } from "../services/apps";
+import { setEmbedOrigins } from "../services/embed-origins";
 import { deleteAudienceHook, getAudienceHook, setAudienceHook } from "../services/audience-hook";
 import { appId, slug, validate } from "./schemas";
 import { id, name } from "../services/schemas";
@@ -69,3 +70,7 @@ export const deleteKeyFn = createServerFn({ method: "POST" })
 export const renameKeyFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id, name })))
   .handler(({ data }) => run(EDIT, (p) => renameKey(env, p, data.id, data.name)));
+
+export const saveEmbedOrigins = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ appId, origins: z.array(z.string().max(URL_MAX)).max(10) })))
+  .handler(({ data }) => run(EDIT, (p) => setEmbedOrigins(env, p, data.appId, data.origins)));

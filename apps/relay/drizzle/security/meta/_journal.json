@@ -43,6 +43,13 @@
       "when": 1795885441490,
       "tag": "0005_white_mordo",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796929053703,
+      "tag": "0006_friendly_senator_kelly",
+      "breakpoints": true
     }
   ]
 }
