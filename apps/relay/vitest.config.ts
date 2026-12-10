@@ -6,8 +6,8 @@ const securityMigrations = await readD1Migrations("./drizzle/security");
 const coreMigrations = await readD1Migrations("./drizzle/core");
 
 export default defineConfig({
-  // The first request in each file cold-starts the Worker bundle (about 7s locally), so 5s is too tight.
-  test: { testTimeout: 20_000 },
+  // The first request in each file cold-starts the Worker bundle (about 7s locally, three times that on a loaded CI runner running 100+ files), so 5s and 20s were both too tight.
+  test: { testTimeout: 60_000, hookTimeout: 60_000 },
   plugins: [
     tanstackStart(),
     cloudflareTest({
