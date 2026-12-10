@@ -118,6 +118,15 @@ describe("mintSession and resolveSession", () => {
     expect(await resolveSession(env, t2.token)).toBeNull();
   });
 
+  it("resolves null once the origin is removed from the app's registry", async () => {
+    const { ws, appId, p } = await seed("es-origin-gone");
+    const { token } = await mintSession(env, p, input);
+    expect(await resolveSession(env, token)).not.toBeNull();
+    const owner = { workspaceId: ws.id, appId: null, userId: "owner", keyId: null };
+    await setEmbedOrigins(env, owner, appId, []);
+    expect(await resolveSession(env, token)).toBeNull();
+  });
+
   it("resolves null for a suspended workspace", async () => {
     const { ws, p } = await seed("es-suspended");
     const { token } = await mintSession(env, p, input);

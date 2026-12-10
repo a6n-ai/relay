@@ -63,7 +63,7 @@ export async function mintSession(env: Env, key: KeyPrincipal, input: MintInput)
   return { token, expiresAt };
 }
 
-// One indexed read by hash, then the parent key and workspace: revoking, deleting or suspending ends the token.
+// One indexed read by hash, then the parent key, workspace and app origins: revoking, deleting, suspending or unregistering the origin ends the token.
 export async function resolveSession(env: Env, token: string): Promise<TokenPrincipal | null> {
   if (!token.startsWith(TOKEN_PREFIX)) return null;
   const db = securityDb(env);
@@ -76,6 +76,7 @@ export async function resolveSession(env: Env, token: string): Promise<TokenPrin
   if (!key?.enabled || key.referenceId !== row.workspaceId || (key.expiresAt && key.expiresAt.getTime() <= Date.now())) return null;
   const [ws] = await db.select({ status: workspace.status }).from(workspace).where(eq(workspace.id, row.workspaceId));
   if (ws?.status !== "active") return null;
+  if (!(await embedOrigins(env, row.appId)).includes(row.origin)) return null;
   return {
     workspaceId: row.workspaceId,
     appId: row.appId,
