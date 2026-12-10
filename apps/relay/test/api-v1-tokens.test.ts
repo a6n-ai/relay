@@ -1,4 +1,4 @@
-import { env } from "cloudflare:test";
+import { env, SELF } from "cloudflare:test";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiRoute, type ApiCtx } from "../src/api/route";
 import { securityDb } from "../src/db/security/client";
@@ -131,5 +131,48 @@ describe("apiRoute with rk_ keys", () => {
     expect(ctx.p.keyId).toBe(keyId);
     expect(ctx.p.grants).toBeUndefined();
     expect(limit.calls).toEqual([keyId, keyId]);
+  });
+});
+
+describe("POST /api/v1/sessions", () => {
+  const post = (bearer: string | undefined, body: unknown, origin?: string) =>
+    SELF.fetch("https://relay.test/api/v1/sessions", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...(origin ? { origin } : {}) },
+      body: JSON.stringify(body),
+    });
+  const body = { subject: { id: "staff-9", name: "Ari" }, grants: { campaign: ["read"], log: ["read"] }, origin: ORIGIN };
+
+  it("mints a token for an rk_ key", async () => {
+    const { key } = await seed("sx-ok");
+    const res = await post(key.secret, body);
+    expect(res.status).toBe(201);
+    const { data } = (await res.json()) as { data: { token: string; expiresAt: number } };
+    expect(data.token).toMatch(/^rs_/);
+    expect(data.expiresAt).toBeGreaterThan(Date.now());
+  });
+
+  it("refuses no bearer, a token bearer, and a key sent from a browser", async () => {
+    const { key, token } = await seed("sx-auth");
+    expect((await post(undefined, body)).status).toBe(401);
+    expect((await post(token, body, ORIGIN)).status).toBe(403);
+    expect((await post(key.secret, body, ORIGIN)).status).toBe(403);
+  });
+
+  it("answers 400 for bad grants, an unregistered origin, or a missing subject, and echoes no secret", async () => {
+    const { key } = await seed("sx-bad");
+    const spies = (["log", "error", "warn"] as const).map((m) => vi.spyOn(console, m));
+    for (const bad of [
+      { ...body, grants: { member: ["create"] } },
+      { ...body, origin: "https://evil.example.test" },
+      { grants: body.grants, origin: ORIGIN },
+      "not an object",
+    ]) {
+      const res = await post(key.secret, bad);
+      expect(res.status).toBe(400);
+      expect(await res.text()).not.toContain(key.secret);
+    }
+    for (const spy of spies) expect(JSON.stringify(spy.mock.calls)).not.toContain(key.secret);
+    spies.forEach((s) => s.mockRestore());
   });
 });

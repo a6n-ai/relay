@@ -47,3 +47,11 @@ export function cursorParam(request: Request): string | undefined {
   if (cursor !== undefined && !decodeCursor(cursor)) throw new RelayError("invalid input");
   return cursor;
 }
+
+// Grants and origin are checked against the allowlist and the app's registered origins in mintSession.
+export const sessionCreateInput = z.object({
+  subject: z.object({ id: z.string().min(1).max(200), name: z.string().max(200).optional(), email: z.string().max(320).optional() }),
+  grants: z.record(z.string(), z.array(z.string())),
+  origin: z.string().max(300),
+  ttlSeconds: z.number().int().optional(),
+});

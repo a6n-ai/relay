@@ -50,6 +50,7 @@ import { Route as ApiV1AudienceHookRouteImport } from './routes/api/v1/audience-
 import { Route as ApiV1CampaignsRouteImport } from './routes/api/v1/campaigns'
 import { Route as ApiV1ListsRouteImport } from './routes/api/v1/lists'
 import { Route as ApiV1MessagesRouteImport } from './routes/api/v1/messages'
+import { Route as ApiV1SessionsRouteImport } from './routes/api/v1/sessions'
 import { Route as ApiV1TemplatesRouteImport } from './routes/api/v1/templates'
 import { Route as ApiV1WebhooksRouteImport } from './routes/api/v1/webhooks'
 import { Route as ApiWebhooksSesRouteImport } from './routes/api/webhooks/ses'
@@ -281,6 +282,11 @@ const ApiV1MessagesRoute = ApiV1MessagesRouteImport.update({
   path: '/api/v1/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1SessionsRoute = ApiV1SessionsRouteImport.update({
+  id: '/api/v1/sessions',
+  path: '/api/v1/sessions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1TemplatesRoute = ApiV1TemplatesRouteImport.update({
   id: '/api/v1/templates',
   path: '/api/v1/templates',
@@ -461,6 +467,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/campaigns': typeof ApiV1CampaignsRouteWithChildren
   '/api/v1/lists': typeof ApiV1ListsRouteWithChildren
   '/api/v1/messages': typeof ApiV1MessagesRouteWithChildren
+  '/api/v1/sessions': typeof ApiV1SessionsRoute
   '/api/v1/templates': typeof ApiV1TemplatesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRouteWithChildren
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
@@ -529,6 +536,7 @@ export interface FileRoutesByTo {
   '/api/v1/campaigns': typeof ApiV1CampaignsRouteWithChildren
   '/api/v1/lists': typeof ApiV1ListsRouteWithChildren
   '/api/v1/messages': typeof ApiV1MessagesRouteWithChildren
+  '/api/v1/sessions': typeof ApiV1SessionsRoute
   '/api/v1/templates': typeof ApiV1TemplatesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRouteWithChildren
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
@@ -599,6 +607,7 @@ export interface FileRoutesById {
   '/api/v1/campaigns': typeof ApiV1CampaignsRouteWithChildren
   '/api/v1/lists': typeof ApiV1ListsRouteWithChildren
   '/api/v1/messages': typeof ApiV1MessagesRouteWithChildren
+  '/api/v1/sessions': typeof ApiV1SessionsRoute
   '/api/v1/templates': typeof ApiV1TemplatesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRouteWithChildren
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
@@ -669,6 +678,7 @@ export interface FileRouteTypes {
     | '/api/v1/campaigns'
     | '/api/v1/lists'
     | '/api/v1/messages'
+    | '/api/v1/sessions'
     | '/api/v1/templates'
     | '/api/v1/webhooks'
     | '/api/webhooks/ses'
@@ -737,6 +747,7 @@ export interface FileRouteTypes {
     | '/api/v1/campaigns'
     | '/api/v1/lists'
     | '/api/v1/messages'
+    | '/api/v1/sessions'
     | '/api/v1/templates'
     | '/api/v1/webhooks'
     | '/api/webhooks/ses'
@@ -806,6 +817,7 @@ export interface FileRouteTypes {
     | '/api/v1/campaigns'
     | '/api/v1/lists'
     | '/api/v1/messages'
+    | '/api/v1/sessions'
     | '/api/v1/templates'
     | '/api/v1/webhooks'
     | '/api/webhooks/ses'
@@ -851,6 +863,7 @@ export interface RootRouteChildren {
   ApiV1CampaignsRoute: typeof ApiV1CampaignsRouteWithChildren
   ApiV1ListsRoute: typeof ApiV1ListsRouteWithChildren
   ApiV1MessagesRoute: typeof ApiV1MessagesRouteWithChildren
+  ApiV1SessionsRoute: typeof ApiV1SessionsRoute
   ApiV1TemplatesRoute: typeof ApiV1TemplatesRouteWithChildren
   ApiV1WebhooksRoute: typeof ApiV1WebhooksRouteWithChildren
   ApiWebhooksSesRoute: typeof ApiWebhooksSesRoute
@@ -1145,6 +1158,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/messages'
       fullPath: '/api/v1/messages'
       preLoaderRoute: typeof ApiV1MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/sessions': {
+      id: '/api/v1/sessions'
+      path: '/api/v1/sessions'
+      fullPath: '/api/v1/sessions'
+      preLoaderRoute: typeof ApiV1SessionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/templates': {
@@ -1528,6 +1548,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1CampaignsRoute: ApiV1CampaignsRouteWithChildren,
   ApiV1ListsRoute: ApiV1ListsRouteWithChildren,
   ApiV1MessagesRoute: ApiV1MessagesRouteWithChildren,
+  ApiV1SessionsRoute: ApiV1SessionsRoute,
   ApiV1TemplatesRoute: ApiV1TemplatesRouteWithChildren,
   ApiV1WebhooksRoute: ApiV1WebhooksRouteWithChildren,
   ApiWebhooksSesRoute: ApiWebhooksSesRoute,
