@@ -26,13 +26,15 @@ export type KeyPrincipal = Principal & { appId: string; keyId: string };
 // A browser token minted by an app server for one staff member: the key's app, the grants it was minted with, and the origin it is bound to.
 export type TokenPrincipal = KeyPrincipal & { grants: Grants; subject: { id: string; name?: string }; tokenId: string; origin: string };
 
+const isToken = (p: Principal): p is TokenPrincipal => "tokenId" in p;
+
 export const audit = (env: Env, p: Principal, action: string, target: string, data?: Record<string, unknown>) =>
   writeAudit(env, {
     action,
     actorUserId: p.userId,
     workspaceId: p.workspaceId,
     target,
-    data: p.keyId ? { ...data, keyId: p.keyId } : data,
+    data: p.keyId ? { ...data, keyId: p.keyId, ...(isToken(p) ? { subjectId: p.subject.id, tokenId: p.tokenId } : {}) } : data,
   });
 
 // A row of another app is a 404, the same as a missing one. A console principal has no app, so any row of the workspace passes.

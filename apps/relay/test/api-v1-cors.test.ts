@@ -2,7 +2,7 @@ import { env, SELF } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { securityDb } from "../src/db/security/client";
-import { app, embedSession, member, user, workspace } from "../src/db/security/schema";
+import { app, embedSession, member, securityAudit, user, workspace } from "../src/db/security/schema";
 import { createApiKey } from "../src/services/api-keys";
 import { setEmbedOrigins } from "../src/services/embed-origins";
 import { mintSession } from "../src/services/embed-sessions";
@@ -47,6 +47,28 @@ async function campaignFor(key: string): Promise<string> {
   const res = await call("POST", "/campaigns", key, undefined, { name: "C" });
   return ((await res.json()) as { data: { id: string } }).data.id;
 }
+
+describe("token requests are attributable and cache-safe", () => {
+  it("records the staff subject and token id on audit rows written through a token", async () => {
+    const { ws, keyA, mint } = await seed("cors-audit");
+    const id = await campaignFor(keyA);
+    const token = await mint({ campaign: ["read", "write"] });
+    expect((await call("PATCH", `/campaigns/${id}`, token, ORIGIN, { name: "Renamed" })).status).toBe(200);
+    const audits = await securityDb(env).select().from(securityAudit).where(eq(securityAudit.workspaceId, ws.id));
+    const viaToken = audits.filter((r) => r.action !== "embed_session.mint" && r.data?.includes('"subjectId":"s"'));
+    expect(viaToken.length).toBeGreaterThan(0);
+    expect(viaToken.every((r) => r.data?.includes('"tokenId"'))).toBe(true);
+    expect(audits.some((r) => r.data?.includes("rs_"))).toBe(false);
+  });
+
+  it("declares Vary: Origin on a refused response for an unregistered origin", async () => {
+    const { mint } = await seed("cors-vary");
+    const res = await call("GET", "/campaigns", await mint({ campaign: ["read"] }), "https://unregistered.example.test");
+    expect(res.status).toBe(403);
+    expect(res.headers.get("access-control-allow-origin")).toBeNull();
+    expect(res.headers.get("vary")?.toLowerCase()).toContain("origin");
+  });
+});
 
 describe("browser-safe routes", () => {
   it("lets a campaign.read token list campaigns and answers CORS for its origin", async () => {

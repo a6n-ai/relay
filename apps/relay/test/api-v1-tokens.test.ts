@@ -115,6 +115,21 @@ describe("apiRoute with session tokens", () => {
   });
 });
 
+describe("apiRoute throttles refused token requests", () => {
+  it("charges the limiter before refusing a token for a missing grant or the wrong origin", async () => {
+    const { token } = await seed("tk-throttle");
+    await run(apiRoute(ok, { browser: true, need: { campaign: ["write"] } }), req(token, ORIGIN));
+    expect(limit.calls).toHaveLength(2);
+    limit.calls = [];
+    await run(apiRoute(ok, { browser: true, need: { campaign: ["read"] } }), req(token, "https://other.example.test"));
+    expect(limit.calls).toHaveLength(2);
+    limit.allow = false;
+    const res = await run(apiRoute(ok, { browser: true, need: { campaign: ["write"] } }), req(token, ORIGIN));
+    expect(res.status).toBe(429);
+    expect(ok).not.toHaveBeenCalled();
+  });
+});
+
 describe("apiRoute with rk_ keys", () => {
   it("refuses a key on a request that carries an Origin header", async () => {
     const { key } = await seed("rk-origin");

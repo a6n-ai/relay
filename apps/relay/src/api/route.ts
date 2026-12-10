@@ -66,11 +66,11 @@ function authedRoute(handler: (ctx: ApiCtx) => Promise<Response>, opts: ApiRoute
     const p = await resolveBearer(env, request);
     if (!p) return json({ error: "unauthorized" }, 401);
     const ctx: ApiCtx = { env, p, request, params };
-    // An rk_ key is a server secret: a request carrying an Origin header came from a browser.
-    if ("tokenId" in p ? !tokenAllowed(ctx, p, opts) : request.headers.has("origin")) return forbidden();
     if (!(await withinRateLimit(env, p.keyId)) || ("tokenId" in p && !(await withinRateLimit(env, p.tokenId)))) {
       return json({ error: "rate limited" }, ERRORS["rate limited"].status);
     }
+    // An rk_ key is a server secret: a request carrying an Origin header came from a browser.
+    if ("tokenId" in p ? !tokenAllowed(ctx, p, opts) : request.headers.has("origin")) return forbidden();
     try {
       return await handler(ctx);
     } catch (err) {

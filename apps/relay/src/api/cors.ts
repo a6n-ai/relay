@@ -22,9 +22,9 @@ const allowOrigin = (headers: Headers, origin: string) => {
 
 export async function withCors(env: Env, request: Request, res: Response): Promise<Response> {
   const origin = request.headers.get("origin");
-  if (!origin || !(await originRegistered(env, origin))) return res;
   const out = new Response(res.body, res);
-  allowOrigin(out.headers, origin);
+  if (origin && (await originRegistered(env, origin))) allowOrigin(out.headers, origin);
+  else out.headers.append("vary", "origin");
   return out;
 }
 
