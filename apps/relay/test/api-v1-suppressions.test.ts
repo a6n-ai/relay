@@ -43,64 +43,54 @@ const call = (method: string, path: string, bearer: string, origin?: string, bod
   });
 
 type Page = { data: { email: string; reason: string }[]; nextCursor: string | null };
-const list = async (path: string, token: string) => (await (await call("GET", path, token, ORIGIN)).json()) as Page;
+const listWith = async (path: string, key: string) => (await (await call("GET", path, key)).json()) as Page;
 
-describe("suppression routes", () => {
-  it("adds, lists with a prefix filter, and deletes by email and reason", async () => {
+// Suppressions are workspace-wide, not per app, so a browser token (one app, one staff member) must never reach them.
+describe("suppression routes are server-only", () => {
+  it("adds, lists with a prefix filter, and deletes by email and reason with a key", async () => {
     const t = await seed("sup-flow");
-    const token = await t.mint({ suppression: ["read", "write"] });
-    expect((await call("POST", "/suppressions", token, ORIGIN, { email: "Ann@Example.com" })).status).toBe(204);
-    expect((await call("POST", "/suppressions", token, ORIGIN, { email: "bob@example.com" })).status).toBe(204);
-    expect((await list("/suppressions", token)).data.map((r) => r.email)).toEqual(["ann@example.com", "bob@example.com"]);
-    expect((await list("/suppressions?prefix=bo", token)).data.map((r) => r.email)).toEqual(["bob@example.com"]);
-    const gone = await call("DELETE", `/suppressions/${encodeURIComponent("ann@example.com")}?reason=manual`, token, ORIGIN);
-    expect(gone.status).toBe(204);
-    expect(gone.headers.get("access-control-allow-origin")).toBe(ORIGIN);
-    expect((await list("/suppressions", token)).data.map((r) => r.email)).toEqual(["bob@example.com"]);
-    expect((await call("DELETE", `/suppressions/${encodeURIComponent("ann@example.com")}?reason=manual`, token, ORIGIN)).status).toBe(404);
-  });
-
-  it("refuses the wrong grant", async () => {
-    const t = await seed("sup-grant");
-    const logOnly = await t.mint({ log: ["read"] });
-    expect((await call("GET", "/suppressions", logOnly, ORIGIN)).status).toBe(403);
-    const read = await t.mint({ suppression: ["read"] });
-    expect((await call("GET", "/suppressions", read, ORIGIN)).status).toBe(200);
-    expect((await call("POST", "/suppressions", read, ORIGIN, { email: "x@example.com" })).status).toBe(403);
-    expect((await call("DELETE", "/suppressions/x%40example.com?reason=manual", read, ORIGIN)).status).toBe(403);
-    const write = await t.mint({ suppression: ["write"] });
-    expect((await call("GET", "/suppressions", write, ORIGIN)).status).toBe(403);
+    expect((await call("POST", "/suppressions", t.keyA, undefined, { email: "Ann@Example.com" })).status).toBe(204);
+    expect((await call("POST", "/suppressions", t.keyA, undefined, { email: "bob@example.com" })).status).toBe(204);
+    expect((await listWith("/suppressions", t.keyA)).data.map((r) => r.email)).toEqual(["ann@example.com", "bob@example.com"]);
+    expect((await listWith("/suppressions?prefix=bo", t.keyA)).data.map((r) => r.email)).toEqual(["bob@example.com"]);
+    expect((await call("DELETE", `/suppressions/${encodeURIComponent("ann@example.com")}?reason=manual`, t.keyA)).status).toBe(204);
+    expect((await listWith("/suppressions", t.keyA)).data.map((r) => r.email)).toEqual(["bob@example.com"]);
+    expect((await call("DELETE", `/suppressions/${encodeURIComponent("ann@example.com")}?reason=manual`, t.keyA)).status).toBe(404);
   });
 
   it("never shows another workspace's addresses", async () => {
     const one = await seed("sup-iso-one");
     const two = await seed("sup-iso-two");
-    await call("POST", "/suppressions", await one.mint({ suppression: ["write"] }), ORIGIN, { email: "secret@example.com" });
-    expect((await list("/suppressions", await two.mint({ suppression: ["read"] }))).data).toEqual([]);
-    const del = await call("DELETE", "/suppressions/secret%40example.com?reason=manual", await two.mint({ suppression: ["write"] }), ORIGIN);
-    expect(del.status).toBe(404);
+    await call("POST", "/suppressions", one.keyA, undefined, { email: "secret@example.com" });
+    expect((await listWith("/suppressions", two.keyA)).data).toEqual([]);
+    expect((await call("DELETE", "/suppressions/secret%40example.com?reason=manual", two.keyA)).status).toBe(404);
   });
 
   it("rejects an invalid email, reason and cursor with 400", async () => {
     const t = await seed("sup-bad");
-    const token = await t.mint({ suppression: ["read", "write"] });
-    expect((await call("POST", "/suppressions", token, ORIGIN, { email: "nope" })).status).toBe(400);
-    expect((await call("DELETE", "/suppressions/nope?reason=manual", token, ORIGIN)).status).toBe(400);
-    expect((await call("DELETE", "/suppressions/a%40example.com?reason=other", token, ORIGIN)).status).toBe(400);
-    expect((await call("GET", "/suppressions?cursor=x", token, ORIGIN)).status).toBe(400);
+    expect((await call("POST", "/suppressions", t.keyA, undefined, { email: "nope" })).status).toBe(400);
+    expect((await call("DELETE", "/suppressions/nope?reason=manual", t.keyA)).status).toBe(400);
+    expect((await call("DELETE", "/suppressions/a%40example.com?reason=other", t.keyA)).status).toBe(400);
+    expect((await call("GET", "/suppressions?cursor=x", t.keyA)).status).toBe(400);
   });
 
-  it("answers preflight for both paths", async () => {
-    await seed("sup-pre");
-    for (const [path, methods] of [["/suppressions", "GET, POST, OPTIONS"], ["/suppressions/a%40example.com", "DELETE, OPTIONS"]] as const) {
-      const res = await SELF.fetch(`https://relay.test/api/v1${path}`, { method: "OPTIONS", headers: { origin: ORIGIN } });
-      expect(res.headers.get("access-control-allow-methods")).toBe(methods);
-    }
-  });
-
-  it("mints suppression grants but still refuses sending", async () => {
+  it("refuses suppression grants at mint, so no browser token can ever hold them", async () => {
     const t = await seed("sup-mint");
-    await expect(t.mint({ suppression: ["read", "write"], automation: ["read", "write"] })).resolves.toMatch(/^rs_/);
+    await expect(t.mint({ suppression: ["read"] })).rejects.toMatchObject({ message: "invalid input" });
+    await expect(t.mint({ suppression: ["read", "write"] })).rejects.toMatchObject({ message: "invalid input" });
     await expect(t.mint({ sending: ["read"] })).rejects.toMatchObject({ message: "invalid input" });
+    await expect(t.mint({ automation: ["read"] })).rejects.toMatchObject({ message: "invalid input" });
+  });
+
+  it("refuses a token on the routes and answers no CORS for them", async () => {
+    const t = await seed("sup-token");
+    const token = await t.mint({ log: ["read"], campaign: ["read"] });
+    for (const [method, path] of [["GET", "/suppressions"], ["POST", "/suppressions"], ["DELETE", "/suppressions/a%40example.com?reason=manual"]] as const) {
+      const res = await call(method, path, token, ORIGIN, method === "POST" ? { email: "x@example.com" } : undefined);
+      expect(res.status).toBe(403);
+      expect(res.headers.get("access-control-allow-origin")).toBeNull();
+    }
+    const pre = await SELF.fetch("https://relay.test/api/v1/suppressions", { method: "OPTIONS", headers: { origin: ORIGIN } });
+    expect(pre.headers.get("access-control-allow-origin")).toBeNull();
   });
 });

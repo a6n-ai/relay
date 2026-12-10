@@ -6,8 +6,6 @@ export const GRANTABLE = {
   list: ["read", "write", "import"],
   template: ["read", "write"],
   log: ["read"],
-  suppression: ["read", "write"],
-  automation: ["read", "write"],
 } as const satisfies Permission;
 
 export const TOKEN_PREFIX = "rs_";

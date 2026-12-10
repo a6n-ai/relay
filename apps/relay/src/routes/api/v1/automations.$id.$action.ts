@@ -9,7 +9,7 @@ export const Route = createFileRoute("/api/v1/automations/$id/$action")({
       POST: apiRoute(async ({ env, p, params }) => {
         if (params.action !== "enable" && params.action !== "disable") return json({ error: "not found" }, 404);
         return data(await enableAutomation(env, p, params.id, params.action === "enable"));
-      }, { browser: true, need: { automation: ["write"] } }),
+      }, { browser: true, need: { campaign: ["send"] } }),
       OPTIONS: corsPreflight(["POST"]),
     },
   },

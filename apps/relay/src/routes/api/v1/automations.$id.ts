@@ -7,15 +7,15 @@ import { deleteAutomation, getAutomation, updateAutomation } from "../../../serv
 export const Route = createFileRoute("/api/v1/automations/$id")({
   server: {
     handlers: {
-      GET: apiRoute(async ({ env, p, params }) => data(await getAutomation(env, p, params.id)), { browser: true, need: { automation: ["read"] } }),
+      GET: apiRoute(async ({ env, p, params }) => data(await getAutomation(env, p, params.id)), { browser: true, need: { campaign: ["read"] } }),
       PATCH: apiRoute(async ({ env, p, params, request }) =>
         data(await updateAutomation(env, p, params.id, automationPatch.parse(await readJson(request)))),
-        { browser: true, need: { automation: ["write"] } },
+        { browser: true, need: { campaign: ["send"] } },
       ),
       DELETE: apiRoute(async ({ env, p, params }) => {
         await deleteAutomation(env, p, params.id);
         return new Response(null, { status: 204 });
-      }, { browser: true, need: { automation: ["write"] } }),
+      }, { browser: true, need: { campaign: ["send"] } }),
       OPTIONS: corsPreflight(["GET", "PATCH", "DELETE"]),
     },
   },

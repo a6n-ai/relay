@@ -78,7 +78,7 @@ const created = async (token: string, input: unknown) => ((await (await call("PO
 describe("automation routes", () => {
   it("creates, lists, gets, patches, enables, disables and deletes with a write token", async () => {
     const t = await setup("aut-flow");
-    const token = await t.mint({ automation: ["read", "write"] });
+    const token = await t.mint({ campaign: ["read", "send"] });
     const res = await call("POST", "/automations", token, ORIGIN, t.input);
     expect(res.status).toBe(201);
     expect(res.headers.get("access-control-allow-origin")).toBe(ORIGIN);
@@ -101,8 +101,8 @@ describe("automation routes", () => {
 
   it("lets a read token read and refuses every write", async () => {
     const t = await setup("aut-read");
-    const id = (await created(await t.mint({ automation: ["write"] }), t.input)).id;
-    const read = await t.mint({ automation: ["read"] });
+    const id = (await created(await t.mint({ campaign: ["send"] }), t.input)).id;
+    const read = await t.mint({ campaign: ["read"] });
     expect((await call("GET", "/automations", read, ORIGIN)).status).toBe(200);
     expect((await call("GET", `/automations/${id}`, read, ORIGIN)).status).toBe(200);
     expect((await call("POST", "/automations", read, ORIGIN, t.input)).status).toBe(403);
@@ -114,7 +114,7 @@ describe("automation routes", () => {
 
   it("treats another app's automation as not found for every verb", async () => {
     const t = await setup("aut-cross");
-    const token = await t.mint({ automation: ["read", "write"] });
+    const token = await t.mint({ campaign: ["read", "send"] });
     expect((await call("GET", `/automations/${t.otherId}`, token, ORIGIN)).status).toBe(404);
     expect((await call("PATCH", `/automations/${t.otherId}`, token, ORIGIN, { name: "X" })).status).toBe(404);
     expect((await call("POST", `/automations/${t.otherId}/enable`, token, ORIGIN)).status).toBe(404);
@@ -127,7 +127,7 @@ describe("automation routes", () => {
 
   it("answers 404 for an unknown action and 400 for a bad body or sender", async () => {
     const t = await setup("aut-bad");
-    const token = await t.mint({ automation: ["read", "write"] });
+    const token = await t.mint({ campaign: ["read", "send"] });
     const id = (await created(token, t.input)).id;
     expect((await call("POST", `/automations/${id}/explode`, token, ORIGIN)).status).toBe(404);
     expect((await call("POST", "/automations", token, ORIGIN, { name: "" })).status).toBe(400);
