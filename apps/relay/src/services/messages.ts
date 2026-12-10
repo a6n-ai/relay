@@ -10,7 +10,7 @@ import { loadWorkspaceLimits } from "../core/limits";
 import { contactValues, hasMergeToken } from "../shared/merge";
 import { templateSendSchema, type SendInput, type TemplateSendInput } from "../shared/schemas";
 import { RelayError } from "../shared/errors";
-import { type Stream } from "../shared/mail";
+import { type MessageStatus, type Stream } from "../shared/mail";
 
 // The default is an address id in relay-core; whether it can send is checked by the client DO like any explicit from.
 async function defaultSender(env: Env, p: KeyPrincipal, stream: Stream): Promise<string> {
@@ -76,4 +76,13 @@ export function isSuppressed(env: Env, p: KeyPrincipal, email: string, stream: S
 
 export function unsubscribeMessage(env: Env, workspaceId: string, messageId: string) {
   return clientFor(env, workspaceId).unsubscribe(workspaceId, messageId);
+}
+
+// The caller's route has already checked log.read (tokens) or holds an app-wide key, so the read access is the app's outbound log only.
+export function listAppMessages(env: Env, p: KeyPrincipal, q: { status?: MessageStatus; email?: string; cursor?: string }) {
+  return clientFor(env, p.workspaceId).listMessages(
+    p.workspaceId,
+    { direction: "out", appId: p.appId, status: q.status, email: q.email?.trim().toLowerCase() || undefined, cursor: q.cursor },
+    { out: true, inbound: [] },
+  );
 }
