@@ -132,6 +132,9 @@ export function makeNotificationTables<
     index("notification_outbox_dedupe_prefix_idx").on(t.dedupeKey.op("text_pattern_ops")),
     // Logs and analytics list newest first and filter by created_at range.
     index("notification_outbox_created_idx").on(t.createdAt),
+    // "Latest send of this event to this address" (customer invite state, payment reminder state) runs once per listed
+    // row; without it each is a seq scan of the whole table (360-900 ms per row on tiffin-grab prod, 12-22 s page tails).
+    index("notification_outbox_recipient_event_idx").on(t.recipientEmail, t.event, t.createdAt.desc()),
   ]);
 
   /**

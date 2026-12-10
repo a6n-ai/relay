@@ -54,3 +54,14 @@ describe("makeNotificationTables", () => {
     );
   });
 });
+
+describe("notification_outbox recipient lookup index", () => {
+  it("serves the latest-send-per-address lookup (recipient_email, event, created_at desc)", () => {
+    const idx = getTableConfig(t.notificationOutbox).indexes.find((i) => i.config.name === "notification_outbox_recipient_event_idx");
+    expect(idx).toBeDefined();
+    const cols = idx!.config.columns.map((c) => ("name" in c ? c.name : String(c)));
+    expect(cols).toEqual(["recipient_email", "event", "created_at"]);
+    const last = idx!.config.columns[2] as { indexConfig?: { order?: string } };
+    expect(last.indexConfig?.order).toBe("desc");
+  });
+});
