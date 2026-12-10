@@ -1,0 +1,287 @@
+[
+  {
+    "route": "automations.ts",
+    "title": "List automations",
+    "method": "GET",
+    "path": "/api/v1/automations",
+    "summary": "Returns every automation of your app.",
+    "status": 200,
+    "response": {
+      "data": [
+        {
+          "id": "aut_Example0001",
+          "appId": "app_Example0001",
+          "name": "Welcome series",
+          "listId": "ctl_Example0001",
+          "templateId": "tpl_Example0001",
+          "fromEmail": "hello@acme.test",
+          "delayHours": 24,
+          "enabled": false,
+          "pending": 0,
+          "sent": 0,
+          "skipped": 0,
+          "createdAt": 1795000000000,
+          "updatedAt": 1795000000000
+        }
+      ]
+    },
+    "errors": []
+  },
+  {
+    "route": "automations.ts",
+    "title": "Create an automation",
+    "method": "POST",
+    "path": "/api/v1/automations",
+    "summary": "Sends a template to each new list member after a delay. It starts disabled.",
+    "schema": "automationCreate",
+    "fields": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": true,
+        "description": "A label for the automation."
+      },
+      {
+        "name": "listId",
+        "type": "string",
+        "required": true,
+        "description": "The list whose new members start it."
+      },
+      {
+        "name": "templateId",
+        "type": "string",
+        "required": true,
+        "description": "The template to send."
+      },
+      {
+        "name": "fromEmail",
+        "type": "string (email)",
+        "required": true,
+        "description": "A verified sender of your app."
+      },
+      {
+        "name": "delayHours",
+        "type": "integer",
+        "required": true,
+        "description": "Hours to wait after a member joins. 0 sends straight away."
+      }
+    ],
+    "body": {
+      "name": "Welcome series",
+      "listId": "ctl_Example0001",
+      "templateId": "tpl_Example0001",
+      "fromEmail": "hello@acme.test",
+      "delayHours": 24
+    },
+    "status": 201,
+    "response": {
+      "data": {
+        "id": "aut_Example0001",
+        "appId": "app_Example0001",
+        "name": "Welcome series",
+        "listId": "ctl_Example0001",
+        "templateId": "tpl_Example0001",
+        "fromEmail": "hello@acme.test",
+        "delayHours": 24,
+        "enabled": false,
+        "pending": 0,
+        "sent": 0,
+        "skipped": 0,
+        "createdAt": 1795000000000,
+        "updatedAt": 1795000000000
+      }
+    },
+    "errors": [
+      {
+        "status": 400,
+        "message": "invalid input",
+        "when": "The body is not valid JSON or fails validation."
+      },
+      {
+        "status": 400,
+        "message": "sender not verified",
+        "when": "fromEmail is not a verified sender of the app."
+      },
+      {
+        "status": 404,
+        "message": "not found",
+        "when": "The list or template does not exist or belongs to another app."
+      }
+    ]
+  },
+  {
+    "route": "automations.$id.ts",
+    "title": "Get an automation",
+    "method": "GET",
+    "path": "/api/v1/automations/{id}",
+    "summary": "Returns one automation of your app.",
+    "pathParams": [
+      {
+        "name": "id",
+        "example": "aut_Example0001",
+        "description": "The automation id."
+      }
+    ],
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "aut_Example0001",
+        "appId": "app_Example0001",
+        "name": "Welcome series",
+        "listId": "ctl_Example0001",
+        "templateId": "tpl_Example0001",
+        "fromEmail": "hello@acme.test",
+        "delayHours": 24,
+        "enabled": false,
+        "pending": 0,
+        "sent": 0,
+        "skipped": 0,
+        "createdAt": 1795000000000,
+        "updatedAt": 1795000000000
+      }
+    },
+    "errors": [
+      {
+        "status": 404,
+        "message": "not found",
+        "when": "The automation does not exist or belongs to another app."
+      }
+    ]
+  },
+  {
+    "route": "automations.$id.ts",
+    "title": "Update an automation",
+    "method": "PATCH",
+    "path": "/api/v1/automations/{id}",
+    "summary": "Changes the name, template, sender or delay. The list cannot change.",
+    "pathParams": [
+      {
+        "name": "id",
+        "example": "aut_Example0001",
+        "description": "The automation id."
+      }
+    ],
+    "schema": "automationPatch",
+    "fields": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
+        "description": "A label for the automation."
+      },
+      {
+        "name": "templateId",
+        "type": "string",
+        "required": false,
+        "description": "The template to send."
+      },
+      {
+        "name": "fromEmail",
+        "type": "string (email)",
+        "required": false,
+        "description": "A verified sender of your app."
+      },
+      {
+        "name": "delayHours",
+        "type": "integer",
+        "required": false,
+        "description": "Hours to wait after a member joins."
+      }
+    ],
+    "body": {
+      "delayHours": 48
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "aut_Example0001",
+        "appId": "app_Example0001",
+        "name": "Welcome series",
+        "listId": "ctl_Example0001",
+        "templateId": "tpl_Example0001",
+        "fromEmail": "hello@acme.test",
+        "delayHours": 48,
+        "enabled": false,
+        "pending": 0,
+        "sent": 0,
+        "skipped": 0,
+        "createdAt": 1795000000000,
+        "updatedAt": 1795000000000
+      }
+    },
+    "errors": [
+      {
+        "status": 400,
+        "message": "invalid input",
+        "when": "The body is not valid JSON or fails validation."
+      },
+      {
+        "status": 404,
+        "message": "not found",
+        "when": "The automation does not exist or belongs to another app."
+      }
+    ]
+  },
+  {
+    "route": "automations.$id.ts",
+    "title": "Delete an automation",
+    "method": "DELETE",
+    "path": "/api/v1/automations/{id}",
+    "summary": "Deletes the automation.",
+    "pathParams": [
+      {
+        "name": "id",
+        "example": "aut_Example0001",
+        "description": "The automation id."
+      }
+    ],
+    "status": 204,
+    "responseText": "No body.",
+    "errors": [
+      {
+        "status": 404,
+        "message": "not found",
+        "when": "The automation does not exist or belongs to another app."
+      }
+    ]
+  },
+  {
+    "route": "automations.$id.$action.ts",
+    "title": "Enable an automation",
+    "method": "POST",
+    "path": "/api/v1/automations/{id}/enable",
+    "summary": "Turns the automation on. Use /disable to turn it off.",
+    "pathParams": [
+      {
+        "name": "id",
+        "example": "aut_Example0001",
+        "description": "The automation id."
+      }
+    ],
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "aut_Example0001",
+        "appId": "app_Example0001",
+        "name": "Welcome series",
+        "listId": "ctl_Example0001",
+        "templateId": "tpl_Example0001",
+        "fromEmail": "hello@acme.test",
+        "delayHours": 24,
+        "enabled": true,
+        "pending": 0,
+        "sent": 0,
+        "skipped": 0,
+        "createdAt": 1795000000000,
+        "updatedAt": 1795000000000
+      }
+    },
+    "errors": [
+      {
+        "status": 404,
+        "message": "not found",
+        "when": "The automation does not exist, belongs to another app, or the action is not enable or disable."
+      }
+    ]
+  }
+]

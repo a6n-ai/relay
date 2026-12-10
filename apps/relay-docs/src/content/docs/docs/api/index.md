@@ -53,5 +53,8 @@ Every endpoint can return these two:
 | [Campaigns](/docs/api/campaigns/) | `GET` and `POST /campaigns`, `GET`, `PATCH` and `DELETE /campaigns/{id}`, schedule, pause, resume, cancel and stats |
 | [Webhooks](/docs/api/webhooks/) | `GET` and `POST /webhooks`, `PATCH` and `DELETE /webhooks/{id}` |
 | [Audience hook](/docs/api/audience-hook/) | `GET`, `PUT` and `DELETE /audience-hook` |
+| [Automations](/docs/api/automations/) | `GET` and `POST /automations`, `GET`, `PATCH` and `DELETE /automations/{id}`, enable and disable |
+| [Suppressions](/docs/api/suppressions/) | `GET` and `POST /suppressions`, `DELETE /suppressions/{email}` |
+| [Sessions](/docs/api/sessions/) | `POST /sessions` |
 
 From another Cloudflare Worker you can skip HTTP and call Relay through a [Worker binding](/docs/worker-binding/).

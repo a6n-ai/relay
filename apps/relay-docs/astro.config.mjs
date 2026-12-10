@@ -82,6 +82,9 @@ export default defineConfig({
 						{ label: 'Campaigns', slug: 'api/campaigns', attrs: { 'data-icon': 'share' } },
 						{ label: 'Webhooks', slug: 'api/webhooks', attrs: { 'data-icon': 'link' } },
 						{ label: 'Audience hook', slug: 'api/audience-hook', attrs: { 'data-icon': 'filter' } },
+						{ label: 'Automations', slug: 'api/automations', attrs: { 'data-icon': 'resume' } },
+						{ label: 'Suppressions', slug: 'api/suppressions', attrs: { 'data-icon': 'verify' } },
+						{ label: 'Sessions', slug: 'api/sessions', attrs: { 'data-icon': 'link' } },
 					],
 				},
 				{

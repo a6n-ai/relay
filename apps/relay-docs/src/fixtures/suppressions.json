@@ -1,0 +1,116 @@
+[
+  {
+    "route": "suppressions.ts",
+    "title": "List suppressions",
+    "method": "GET",
+    "path": "/api/v1/suppressions",
+    "summary": "Returns the workspace's blocked addresses, 50 at a time. Server keys only.",
+    "query": [
+      {
+        "name": "prefix",
+        "type": "string",
+        "required": false,
+        "description": "Only addresses that start with this text.",
+        "example": "ann"
+      },
+      {
+        "name": "cursor",
+        "type": "string",
+        "required": false,
+        "description": "The nextCursor of the previous page."
+      }
+    ],
+    "status": 200,
+    "response": {
+      "data": [
+        {
+          "email": "ann@example.com",
+          "reason": "unsubscribe",
+          "stream": "marketing",
+          "createdAt": 1795000000000
+        }
+      ],
+      "nextCursor": null
+    },
+    "responseNote": "Suppressions belong to the whole workspace, not one app, so a session token can never read them.",
+    "errors": [
+      {
+        "status": 400,
+        "message": "invalid input",
+        "when": "The cursor is not valid."
+      }
+    ]
+  },
+  {
+    "route": "suppressions.ts",
+    "title": "Add a suppression",
+    "method": "POST",
+    "path": "/api/v1/suppressions",
+    "summary": "Blocks an address so Relay stops sending to it. Recorded with the reason manual.",
+    "schema": "suppressionAdd",
+    "fields": [
+      {
+        "name": "email",
+        "type": "string (email)",
+        "required": true,
+        "description": "The address to block. Trimmed and lower-cased."
+      },
+      {
+        "name": "stream",
+        "type": "string",
+        "required": false,
+        "description": "transactional, tracked or marketing. Omit to block every stream."
+      }
+    ],
+    "body": {
+      "email": "ann@example.com",
+      "stream": "marketing"
+    },
+    "status": 204,
+    "responseText": "No body.",
+    "errors": [
+      {
+        "status": 400,
+        "message": "invalid input",
+        "when": "The body is not valid JSON or fails validation."
+      }
+    ]
+  },
+  {
+    "route": "suppressions.$email.ts",
+    "title": "Remove a suppression",
+    "method": "DELETE",
+    "path": "/api/v1/suppressions/{email}",
+    "summary": "Lifts one block, picked by address and the reason it was recorded with.",
+    "pathParams": [
+      {
+        "name": "email",
+        "example": "ann%40example.com",
+        "description": "The URL-encoded address."
+      }
+    ],
+    "query": [
+      {
+        "name": "reason",
+        "type": "string",
+        "required": true,
+        "description": "One of unsubscribe, bounce, complaint or manual.",
+        "example": "manual"
+      }
+    ],
+    "status": 204,
+    "responseText": "No body.",
+    "errors": [
+      {
+        "status": 400,
+        "message": "invalid input",
+        "when": "The body is not valid JSON or fails validation."
+      },
+      {
+        "status": 404,
+        "message": "not found",
+        "when": "No block with that address and reason."
+      }
+    ]
+  }
+]

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ZodType } from "zod";
-import { campaignCreateInput, campaignPatch, listInput, membersImportInput, listPatch, templateInput, templatePatch } from "../src/services/schemas";
+import { campaignCreateInput, campaignPatch, listInput, membersImportInput, listPatch, sessionCreateInput, templateInput, templatePatch } from "../src/services/schemas";
+import { automationInput, automationPatch } from "../src/console/schemas";
+import { addBody } from "../src/routes/api/v1/suppressions";
 import { hookInputSchema } from "../src/core/audience-hook";
 import { memberInput } from "../src/shared/schemas";
 import { sendBody, templateSendSchema } from "../src/shared/schemas";
@@ -24,6 +26,10 @@ const SCHEMAS: Record<string, { route: string; schema: ZodType }> = {
   campaignSchedule: { route: "campaigns.$id.$action.ts", schema: scheduleBody },
   webhookCreate: { route: "webhooks.ts", schema: webhookInputSchema },
   webhookPatch: { route: "webhooks.$id.ts", schema: webhookPatchSchema },
+  sessionCreate: { route: "sessions.ts", schema: sessionCreateInput },
+  suppressionAdd: { route: "suppressions.ts", schema: addBody },
+  automationCreate: { route: "automations.ts", schema: automationInput },
+  automationPatch: { route: "automations.$id.ts", schema: automationPatch },
   audienceHook: { route: "audience-hook.ts", schema: hookInputSchema },
 };
 

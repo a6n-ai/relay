@@ -1,0 +1,22 @@
+---
+title: Suppressions
+description: Suppressions endpoints of the Relay API, with curl, Node and Python examples.
+---
+
+import Endpoint from '../../../../components/docs/Endpoint.astro';
+
+Addresses Relay will not send to. They apply to the whole workspace, so these endpoints take a server API key and never a session token.
+
+Every request needs an API key. See the [overview](/docs/api/) for authentication, limits and the error format.
+
+## List suppressions
+
+<Endpoint file="suppressions" title="List suppressions" />
+
+## Add a suppression
+
+<Endpoint file="suppressions" title="Add a suppression" />
+
+## Remove a suppression
+
+<Endpoint file="suppressions" title="Remove a suppression" />

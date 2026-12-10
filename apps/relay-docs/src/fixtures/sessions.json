@@ -1,0 +1,79 @@
+[
+  {
+    "route": "sessions.ts",
+    "title": "Create a session token",
+    "method": "POST",
+    "path": "/api/v1/sessions",
+    "summary": "Mints a short-lived token that lets one staff member use Relay screens in a browser. Call it from your server with your API key and hand the token to the page.",
+    "schema": "sessionCreate",
+    "fields": [
+      {
+        "name": "subject",
+        "type": "object",
+        "required": true,
+        "description": "Who the token is for. id is required; name and email are optional."
+      },
+      {
+        "name": "grants",
+        "type": "object",
+        "required": true,
+        "description": "What the token may do, by resource: campaign (read, write, send), list (read, write, import), template (read, write), log (read). Anything else is refused."
+      },
+      {
+        "name": "origin",
+        "type": "string",
+        "required": true,
+        "description": "The page origin that will use the token. It must be one of the app's allowed websites; the token works only from that origin."
+      },
+      {
+        "name": "ttlSeconds",
+        "type": "integer",
+        "required": false,
+        "description": "Lifetime in seconds. Default 600, at most 1800."
+      }
+    ],
+    "body": {
+      "subject": {
+        "id": "staff-42",
+        "name": "Ada"
+      },
+      "grants": {
+        "campaign": [
+          "read",
+          "write",
+          "send"
+        ],
+        "log": [
+          "read"
+        ]
+      },
+      "origin": "https://app.acme.test",
+      "ttlSeconds": 600
+    },
+    "status": 201,
+    "response": {
+      "data": {
+        "token": "rs_example_token",
+        "expiresAt": 1795000600000
+      }
+    },
+    "responseNote": "Send the token as a bearer from the browser. It stops working at expiresAt, or sooner if the key is revoked or the origin is removed. A session cannot mint another session.",
+    "errors": [
+      {
+        "status": 400,
+        "message": "invalid input",
+        "when": "The body is not valid JSON or fails validation."
+      },
+      {
+        "status": 400,
+        "message": "origin not registered",
+        "when": "origin is not one of the app's allowed websites."
+      },
+      {
+        "status": 403,
+        "message": "forbidden",
+        "when": "The request came from a browser or carried a session token. Call this from your server with an API key."
+      }
+    ]
+  }
+]

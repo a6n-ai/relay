@@ -6,7 +6,7 @@ import { addSuppression, listSuppressions } from "../../../services/suppressions
 import { STREAMS } from "../../../shared/mail";
 import { emailSchema } from "../../../shared/schemas";
 
-const addBody = z.object({ email: emailSchema, stream: z.enum(STREAMS).optional() });
+export const addBody = z.object({ email: emailSchema, stream: z.enum(STREAMS).optional() });
 
 export const Route = createFileRoute("/api/v1/suppressions")({
   server: {
