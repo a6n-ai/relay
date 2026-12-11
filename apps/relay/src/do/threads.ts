@@ -25,11 +25,15 @@ function mergeThreadReads(sql: SqlStorage, targetThreadId: string, oldThreadIds:
   sql.exec("DELETE FROM thread_read WHERE thread_id IN (SELECT value FROM json_each(?))", oldJson);
 }
 
-// Resolves (or creates) the thread_id for a newly inserted message within one app. Must run inside transactionSync.
+// Resolves (or creates) the thread_id for a newly inserted inbound message within one app. Must run inside transactionSync.
+// The reply headers are the sender's to write, so they only count against messages the sender already took part in:
+// a stranger quoting someone else's Message-ID starts a thread of their own instead of joining or merging theirs.
 export function resolveThreadOnInsert(
   sql: SqlStorage,
-  msg: { appId: string; rfcMessageId: string | null; inReplyTo: string | null; rfcReferences: string | null },
+  msg: { appId: string; fromEmail: string | null; rfcMessageId: string | null; inReplyTo: string | null; rfcReferences: string | null },
 ): string {
+  const sender = msg.fromEmail?.trim().toLowerCase();
+  if (!sender) return newId("thr");
   const parents = referencedIds(msg.inReplyTo, msg.rfcReferences);
   const selfRfc = msg.rfcMessageId ? msg.rfcMessageId.replace(/^<(.*)>$/, "$1").trim() : null;
 
@@ -46,10 +50,11 @@ export function resolveThreadOnInsert(
     params.push(selfRfc);
   }
   if (clauses.length === 0) return newId("thr");
+  params.push(sender, sender);
 
   const matches = sql
     .exec<{ id: string; threadId: string | null }>(
-      `SELECT id, thread_id AS threadId FROM message WHERE app_id = ? AND (${clauses.join(" OR ")}) ORDER BY created_at ASC, id ASC`,
+      `SELECT id, thread_id AS threadId FROM message WHERE app_id = ? AND (${clauses.join(" OR ")}) AND (lower(from_email) = ? OR lower(to_email) = ?) ORDER BY created_at ASC, id ASC`,
       ...params,
     )
     .toArray();

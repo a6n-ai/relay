@@ -204,6 +204,32 @@ describe("thread grouping and backfill", () => {
     expect(detail.messages.map((m) => m.text)).toEqual(["First", "Second", "Third"]);
   });
 
+  it("does not let a stranger's mail join or merge other people's threads", async () => {
+    const t = await tenant("thr-spoof");
+    const addr = await inbox(t.workspaceId, t.appA, "a@thr-spoof.test");
+    const base = { appId: t.appA, addressId: addr, to: "a@thr-spoof.test" };
+    await deliverInbound(t.workspaceId, { ...base, from: "sam@example.com", subject: "Order 1", messageId: "s1@x", text: "Sam one", receivedAt: 1000 });
+    await deliverInbound(t.workspaceId, { ...base, from: "jo@example.com", subject: "Invoice", messageId: "j1@x", text: "Jo one", receivedAt: 2000 });
+    await deliverInbound(t.workspaceId, {
+      ...base,
+      from: "evil@example.net",
+      subject: "Re: Order 1",
+      messageId: "e1@x",
+      inReplyTo: "s1@x",
+      references: "s1@x j1@x",
+      text: "Gotcha",
+      receivedAt: 3000,
+    });
+    await deliverInbound(t.workspaceId, { ...base, from: "sam@example.com", subject: "Re: Order 1", messageId: "s2@x", inReplyTo: "s1@x", text: "Sam two", receivedAt: 4000 });
+
+    const threads = await listThreads(env, t.owner, { tab: "all" });
+    expect(threads.rows).toHaveLength(3);
+    const sam = threads.rows.find((r) => r.snippet === "Sam two")!;
+    expect((await getThread(env, t.owner, sam.threadId)).messages.map((m) => m.text)).toEqual(["Sam one", "Sam two"]);
+    const jo = threads.rows.find((r) => r.snippet === "Jo one")!;
+    expect(jo.messageCount).toBe(1);
+  });
+
   it("backfills pre-launch threads and marks pre-launch mail as read while keeping post-launch mail unread", async () => {
     const t = await tenant("thr-backfill");
     const addr = await inbox(t.workspaceId, t.appA, "in@thr-backfill.test");
@@ -309,7 +335,7 @@ describe("mailbox visibility and multi-mailbox delivery", () => {
       appId: t.appA,
       addressId: in2,
       to: "vip@vis-iso.test",
-      from: "secret@example.com",
+      from: "a@example.com",
       subject: "Re: Visible topic",
       messageId: "v2-hidden@x",
       inReplyTo: "v1@x",

@@ -84,7 +84,6 @@ export function LetterView({
   return (
     <FormItem>
       {asText ? <TextLetter>{text?.trim() || "Content no longer available"}</TextLetter> : <LetterFrame htmlSafe={htmlSafe!} images={images} draft={draft} />}
-      )}
       {blockedRemote > 0 ? (
         <Button variant="outline" className="w-fit" onClick={onShowImages}>
           Show images ({blockedRemote} blocked)
