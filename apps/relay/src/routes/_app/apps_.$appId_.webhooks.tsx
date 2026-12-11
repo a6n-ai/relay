@@ -6,6 +6,7 @@ import { WebhookIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { Toolbar } from "@foundry/ui/admin/toolbar";
 import { PageDenied } from "../../components/page/page-denied";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
@@ -56,17 +57,14 @@ function WebhooksPage() {
 
   return (
     <>
-      <PageHeader
-        crumbs={crumbs}
-        description={DESCRIPTION}
-        actions={
-          canWrite ? (
-            <CreateDialog trigger="New webhook" title="New webhook" open={createOpen} onOpenChange={setCreateOpen}>
-              {(done, lock) => <NewWebhookForm appId={appId} done={done} lock={lock} />}
-            </CreateDialog>
-          ) : null
-        }
-      />
+      <PageHeader crumbs={crumbs} description={DESCRIPTION} />
+      {canWrite ? (
+        <Toolbar>
+          <CreateDialog trigger="New webhook" title="New webhook" open={createOpen} onOpenChange={setCreateOpen}>
+            {(done, lock) => <NewWebhookForm appId={appId} done={done} lock={lock} />}
+          </CreateDialog>
+        </Toolbar>
+      ) : null}
       <ResourceTable
         columns={[
           { header: "URL", kind: "url", cell: (w) => w.url },

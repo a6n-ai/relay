@@ -83,17 +83,15 @@ function MembersPage() {
 
   return (
     <>
-      <PageHeader
-        actions={
-          canInvite && !suspended ? (
-            <CreateDialog trigger="Invite member" title="Invite member" open={open} onOpenChange={setOpen}>
-              {(done) => <InviteForm done={done} canGrantOwner={ownerActor} domains={domains} apps={liveApps(shell.apps)} customRoles={customRoles} />}
-            </CreateDialog>
-          ) : null
-        }
-      />
+      <PageHeader />
       {suspended ? <SuspendedNotice /> : null}
-      <Toolbar search={<SearchInput value={q} placeholder="Search name or email" onChange={setQ} />} />
+      <Toolbar search={<SearchInput value={q} placeholder="Search name or email" onChange={setQ} />}>
+        {canInvite && !suspended ? (
+          <CreateDialog trigger="Invite member" title="Invite member" open={open} onOpenChange={setOpen}>
+            {(done) => <InviteForm done={done} canGrantOwner={ownerActor} domains={domains} apps={liveApps(shell.apps)} customRoles={customRoles} />}
+          </CreateDialog>
+        ) : null}
+      </Toolbar>
       <ResourceTable
         columns={[
           { header: "Name", cell: (r) => r.name },

@@ -3,6 +3,7 @@ import { UsersRound } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { Toolbar } from "@foundry/ui/admin/toolbar";
 import { PageDenied } from "../../components/page/page-denied";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
@@ -49,16 +50,15 @@ function TeamsPage() {
 
   return (
     <>
-      <PageHeader
-        actions={
-          canCreateTeam ? (
-            <CreateDialog trigger="New team" title="New team">
-              {(done) => <NewTeamForm done={done} />}
-            </CreateDialog>
-          ) : null
-        }
-      />
+      <PageHeader />
       {suspended ? <SuspendedNotice /> : null}
+      {canCreateTeam ? (
+        <Toolbar>
+          <CreateDialog trigger="New team" title="New team">
+            {(done) => <NewTeamForm done={done} />}
+          </CreateDialog>
+        </Toolbar>
+      ) : null}
       <ResourceTable
         columns={[
           { header: "Team", cell: (t) => t.name },

@@ -74,6 +74,16 @@ async function seedInvites(workspaceId: string, inviterId: string, count: number
   for (const row of rows) await db.insert(invitation).values(row);
 }
 
+describe("members page", { timeout: 60_000 }, () => {
+  it("puts Invite member in the toolbar, after the search input", async () => {
+    const { cookie } = await workspaceFor("members-toolbar@example.com", "Members Toolbar");
+    const html = await (await SELF.fetch(`${ORIGIN}/settings/members`, { headers: { cookie } })).text();
+    const search = html.indexOf('type="search"');
+    expect(search).toBeGreaterThan(-1);
+    expect(html.indexOf(">Invite member<")).toBeGreaterThan(search);
+  });
+});
+
 describe("console members, teams and invites", { timeout: 60_000 }, () => {
   it("creates the user row for a new email, mails the invite id, and lets the invitee accept after signing in", async () => {
     const owner = await workspaceFor("mem-owner@example.com", "Mem Owner Co");

@@ -3,6 +3,7 @@ import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { Toolbar } from "@foundry/ui/admin/toolbar";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { PageDenied } from "../../components/page/page-denied";
 import { ListSkeleton } from "../../components/page/page-skeleton";
@@ -41,15 +42,14 @@ function RolesPage() {
 
   return (
     <>
-      <PageHeader
-        actions={
-          canCreate ? (
-            <CreateDialog trigger="New role" title="New role">
-              {(done) => <RoleForm grants={grants} done={done} />}
-            </CreateDialog>
-          ) : null
-        }
-      />
+      <PageHeader />
+      {canCreate ? (
+        <Toolbar>
+          <CreateDialog trigger="New role" title="New role">
+            {(done) => <RoleForm grants={grants} done={done} />}
+          </CreateDialog>
+        </Toolbar>
+      ) : null}
       <ResourceTable
         columns={[
           { header: "Name", cell: (r) => label(r.name) },
