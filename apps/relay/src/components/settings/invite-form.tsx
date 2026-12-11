@@ -62,7 +62,6 @@ export function InviteForm({
           { value: "mailbox", label: "With mailbox", disabled: !domains.some((d) => d.status === "verified") },
           { value: "plain", label: "Without mailbox" },
         ]}
-        describe={false}
       />
       {withMailbox ? <TextField id="invite-name" label="Name" required value={name} onChange={(e) => setName(e.target.value)} onBlur={() => void suggest()} /> : null}
       <TextField

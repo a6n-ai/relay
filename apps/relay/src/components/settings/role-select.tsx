@@ -33,7 +33,6 @@ export function RoleChoice({
       value={value}
       onChange={onChange}
       options={roleOptions(canGrantOwner, custom)}
-      describe={false}
       hint={isOrgRole(value) ? ROLE_HINT[value] : "Custom role."}
       autoFocus={autoFocus}
     />

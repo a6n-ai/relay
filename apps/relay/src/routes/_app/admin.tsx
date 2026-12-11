@@ -7,7 +7,7 @@ import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { isNotFound } from "../../components/lib/scoped-load";
 import { TextField } from "../../components/form/text-field";
-import { ChoiceControl } from "../../components/form/choice-field";
+import { ChoiceField } from "../../components/form/choice-field";
 import { type Facet } from "../../components/page/filters";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { EmptyState } from "../../components/page/empty-state";
@@ -162,9 +162,10 @@ function ManageSheet({ w, run, confirm }: { w: Workspace; run: Run; confirm: (ac
           </Button>
         }
       >
-        <ChoiceControl
+        <ChoiceField
           id={`region-${w.id}`}
-          mode="segmented"
+          label="Region"
+          hideLabel
           value={region}
           onChange={setRegion}
           options={SES_REGIONS.map((r) => ({ value: r.id, label: r.label }))}

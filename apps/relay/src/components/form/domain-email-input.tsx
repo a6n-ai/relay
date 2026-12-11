@@ -72,7 +72,7 @@ export function DomainEmailInput({
             value={value.domain}
             onChange={(d) => onChange({ ...value, domain: d })}
             options={options}
-            mode={rows.length <= 4 ? choiceMode(rows.length, { labels: options.map((o) => (o.badge ? `${o.label} ${o.badge}` : o.label)) }) : "combobox"}
+            mode={choiceMode(rows.length)}
           />
         </>
       )}

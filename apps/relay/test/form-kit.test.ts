@@ -22,17 +22,14 @@ vi.mock("../src/components/page/confirm-dialog", async (orig) => ({
 }));
 
 describe("choiceMode", () => {
-  it("picks the control by count and options", () => {
-    expect(choiceMode(3)).toBe("segmented");
-    expect(choiceMode(3, { describe: true })).toBe("cards");
-    expect(choiceMode(5)).toBe("select");
-    expect(choiceMode(13)).toBe("combobox");
-    expect(choiceMode(2, { people: true })).toBe("combobox");
+  it("is a plain dropdown below 8 options", () => {
+    expect(choiceMode(1)).toBe("select");
+    expect(choiceMode(7)).toBe("select");
   });
-  it("falls back to cards when the segments cannot fit a dialog", () => {
-    expect(choiceMode(3, { labels: ["Member", "Admin", "Owner"] })).toBe("segmented");
-    expect(choiceMode(4, { labels: ["All streams", "Transactional", "Tracked", "Marketing"] })).toBe("cards");
-    expect(choiceMode(2, { labels: ["mail.relaycheck.test", "pending.relaycheck.test Pending"] })).toBe("cards");
+  it("is searchable from 8 options or when picking people", () => {
+    expect(choiceMode(8)).toBe("combobox");
+    expect(choiceMode(20)).toBe("combobox");
+    expect(choiceMode(2, { people: true })).toBe("combobox");
   });
 });
 

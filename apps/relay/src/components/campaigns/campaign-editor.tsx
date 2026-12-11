@@ -17,7 +17,7 @@ import { campaignProblems } from "../../shared/campaign-problems";
 import { baselineFrom, isDirty } from "./campaign-dirty";
 import { DangerCard } from "../page/danger-card";
 import { PROBLEM_LABEL } from "./campaign-problems";
-import { ChoiceControl } from "../form/choice-field";
+import { ChoiceField } from "../form/choice-field";
 import { SenderField } from "../form/sender-field";
 import { ContentFields, type LetterPreview } from "./content-fields";
 import { errorText } from "../lib/error-text";
@@ -237,10 +237,10 @@ export function CampaignEditor({
 
         <SettingsCard title="Audience">
           <fieldset className="grid gap-2">
-            <legend className="sr-only">Audience</legend>
-            <ChoiceControl
+            <ChoiceField
               id="campaign-audience"
-              mode="cards"
+              label="Audience"
+              hideLabel
               value={audienceKind}
               onChange={(v) => canWrite && setAudienceKind(v as "lists" | "hook")}
               options={[

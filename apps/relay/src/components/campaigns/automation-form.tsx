@@ -26,13 +26,13 @@ const PRESETS = ["0", "1", "24"];
 function DelayField({ value, onChange, error, onClearError }: { value: string; onChange: (hours: string) => void; error?: string; onClearError: () => void }) {
   const [custom, setCustom] = useState(!PRESETS.includes(value));
   return (
-    <Field id="automation-delay" label="Send after" error={error} htmlFor={null}>
+    <Field id="automation-delay" label="Send after" error={error}>
       <ChoiceControl
         id="automation-delay"
         labelledBy="automation-delay-label"
         describedBy={error ? "automation-delay-error" : undefined}
         invalid={!!error}
-        mode="segmented"
+        mode="select"
         value={custom ? "custom" : value}
         onChange={(v) => {
           setCustom(v === "custom");

@@ -77,12 +77,12 @@ function ScheduleForm({
   }
   return (
     <FormBody onSubmit={submit}>
-      <Field id="schedule-mode" label="When to send" hideLabel htmlFor={null}>
+      <Field id="schedule-mode" label="When to send" hideLabel>
       <ChoiceControl
         id="schedule-mode"
         labelledBy="schedule-mode-label"
         autoFocus
-        mode="segmented"
+        mode="select"
         value={mode}
         onChange={(v) => {
           setMode(v as "now" | "at");
