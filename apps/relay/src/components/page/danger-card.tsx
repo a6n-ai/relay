@@ -35,7 +35,7 @@ export function DangerCard({
           </Button>
         }
       />
-      <ConfirmDialog open={open} onOpenChange={setOpen} title={confirmTitle} description={confirmDescription} confirmLabel={confirmLabel} typed={typed} onConfirm={onConfirm} />
+      <ConfirmDialog open={open} onOpenChange={setOpen} title={confirmTitle} {...(confirmDescription ? { description: confirmDescription } : {})} confirmLabel={confirmLabel} typed={typed} onConfirm={onConfirm} />
     </>
   );
 }
