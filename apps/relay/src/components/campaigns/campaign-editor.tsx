@@ -23,7 +23,7 @@ import { ContentFields, type LetterPreview } from "./content-fields";
 import { errorText } from "../lib/error-text";
 import { ScheduleDialog } from "./schedule-dialog";
 import { SettingsCard } from "../page/settings-card";
-import { Toolbar } from "../page/toolbar";
+import { Toolbar } from "@foundry/ui/admin/toolbar";
 import { UnsavedGuard } from "../page/unsaved-guard";
 import { useCan } from "../lib/use-can";
 import { FormError, FormActions, FormPanel, FormBody } from "../form/form-parts";
@@ -303,7 +303,7 @@ export function CampaignEditor({
           )}
           {problems.includes("postal_address_missing") && canSettings ? (
             <form onSubmit={savePostalAddress} className="mt-3 grid gap-2">
-              <TextField id="campaign-postal" label="Postal address" value={address} onChange={(e) => setAddress(e.target.value)} />
+              <TextField id="campaign-postal" wide label="Postal address" value={address} onChange={(e) => setAddress(e.target.value)} />
               <FormActions>
                 <Button type="submit" disabled={!address.trim()}>
                   Save address

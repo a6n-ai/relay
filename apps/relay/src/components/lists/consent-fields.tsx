@@ -1,9 +1,9 @@
 import { useState } from "react";
+import { ChoiceboxGroup, ChoiceboxGroupItem } from "@foundry/ui/admin/choicebox";
 import { Button } from "@foundry/ui/button";
 import { Textarea } from "@foundry/ui/textarea";
 import { CONSENT_LABEL } from "./consent-labels";
 import { Field } from "../form/field";
-import { ChoiceField } from "../form/choice-field";
 import { type ConsentSource } from "../../shared/views";
 import { CONSENT_NOTE_MAX } from "../../shared/limits";
 
@@ -25,7 +25,11 @@ export function ConsentFields({
   const [noteOpen, setNoteOpen] = useState(note.length > 0);
   return (
     <>
-      <ChoiceField id={`${idPrefix}-consent`} label="How did these people agree to hear from you?" value={consent} onChange={(v) => onConsent(v as ConsentSource)} options={OPTIONS} />
+      <ChoiceboxGroup label="How did these people agree to hear from you?" showLabel value={consent} onChange={(v) => onConsent(v as ConsentSource)}>
+        {OPTIONS.map((o) => (
+          <ChoiceboxGroupItem key={o.value} value={o.value} title={o.label} />
+        ))}
+      </ChoiceboxGroup>
       {noteOpen ? (
         <Field id={`${idPrefix}-note`} label="Note (optional)" hint="Kept with the list as your record of where they came from.">
           <Textarea id={`${idPrefix}-note`} aria-describedby={`${idPrefix}-note-hint`} rows={2} maxLength={CONSENT_NOTE_MAX} value={note} onChange={(e) => onNote(e.target.value)} placeholder="Where did these contacts come from?" />

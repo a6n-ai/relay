@@ -12,10 +12,11 @@ type TextFieldProps = Omit<ComponentProps<"input">, "id" | "prefix"> & {
   hideLabel?: boolean;
   prefix?: ReactNode;
   suffix?: ReactNode;
+  wide?: boolean; // URLs, subjects and other long text take the whole column
   onClearError?: () => void;
 };
 
-export function TextField({ id, label, hint, error, hideLabel, prefix, suffix, onClearError, onChange, ...input }: TextFieldProps) {
+export function TextField({ id, label, hint, error, hideLabel, prefix, suffix, onClearError, onChange, wide, ...input }: TextFieldProps) {
   const control = {
     ...input,
     id,
@@ -27,7 +28,7 @@ export function TextField({ id, label, hint, error, hideLabel, prefix, suffix, o
     },
   };
   return (
-    <Field id={id} label={label} hint={hint} error={error} hideLabel={hideLabel}>
+    <Field id={id} label={label} hint={hint} error={error} hideLabel={hideLabel} className={wide ? undefined : "max-w-96"}>
       {prefix || suffix ? (
         <InputGroup>
           {prefix ? (

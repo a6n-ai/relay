@@ -102,6 +102,7 @@ export function ChoiceField({
   hint,
   error,
   onClearError,
+  wide,
 }: {
   id: string;
   label: string;
@@ -114,10 +115,11 @@ export function ChoiceField({
   hint?: ReactNode;
   error?: string | null;
   onClearError?: () => void;
+  wide?: boolean;
 }) {
   const mode = choiceMode(options.length, { people });
   return (
-    <Field id={id} label={label} hideLabel={hideLabel} hint={hint} error={error} htmlFor={id}>
+    <Field id={id} label={label} hideLabel={hideLabel} hint={hint} error={error} htmlFor={id} className={wide ? undefined : "max-w-96"}>
       <ChoiceControl
         id={id}
         value={value}

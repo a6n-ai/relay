@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { cn } from "@foundry/ui/cn";
 import { Label } from "@foundry/ui/label";
 import { Hint } from "./text";
 
@@ -13,6 +14,7 @@ export function Field({
   error,
   htmlFor,
   hideLabel,
+  className,
   children,
 }: {
   id: string;
@@ -21,10 +23,11 @@ export function Field({
   error?: string | null;
   htmlFor?: string | null;
   hideLabel?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className="grid gap-1.5">
+    <div className={cn("grid gap-1.5", className)}>
       {label ? (
         <Label id={`${id}-label`} className={hideLabel ? "sr-only" : undefined} htmlFor={htmlFor === null ? undefined : (htmlFor ?? id)}>
           {label}

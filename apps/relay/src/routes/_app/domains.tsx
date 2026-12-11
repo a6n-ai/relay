@@ -13,13 +13,13 @@ import { confirmAction, runAction } from "../../components/lib/run-action";
 import { ResourceTable } from "../../components/page/resource-table";
 import { StatusBadge } from "../../components/page/status-badge";
 import { useCan } from "../../components/lib/use-can";
-import { EmptyState } from "../../components/page/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { FormPanel } from "../../components/form/form-parts";
 import { SettingsCard } from "../../components/page/settings-card";
 import { ResourceCard, ResourceGrid } from "../../components/page/resource-grid";
 import { ListSkeleton } from "../../components/page/page-skeleton";
-import { SearchInput, Toolbar } from "../../components/page/toolbar";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ViewToggle } from "../../components/page/view-toggle";
 import { type View, viewPref } from "../../components/page/view-pref";
@@ -204,6 +204,7 @@ function DomainsPage() {
           ]}
           rows={domains}
           rowKey={(d) => d.id}
+          rowLabel={(d) => d.domain}
           menu={domainMenu}
           empty={domainsEmpty}
         />
@@ -231,6 +232,7 @@ function DomainsPage() {
         ]}
         rows={addresses}
         rowKey={(a) => a.id}
+        rowLabel={(a) => a.email}
         menu={(a) => [
           { label: "Edit", hidden: !(canWrite || canManageMail), to: "/domains/addresses/$addressId", params: { addressId: a.id } },
           { label: "Remove", hidden: !canWrite, destructive: true, onSelect: () => setRemoving({ id: a.id, email: a.email }) },
@@ -250,6 +252,7 @@ function DomainsPage() {
             ]}
             rows={data.personal}
             rowKey={(m) => m.id}
+            rowLabel={(m) => m.email}
             menu={(m) => [
               { label: "Open mail", hidden: !m.canRead, to: "/messages", search: { dir: "in", addressId: m.id } },
               { label: "Close", hidden: m.closed, destructive: true, onSelect: () => setClosing({ id: m.id, email: m.email }) },

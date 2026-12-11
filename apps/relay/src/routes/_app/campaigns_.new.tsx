@@ -4,10 +4,9 @@ import { PageDenied } from "../../components/page/page-denied";
 import { AppField, needsAppChoice } from "../../components/form/app-field";
 import { ChoiceField } from "../../components/form/choice-field";
 import { NameField } from "../../components/form/text-field";
-import { CreatePage } from "../../components/page/create-page";
+import { CreatePage, FormSection } from "../../components/page/create-page";
 import { NoAppState } from "../../components/page/no-app-state";
 import { FormActions, FormError } from "../../components/form/form-parts";
-import { SettingsCard } from "../../components/page/settings-card";
 import { useCan } from "../../components/lib/use-can";
 import { createCampaignFn } from "../../console/campaigns.fns";
 import { fetchTemplates } from "../../console/templates.fns";
@@ -70,32 +69,38 @@ function NewCampaignPage() {
   const describe = choices.length <= 2;
   const choose = needsAppChoice(apps, scopedAppId);
   return (
-    <CreatePage crumbs={crumbs} description="Write a message and send it to the people on your lists." onSubmit={submit}>
-      <SettingsCard title="Details" description="Name the campaign and pick where it starts.">
-        <div className="grid gap-4">
-          <AppField apps={apps} scopedAppId={scopedAppId} value={app} onChange={setApp} id="campaign-app" autoFocus={choose} />
-          <NameField id="campaign-name" autoFocus={!choose} placeholder="Product update" value={name} onChange={(e) => setName(e.target.value)} />
-          <ChoiceField
-            id="campaign-template"
-            label="Start from"
-            value={template}
-            onChange={setTemplate}
-            options={[
-              { value: "blank", label: "Blank campaign", description: describe ? "Write it from scratch." : undefined },
-              ...choices.map((t) => ({ value: t.id, label: t.name, description: describe ? t.subject || "Copies this template's content." : undefined })),
-            ]}
+    <CreatePage
+      crumbs={crumbs}
+      description="Write a message and send it to the people on your lists."
+      onSubmit={submit}
+      actions={
+        <>
+          <FormError message={error} />
+          <FormActions
+            onCancel={() => void navigate({ to: "/campaigns", search: { appId: scopedAppId } })}
+            submitLabel="Create campaign"
+            pending={pending}
+            pendingLabel="Creating…"
+            disabled={!name.trim()}
+            disabledReason="Enter a name first."
           />
-        </div>
-      </SettingsCard>
-      <FormError message={error} />
-      <FormActions
-        onCancel={() => void navigate({ to: "/campaigns", search: { appId: scopedAppId } })}
-        submitLabel="Create campaign"
-        pending={pending}
-        pendingLabel="Creating…"
-        disabled={!name.trim()}
-        disabledReason="Enter a name first."
-      />
+        </>
+      }
+    >
+      <FormSection title="Details" description="Name the campaign and pick where it starts.">
+        <AppField apps={apps} scopedAppId={scopedAppId} value={app} onChange={setApp} id="campaign-app" autoFocus={choose} />
+        <NameField id="campaign-name" autoFocus={!choose} placeholder="Product update" value={name} onChange={(e) => setName(e.target.value)} />
+        <ChoiceField
+          id="campaign-template"
+          label="Start from"
+          value={template}
+          onChange={setTemplate}
+          options={[
+            { value: "blank", label: "Blank campaign", description: describe ? "Write it from scratch." : undefined },
+            ...choices.map((t) => ({ value: t.id, label: t.name, description: describe ? t.subject || "Copies this template's content." : undefined })),
+          ]}
+        />
+      </FormSection>
     </CreatePage>
   );
 }

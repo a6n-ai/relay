@@ -3,10 +3,9 @@ import { type FormEvent, useState } from "react";
 import { PageDenied } from "../../components/page/page-denied";
 import { AppField, needsAppChoice } from "../../components/form/app-field";
 import { NameField } from "../../components/form/text-field";
-import { CreatePage } from "../../components/page/create-page";
+import { CreatePage, FormSection } from "../../components/page/create-page";
 import { FormActions, FormError } from "../../components/form/form-parts";
 import { NoAppState } from "../../components/page/no-app-state";
-import { SettingsCard } from "../../components/page/settings-card";
 import { useCan } from "../../components/lib/use-can";
 import { createTemplateFn } from "../../console/templates.fns";
 import { TEMPLATE_NAME_MAX } from "../../shared/limits";
@@ -58,22 +57,28 @@ function NewTemplatePage() {
 
   const choose = needsAppChoice(apps, scopedAppId);
   return (
-    <CreatePage crumbs={crumbs} description="Reusable email content with merge fields for your campaigns." onSubmit={submit}>
-      <SettingsCard title="Details" description="Name the template. You write its content next.">
-        <div className="grid gap-4">
-          <AppField apps={apps} scopedAppId={scopedAppId} value={app} onChange={setApp} id="template-app" autoFocus={choose} />
-          <NameField id="template-name" autoFocus={!choose} maxLength={TEMPLATE_NAME_MAX} placeholder="Welcome email" value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-      </SettingsCard>
-      <FormError message={error} />
-      <FormActions
-        onCancel={() => void navigate({ to: "/campaigns/templates", search: { appId: scopedAppId } })}
-        submitLabel="Create template"
-        pending={pending}
-        pendingLabel="Creating…"
-        disabled={!name.trim()}
-        disabledReason="Enter a name first."
-      />
+    <CreatePage
+      crumbs={crumbs}
+      description="Reusable email content with merge fields for your campaigns."
+      onSubmit={submit}
+      actions={
+        <>
+          <FormError message={error} />
+          <FormActions
+            onCancel={() => void navigate({ to: "/campaigns/templates", search: { appId: scopedAppId } })}
+            submitLabel="Create template"
+            pending={pending}
+            pendingLabel="Creating…"
+            disabled={!name.trim()}
+            disabledReason="Enter a name first."
+          />
+        </>
+      }
+    >
+      <FormSection title="Details" description="Name the template. You write its content next.">
+        <AppField apps={apps} scopedAppId={scopedAppId} value={app} onChange={setApp} id="template-app" autoFocus={choose} />
+        <NameField id="template-name" autoFocus={!choose} maxLength={TEMPLATE_NAME_MAX} placeholder="Welcome email" value={name} onChange={(e) => setName(e.target.value)} />
+      </FormSection>
     </CreatePage>
   );
 }

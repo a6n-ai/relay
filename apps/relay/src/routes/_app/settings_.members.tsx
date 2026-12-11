@@ -3,12 +3,12 @@ import { useState } from "react";
 import { Users } from "lucide-react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { PageDenied } from "../../components/page/page-denied";
-import { EmptyState } from "../../components/page/empty-state";
-import { SearchInput, Toolbar } from "../../components/page/toolbar";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { ResourceTable } from "../../components/page/resource-table";
-import { CreateDialog } from "../../components/page/create-dialog";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { StatusBadge } from "../../components/page/status-badge";
 import { ROLE_LABEL, isOrgRole } from "../../shared/roles";
 import { confirmAction } from "../../components/lib/run-action";
@@ -103,6 +103,7 @@ function MembersPage() {
         ]}
         rows={rows}
         rowKey={(r) => `${r.kind}:${r.id}`}
+        rowLabel={(r) => r.name || r.email}
         empty={
           <EmptyState
             icon={Users}

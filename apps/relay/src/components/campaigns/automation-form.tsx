@@ -15,6 +15,8 @@ import { NameField } from "../form/text-field";
 import { DangerCard } from "../page/danger-card";
 import { FormActions, FormError, FormPanel } from "../form/form-parts";
 import { SettingsCard } from "../page/settings-card";
+import { CreatePage, FormSection } from "../page/create-page";
+import type { Crumb } from "../shell/page-header";
 import { UnsavedGuard } from "../page/unsaved-guard";
 import { type AutomationView } from "../../shared/views";
 import { AUTOMATION_DELAY_MAX } from "../../shared/limits";
@@ -62,12 +64,14 @@ export function AutomationForm({
   scopedAppId,
   automation,
   listName,
+  crumbs = [],
 }: {
   apps: { id: string; name: string }[];
   appId: string;
   scopedAppId?: string;
   automation?: AutomationView;
   listName?: string;
+  crumbs?: Crumb[]; // for the create page; an edit page draws its own header
 }) {
   const navigate = useNavigate();
   const [app, setApp] = useState(appId);
@@ -147,11 +151,10 @@ export function AutomationForm({
   }
   const choose = needsAppChoice(apps, scopedAppId);
   const back = () => void navigate({ to: "/campaigns/automations", search: { appId: app } });
-  return (
-    <FormPanel className="pt-2">
-    <form onSubmit={submit} className="grid gap-4">
-      <UnsavedGuard when={Boolean(automation) && dirty} bypass={leaving} />
-      <SettingsCard title="Trigger" description="Relay sends the message when someone joins this list.">
+  const Section = automation ? SettingsCard : FormSection;
+  const sections = (
+    <>
+      <Section title="Trigger" description="Relay sends the message when someone joins this list.">
         <div className="grid gap-4">
           {automation ? (
             <FixedField label="App" value={apps.find((a) => a.id === app)?.name ?? "—"} hint="To use another app, create a new automation there." />
@@ -178,8 +181,8 @@ export function AutomationForm({
             <ChoiceField id="automation-list" label="List" value={listId} onChange={setListId} options={listOptions} error={fe.errors.list} onClearError={() => fe.clear("list")} />
           )}
         </div>
-      </SettingsCard>
-      <SettingsCard title="Message" description="What it sends, and who it comes from.">
+      </Section>
+      <Section title="Message" description="What it sends, and who it comes from.">
         <div className="grid gap-4">
           <NameField
             id="automation-name"
@@ -199,10 +202,14 @@ export function AutomationForm({
             <SenderField id="automation-from" appId={app} senders={choices.senders.map((s) => ({ value: s, label: s }))} value={fromEmail} onChange={setFromEmail} error={fe.errors.from} onClearError={() => fe.clear("from")} />
           ) : null}
         </div>
-      </SettingsCard>
-      <SettingsCard title="Timing" description="How long to wait after they join.">
+      </Section>
+      <Section title="Timing" description="How long to wait after they join.">
         <DelayField value={delay} onChange={setDelay} error={fe.errors.delay} onClearError={() => fe.clear("delay")} />
-      </SettingsCard>
+      </Section>
+    </>
+  );
+  const actions = (
+    <>
       <FormError message={error} />
       <FormActions
         onCancel={back}
@@ -212,16 +219,29 @@ export function AutomationForm({
         disabledReason={name.trim() ? "Change something to save." : "Enter a name first."}
         submitLabel={automation ? "Save automation" : "Create automation"}
       />
+    </>
+  );
+  if (!automation) {
+    return (
+      <CreatePage crumbs={crumbs} description="Send a template automatically when someone joins a list." onSubmit={submit} actions={actions}>
+        {sections}
+      </CreatePage>
+    );
+  }
+  return (
+    <FormPanel className="pt-2">
+    <form onSubmit={submit} className="grid gap-4">
+      <UnsavedGuard when={dirty} bypass={leaving} />
+      {sections}
+      {actions}
     </form>
-    {automation ? (
-      <DangerCard
-        title="Delete this automation"
-        description="Messages waiting to go out are dropped. Mail already sent is unaffected."
-        buttonLabel="Delete automation"
-        confirmTitle={`Delete ${automation.name}?`}
-        onConfirm={remove}
-      />
-    ) : null}
+    <DangerCard
+      title="Delete this automation"
+      description="Messages waiting to go out are dropped. Mail already sent is unaffected."
+      buttonLabel="Delete automation"
+      confirmTitle={`Delete ${automation.name}?`}
+      onConfirm={remove}
+    />
     </FormPanel>
   );
 }

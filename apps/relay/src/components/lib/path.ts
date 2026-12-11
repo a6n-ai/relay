@@ -10,3 +10,6 @@ export function hostOf(url: string): string {
     return url;
   }
 }
+
+// Kit row links take a finished path, not a route and its params.
+export const fillPath = (to: string, params?: Record<string, string>) => to.replace(/\$(\w+)/g, (match, key: string) => params?.[key] ?? match);

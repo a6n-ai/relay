@@ -5,9 +5,9 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { WebhookIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
-import { CreateDialog } from "../../components/page/create-dialog";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
-import { EmptyState } from "../../components/page/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { CellWhen, ResourceTable } from "../../components/page/resource-table";
 import { PageHeader } from "../../components/shell/page-header";
@@ -95,7 +95,7 @@ function WebhooksPage() {
         rows={webhooks}
         rowKey={(w) => w.id}
         rowHref={(w) => ({ to: "/apps/$appId/webhooks/$webhookId", params: { appId, webhookId: w.id } })}
-        rowLabel={() => "Open deliveries"}
+        rowLabel={(w) => w.url}
         menu={(w) => [
           { label: "Edit webhook", hidden: !canWrite, onSelect: () => setEditId(w.id) },
           { label: "View deliveries", to: "/apps/$appId/webhooks/$webhookId", params: { appId, webhookId: w.id } },

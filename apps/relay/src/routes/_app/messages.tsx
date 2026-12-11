@@ -3,9 +3,9 @@ import { MailIcon } from "lucide-react";
 import { PageDenied } from "../../components/page/page-denied";
 import { type MessagesSearch, parseMessagesSearch } from "../../components/messages/messages-search";
 import { FilterMenu } from "../../components/page/filter-menu";
-import { EmptyState } from "../../components/page/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { LoadMore } from "../../components/page/load-more";
-import { SearchInput, Toolbar } from "../../components/page/toolbar";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { ResourceTable } from "../../components/page/resource-table";
@@ -87,7 +87,7 @@ function MessagesPage() {
         rows={page.rows}
         rowKey={(m) => m.id}
         rowHref={(m) => ({ to: "/messages/$messageId", params: { messageId: m.id } })}
-        rowLabel={() => "Open message"}
+        rowLabel={(m) => m.subject || "(no subject)"}
         empty={empty}
       />
       <LoadMore

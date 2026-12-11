@@ -4,10 +4,9 @@ import { ConsentFields } from "../../components/lists/consent-fields";
 import { PageDenied } from "../../components/page/page-denied";
 import { AppField, needsAppChoice } from "../../components/form/app-field";
 import { NameField } from "../../components/form/text-field";
-import { CreatePage } from "../../components/page/create-page";
+import { CreatePage, FormSection } from "../../components/page/create-page";
 import { FormActions, FormError } from "../../components/form/form-parts";
 import { NoAppState } from "../../components/page/no-app-state";
-import { SettingsCard } from "../../components/page/settings-card";
 import { useCan } from "../../components/lib/use-can";
 import { createListFn } from "../../console/lists.fns";
 import { type ConsentSource } from "../../shared/views";
@@ -57,27 +56,31 @@ function NewListPage() {
 
   const choose = needsAppChoice(apps, scopedAppId);
   return (
-    <CreatePage crumbs={crumbs} description="Lists hold the people a campaign sends to." onSubmit={submit}>
-      <SettingsCard title="Details" description="Name the list.">
-        <div className="grid gap-4">
-          <AppField apps={apps} scopedAppId={scopedAppId} value={app} onChange={setApp} id="list-app" autoFocus={choose} />
-          <NameField id="list-name" autoFocus={!choose} value={name} onChange={(e) => setName(e.target.value)} placeholder="Newsletter subscribers" />
-        </div>
-      </SettingsCard>
-      <SettingsCard title="Permission" description="We keep this as your record of consent.">
-        <div className="grid gap-4">
-          <ConsentFields idPrefix="list" consent={consent} onConsent={setConsent} note={note} onNote={setNote} />
-        </div>
-      </SettingsCard>
-      <FormError message={error} />
-      <FormActions
-        onCancel={() => void navigate({ to: "/lists", search: { appId: scopedAppId } })}
-        submitLabel="Create list"
-        pending={pending}
-        pendingLabel="Creating…"
-        disabled={!name.trim()}
-        disabledReason="Enter a name first."
-      />
+    <CreatePage
+      crumbs={crumbs}
+      description="Lists hold the people a campaign sends to."
+      onSubmit={submit}
+      actions={
+        <>
+          <FormError message={error} />
+          <FormActions
+            onCancel={() => void navigate({ to: "/lists", search: { appId: scopedAppId } })}
+            submitLabel="Create list"
+            pending={pending}
+            pendingLabel="Creating…"
+            disabled={!name.trim()}
+            disabledReason="Enter a name first."
+          />
+        </>
+      }
+    >
+      <FormSection title="Details" description="Name the list.">
+        <AppField apps={apps} scopedAppId={scopedAppId} value={app} onChange={setApp} id="list-app" autoFocus={choose} />
+        <NameField id="list-name" autoFocus={!choose} value={name} onChange={(e) => setName(e.target.value)} placeholder="Newsletter subscribers" />
+      </FormSection>
+      <FormSection title="Permission" description="We keep this as your record of consent.">
+        <ConsentFields idPrefix="list" consent={consent} onConsent={setConsent} note={note} onNote={setNote} />
+      </FormSection>
     </CreatePage>
   );
 }

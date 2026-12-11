@@ -11,7 +11,7 @@ import { formatWhen } from "../lib/format-date";
 import { MeterBar } from "../page/meter-bar";
 import { confirmAction, runAction } from "../lib/run-action";
 import { StatTile } from "../page/stat-tile";
-import { Toolbar } from "../page/toolbar";
+import { Toolbar } from "@foundry/ui/admin/toolbar";
 import { useCan } from "../lib/use-can";
 import { Hint } from "../form/text";
 import { type AudiencePreview, type CampaignStats, type CampaignView } from "../../shared/views";

@@ -4,7 +4,7 @@ import { PageDenied } from "../../components/page/page-denied";
 import { EventTimeline, type TimelineItem } from "../../components/messages/event-timeline";
 import { formatWhen } from "../../components/lib/format-date";
 import { LetterView } from "../../components/letter-view";
-import { Toolbar } from "../../components/page/toolbar";
+import { Toolbar } from "@foundry/ui/admin/toolbar";
 import { PageHeader } from "../../components/shell/page-header";
 import { StatusBadge } from "../../components/page/status-badge";
 import { previewHint } from "../../components/messages/preview-hint";
@@ -13,7 +13,7 @@ import { Hint, SectionTitle } from "../../components/form/text";
 import { DetailSkeleton } from "../../components/page/page-skeleton";
 import { appName } from "../../shared/scope";
 import { flag } from "../../components/lib/route-search";
-import { DefinitionList } from "../../components/page/definition-list";
+import { Description, DescriptionList } from "@foundry/ui/admin/description";
 import type { Crumb } from "../../components/shell/page-header";
 
 const crumbs: Crumb[] = [{ label: "Messages", to: "/messages" }, { label: "Message" }];
@@ -79,14 +79,12 @@ function MessagePage() {
       ) : null}
       <div className="grid gap-6 p-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <aside aria-label="Details" className="grid gap-6 lg:col-start-2 lg:row-start-1">
-          <DefinitionList
-            items={[
-              { term: "From", value: m.fromEmail ?? "—", wrap: true },
-              { term: "To", value: m.toEmail ?? "—", wrap: true },
-              { term: "App", value: appLabel },
-              { term: "Status", value: <StatusBadge status={m.status} direction={m.direction} /> },
-            ]}
-          />
+          <DescriptionList>
+            <Description title="From" content={m.fromEmail} />
+            <Description title="To" content={m.toEmail} />
+            <Description title="App" content={appLabel} />
+            <Description title="Status" content={<StatusBadge status={m.status} direction={m.direction} />} />
+          </DescriptionList>
           <section aria-label="Timeline">
             <EventTimeline items={timeline} />
           </section>

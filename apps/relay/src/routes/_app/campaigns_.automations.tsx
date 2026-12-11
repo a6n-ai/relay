@@ -8,9 +8,9 @@ import { FilterMenu } from "../../components/page/filter-menu";
 import { ResourceCard, ResourceGrid } from "../../components/page/resource-grid";
 import { type View, viewPref } from "../../components/page/view-pref";
 import { ViewToggle } from "../../components/page/view-toggle";
-import { EmptyState } from "../../components/page/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
-import { Toolbar } from "../../components/page/toolbar";
+import { Toolbar } from "@foundry/ui/admin/toolbar";
 import { ResourceTable } from "../../components/page/resource-table";
 import { PageHeader } from "../../components/shell/page-header";
 import { confirmAction, runAction } from "../../components/lib/run-action";
@@ -160,7 +160,7 @@ function AutomationsPage() {
           rows={rows}
           rowKey={(a) => a.id}
           rowHref={openRow}
-          rowLabel={(a) => `Open ${a.name}`}
+          rowLabel={(a) => a.name}
           menu={menu}
           empty={empty}
         />

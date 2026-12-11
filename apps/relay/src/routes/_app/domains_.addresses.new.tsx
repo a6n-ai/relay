@@ -1,3 +1,4 @@
+import { ChoiceboxGroup, ChoiceboxGroupItem } from "@foundry/ui/admin/choicebox";
 import { toast } from "@foundry/ui/toast";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
@@ -7,13 +8,11 @@ import { PageDenied } from "../../components/page/page-denied";
 import { errorText } from "../../components/lib/error-text";
 import { codeOf } from "../../shared/errors";
 import { AppField, needsAppChoice } from "../../components/form/app-field";
-import { ChoiceField } from "../../components/form/choice-field";
 import { DomainEmailInput } from "../../components/form/domain-email-input";
 import { TextField } from "../../components/form/text-field";
-import { CreatePage } from "../../components/page/create-page";
-import { EmptyState } from "../../components/page/empty-state";
+import { CreatePage, FormSection } from "../../components/page/create-page";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FormActions, FormError } from "../../components/form/form-parts";
-import { SettingsCard } from "../../components/page/settings-card";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
 import { addAddressFn, fetchDomains } from "../../console/domains.fns";
@@ -116,12 +115,22 @@ function AddAddressPage() {
   }
 
   return (
-    <CreatePage crumbs={crumbs} description="Add an address your app sends from, receives mail on, or both." onSubmit={submit}>
-      <SettingsCard title="Scope" description="The app this address belongs to.">
+    <CreatePage
+      crumbs={crumbs}
+      description="Add an address your app sends from, receives mail on, or both."
+      onSubmit={submit}
+      actions={
+        <>
+          <FormError message={error} />
+          <FormActions onCancel={() => void navigate({ to: "/domains", search: { q: undefined, status: undefined } })} submitLabel="Add address" pending={pending} pendingLabel="Adding…" />
+        </>
+      }
+    >
+      <FormSection title="Scope" description="The app this address belongs to.">
         <AppField apps={apps} scopedAppId={scopedAppId} value={appId} onChange={setAppId} id="address-app" autoFocus={needsAppChoice(apps, scopedAppId)} />
         <FormError message={appError} />
-      </SettingsCard>
-      <SettingsCard title="Address" description="The address and the verified domain it lives on.">
+      </FormSection>
+      <FormSection title="Address" description="The address and the verified domain it lives on.">
         <DomainEmailInput
           id="address-local"
           label="Address"
@@ -136,42 +145,34 @@ function AddAddressPage() {
             setServerError(null);
           }}
         />
-      </SettingsCard>
-      <SettingsCard title="Mail" description="What this address can do.">
-        <ChoiceField
-          id="address-kind"
-          label="Mail"
-          hideLabel
-          hint={KINDS.find((k) => k.value === kind)?.hint}
-          value={kind}
-          onChange={(v) => setKind(v as Kind)}
-          options={KINDS.map(({ value, label }) => ({ value, label }))}
+      </FormSection>
+      <FormSection title="Mail" description="What this address can do.">
+        <ChoiceboxGroup label="Mail" value={kind} onChange={(v) => setKind(v as Kind)}>
+          {KINDS.map((k) => (
+            <ChoiceboxGroupItem key={k.value} value={k.value} title={k.label} description={k.hint} />
+          ))}
+        </ChoiceboxGroup>
+      </FormSection>
+      <FormSection title="Details" description="Optional. How the address appears to people who get your mail.">
+        <TextField
+          id="address-name"
+          label="Name (optional)"
+          hint="Shown to recipients as the sender name."
+          maxLength={NAME_MAX}
+          placeholder={appName ?? "Support"}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
         />
-      </SettingsCard>
-      <SettingsCard title="Details" description="Optional. How the address appears to people who get your mail.">
-        <div className="grid gap-4">
-          <TextField
-            id="address-name"
-            label="Name (optional)"
-            hint="Shown to recipients as the sender name."
-            maxLength={NAME_MAX}
-            placeholder={appName ?? "Support"}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <TextField
-            id="address-reply-to"
-            label="Reply-To (optional)"
-            type="email"
-            maxLength={EMAIL_MAX}
-            placeholder={address.local && address.domain ? email : "Same as the address"}
-            value={replyTo}
-            onChange={(e) => setReplyTo(e.target.value)}
-          />
-        </div>
-      </SettingsCard>
-      <FormError message={error} />
-      <FormActions onCancel={() => void navigate({ to: "/domains", search: { q: undefined, status: undefined } })} submitLabel="Add address" pending={pending} pendingLabel="Adding…" />
+        <TextField
+          id="address-reply-to"
+          label="Reply-To (optional)"
+          type="email"
+          maxLength={EMAIL_MAX}
+          placeholder={address.local && address.domain ? email : "Same as the address"}
+          value={replyTo}
+          onChange={(e) => setReplyTo(e.target.value)}
+        />
+      </FormSection>
     </CreatePage>
   );
 }

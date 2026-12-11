@@ -11,8 +11,8 @@ import { ViewToggle } from "../../components/page/view-toggle";
 import { type View, viewPref } from "../../components/page/view-pref";
 import { Hint } from "../../components/form/text";
 import { useCan } from "../../components/lib/use-can";
-import { EmptyState } from "../../components/page/empty-state";
-import { SearchInput, Toolbar } from "../../components/page/toolbar";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { PageHeader } from "../../components/shell/page-header";
@@ -122,7 +122,7 @@ function ListsPage() {
           rows={shown}
           rowKey={(l) => l.id}
           rowHref={href}
-          rowLabel={() => "Open list"}
+          rowLabel={(l) => l.name}
           empty={empty}
         />
       )}

@@ -9,15 +9,15 @@ import { ConsentFields } from "../../components/lists/consent-fields";
 import { consentHint } from "../../components/lists/consent-labels";
 import { FixedField } from "../../components/form/fixed-field";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
-import { CreateDialog } from "../../components/page/create-dialog";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
 import { CellWhen, ResourceTable } from "../../components/page/resource-table";
 import { StatusBadge } from "../../components/page/status-badge";
 import { useCan } from "../../components/lib/use-can";
 import { LoadMore } from "../../components/page/load-more";
-import { EmptyState } from "../../components/page/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { RowMenu } from "../../components/page/row-menu";
-import { SearchInput, Toolbar } from "../../components/page/toolbar";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { PageHeader } from "../../components/shell/page-header";
@@ -205,6 +205,7 @@ function ListDetailPage() {
         ]}
         rows={shown}
         rowKey={(m) => m.id}
+        rowLabel={(m) => m.email}
         offset={offset}
         menu={
           canWrite

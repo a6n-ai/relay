@@ -2,9 +2,9 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { UsersRound } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
-import { CreateDialog } from "../../components/page/create-dialog";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
-import { EmptyState } from "../../components/page/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { ResourceTable } from "../../components/page/resource-table";
 import { confirmAction, runAction } from "../../components/lib/run-action";
@@ -69,6 +69,7 @@ function TeamsPage() {
         ]}
         rows={people.teams}
         rowKey={(t) => t.id}
+        rowLabel={(t) => t.name}
         empty={
           <EmptyState
             icon={UsersRound}

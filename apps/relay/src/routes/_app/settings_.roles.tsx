@@ -2,8 +2,8 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
-import { CreateDialog } from "../../components/page/create-dialog";
-import { EmptyState } from "../../components/page/empty-state";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { PageDenied } from "../../components/page/page-denied";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { ResourceTable } from "../../components/page/resource-table";
@@ -58,6 +58,7 @@ function RolesPage() {
         ]}
         rows={roles}
         rowKey={(r) => r.name}
+        rowLabel={(r) => label(r.name)}
         empty={<EmptyState icon={ShieldCheck} title="No roles" description="Built-in roles appear here." />}
         menu={(r) => [
           { label: r.builtIn || !canUpdate ? "View permissions" : "Edit role", onSelect: () => setOpened(r.name) },

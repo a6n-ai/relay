@@ -1,9 +1,17 @@
+import {
+  Fieldset,
+  FieldsetContent,
+  FieldsetFooter,
+  FieldsetFooterActions,
+  FieldsetFooterStatus,
+  FieldsetSubtitle,
+  FieldsetTitle,
+} from "@foundry/ui/admin/fieldset";
 import { Button } from "@foundry/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@foundry/ui/card";
 import { type FormEvent, type ReactNode, type RefObject, useId } from "react";
 import { UnsavedGuard } from "./unsaved-guard";
 
-// Vercel's card: title row with a hairline under it, the body, then a muted footer strip.
+// A titled fieldset: the body under a hairline, then a muted footer strip.
 export function SettingsCard({
   title,
   description,
@@ -20,19 +28,19 @@ export function SettingsCard({
   children?: ReactNode;
 }) {
   return (
-    <Card>
-      <CardHeader divided={Boolean(children)}>
-        <CardTitle>{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </CardHeader>
-      {children ? <CardContent>{children}</CardContent> : null}
+    <Fieldset>
+      <FieldsetContent>
+        <FieldsetTitle>{title}</FieldsetTitle>
+        {description ? <FieldsetSubtitle>{description}</FieldsetSubtitle> : null}
+        {children}
+      </FieldsetContent>
       {footer || disabledReason || action ? (
-        <CardFooter className="flex-wrap justify-between gap-3">
-          <div className="min-w-0 text-sm text-muted-foreground">{footer}{footer && disabledReason ? " " : null}{disabledReason}</div>
-          {action ? <div className="ml-auto">{action}</div> : null}
-        </CardFooter>
+        <FieldsetFooter>
+          <FieldsetFooterStatus>{footer}{footer && disabledReason ? " " : null}{disabledReason}</FieldsetFooterStatus>
+          {action ? <FieldsetFooterActions>{action}</FieldsetFooterActions> : null}
+        </FieldsetFooter>
       ) : null}
-    </Card>
+    </Fieldset>
   );
 }
 

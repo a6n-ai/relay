@@ -54,7 +54,7 @@ export function DomainEmailInput({
   const domain = value.domain;
   const blocked = kind === "sender" ? undefined : (only?.disabled ? only : current?.disabled ? current : undefined);
   return (
-    <Field id={id} label={label} hideLabel={hideLabel} hint={hint} error={error}>
+    <Field id={id} label={label} hideLabel={hideLabel} hint={hint} error={error} className="max-w-96">
       <InputGroup>
         <InputGroupInput id={id} autoFocus={autoFocus} aria-invalid={error ? true : undefined} aria-describedby={fieldDescribedBy(id, hint, error)} value={value.local} onChange={(e) => typed(e.target.value)} placeholder="name" autoComplete="off" />
         <InputGroupAddon align="inline-end">

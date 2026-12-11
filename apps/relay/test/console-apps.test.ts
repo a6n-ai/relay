@@ -38,6 +38,14 @@ async function workspaceFor(email: string, name: string) {
 }
 
 describe("console apps and API keys", { timeout: 60_000 }, () => {
+  it("puts the new app form in one fieldset", async () => {
+    const { cookie } = await workspaceFor("apps-fieldset@example.com", "Apps Fieldset");
+    const html = await (await SELF.fetch(`${ORIGIN}/apps/new`, { headers: { cookie } })).text();
+    expect(html.match(/data-slot="card"/g)).toHaveLength(1);
+    const footer = html.split('data-slot="card-footer"')[1] ?? "";
+    expect(footer).toContain(">Create app<");
+  });
+
   it("shows a created key once: it resolves to its workspace and app", async () => {
     const { cookie, workspaceId } = await workspaceFor("apps-owner@example.com", "Apps Owner Co");
     const actor = await requireActor(env, headersFor(cookie), WRITE);

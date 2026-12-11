@@ -12,9 +12,9 @@ import { ChoiceField, type ChoiceOption } from "../../components/form/choice-fie
 import { NameField, TextField } from "../../components/form/text-field";
 import { FixedField } from "../../components/form/fixed-field";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
-import { CreateDialog } from "../../components/page/create-dialog";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
-import { EmptyState } from "../../components/page/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { SettingsCard, SettingsForm } from "../../components/page/settings-card";
 import { FormSkeleton } from "../../components/page/page-skeleton";
 import { CellWhen, ResourceTable } from "../../components/page/resource-table";
@@ -114,6 +114,7 @@ function AppPage() {
             ]}
             rows={keys}
             rowKey={(k) => k.id}
+            rowLabel={(k) => k.name ?? "Unnamed key"}
             menu={
               editable
                 ? (k) => [
@@ -252,12 +253,13 @@ function AllowedWebsitesPanel({ appId, origins, canWrite }: { appId: string; ori
           columns={[{ header: "Website", kind: "url", cell: (o) => o }]}
           rows={origins}
           rowKey={(o) => o}
+          rowLabel={(o) => o}
           menu={canWrite ? (o) => [{ label: "Remove website", destructive: true, onSelect: () => setRemoving(o) }] : undefined}
           empty="No websites yet. Screens from Relay can't be shown inside your app until you add one."
         />
         {canWrite && !full ? (
           <TextField
-            id="allowed-website"
+            id="allowed-website" wide
             label="Website"
             type="url"
             inputMode="url"

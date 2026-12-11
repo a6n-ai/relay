@@ -11,7 +11,7 @@ import { orMissing } from "../../components/lib/scoped-load";
 import { FixedField } from "../../components/form/fixed-field";
 import { NameField, TextField } from "../../components/form/text-field";
 import { SettingsCard } from "../../components/page/settings-card";
-import { Toolbar } from "../../components/page/toolbar";
+import { Toolbar } from "@foundry/ui/admin/toolbar";
 import { PageHeader } from "../../components/shell/page-header";
 import { UnsavedGuard } from "../../components/page/unsaved-guard";
 import { useCan } from "../../components/lib/use-can";

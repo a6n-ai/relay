@@ -1,26 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { chipsFrom, withoutKey, type Facet } from "../src/components/page/filters";
+import { FilterMenu } from "../src/components/page/filter-menu";
+import { fillPath } from "../src/components/lib/path";
 import { viewPref } from "../src/components/page/view-pref";
-
-const statusFacet: Facet = {
-  key: "status",
-  label: "Status",
-  options: [
-    { value: "failed", label: "Failed" },
-    { value: "sent", label: "Sent" },
-  ],
-};
 
 describe("list kit", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("builds chips only for set facets", () => {
-    expect(chipsFrom({ status: "failed", q: "x" }, [statusFacet])).toEqual([{ key: "status", label: "Status", valueLabel: "Failed" }]);
-    expect(chipsFrom({}, [statusFacet])).toEqual([]);
-  });
-
-  it("drops key, cursor and offset", () => {
-    expect(withoutKey({ status: "failed", cursor: "c", offset: 50, appId: "a" }, "status")).toEqual({ appId: "a" });
+  it("drops the cursor and row offset on a new filter", () => {
+    expect(FilterMenu({ facets: [], value: {}, onChange: () => {} }).props.reset).toEqual(["cursor", "offset"]);
   });
 
   it("falls back to list for unknown stored values", () => {
@@ -31,5 +18,12 @@ describe("list kit", () => {
     expect(viewPref.read("/none")).toBe("list");
     viewPref.write("/none", "grid");
     expect(viewPref.read("/none")).toBe("grid");
+  });
+});
+
+describe("kit row links", () => {
+  it("puts route params into the path", () => {
+    expect(fillPath("/apps/$appId/webhooks/$webhookId", { appId: "a1", webhookId: "w1" })).toBe("/apps/a1/webhooks/w1");
+    expect(fillPath("/apps")).toBe("/apps");
   });
 });

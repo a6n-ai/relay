@@ -5,7 +5,7 @@ import { Fragment } from "react";
 import { type Crumb, PageHeader } from "../shell/page-header";
 import { FormPanel } from "../form/form-parts";
 import { TableInset } from "./table-inset";
-import { Toolbar } from "./toolbar";
+import { Toolbar } from "@foundry/ui/admin/toolbar";
 
 // Each skeleton renders the page's own header and mirrors its layout, so nothing moves when data arrives.
 type Props = { crumbs?: Crumb[] };

@@ -14,7 +14,7 @@ import { useSubmit } from "../lib/use-submit";
 export function WebhookUrlField({ value, onChange, hint = "Must be public. Called when a letter arrives." }: { value: string; onChange: (url: string) => void; hint?: string }) {
   return (
     <TextField
-      id="webhook-url"
+      id="webhook-url" wide
       label="URL"
       hint={hint}
       required

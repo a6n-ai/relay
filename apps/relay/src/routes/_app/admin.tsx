@@ -8,11 +8,11 @@ import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { isNotFound } from "../../components/lib/scoped-load";
 import { TextField } from "../../components/form/text-field";
 import { ChoiceField } from "../../components/form/choice-field";
-import { type Facet } from "../../components/page/filters";
+import { type Facet } from "@foundry/ui/admin/filters";
 import { FilterMenu } from "../../components/page/filter-menu";
-import { EmptyState } from "../../components/page/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { SettingsCard } from "../../components/page/settings-card";
-import { SearchInput, Toolbar } from "../../components/page/toolbar";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { ResourceTable } from "../../components/page/resource-table";
@@ -264,7 +264,7 @@ function AdminPage() {
         rows={rows}
         rowKey={(w) => w.id}
         rowHref={(w) => ({ to: "/admin", search: (prev) => ({ ...prev, ws: w.id }) })}
-        rowLabel={(w) => `Manage ${w.name}`}
+        rowLabel={(w) => w.name}
         empty={
           <EmptyState
             icon={BuildingIcon}

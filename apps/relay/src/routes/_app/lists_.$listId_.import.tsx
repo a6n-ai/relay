@@ -4,7 +4,7 @@ import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-ro
 import { type FormEvent, useState } from "react";
 import { consentHint } from "../../components/lists/consent-labels";
 import { PageDenied } from "../../components/page/page-denied";
-import { CreatePage } from "../../components/page/create-page";
+import { CreatePage, FormSection } from "../../components/page/create-page";
 import { FormActions, FormError, FormPanel } from "../../components/form/form-parts";
 import { SettingsCard } from "../../components/page/settings-card";
 import { PageHeader } from "../../components/shell/page-header";
@@ -12,7 +12,7 @@ import { useCan } from "../../components/lib/use-can";
 import { fetchListApp, fetchLists, importCsvFn } from "../../console/lists.fns";
 import { CSV_IMPORT_MAX_BYTES } from "../../shared/limits";
 import { str } from "../../components/lib/route-search";
-import { DefinitionList } from "../../components/page/definition-list";
+import { Description, DescriptionList } from "@foundry/ui/admin/description";
 import { useSubmit } from "../../components/lib/use-submit";
 import type { Crumb } from "../../components/shell/page-header";
 
@@ -86,10 +86,20 @@ function ImportPage() {
               <Button render={<Link to="/lists/$listId" params={{ listId }} search={{ appId }} />}>Back to list</Button>
             }
           >
-            <DefinitionList
-              layout="rows"
-              items={rows.filter(([label, n]) => n > 0 || label === "Added").map(([label, n, note]) => ({ term: label, value: n, note }))}
-            />
+            <DescriptionList columns={2}>
+              {rows.filter(([label, n]) => n > 0 || label === "Added").map(([label, n, note]) => (
+                <Description
+                  key={label}
+                  title={label}
+                  content={
+                    <>
+                      <span className="tabular-nums">{n}</span>
+                      {note ? <span className="block text-xs text-muted-foreground">{note}</span> : null}
+                    </>
+                  }
+                />
+              ))}
+            </DescriptionList>
           </SettingsCard>
         </FormPanel>
       </>
@@ -97,38 +107,44 @@ function ImportPage() {
   }
 
   return (
-    <CreatePage crumbs={crumbs} description={`Add people to ${list.name} from a CSV file.`} onSubmit={submit}>
-      <SettingsCard title="CSV file" description="Needs an email column. Optional: first_name, last_name, name, consent_at.">
-        <div className="grid gap-3">
-          <FileUpload
-            accept=".csv,text/csv"
-            maxFiles={1}
-            maxSize={CSV_IMPORT_MAX_BYTES}
-            value={files}
-            onValueChange={(next) => {
-              setFiles(next);
-              setError(null);
-            }}
-            onFileReject={(_, message) => setError(message)}
-            label="CSV file"
-          >
-            <FileUploadDropzone className="gap-2 text-sm text-muted-foreground">
-              <span>Drop a .csv file here, up to 2 MB</span>
-              <FileUploadTrigger>Choose file</FileUploadTrigger>
-            </FileUploadDropzone>
-          </FileUpload>
-          <p className="text-xs text-muted-foreground">{consentHint(list.consentSource)}</p>
-        </div>
-      </SettingsCard>
-      <FormError message={error} />
-      <FormActions
-        onCancel={back}
-        submitLabel="Import contacts"
-        pending={pending}
-        pendingLabel="Importing…"
-        disabled={files.length === 0}
-        disabledReason="Choose a CSV file first."
-      />
+    <CreatePage
+      crumbs={crumbs}
+      description={`Add people to ${list.name} from a CSV file.`}
+      onSubmit={submit}
+      actions={
+        <>
+          <FormError message={error} />
+          <FormActions
+            onCancel={back}
+            submitLabel="Import contacts"
+            pending={pending}
+            pendingLabel="Importing…"
+            disabled={files.length === 0}
+            disabledReason="Choose a CSV file first."
+          />
+        </>
+      }
+    >
+      <FormSection title="CSV file" description="Needs an email column. Optional: first_name, last_name, name, consent_at.">
+        <FileUpload
+          accept=".csv,text/csv"
+          maxFiles={1}
+          maxSize={CSV_IMPORT_MAX_BYTES}
+          value={files}
+          onValueChange={(next) => {
+            setFiles(next);
+            setError(null);
+          }}
+          onFileReject={(_, message) => setError(message)}
+          label="CSV file"
+        >
+          <FileUploadDropzone className="gap-2 text-sm text-muted-foreground">
+            <span>Drop a .csv file here, up to 2 MB</span>
+            <FileUploadTrigger>Choose file</FileUploadTrigger>
+          </FileUploadDropzone>
+        </FileUpload>
+        <p className="text-xs text-muted-foreground">{consentHint(list.consentSource)}</p>
+      </FormSection>
     </CreatePage>
   );
 }

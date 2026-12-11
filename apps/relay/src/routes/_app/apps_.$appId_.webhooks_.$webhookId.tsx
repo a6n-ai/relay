@@ -3,10 +3,10 @@ import { toast } from "@foundry/ui/toast";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { SendIcon } from "lucide-react";
 import { useState } from "react";
-import { CreateDialog } from "../../components/page/create-dialog";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
 import { errorText } from "../../components/lib/error-text";
-import { EmptyState } from "../../components/page/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { LoadMore } from "../../components/page/load-more";
 import { SettingsCard } from "../../components/page/settings-card";
 import { ListSkeleton } from "../../components/page/page-skeleton";
@@ -117,6 +117,7 @@ function DeliveriesPage() {
           ]}
           rows={rows}
           rowKey={(d) => d.id}
+          rowLabel={(d) => `delivery from ${formatWhen(d.createdAt)}`}
           menu={(d) =>
             deliveryActions(d, canWrite, () => {
               setOlder(null);

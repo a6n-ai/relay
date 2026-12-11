@@ -6,9 +6,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BoxesIcon } from "lucide-react";
 import { useState } from "react";
 import { PageDenied } from "../../components/page/page-denied";
-import { EmptyState } from "../../components/page/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ResourceCard, ResourceGrid } from "../../components/page/resource-grid";
-import { SearchInput, Toolbar } from "../../components/page/toolbar";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { ViewToggle } from "../../components/page/view-toggle";
 import { type View, viewPref } from "../../components/page/view-pref";
 import { useUrlFilter } from "../../components/page/use-url-filter";
@@ -100,7 +100,7 @@ function AppsPage() {
           rows={rows}
           rowKey={(a) => a.id}
           rowHref={(a) => ({ to: "/apps/$appId", params: { appId: a.id } })}
-          rowLabel={(a) => `Open ${a.name}`}
+          rowLabel={(a) => a.name}
           menu={menu}
           empty={empty}
         />

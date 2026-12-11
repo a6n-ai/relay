@@ -3,9 +3,8 @@ import { type FormEvent, useState } from "react";
 import { PageDenied } from "../../components/page/page-denied";
 import { ChoiceField } from "../../components/form/choice-field";
 import { TextField } from "../../components/form/text-field";
-import { CreatePage } from "../../components/page/create-page";
+import { CreatePage, FormSection } from "../../components/page/create-page";
 import { FormActions, FormError } from "../../components/form/form-parts";
-import { SettingsCard } from "../../components/page/settings-card";
 import { useCan } from "../../components/lib/use-can";
 import { addDomainFn } from "../../console/domains.fns";
 import { SES_REGIONS } from "../../shared/regions";
@@ -52,48 +51,54 @@ function AddDomainPage() {
   }
 
   return (
-    <CreatePage crumbs={crumbs} description="Verify a domain to send from your own addresses and receive mail on it." onSubmit={submit}>
-      <SettingsCard title="Domain" description="Next you will add DNS records to verify it.">
-        <div className="grid gap-4">
-          {shell.platformAdmin ? (
-            <ChoiceField
-              id="domain-region"
-              label="Sending region"
-              value={region}
-              onChange={setRegion}
-              options={[{ value: "default", label: "Workspace default" }, ...SES_REGIONS.map((r) => ({ value: r.id, label: r.id }))]}
-            />
-          ) : null}
-          <TextField
-            id="domain-name"
-            label="Domain"
-            error={fieldError}
-            onClearError={() => setFieldError(null)}
-            autoFocus
-            required
-            inputMode="url"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="example.com"
-            value={domain}
-            onChange={(e) => setDomain(e.target.value)}
-            onBlur={() => {
-              const clean = normaliseDomainInput(domain);
-              setDomain(clean);
-              setFieldError(clean && !looksLikeDomain(clean) ? BAD_DOMAIN : null);
-            }}
+    <CreatePage
+      crumbs={crumbs}
+      description="Verify a domain to send from your own addresses and receive mail on it."
+      onSubmit={submit}
+      actions={
+        <>
+          <FormError message={error} />
+          <FormActions
+            onCancel={() => void navigate({ to: "/domains", search: { q: undefined, status: undefined } })}
+            submitLabel="Add domain"
+            pending={pending}
+            pendingLabel="Adding…"
+            disabled={!domain.trim()}
+            disabledReason="Enter a domain first."
           />
-        </div>
-      </SettingsCard>
-      <FormError message={error} />
-      <FormActions
-        onCancel={() => void navigate({ to: "/domains", search: { q: undefined, status: undefined } })}
-        submitLabel="Add domain"
-        pending={pending}
-        pendingLabel="Adding…"
-        disabled={!domain.trim()}
-        disabledReason="Enter a domain first."
-      />
+        </>
+      }
+    >
+      <FormSection title="Domain" description="Next you will add DNS records to verify it.">
+        {shell.platformAdmin ? (
+          <ChoiceField
+            id="domain-region"
+            label="Sending region"
+            value={region}
+            onChange={setRegion}
+            options={[{ value: "default", label: "Workspace default" }, ...SES_REGIONS.map((r) => ({ value: r.id, label: r.id }))]}
+          />
+        ) : null}
+        <TextField
+          id="domain-name"
+          label="Domain"
+          error={fieldError}
+          onClearError={() => setFieldError(null)}
+          autoFocus
+          required
+          inputMode="url"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="example.com"
+          value={domain}
+          onChange={(e) => setDomain(e.target.value)}
+          onBlur={() => {
+            const clean = normaliseDomainInput(domain);
+            setDomain(clean);
+            setFieldError(clean && !looksLikeDomain(clean) ? BAD_DOMAIN : null);
+          }}
+        />
+      </FormSection>
     </CreatePage>
   );
 }

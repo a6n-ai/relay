@@ -3,7 +3,7 @@ import { Button } from "@foundry/ui/button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import FileTextIcon from "lucide-react/icons/file-text";
 import { useState } from "react";
-import { EmptyState } from "../../components/page/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { PageLocalHint } from "../../components/page/page-local-hint";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { ResourceCard, ResourceGrid } from "../../components/page/resource-grid";
@@ -11,7 +11,7 @@ import { type View, viewPref } from "../../components/page/view-pref";
 import { ViewToggle } from "../../components/page/view-toggle";
 import { LoadMore } from "../../components/page/load-more";
 import { ListSkeleton } from "../../components/page/page-skeleton";
-import { SearchInput, Toolbar } from "../../components/page/toolbar";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ResourceTable } from "../../components/page/resource-table";
 import { PageHeader } from "../../components/shell/page-header";
@@ -124,7 +124,7 @@ function TemplatesPage() {
           rows={rows}
           rowKey={(t) => t.id}
           rowHref={openRow}
-          rowLabel={(t) => `Open ${t.name}`}
+          rowLabel={(t) => t.name}
           menu={(t) => [{ label: "Open", ...openRow(t) }]}
           empty={empty}
         />

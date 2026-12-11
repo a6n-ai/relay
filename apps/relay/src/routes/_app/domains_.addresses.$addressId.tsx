@@ -5,7 +5,7 @@ import { UsersIcon } from "lucide-react";
 import { type FormEvent, type RefObject, useRef, useState } from "react";
 import { confirmAction } from "../../components/lib/run-action";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
-import { CreateDialog } from "../../components/page/create-dialog";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
 import { ResourceTable } from "../../components/page/resource-table";
 import { useCan } from "../../components/lib/use-can";
@@ -15,7 +15,7 @@ import { useFieldErrors } from "../../components/form/field";
 import { FixedField } from "../../components/form/fixed-field";
 import { NameField, TextField } from "../../components/form/text-field";
 import { DangerCard } from "../../components/page/danger-card";
-import { EmptyState } from "../../components/page/empty-state";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { SettingsCard, SettingsForm } from "../../components/page/settings-card";
 import { MoveAddressCard } from "../../components/domains/move-address-card";
@@ -111,6 +111,7 @@ function AddressPage() {
               ]}
               rows={access.grants}
               rowKey={(g) => g.id}
+              rowLabel={(g) => g.label}
               menu={(g) => [{ label: "Remove access", hidden: !canManage, destructive: true, onSelect: () => setRemoving({ id: g.id, label: g.label }) }]}
               empty={<EmptyState icon={UsersIcon} title="No one has been given access" description="Share this address with a member or team." />}
             />

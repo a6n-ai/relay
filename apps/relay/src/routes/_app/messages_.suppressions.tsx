@@ -3,14 +3,14 @@ import { TextField } from "../../components/form/text-field";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
-import { CreateDialog } from "../../components/page/create-dialog";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
 import { ChoiceField } from "../../components/form/choice-field";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { LoadMore } from "../../components/page/load-more";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { Hint } from "../../components/form/text";
-import { SearchInput, Toolbar } from "../../components/page/toolbar";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { PageHeader } from "../../components/shell/page-header";
 import { ResourceTable } from "../../components/page/resource-table";
@@ -111,6 +111,7 @@ function SuppressionsPage() {
         rows={rows}
         offset={offset}
         rowKey={(s) => `${s.email}:${s.reason}`}
+        rowLabel={(s) => s.email}
         empty={search.stream && page.nextCursor ? "None on this page" : "No suppressed addresses match."}
         menu={(s) => [{ label: "Remove", onSelect: () => setRemoving(s), destructive: true, hidden: !canWrite || OPTED_OUT.has(s.reason) }]}
       />
