@@ -4,6 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CampaignEditor, CampaignForm, type AudienceProp } from "./campaign-form";
 import { RelayProvider } from "./provider";
 
+// CodeMirror needs a real layout engine; a textarea stands in for the pane (value in, onChange out).
+vi.mock("./parts/email-code-pane", () => ({
+  default: ({ value, onChange, readOnly }: { value: string; onChange: (v: string) => void; readOnly?: boolean }) => (
+    <textarea aria-label="Email HTML" value={value} readOnly={readOnly} onChange={(e) => onChange(e.target.value)} />
+  ),
+}));
+
 afterEach(cleanup);
 
 const lists: ListSummary[] = [
@@ -38,6 +45,7 @@ function setup(over: Record<string, unknown> = {}, id?: string, audience?: Audie
     create: vi.fn().mockResolvedValue(existing()),
     update: vi.fn().mockResolvedValue(existing()),
     get: vi.fn().mockResolvedValue(existing()),
+    schedule: vi.fn().mockResolvedValue({ runSeq: 1 }),
     ...over,
   };
   const onDone = vi.fn();
@@ -50,153 +58,159 @@ function setup(over: Record<string, unknown> = {}, id?: string, audience?: Audie
 }
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const fillAll = () => {
+const fillContent = () => {
   type("Name", "  Spring sale  ");
   type("From email", " hello@shop.test ");
   type("Subject", " Hi ");
-  type("HTML", "<p>Hello</p>");
-  type("Plain text", "Hello");
+  type("Email HTML", "<p>Hello</p>");
+};
+const next = () => fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+const toAudience = async () => {
+  fillContent();
+  next();
+  await screen.findByText("Lists");
+};
+const toReview = async () => {
+  await toAudience();
+  fireEvent.click(screen.getByLabelText("Customers"));
+  next();
+  await screen.findByText("When to send");
 };
 
-describe("CampaignForm create", () => {
-  it("creates with trimmed fields, saves the rest and calls onDone", async () => {
-    const { campaigns, onDone } = setup();
-    fillAll();
-    fireEvent.click(screen.getByLabelText("Customers"));
-    fireEvent.click(screen.getByRole("button", { name: "Create campaign" }));
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith("c1"));
-    expect(campaigns.create).toHaveBeenCalledWith({ name: "Spring sale" });
-    expect(campaigns.update).toHaveBeenCalledWith("c1", { fromEmail: "hello@shop.test", subject: "Hi", html: "<p>Hello</p>", text: "Hello", listIds: ["l1"] });
-  });
-
-  it("shows required and invalid email messages before any request", () => {
-    const { campaigns } = setup();
-    fireEvent.click(screen.getByRole("button", { name: "Create campaign" }));
-    for (const m of ["Name is required", "From email is required", "Subject is required", "HTML is required"]) expect(screen.getByText(m)).toBeTruthy();
+describe("CampaignForm content step", () => {
+  it("says what is missing, one thing at a time, and does not move", async () => {
+    setup();
+    await screen.findByLabelText("Email HTML");
+    const cont = screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement;
+    expect(screen.getByText("Add a name to continue.")).toBeTruthy();
+    expect(cont.disabled).toBe(true);
+    type("Name", "Spring");
+    expect(screen.getByText("Add a From email to continue.")).toBeTruthy();
     type("From email", "not-an-email");
-    fireEvent.click(screen.getByRole("button", { name: "Create campaign" }));
-    expect(screen.getByText("Enter a valid email address")).toBeTruthy();
-    expect(campaigns.create).not.toHaveBeenCalled();
+    expect(screen.getByText("Enter a valid From email address.")).toBeTruthy();
+    type("From email", "a@b.co");
+    expect(screen.getByText("Add a subject line to continue.")).toBeTruthy();
+    type("Subject", "Hi");
+    expect(screen.getByText("Add the email content to continue.")).toBeTruthy();
+    type("Email HTML", "<p>x</p>");
+    expect(cont.disabled).toBe(false);
   });
 
-  it("disables submit while the request is pending", async () => {
-    let finish!: (c: Campaign) => void;
-    const { campaigns } = setup({ create: vi.fn(() => new Promise<Campaign>((r) => (finish = r))) });
-    fillAll();
-    fireEvent.click(screen.getByRole("button", { name: "Create campaign" }));
-    const button = (await screen.findByRole("button", { name: "Saving" })) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    finish(existing());
-    await waitFor(() => expect(campaigns.update).toHaveBeenCalled());
+  it("saves on Continue: creates with the trimmed name, then sends the rest with the plain text derived from the html", async () => {
+    const { campaigns } = setup();
+    fillContent();
+    next();
+    await screen.findByText("Lists");
+    expect(campaigns.create).toHaveBeenCalledWith({ name: "Spring sale" });
+    expect(campaigns.update).toHaveBeenCalledWith("c1", { fromEmail: "hello@shop.test", subject: "Hi", html: "<p>Hello</p>", text: "Hello" });
   });
 
-  it("shows the server's error text", async () => {
-    const { onDone } = setup({ create: vi.fn().mockRejectedValue(new RelayError("sender not verified", 400)) });
-    fillAll();
-    fireEvent.click(screen.getByRole("button", { name: "Create campaign" }));
+  it("stays on the step with the server's words when the save fails", async () => {
+    setup({ create: vi.fn().mockRejectedValue(new RelayError("sender not verified", 400)) });
+    fillContent();
+    next();
     expect((await screen.findByRole("alert")).textContent).toBe("sender not verified");
-    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Name")).toBeTruthy();
   });
 
   it("shows the access wording when saving is refused with a 403", async () => {
     setup({ create: vi.fn().mockRejectedValue(new RelayError("forbidden", 403)) });
-    fillAll();
-    fireEvent.click(screen.getByRole("button", { name: "Create campaign" }));
+    fillContent();
+    next();
     expect((await screen.findByRole("alert")).textContent).toBe("You don't have access to this");
   });
 
   it("does not create a second draft when saving the details failed", async () => {
-    const update = vi.fn().mockRejectedValueOnce(new RelayError("sender not verified", 400)).mockResolvedValue(existing());
-    const { campaigns, onDone } = setup({ update });
-    fillAll();
-    fireEvent.click(screen.getByRole("button", { name: "Create campaign" }));
-    await screen.findByText("sender not verified");
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith("c1"));
+    const update = vi.fn().mockRejectedValueOnce(new Error("busy")).mockResolvedValue(existing());
+    const { campaigns } = setup({ update });
+    fillContent();
+    next();
+    await screen.findByText("busy");
+    next();
+    await screen.findByText("Lists");
     expect(campaigns.create).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+
+  it("Back keeps what was typed", async () => {
+    setup();
+    await toAudience();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect((screen.getByLabelText("Subject") as HTMLInputElement).value).toBe(" Hi ");
+  });
+
+  it("Save draft saves without moving", async () => {
+    const { campaigns } = setup();
+    fillContent();
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Draft saved")).toBeTruthy();
+    expect(campaigns.create).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Subject")).toBeTruthy();
+  });
+
+  it("Save draft needs a name", () => {
+    const { campaigns } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(screen.getByText("Add a name to save.")).toBeTruthy();
+    expect(campaigns.create).not.toHaveBeenCalled();
   });
 });
 
-describe("CampaignForm edit", () => {
-  it("loads the campaign and sends only the changed fields", async () => {
-    const { campaigns, onDone } = setup({}, "c1");
-    expect(((await screen.findByLabelText("Subject")) as HTMLInputElement).value).toBe("Hi");
-    expect(campaigns.get).toHaveBeenCalledWith("c1");
-    expect((screen.getByLabelText("Customers") as HTMLInputElement).checked).toBe(true);
-    type("Subject", " Hello again ");
+describe("CampaignForm audience step with lists", () => {
+  it("needs a list before Continue", async () => {
+    setup();
+    await toAudience();
+    expect(screen.getByText("Choose at least one list.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByLabelText("Newsletter"));
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith("c1"));
-    expect(campaigns.update).toHaveBeenCalledWith("c1", { subject: "Hello again", listIds: ["l1", "l2"] });
-    expect(campaigns.create).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("makes no request when nothing changed", async () => {
-    const { campaigns, onDone } = setup({}, "c1");
-    await screen.findByLabelText("Subject");
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith("c1"));
-    expect(campaigns.update).not.toHaveBeenCalled();
-  });
-
-  it.each(["sending", "sent"] as const)("renders a %s campaign read-only", async (status) => {
-    setup({ get: vi.fn().mockResolvedValue(existing(status)) }, "c1");
-    expect(await screen.findByText("This campaign can no longer be edited")).toBeTruthy();
-    expect((screen.getByLabelText("Subject") as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByLabelText("Customers") as HTMLInputElement).disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
-  });
-
-  it("shows the access state for a 403", async () => {
-    setup({ get: vi.fn().mockRejectedValue(new RelayError("forbidden", 403)) }, "c1");
-    expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+  it("sends the chosen lists on Continue", async () => {
+    const { campaigns } = setup();
+    await toAudience();
+    fireEvent.click(screen.getByLabelText("Customers"));
+    next();
+    await screen.findByText("When to send");
+    expect(campaigns.update).toHaveBeenLastCalledWith("c1", { listIds: ["l1"] });
   });
 });
 
 describe("CampaignForm audience slot", () => {
   const picker: AudienceProp = { render: (s) => <button type="button" onClick={() => s.onChange("group:g1")}>pick</button> };
-  const create = () => screen.getByRole("button", { name: "Create campaign" });
+  const toSlot = async () => {
+    fillContent();
+    next();
+    await screen.findByText("pick");
+  };
 
-  it("with an audience prop the lists fieldset is not rendered and the slot is", () => {
+  it("with an audience prop the lists are not rendered and the slot is", async () => {
     setup({}, undefined, picker);
-    expect(screen.queryByText("Lists")).toBeNull();
+    await toSlot();
     expect(screen.queryByLabelText("Customers")).toBeNull();
-    expect(screen.getByText("Audience")).toBeTruthy();
-    expect(screen.getByText("pick")).toBeTruthy();
+    expect(screen.getByText("Audience", { selector: "legend" })).toBeTruthy();
   });
 
-  it("saving with a picked audience sends audienceKind hook and the query", async () => {
-    const { campaigns, onDone } = setup({}, undefined, picker);
-    fillAll();
-    fireEvent.click(screen.getByText("pick"));
-    fireEvent.click(create());
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith("c1"));
-    expect(campaigns.create).toHaveBeenCalledWith({ name: "Spring sale" });
-    expect(campaigns.update).toHaveBeenCalledWith("c1", {
-      fromEmail: "hello@shop.test",
-      subject: "Hi",
-      html: "<p>Hello</p>",
-      text: "Hello",
-      audienceKind: "hook",
-      audienceQuery: "group:g1",
-    });
-  });
-
-  it("saving with nothing picked shows the audience message and makes no create call", () => {
+  it("a picked audience is saved as a hook with its query", async () => {
     const { campaigns } = setup({}, undefined, picker);
-    fillAll();
-    fireEvent.click(create());
-    expect(screen.getByText("Choose who receives this")).toBeTruthy();
-    expect(campaigns.create).not.toHaveBeenCalled();
+    await toSlot();
+    fireEvent.click(screen.getByText("pick"));
+    next();
+    await screen.findByText("When to send");
+    expect(campaigns.update).toHaveBeenLastCalledWith("c1", { audienceKind: "hook", audienceQuery: "group:g1" });
   });
 
-  it("an audience string over 1000 characters is refused in the form", () => {
-    const { campaigns } = setup({}, undefined, { render: (s) => <button type="button" onClick={() => s.onChange("x".repeat(1001))}>pick</button> });
-    fillAll();
+  it("nothing picked blocks the step", async () => {
+    setup({}, undefined, picker);
+    await toSlot();
+    expect(screen.getByText("Choose who receives this.")).toBeTruthy();
+  });
+
+  it("an audience string over 1000 characters is refused", async () => {
+    setup({}, undefined, { render: (s) => <button type="button" onClick={() => s.onChange("x".repeat(1001))}>pick</button> });
+    await toSlot();
     fireEvent.click(screen.getByText("pick"));
-    fireEvent.click(create());
     expect(screen.getByText("That audience is too large. Narrow the segment.")).toBeTruthy();
-    expect(campaigns.create).not.toHaveBeenCalled();
   });
 
   it("passes the saved value and readOnly false for a draft", async () => {
@@ -208,43 +222,138 @@ describe("CampaignForm audience slot", () => {
       },
     });
     await screen.findByLabelText("Subject");
-    expect(seen).toHaveBeenLastCalledWith("group:g9", false);
+    next();
+    await waitFor(() => expect(seen).toHaveBeenLastCalledWith("group:g9", false));
+  });
+});
+
+describe("CampaignForm review and send", () => {
+  it("lists what will go out", async () => {
+    setup();
+    await toReview();
+    expect(screen.getByText("Spring sale")).toBeTruthy();
+    expect(screen.getByText("hello@shop.test")).toBeTruthy();
+    expect(screen.getByText("Customers")).toBeTruthy();
+    expect(screen.getByTitle("Email preview").getAttribute("srcdoc")).toContain("<p>Hello</p>");
   });
 
-  it("a scheduled campaign passes readOnly true to the slot", async () => {
+  it("names a merge field nobody provides and blocks sending", async () => {
+    setup();
+    fillContent();
+    type("Email HTML", "<p>Hi {{nope}}</p>");
+    next();
+    await screen.findByText("Lists");
+    fireEvent.click(screen.getByLabelText("Customers"));
+    next();
+    await screen.findByText("When to send");
+    expect(screen.getByText("The email uses {{nope}}, which is not available.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Send now" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Fix the problems above first.")).toBeTruthy();
+  });
+
+  it("sends now: saves, schedules at this moment, then hands over", async () => {
+    const { campaigns, onDone } = setup();
+    await toReview();
+    const before = Date.now();
+    fireEvent.click(screen.getByRole("button", { name: "Send now" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith("c1"));
+    const [id, at] = campaigns.schedule.mock.calls[0]!;
+    expect(id).toBe("c1");
+    expect(at).toBeGreaterThanOrEqual(before);
+  });
+
+  it("schedules for a picked time, and needs one", async () => {
+    const { campaigns, onDone } = setup();
+    await toReview();
+    fireEvent.click(screen.getByLabelText("Schedule for later"));
+    expect((screen.getByRole("button", { name: "Schedule" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Pick a send time.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Send at"), { target: { value: "2030-01-02T03:04" } });
+    fireEvent.click(screen.getByRole("button", { name: "Schedule" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith("c1"));
+    expect(campaigns.schedule).toHaveBeenCalledWith("c1", new Date("2030-01-02T03:04").getTime());
+  });
+
+  it("shows the refusal and stays when Relay will not send", async () => {
+    const { onDone } = setup({ schedule: vi.fn().mockRejectedValue(new Error("This campaign is not ready to send.")) });
+    await toReview();
+    fireEvent.click(screen.getByRole("button", { name: "Send now" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("This campaign is not ready to send.");
+    expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
+describe("CampaignForm edit", () => {
+  it("loads the campaign and sends only the changed fields", async () => {
+    const { campaigns } = setup({}, "c1");
+    await screen.findByLabelText("Subject");
+    type("Subject", "Hello there");
+    next();
+    await screen.findByText("Lists");
+    expect(campaigns.create).not.toHaveBeenCalled();
+    expect(campaigns.update).toHaveBeenCalledWith("c1", { subject: "Hello there" });
+  });
+
+  it("makes no request when nothing changed", async () => {
+    const { campaigns } = setup({}, "c1");
+    await screen.findByLabelText("Subject");
+    next();
+    await screen.findByText("Lists");
+    expect(campaigns.update).not.toHaveBeenCalled();
+  });
+
+  it("shows the access state for a 403", async () => {
+    setup({ get: vi.fn().mockRejectedValue(new RelayError("forbidden", 403)) }, "c1");
+    expect(await screen.findByText("You don't have access to this")) .toBeTruthy();
+  });
+
+  it("a scheduled campaign opens read-only: nothing to save, no draft button", async () => {
     const seen = vi.fn();
-    setup({ get: vi.fn().mockResolvedValue(existing("scheduled")) }, "c1", {
+    const { campaigns } = setup({ get: vi.fn().mockResolvedValue(existing("scheduled")) }, "c1", {
       render: (s) => {
         seen(s.readOnly);
         return null;
       },
     });
     await screen.findByText("This campaign can no longer be edited");
-    expect(seen).toHaveBeenLastCalledWith(true);
+    expect((screen.getByLabelText("Subject") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
+    next();
+    await waitFor(() => expect(seen).toHaveBeenLastCalledWith(true));
+    expect(campaigns.update).not.toHaveBeenCalled();
   });
 });
 
 describe("CampaignEditor with the host's writes", () => {
   const writes = (over: Record<string, unknown> = {}) => ({ create: vi.fn().mockResolvedValue({ id: "c9" }), update: vi.fn().mockResolvedValue(undefined), ...over });
 
-  it("creates, then sends only the rest, through the host's functions", async () => {
+  it("without run, the last step saves and hands over", async () => {
     const w = writes();
     const onDone = vi.fn();
-    render(<CampaignEditor lists={[]} writes={w} onDone={onDone} />);
-    fillAll();
-    fireEvent.click(screen.getByText("Create campaign"));
+    render(<CampaignEditor lists={lists} writes={w} onDone={onDone} />);
+    fillContent();
+    next();
+    await screen.findByText("Lists");
+    fireEvent.click(screen.getByLabelText("Customers"));
+    next();
+    fireEvent.click(await screen.findByRole("button", { name: "Save campaign" }));
     await waitFor(() => expect(onDone).toHaveBeenCalledWith("c9"));
     expect(w.create).toHaveBeenCalledWith({ name: "Spring sale" });
-    expect(w.update).toHaveBeenCalledWith("c9", expect.objectContaining({ subject: expect.any(String) }));
   });
 
-  it("shows a plain Error's message and stays on the form", async () => {
+  it("shows a plain Error's message and stays", async () => {
     const w = writes({ create: vi.fn().mockRejectedValue(new Error("Relay is busy. Try again.")) });
-    const onDone = vi.fn();
-    render(<CampaignEditor lists={[]} writes={w} onDone={onDone} />);
-    fillAll();
-    fireEvent.click(screen.getByText("Create campaign"));
+    render(<CampaignEditor lists={lists} writes={w} onDone={vi.fn()} />);
+    fillContent();
+    next();
     expect((await screen.findByRole("alert")).textContent).toBe("Relay is busy. Try again.");
-    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("lets the host keep the step in the URL", () => {
+    const onStep = vi.fn();
+    render(<CampaignEditor lists={lists} writes={writes()} onDone={vi.fn()} step="audience" onStep={onStep} />);
+    expect(screen.getByText("Lists")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(onStep).toHaveBeenCalledWith("content");
   });
 });

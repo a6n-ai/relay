@@ -6,3 +6,6 @@ export { Logs } from "./logs";
 export { RelayProvider, useRelay } from "./provider";
 export { CampaignSummary } from "./parts/campaign-summary";
 export { EmailPreview, fillSamples } from "./parts/email-preview";
+export { Stepper, type Step } from "./parts/steps";
+export { EmailEditor, bodyOf } from "./parts/email-editor";
+export type { EditorRun } from "./campaign-form";

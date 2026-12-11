@@ -1,12 +1,17 @@
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
-import { Textarea } from "@foundry/ui/textarea";
+import { htmlToText } from "@relay/email/text";
+import { CAMPAIGN_VARIABLES, CAMPAIGN_VARIABLE_SAMPLES, findUnknownVariables } from "@relay/email/variables";
 import type { Campaign, CampaignPatch, ListSummary } from "@relay/sdk";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import type { CampaignRun } from "./campaign-view";
 import { useRelayQuery } from "./hooks";
 import { useRelay } from "./provider";
-import { ErrorState, FormError, failureCopy } from "./parts/error-state";
+import { EmailEditor, bodyOf } from "./parts/email-editor";
+import { EmailPreview } from "./parts/email-preview";
+import { ErrorState, failureCopy } from "./parts/error-state";
+import { Stepper } from "./parts/steps";
 
 export type AudienceSlot = {
   value: string | null;
@@ -25,8 +30,6 @@ type Values = {
   audienceKind: Campaign["audienceKind"];
   audienceQuery: string;
 };
-type Problems = Partial<Record<"name" | "fromEmail" | "subject" | "html" | "audience", string>>;
-
 const BLANK: Values = { name: "", fromEmail: "", subject: "", html: "", text: "", listIds: [], audienceKind: "lists", audienceQuery: "" };
 const MAX_AUDIENCE = 1000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -35,18 +38,23 @@ const valuesOf = (c: Campaign): Values => ({ name: c.name, fromEmail: c.fromEmai
 
 const trimmed = (v: Values): Values => ({ ...v, name: v.name.trim(), fromEmail: v.fromEmail.trim(), subject: v.subject.trim(), html: v.html.trim(), text: v.text.trim() });
 
-function validate(v: Values, hasAudience: boolean): Problems {
-  const p: Problems = {};
-  if (!v.name) p.name = "Name is required";
-  if (!v.fromEmail) p.fromEmail = "From email is required";
-  else if (!EMAIL.test(v.fromEmail)) p.fromEmail = "Enter a valid email address";
-  if (!v.subject) p.subject = "Subject is required";
-  if (!v.html) p.html = "HTML is required";
-  if (hasAudience) {
-    if (!v.audienceQuery) p.audience = "Choose who receives this";
-    else if (v.audienceQuery.length > MAX_AUDIENCE) p.audience = "That audience is too large. Narrow the segment.";
+/** Why the step cannot be left yet: the first thing missing, said as the next action. */
+function contentBlock(v: Values): string | null {
+  if (!v.name.trim()) return "Add a name to continue.";
+  if (!v.fromEmail.trim()) return "Add a From email to continue.";
+  if (!EMAIL.test(v.fromEmail.trim())) return "Enter a valid From email address.";
+  if (!v.subject.trim()) return "Add a subject line to continue.";
+  if (!bodyOf(v.html).trim()) return "Add the email content to continue.";
+  return null;
+}
+
+function audienceBlock(v: Values, hasSlot: boolean): string | null {
+  if (hasSlot) {
+    if (!v.audienceQuery) return "Choose who receives this.";
+    if (v.audienceQuery.length > MAX_AUDIENCE) return "That audience is too large. Narrow the segment.";
+    return null;
   }
-  return p;
+  return v.listIds.length === 0 ? "Choose at least one list." : null;
 }
 
 const sameIds = (a: string[], b: string[]) => a.length === b.length && [...a].sort().every((id, i) => id === [...b].sort()[i]);
@@ -64,6 +72,8 @@ function diff(next: Values, base: Values): CampaignPatch {
   return patch;
 }
 
+type StepKey = "content" | "audience" | "review";
+
 type FormProps = { lists: ListSummary[]; onDone: (id: string) => void; audience?: AudienceProp };
 
 /** How the editor saves. A rejection's message is what the operator reads. */
@@ -76,10 +86,13 @@ export type CampaignWrites = {
 export function CampaignForm({ id, ...rest }: FormProps & { id?: string }) {
   const client = useRelay();
   const writes: CampaignWrites = { create: (input) => client.campaigns.create(input), update: (target, patch) => client.campaigns.update(target, patch) };
-  return id ? <EditLoader id={id} writes={writes} {...rest} /> : <CampaignEditor writes={writes} {...rest} />;
+  const run = async (what: CampaignRun, target: string) => {
+    if (what.kind === "schedule") await client.campaigns.schedule(target, what.at);
+  };
+  return id ? <EditLoader id={id} writes={writes} run={run} {...rest} /> : <CampaignEditor writes={writes} run={run} {...rest} />;
 }
 
-function EditLoader({ id, ...rest }: FormProps & { id: string; writes: CampaignWrites }) {
+function EditLoader({ id, ...rest }: FormProps & { id: string; writes: CampaignWrites; run: EditorRun }) {
   const { data, error, reload } = useRelayQuery([id], (c) => c.campaigns.get(id));
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data)
@@ -91,119 +104,230 @@ function EditLoader({ id, ...rest }: FormProps & { id: string; writes: CampaignW
   return <CampaignEditor campaign={data} {...rest} />;
 }
 
-function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
+/** Sends or schedules a saved campaign; `target` is its id, which the editor knows only after the first save. */
+export type EditorRun = (what: CampaignRun, target: string) => Promise<void>;
+
+function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </div>
   );
 }
 
-/** The campaign form on a campaign the host already holds (none: a new one), saving through `writes`. */
-export function CampaignEditor({ campaign, lists, onDone, audience, writes }: FormProps & { campaign?: Campaign; writes: CampaignWrites }) {
+type Props = FormProps & {
+  campaign?: Campaign;
+  writes: CampaignWrites;
+  /** Schedules or sends from the last step. Without it the last step only saves. */
+  run?: EditorRun;
+  /** Merge fields the editor completes and accepts; defaults to the contact fields. */
+  variables?: readonly string[];
+  /** Preview values for the merge fields. */
+  samples?: Record<string, string>;
+  /** The host can keep the step in the URL; without these the editor keeps it itself. */
+  step?: StepKey;
+  onStep?: (step: StepKey) => void;
+};
+
+/** The campaign flow on a campaign the host already holds (none: a new one): Content, Audience, Review and Send. */
+export function CampaignEditor({ campaign, lists, onDone, audience, writes, run, variables = CAMPAIGN_VARIABLES, samples = CAMPAIGN_VARIABLE_SAMPLES, step: stepProp, onStep }: Props) {
   const [values, setValues] = useState<Values>(campaign ? valuesOf(campaign) : BLANK);
-  const [problems, setProblems] = useState<Problems>({});
+  const [own, setOwn] = useState<StepKey>("content");
   const [savedId, setSavedId] = useState(campaign?.id);
+  const [draft, setDraft] = useState<{ pending: boolean; note?: string; error?: string }>({ pending: false });
+  const [mode, setMode] = useState<"now" | "later">("now");
+  const [at, setAt] = useState("");
   // What the server holds now; a failed save after the create keeps this so the retry only sends the rest.
   const base = useRef<Values>(campaign ? valuesOf(campaign) : BLANK);
-  const [saving, setSaving] = useState<{ pending: boolean; error?: string }>({ pending: false });
-  const save = {
-    pending: saving.pending,
-    error: saving.error,
-    run: async (v: Values): Promise<string | undefined> => {
-      setSaving({ pending: true });
-      try {
-        let target = savedId;
-        if (!target) {
-          target = (await writes.create({ name: v.name })).id;
-          base.current = { ...BLANK, name: v.name };
-          setSavedId(target);
-        }
-        const patch = diff(v, base.current);
-        if (Object.keys(patch).length > 0) {
-          await writes.update(target, patch);
-          base.current = v;
-        }
-        setSaving({ pending: false });
-        return target;
-      } catch (e) {
-        setSaving({ pending: false, error: failureCopy(e) });
-        return undefined;
-      }
-    },
-  };
 
+  const step = stepProp ?? own;
+  const go = (next: string) => (onStep ? onStep(next as StepKey) : setOwn(next as StepKey));
   const readOnly = campaign !== undefined && campaign.status !== "draft";
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setValues((v) => ({ ...v, [key]: value }));
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const next = trimmed(values);
-    const found = validate(next, audience !== undefined);
-    setProblems(found);
-    if (Object.keys(found).length > 0) return;
-    const target = await save.run(next);
-    if (target) onDone(target);
+  const persist = async (): Promise<string> => {
+    const v = trimmed(values);
+    let target = savedId;
+    if (!target) {
+      target = (await writes.create({ name: v.name })).id;
+      base.current = { ...BLANK, name: v.name };
+      setSavedId(target);
+    }
+    const patch = diff(v, base.current);
+    if (Object.keys(patch).length > 0) {
+      await writes.update(target, patch);
+      base.current = v;
+    }
+    return target;
   };
 
-  return (
-    <form onSubmit={(e) => void submit(e)} noValidate className="grid max-w-2xl gap-4">
-      {readOnly ? <p className="text-sm text-muted-foreground">This campaign can no longer be edited</p> : null}
-      <Field id="relay-cf-name" label="Name" error={problems.name}>
-        <Input id="relay-cf-name" value={values.name} disabled={readOnly} aria-invalid={!!problems.name} onChange={(e) => set("name", e.target.value)} />
-      </Field>
-      <Field id="relay-cf-from" label="From email" error={problems.fromEmail}>
-        <Input id="relay-cf-from" type="email" value={values.fromEmail} disabled={readOnly} aria-invalid={!!problems.fromEmail} onChange={(e) => set("fromEmail", e.target.value)} />
-      </Field>
-      <Field id="relay-cf-subject" label="Subject" error={problems.subject}>
-        <Input id="relay-cf-subject" value={values.subject} disabled={readOnly} aria-invalid={!!problems.subject} onChange={(e) => set("subject", e.target.value)} />
-      </Field>
-      <Field id="relay-cf-html" label="HTML" error={problems.html}>
-        <Textarea id="relay-cf-html" rows={8} value={values.html} disabled={readOnly} aria-invalid={!!problems.html} onChange={(e) => set("html", e.target.value)} />
-      </Field>
-      <Field id="relay-cf-text" label="Plain text">
-        <Textarea id="relay-cf-text" rows={4} value={values.text} disabled={readOnly} onChange={(e) => set("text", e.target.value)} />
-      </Field>
-      {audience ? (
-        <fieldset className="grid gap-2" disabled={readOnly}>
-          <legend className="mb-1 text-sm font-medium">Audience</legend>
-          {audience.render({
-            value: values.audienceQuery || null,
-            onChange: (next) => setValues((v) => ({ ...v, audienceKind: "hook", audienceQuery: next ?? "" })),
-            readOnly,
-          })}
-          {problems.audience ? <p className="text-sm text-destructive">{problems.audience}</p> : null}
-        </fieldset>
-      ) : (
-        <fieldset className="grid gap-2" disabled={readOnly}>
-          <legend className="mb-1 text-sm font-medium">Lists</legend>
-          {lists.length === 0 ? <p className="text-sm text-muted-foreground">No lists yet.</p> : null}
-          {lists.map((l) => (
-            <div key={l.id} className="flex items-center gap-2 text-sm">
-              <input
-                id={`relay-cf-list-${l.id}`}
-                type="checkbox"
-                className="size-4 accent-primary"
-                checked={values.listIds.includes(l.id)}
-                disabled={readOnly}
-                onChange={(e) => set("listIds", e.target.checked ? [...values.listIds, l.id] : values.listIds.filter((x) => x !== l.id))}
-              />
-              <label htmlFor={`relay-cf-list-${l.id}`}>{l.name}</label>
-              <span className="text-muted-foreground">{l.members} members</span>
-            </div>
+  const saveDraft = async () => {
+    if (!values.name.trim()) return setDraft({ pending: false, error: "Add a name to save." });
+    setDraft({ pending: true });
+    try {
+      await persist();
+      setDraft({ pending: false, note: "Draft saved" });
+    } catch (e) {
+      setDraft({ pending: false, error: failureCopy(e) });
+    }
+  };
+
+  const unknown = findUnknownVariables(`${values.subject}\n${values.html}`, variables);
+  const problems = unknown.map((k) => `The email uses {{${k}}}, which is not available.`);
+  const names = values.listIds.map((id) => lists.find((l) => l.id === id)?.name ?? id);
+  const sending = run !== undefined && !readOnly;
+  const finishBlock = readOnly ? null : problems.length > 0 ? "Fix the problems above first." : sending && mode === "later" && !at ? "Pick a send time." : null;
+
+  const review = (
+    <div className="grid gap-4">
+      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+        {(
+          [
+            ["Name", values.name],
+            ["From", values.fromEmail],
+            ["Subject", values.subject],
+            ["Audience", audience ? "The audience you picked" : names.join(", ")],
+          ] as [string, string][]
+        ).map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="min-w-0 break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {problems.length > 0 ? (
+        <ul role="alert" className="grid gap-1 text-sm text-destructive">
+          {problems.map((p) => (
+            <li key={p}>{p}</li>
           ))}
+        </ul>
+      ) : null}
+      {sending ? (
+        <fieldset className="grid gap-2">
+          <legend className="mb-1 text-sm font-medium">When to send</legend>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="radio" name="relay-send-mode" className="size-4 accent-primary" checked={mode === "now"} onChange={() => setMode("now")} />
+            Send now
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="radio" name="relay-send-mode" className="size-4 accent-primary" checked={mode === "later"} onChange={() => setMode("later")} />
+            Schedule for later
+          </label>
+          {mode === "later" ? (
+            <div className="grid gap-1.5">
+              <Label htmlFor="relay-send-at">Send at</Label>
+              <Input id="relay-send-at" type="datetime-local" className="w-auto" value={at} onChange={(e) => setAt(e.target.value)} />
+            </div>
+          ) : null}
         </fieldset>
-      )}
-      <FormError message={save.error} />
-      {readOnly ? null : (
-        <div>
-          <Button type="submit" disabled={save.pending}>
-            {save.pending ? "Saving" : savedId ? "Save changes" : "Create campaign"}
-          </Button>
-        </div>
-      )}
-    </form>
+      ) : null}
+      <EmailPreview html={values.html} samples={samples} />
+    </div>
+  );
+
+  return (
+    <div className="grid gap-4">
+      {readOnly ? <p className="text-sm text-muted-foreground">This campaign can no longer be edited</p> : null}
+      <Stepper
+        step={step}
+        onStep={go}
+        onBefore={async () => {
+          if (!readOnly) await persist();
+          return true;
+        }}
+        finish={{
+          label: sending ? (mode === "now" ? "Send now" : "Schedule") : readOnly ? "Done" : "Save campaign",
+          blocked: finishBlock,
+          onFinish: async () => {
+            if (readOnly) return onDone(campaign!.id);
+            const target = await persist();
+            if (sending) await run(mode === "now" ? { kind: "schedule", at: Date.now() } : { kind: "schedule", at: new Date(at).getTime() }, target);
+            onDone(target);
+          },
+        }}
+        actions={
+          readOnly ? null : (
+            <>
+              <Button variant="outline" disabled={draft.pending} onClick={() => void saveDraft()}>
+                {draft.pending ? "Saving" : "Save draft"}
+              </Button>
+              {draft.note ? (
+                <span role="status" className="text-sm text-muted-foreground">
+                  {draft.note}
+                </span>
+              ) : null}
+              {draft.error ? (
+                <span role="alert" className="text-sm text-destructive">
+                  {draft.error}
+                </span>
+              ) : null}
+            </>
+          )
+        }
+        steps={[
+          {
+            key: "content",
+            label: "Content",
+            blocked: readOnly ? null : contentBlock(values),
+            content: (
+              <div className="grid gap-4">
+                <Field id="relay-cf-name" label="Name">
+                  <Input id="relay-cf-name" value={values.name} disabled={readOnly} onChange={(e) => set("name", e.target.value)} />
+                </Field>
+                <Field id="relay-cf-from" label="From email">
+                  <Input id="relay-cf-from" type="email" value={values.fromEmail} disabled={readOnly} onChange={(e) => set("fromEmail", e.target.value)} />
+                </Field>
+                <Field id="relay-cf-subject" label="Subject">
+                  <Input id="relay-cf-subject" value={values.subject} disabled={readOnly} onChange={(e) => set("subject", e.target.value)} />
+                </Field>
+                <EmailEditor
+                  value={values.html}
+                  variables={variables}
+                  samples={samples}
+                  disabled={readOnly}
+                  onChange={(html) => setValues((v) => ({ ...v, html, text: htmlToText(bodyOf(html)) }))}
+                />
+              </div>
+            ),
+          },
+          {
+            key: "audience",
+            label: "Audience",
+            blocked: readOnly ? null : audienceBlock(values, audience !== undefined),
+            content: audience ? (
+              <fieldset className="grid gap-2" disabled={readOnly}>
+                <legend className="mb-1 text-sm font-medium">Audience</legend>
+                {audience.render({
+                  value: values.audienceQuery || null,
+                  onChange: (next) => setValues((v) => ({ ...v, audienceKind: "hook", audienceQuery: next ?? "" })),
+                  readOnly,
+                })}
+              </fieldset>
+            ) : (
+              <fieldset className="grid gap-2" disabled={readOnly}>
+                <legend className="mb-1 text-sm font-medium">Lists</legend>
+                {lists.length === 0 ? <p className="text-sm text-muted-foreground">No lists yet.</p> : null}
+                {lists.map((l) => (
+                  <div key={l.id} className="flex items-center gap-2 text-sm">
+                    <input
+                      id={`relay-cf-list-${l.id}`}
+                      type="checkbox"
+                      className="size-4 accent-primary"
+                      checked={values.listIds.includes(l.id)}
+                      disabled={readOnly}
+                      onChange={(e) => set("listIds", e.target.checked ? [...values.listIds, l.id] : values.listIds.filter((x) => x !== l.id))}
+                    />
+                    <label htmlFor={`relay-cf-list-${l.id}`}>{l.name}</label>
+                    <span className="text-muted-foreground">{l.members} members</span>
+                  </div>
+                ))}
+              </fieldset>
+            ),
+          },
+          { key: "review", label: "Review and send", content: review },
+        ]}
+      />
+    </div>
   );
 }
