@@ -3,7 +3,7 @@ import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { readPreheader, withPreheader } from "@relay/email/preheader";
 import type { Plugin } from "prettier";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { EmailPreview } from "./email-preview";
 import { failureCopy } from "./error-state";
 
@@ -32,6 +32,9 @@ type Props = {
 /** Email html with a code pane, a preheader line and a live preview. The preheader lives in the html, so one string is the whole email. */
 export function EmailEditor({ value, onChange, variables, samples, disabled }: Props) {
   const [error, setError] = useState<string>();
+  // CodeMirror is browser-only: the server renders the placeholder, so its modules never load there.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const preheader = readPreheader(value);
   const body = bodyOf(value);
 
@@ -59,9 +62,13 @@ export function EmailEditor({ value, onChange, variables, samples, disabled }: P
             </Button>
           </div>
           <div className="h-[60vh] min-h-[420px] overflow-hidden rounded-(--ui-radius-card) border">
-            <Suspense fallback={<p className="p-3 text-sm text-muted-foreground">Loading editor</p>}>
-              <EmailCodePane value={body} variables={variables} label="Email HTML" readOnly={disabled} onChange={(next) => onChange(withPreheader(next, preheader))} />
-            </Suspense>
+            {mounted ? (
+              <Suspense fallback={<p className="p-3 text-sm text-muted-foreground">Loading editor</p>}>
+                <EmailCodePane value={body} variables={variables} label="Email HTML" readOnly={disabled} onChange={(next) => onChange(withPreheader(next, preheader))} />
+              </Suspense>
+            ) : (
+              <p className="p-3 text-sm text-muted-foreground">Loading editor</p>
+            )}
           </div>
           {error ? (
             <p role="alert" className="text-sm text-destructive">

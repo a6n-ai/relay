@@ -1,7 +1,8 @@
 // Inbox preview text, stored inside the html itself so campaign_content needs
 // no new column. Marked so we only ever replace our own, never an author's.
 const ATTR = "data-relay-preheader";
-const OURS = new RegExp(`<div ${ATTR}[^>]*>([\\s\\S]*?)</div>`, "i");
+const OURS = new RegExp(`<div\\b(?=[^>]*\\b${ATTR}\\b)[^>]*>([\\s\\S]*?)</div>`, "i");
+const ALL_OURS = new RegExp(OURS.source, "gi");
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -14,11 +15,11 @@ export function readPreheader(html: string): string {
 }
 
 export function withPreheader(html: string, text: string): string {
-  const stripped = html.replace(OURS, "");
+  const stripped = html.replace(ALL_OURS, "");
   if (!text.trim()) return stripped;
   const block =
     `<div ${ATTR} style="display:none;max-height:0;max-width:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;opacity:0">` +
-    `${esc(text.trim())}</div>`;
+    `${esc(text)}</div>`;
   const body = /<body\b[^<>]*>/i.exec(stripped);
   if (!body) return block + stripped;
   const at = body.index + body[0].length;

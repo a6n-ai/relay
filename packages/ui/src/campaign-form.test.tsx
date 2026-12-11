@@ -132,6 +132,18 @@ describe("CampaignForm content step", () => {
     expect(update).toHaveBeenCalledTimes(2);
   });
 
+  it("Save draft then Continue before the first save lands makes one draft, not two", async () => {
+    let release!: (v: Campaign) => void;
+    const create = vi.fn().mockReturnValue(new Promise<Campaign>((r) => (release = r)));
+    const { campaigns } = setup({ create });
+    fillContent();
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    next();
+    release(existing());
+    await screen.findByText("Lists");
+    expect(campaigns.create).toHaveBeenCalledTimes(1);
+  });
+
   it("Back keeps what was typed", async () => {
     setup();
     await toAudience();
@@ -349,9 +361,15 @@ describe("CampaignEditor with the host's writes", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Relay is busy. Try again.");
   });
 
+  it("a host step past an unfinished one falls back to it", () => {
+    render(<CampaignEditor lists={lists} writes={writes()} onDone={vi.fn()} step="review" onStep={vi.fn()} />);
+    expect(screen.queryByText("When to send")).toBeNull();
+    expect(screen.getByLabelText("Name")).toBeTruthy();
+  });
+
   it("lets the host keep the step in the URL", () => {
     const onStep = vi.fn();
-    render(<CampaignEditor lists={lists} writes={writes()} onDone={vi.fn()} step="audience" onStep={onStep} />);
+    render(<CampaignEditor campaign={existing()} lists={lists} writes={writes()} onDone={vi.fn()} step="audience" onStep={onStep} />);
     expect(screen.getByText("Lists")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(onStep).toHaveBeenCalledWith("content");

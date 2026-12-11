@@ -134,25 +134,31 @@ type Props = FormProps & {
 export function CampaignEditor({ campaign, lists, onDone, audience, writes, run, variables = CAMPAIGN_VARIABLES, samples = CAMPAIGN_VARIABLE_SAMPLES, step: stepProp, onStep }: Props) {
   const [values, setValues] = useState<Values>(campaign ? valuesOf(campaign) : BLANK);
   const [own, setOwn] = useState<StepKey>("content");
-  const [savedId, setSavedId] = useState(campaign?.id);
+  const saved = useRef(campaign?.id);
+  // Save draft and Continue can overlap; one save at a time, so the first never creates a second draft.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   const [draft, setDraft] = useState<{ pending: boolean; note?: string; error?: string }>({ pending: false });
   const [mode, setMode] = useState<"now" | "later">("now");
   const [at, setAt] = useState("");
   // What the server holds now; a failed save after the create keeps this so the retry only sends the rest.
   const base = useRef<Values>(campaign ? valuesOf(campaign) : BLANK);
 
-  const step = stepProp ?? own;
-  const go = (next: string) => (onStep ? onStep(next as StepKey) : setOwn(next as StepKey));
   const readOnly = campaign !== undefined && campaign.status !== "draft";
+  // A host-supplied step (e.g. from the URL) never gets past a step that is not finished.
+  const reached: StepKey = readOnly ? "review" : contentBlock(values) ? "content" : audienceBlock(values, audience !== undefined) ? "audience" : "review";
+  const order: StepKey[] = ["content", "audience", "review"];
+  const wanted = stepProp ?? own;
+  const step = order.indexOf(wanted) > order.indexOf(reached) ? reached : wanted;
+  const go = (next: string) => (onStep ? onStep(next as StepKey) : setOwn(next as StepKey));
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setValues((v) => ({ ...v, [key]: value }));
 
-  const persist = async (): Promise<string> => {
+  const save = async (): Promise<string> => {
     const v = trimmed(values);
-    let target = savedId;
+    let target = saved.current;
     if (!target) {
       target = (await writes.create({ name: v.name })).id;
       base.current = { ...BLANK, name: v.name };
-      setSavedId(target);
+      saved.current = target;
     }
     const patch = diff(v, base.current);
     if (Object.keys(patch).length > 0) {
@@ -160,6 +166,12 @@ export function CampaignEditor({ campaign, lists, onDone, audience, writes, run,
       base.current = v;
     }
     return target;
+  };
+
+  const persist = (): Promise<string> => {
+    const run = queue.current.catch(() => undefined).then(save);
+    queue.current = run;
+    return run;
   };
 
   const saveDraft = async () => {

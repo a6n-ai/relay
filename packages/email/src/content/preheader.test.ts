@@ -76,4 +76,14 @@ describe("preheader on hostile html", () => {
   it("finds an upper-case hidden span", () => {
     expect(foreignPreheader('<SPAN style="DISPLAY: none">Sale</SPAN><p>x</p>')).toBe("Sale");
   });
+
+  it("keeps spaces while the author is still typing", () => {
+    expect(readPreheader(withPreheader(DOC, "Save "))).toBe("Save ");
+  });
+
+  it("removes every block of ours, whatever the attribute order", () => {
+    const messy = DOC.replace("<p>Hi</p>", '<div style="display:none" data-relay-preheader>a</div><div data-relay-preheader>b</div><p>Hi</p>');
+    expect(withPreheader(messy, "")).not.toContain("data-relay-preheader");
+    expect(withPreheader(messy, "c").match(/data-relay-preheader/g)).toHaveLength(1);
+  });
 });
