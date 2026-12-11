@@ -8,6 +8,7 @@ import type { Env } from "../env";
 import type { InboundJob } from "../core/jobs";
 import { newId } from "../shared/ids";
 import * as schema from "./client-schema";
+import { resolveThreadOnInsert } from "./threads";
 import { listWebhookRows, toWebhookView } from "./webhooks";
 import { describeError } from "../core/log";
 import { RelayError } from "../shared/errors";
@@ -90,18 +91,36 @@ function fail(deps: InboundDeps, workspaceId: string, job: InboundJob, error: st
 }
 
 type Stored =
-  | { duplicate: { id: string; rawKey: string | null } }
+  | { duplicate: { id: string; rawKey: string | null; contentHash?: string | null } }
   | { duplicate: null; messageId: string; deliveryIds: string[] };
+
+function alsoReceived(db: InboundDeps["db"], messageId: string, job: InboundJob): void {
+  db.insert(schema.messageMailbox).values({ messageId, addressId: job.addressId, createdAt: job.receivedAt }).onConflictDoNothing().run();
+}
+
+async function digest(data: BufferSource): Promise<string> {
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function hashLetter(parsed: ParsedInbound): Promise<string> {
+  const files: string[] = [];
+  for (const a of parsed.attachments) files.push(`${a.filename}:${await digest(a.content)}`);
+  const parts = [parsed.fromEmail, parsed.toEmail, parsed.subject, parsed.text, parsed.html, parsed.sentAt, files];
+  return digest(new TextEncoder().encode(JSON.stringify(parts)));
+}
 
 export async function storeInbound(deps: InboundDeps, workspaceId: string, job: InboundJob): Promise<InboundResult> {
   const { storage, db, env } = deps;
   assertOwnRawKey(workspaceId, job.rawKey);
   const sameLetter = db
-    .select({ id: schema.message.id })
+    .select({ id: schema.message.id, appId: schema.message.appId })
     .from(schema.message)
     .where(eq(schema.message.rawKey, job.rawKey))
     .get();
-  if (sameLetter) return { outcome: "duplicate", messageId: sameLetter.id };
+  if (sameLetter) {
+    if (sameLetter.appId === job.appId) alsoReceived(db, sameLetter.id, job);
+    return { outcome: "duplicate", messageId: sameLetter.id };
+  }
 
   const object = await env.MAIL.get(job.rawKey);
   if (!object) throw new RelayError("raw mail missing");
@@ -115,8 +134,9 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
     return fail(deps, workspaceId, job, err.message);
   }
 
+  const contentHash = await hashLetter(parsed);
   const sameMessage = db
-    .select({ id: schema.message.id, rawKey: schema.message.rawKey })
+    .select({ id: schema.message.id, rawKey: schema.message.rawKey, contentHash: schema.message.contentHash })
     .from(schema.message)
     .where(
       and(
@@ -128,7 +148,11 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
     .get();
   if (sameMessage) {
     if (sameMessage.rawKey === job.rawKey) return { outcome: "duplicate", messageId: sameMessage.id };
-    db.delete(schema.inboundFailure).where(eq(schema.inboundFailure.rawKey, job.rawKey)).run();
+    storage.transactionSync(() => {
+      // The Message-ID is the sender's to choose, so only an identical letter lets another mailbox read the stored one.
+      if (sameMessage.contentHash === contentHash) alsoReceived(db, sameMessage.id, job);
+      db.delete(schema.inboundFailure).where(eq(schema.inboundFailure.rawKey, job.rawKey)).run();
+    });
     await env.MAIL.delete(job.rawKey);
     return { outcome: "duplicate", messageId: sameMessage.id };
   }
@@ -187,6 +211,14 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
     }
 
     stored = storage.transactionSync((): Stored => {
+      const inReplyTo = bareIds(parsed.inReplyTo);
+      const rfcReferences = bareIds(parsed.references);
+      const threadId = resolveThreadOnInsert(storage.sql, {
+        appId: job.appId,
+        rfcMessageId: parsed.rfcMessageId,
+        inReplyTo,
+        rfcReferences,
+      });
       const inserted = db
         .insert(schema.message)
         .values({
@@ -204,8 +236,10 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
           rawKey: job.rawKey,
           addressId: job.addressId,
           rfcMessageId: parsed.rfcMessageId,
-          inReplyTo: bareIds(parsed.inReplyTo),
-          rfcReferences: bareIds(parsed.references),
+          contentHash,
+          inReplyTo,
+          rfcReferences,
+          threadId,
           envelopeFrom: job.envelopeFrom,
           authResults: job.authResults,
           sentAt: parsed.sentAt,
@@ -217,7 +251,7 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
         .all();
       if (inserted.length === 0) {
         const existing = db
-          .select({ id: schema.message.id, rawKey: schema.message.rawKey })
+          .select({ id: schema.message.id, rawKey: schema.message.rawKey, contentHash: schema.message.contentHash })
           .from(schema.message)
           .where(
             or(
@@ -231,10 +265,14 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
           )
           .get();
         if (!existing) throw new Error("inbound insert conflict without a matching message");
-        if (existing.rawKey !== job.rawKey) db.delete(schema.inboundFailure).where(eq(schema.inboundFailure.rawKey, job.rawKey)).run();
+        if (existing.rawKey !== job.rawKey) {
+          if (existing.contentHash === contentHash) alsoReceived(db, existing.id, job);
+          db.delete(schema.inboundFailure).where(eq(schema.inboundFailure.rawKey, job.rawKey)).run();
+        }
         return { duplicate: existing };
       }
 
+      alsoReceived(db, messageId, job);
       // One row per statement: a multi-row VALUES list can exceed the DO SQLite limit of 100 bound parameters.
       for (const row of attachments) db.insert(schema.attachment).values(row).run();
       const now = Date.now();

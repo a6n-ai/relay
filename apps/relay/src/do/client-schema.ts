@@ -34,6 +34,7 @@ export const message = sqliteTable(
     claimedUntil: integer("claimed_until"),
     addressId: text("address_id"),
     rfcMessageId: text("rfc_message_id"),
+    contentHash: text("content_hash"),
     inReplyTo: text("in_reply_to"),
     rfcReferences: text("rfc_references"),
     envelopeFrom: text("envelope_from"),
@@ -41,6 +42,8 @@ export const message = sqliteTable(
     unsubscribedAt: integer("unsubscribed_at"),
     mergeData: text("merge_data"),
     replyTo: text("reply_to"),
+    threadId: text("thread_id"),
+    writtenBy: text("written_by"),
   },
   (t) => [
     check("message_channel", sql`${t.channel} = 'email'`),
@@ -57,7 +60,32 @@ export const message = sqliteTable(
     index("message_address_created").on(t.addressId, t.createdAt),
     index("message_direction_created").on(t.direction, t.createdAt, t.id),
     index("message_in_reply_to").on(t.inReplyTo),
+    index("message_thread").on(t.threadId, t.createdAt, t.id),
+    index("message_app_rfc").on(t.appId, t.rfcMessageId),
   ],
+);
+
+export const messageMailbox = sqliteTable(
+  "message_mailbox",
+  {
+    messageId: text("message_id").notNull(),
+    addressId: text("address_id").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.messageId, t.addressId] }),
+    index("message_mailbox_address").on(t.addressId, t.messageId),
+  ],
+);
+
+export const threadRead = sqliteTable(
+  "thread_read",
+  {
+    threadId: text("thread_id").notNull(),
+    userId: text("user_id").notNull(),
+    readAt: integer("read_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.threadId, t.userId] })],
 );
 
 export const messageEvent = sqliteTable(

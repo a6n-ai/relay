@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inertLinks, isPlainLetter, letterSrcDoc } from "../src/components/letter-frame";
+import { HEIGHT_SCRIPT, HEIGHT_SCRIPT_HASH, inertLinks, isPlainLetter, letterSrcDoc } from "../src/components/letter-frame";
 
 const CSP = /^<meta http-equiv="Content-Security-Policy" content="([^"]*)">/;
 const policy = (doc: string) => doc.match(CSP)?.[1] ?? "";
@@ -30,6 +30,14 @@ describe("letterSrcDoc", () => {
     for (const d of ["img-src", "style-src", "font-src"]) expect(directive(csp, d)).toContain("https:");
     expect(csp).not.toMatch(/\shttp:/);
   });
+
+  it("sets a light sans default style and caps images and wide blocks to the frame width", () => {
+    const doc = letterSrcDoc("<p>hi</p>", true);
+    expect(doc).toContain("background:#fff;color:#111");
+    expect(doc).toContain("sans-serif");
+    expect(doc).toContain("max-width:100%");
+    expect(doc).toContain("overflow-y:hidden");
+  });
 });
 
 describe("inertLinks", () => {
@@ -49,5 +57,15 @@ describe("isPlainLetter", () => {
 
   it("gives designed mail a sans default instead of the browser's serif", () => {
     expect(letterSrcDoc("x", true)).toContain("sans-serif");
+  });
+});
+
+describe("height script", () => {
+  it("is the one script the measured frame allows, and its hash matches", async () => {
+    const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(HEIGHT_SCRIPT)));
+    expect(HEIGHT_SCRIPT_HASH).toBe(`sha256-${btoa(String.fromCharCode(...bytes))}`);
+    const doc = letterSrcDoc("<p>hi</p>", true, true);
+    expect(directive(policy(doc), "script-src")).toBe(`script-src '${HEIGHT_SCRIPT_HASH}'`);
+    expect(doc).toContain(`<script>${HEIGHT_SCRIPT}</script>`);
   });
 });

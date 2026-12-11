@@ -359,7 +359,7 @@ describe("messages pages", { timeout: 60_000 }, () => {
     expect(await inbound.text()).toContain("Inbound SEEDED");
   });
 
-  it("renders the letter in a sandboxed frame with no scripts or same origin", async () => {
+  it("renders the letter in an isolated frame that runs only the height script", async () => {
     const t = await workspaceWithMail();
     const htmlKey = `letter/${t.outId}.html`;
     await env.MAIL.put(htmlKey, "<p>Hello</p>");
@@ -369,8 +369,7 @@ describe("messages pages", { timeout: 60_000 }, () => {
     const res = await getPage(`/messages/${t.outId}`, t.owner);
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain('sandbox="allow-popups allow-popups-to-escape-sandbox"');
-    expect(html).not.toContain("allow-scripts");
+    expect(html).toContain('sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"');
     expect(html).not.toContain("allow-same-origin");
   });
 

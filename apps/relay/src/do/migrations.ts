@@ -1,5 +1,30 @@
+import { backfillThreads } from "./threads";
+
 // Test seam: counts committed migration scripts and calls to migrate, so tests can prove each runs once and migrate runs once per DO.
 export const applied = { count: 0, calls: 0 };
+
+const MAIL_THREADS = `
+ALTER TABLE message ADD COLUMN thread_id TEXT;
+ALTER TABLE message ADD COLUMN written_by TEXT;
+ALTER TABLE message ADD COLUMN content_hash TEXT;
+CREATE INDEX message_thread ON message (thread_id, created_at, id);
+CREATE INDEX message_app_rfc ON message (app_id, rfc_message_id);
+
+CREATE TABLE message_mailbox (
+  message_id TEXT NOT NULL,
+  address_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (message_id, address_id)
+);
+CREATE INDEX message_mailbox_address ON message_mailbox (address_id, message_id);
+
+CREATE TABLE thread_read (
+  thread_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  read_at INTEGER NOT NULL,
+  PRIMARY KEY (thread_id, user_id)
+);
+`;
 
 // Index + 1 is the stored schema_version. test/do-schema-drift.test.ts checks the result against client-schema.ts.
 export const CLIENT_MIGRATIONS: readonly string[] = [
@@ -265,6 +290,7 @@ ALTER TABLE marketing_optout ADD COLUMN source TEXT;
 ALTER TABLE marketing_optout ADD COLUMN campaign_ref TEXT;
 ALTER TABLE marketing_optout ADD COLUMN campaign_name TEXT;
 `,
+MAIL_THREADS,
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.
@@ -275,7 +301,18 @@ export function migrate(storage: DurableObjectStorage): number {
   for (; version < CLIENT_MIGRATIONS.length; version++) {
     const next = version + 1;
     storage.transactionSync(() => {
+      if (CLIENT_MIGRATIONS[version] === MAIL_THREADS) {
+        const pre = storage.sql
+          .exec<{ maxAt: number | null; n: number }>("SELECT max(created_at) AS maxAt, count(*) AS n FROM message")
+          .one();
+        if (pre.n > 0 && pre.maxAt !== null) {
+          storage.kv.put("mail_read_baseline", pre.maxAt);
+        }
+      }
       storage.sql.exec(CLIENT_MIGRATIONS[version]);
+      if (CLIENT_MIGRATIONS[version] === MAIL_THREADS) {
+        backfillThreads(storage.sql);
+      }
       storage.kv.put("schema_version", next);
     });
     applied.count++;

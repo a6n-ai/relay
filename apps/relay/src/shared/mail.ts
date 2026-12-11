@@ -10,3 +10,6 @@ export type SuppressionReason = (typeof SUPPRESSION_REASONS)[number];
 export const MAILBOX_RECEIVED = "mailbox.received";
 export const WEBHOOK_EVENTS = [MAILBOX_RECEIVED] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+
+export const MAIL_TABS = ["all", "unread", "sent"] as const;
+export type MailTab = (typeof MAIL_TABS)[number];

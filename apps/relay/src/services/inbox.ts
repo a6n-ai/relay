@@ -115,7 +115,7 @@ const INLINE_MAX_BYTES = 512 * 1024;
 const INLINE_BUDGET_BYTES = 2 * 1024 * 1024;
 
 // Block mode drops cid: srcs silently, so count the ones show-images would inline; otherwise a letter with only inline images has no button.
-function heldCidImages(html: string, attachments: AttachmentView[]): number {
+export function heldCidImages(html: string, attachments: AttachmentView[]): number {
   const inlineable = new Set(
     attachments.flatMap((a) =>
       a.contentId && INLINE_TYPES.has(a.contentType) && a.sizeBytes <= INLINE_MAX_BYTES ? [a.contentId.replace(/^<|>$/g, "").trim()] : [],
@@ -124,8 +124,8 @@ function heldCidImages(html: string, attachments: AttachmentView[]): number {
   return [...html.matchAll(CID_SRC)].filter((m) => inlineable.has(m[3].trim())).length;
 }
 
-// Show-images only. The letter frame is an opaque-origin sandbox that cannot send this reader's session, so an inline
-// image is written in as a data: URI from this letter's own attachments. Any other cid: src is left for the sanitiser to drop.
+// Show-images only. Inline images are written in as data: URIs from this letter's own attachments so the frame
+// never needs to fetch attachments with session cookies. Any other cid: src is left for the sanitiser to drop.
 async function inlineCidImages(
   env: Env,
   p: Principal,

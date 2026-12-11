@@ -130,3 +130,57 @@ export type BlockView = { email: string; reason: SuppressionReason; stream: Stre
 export type BlockQuery = { reasons?: SuppressionReason[]; streams?: (Stream | "all")[]; sources?: BlockSource[]; from?: number; to?: number; search?: string; sort?: "time" | "address" | "stream" | "reason"; dir?: "asc" | "desc"; offset?: number; limit?: number };
 export type BlockImportRow = { email: string; reason: SuppressionReason; stream: Stream | null; source?: BlockSource | null; campaignRef?: string | null; campaignName?: string | null; createdAt: number };
 export type BlockSummary = Record<"total" | "last30" | "thisMonth", Record<SuppressionReason, number>>;
+
+export type MailDeliveryStatus = "queued" | "sent" | "delivered" | "bounced" | "failed" | "suppressed";
+
+export type ThreadAttachmentView = {
+  id: string;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  contentId: string | null;
+  position: number;
+};
+
+export type ThreadSummaryView = {
+  threadId: string;
+  appId: string;
+  subject: string | null;
+  counterpartName: string | null;
+  counterpartEmail: string | null;
+  mailboxEmail: string | null;
+  lastDirection: "in" | "out";
+  lastIsMine: boolean;
+  snippet: string;
+  lastAt: number;
+  unread: boolean;
+  messageCount: number;
+};
+
+export type ThreadMessageView = {
+  id: string;
+  direction: "in" | "out";
+  fromEmail: string | null;
+  fromName: string | null;
+  toEmail: string | null;
+  subject: string | null;
+  text: string | null;
+  htmlSafe: string | null;
+  blockedRemote: number;
+  writtenBy: string | null;
+  writtenByName: string | null;
+  deliveryStatus: MailDeliveryStatus;
+  createdAt: number;
+  attachments: ThreadAttachmentView[];
+};
+
+export type ThreadDetailView = {
+  threadId: string;
+  appId: string;
+  subject: string | null;
+  counterpartName: string | null;
+  counterpartEmail: string | null;
+  mailboxEmails: string[];
+  latestMessageId: string;
+  messages: ThreadMessageView[];
+};

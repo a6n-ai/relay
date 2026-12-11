@@ -203,7 +203,7 @@ function DomainsPage() {
                     <RowMenu
                       label={`${m.email} actions`}
                       actions={[
-                        { label: "Open mail", hidden: !m.canRead, to: "/messages", search: { dir: "in", addressId: m.id } },
+                        { label: "Open mail", hidden: !m.canRead, to: "/mail", search: { addressId: m.id } },
                         { label: "Close", hidden: m.closed, destructive: true, onSelect: () => setClosing({ id: m.id, email: m.email }) },
                         { label: "Reopen", hidden: !m.closed, onSelect: () => void reopenMailbox(m.id) },
                       ]}

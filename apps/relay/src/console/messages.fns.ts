@@ -7,6 +7,8 @@ import { getMessage, listMessages } from "../services/inbox";
 import { appId, validate } from "./schemas";
 import { id } from "../services/schemas";
 import { MESSAGE_STATUSES } from "../shared/mail";
+import { allows } from "../shared/permissions";
+import { RelayError } from "../shared/errors";
 
 const LOG_READ = READ("log", "read");
 const MAIL_READ = READ("mailbox", "read");
@@ -42,5 +44,13 @@ export const fetchMessages = createServerFn({ method: "GET" })
 export const fetchMessage = createServerFn({ method: "GET" })
   .validator(validate(z.object({ id, images: z.boolean().optional() })))
   .handler(({ data }) =>
-    read(LOG_READ, orMissing(async (p) => ({ message: await getMessage(env, p, data.id, { images: data.images === true }) }))),
+    read(
+      {},
+      orMissing(async (p) => {
+        if (!allows(p.grants ?? [], { log: ["read"] }) && !allows(p.grants ?? [], { mailbox: ["read"] })) {
+          throw new RelayError("forbidden");
+        }
+        return { message: await getMessage(env, p, data.id, { images: data.images === true }) };
+      }),
+    ),
   );

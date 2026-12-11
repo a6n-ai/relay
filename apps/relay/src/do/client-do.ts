@@ -23,7 +23,8 @@ import { isPublicWebhookUrl, type WebhookInput, type WebhookPatch, type WebhookV
 import type { Env } from "../env";
 import type { InboundJob } from "../core/jobs";
 import { newId } from "../shared/ids";
-import { attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, messagesByKeyRows, type MessageByKey, type FailureView, type SuppressionView, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
+import { attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
+import { backfillThreads } from "./threads";
 import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult } from "./inbound";
 import * as schema from "./client-schema";
 import { blockSummaryRows, listBlockRows } from "./blocks";
@@ -188,6 +189,7 @@ export class ClientDO extends DurableObject<Env> {
             subject: data.subject,
             text: data.text,
             htmlKey: suppressed ? null : htmlKey,
+            threadId: newId("thr"),
             createdAt: now,
             updatedAt: now,
           })
@@ -270,6 +272,42 @@ export class ClientDO extends DurableObject<Env> {
   ): Promise<MessageFile> {
     await this.ready(workspaceId);
     return readMessageFile(this.db, id, part, access) ?? fail("not found");
+  }
+
+  async listThreads(
+    workspaceId: string,
+    userId: string | null,
+    q: ThreadQuery,
+    access: MessageAccess,
+  ): Promise<{ rows: ThreadRow[]; nextCursor: string | null; unreadCount: number }> {
+    await this.ready(workspaceId);
+    return listThreadRows(this.ctx.storage, userId, q, access);
+  }
+
+  async getThreadDetail(
+    workspaceId: string,
+    threadId: string,
+    userId: string | null,
+    access: MessageAccess,
+    opts?: { markRead?: boolean },
+  ): Promise<ThreadDetailRaw | null> {
+    await this.ready(workspaceId);
+    return readThreadDetail(this.db, this.env, this.ctx.storage, threadId, userId, access, opts);
+  }
+
+  async markThreadRead(
+    workspaceId: string,
+    threadId: string,
+    userId: string,
+    access: MessageAccess,
+  ): Promise<boolean> {
+    await this.ready(workspaceId);
+    return markThreadReadRow(this.ctx.storage, threadId, userId, access);
+  }
+
+  async backfillThreads(workspaceId: string): Promise<number> {
+    await this.ready(workspaceId);
+    return this.ctx.storage.transactionSync(() => backfillThreads(this.ctx.storage.sql));
   }
 
   // The letter is already in R2 under job.rawKey. Idempotent on the raw key and on the app's Message-ID.
@@ -1842,6 +1880,7 @@ export class ClientDO extends DurableObject<Env> {
               subject: renderMerge(ctx.subject, values, "subject"),
               text: null,
               htmlKey: null,
+              threadId: newId("thr"),
               mergeData: JSON.stringify({ email: r.email, firstName: r.firstName, lastName: r.lastName, data: r.data }),
               createdAt: ctx.now,
               updatedAt: ctx.now,

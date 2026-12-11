@@ -42,7 +42,7 @@ describe("activeNav", () => {
   it.each([
     ["/campaigns/templates/abc", {}, { item: "campaigns", child: "templates" }],
     ["/campaigns/c1", {}, { item: "campaigns", child: "campaigns" }],
-    ["/messages", { dir: "in" }, { item: "messages", child: "received" }],
+    ["/mail", {}, { item: "mail" }],
     ["/messages", {}, { item: "messages", child: "sent" }],
     ["/messages/m1", {}, { item: "messages", child: "sent" }],
     ["/", {}, { item: "overview" }],
@@ -73,8 +73,8 @@ describe("createItems", () => {
 
 describe("sectionTabs", () => {
   it("lists Messages tabs and follows the dir search", () => {
-    expect(sectionTabs(grantsFor(["owner"]), "/messages", { dir: "in" }, pageOf)).toMatchObject({ title: "Messages", active: "received" });
-    expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)?.tabs.map((t) => t.label)).toEqual(["Sent", "Received", "Failed", "Suppressed"]);
+    expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)).toMatchObject({ title: "Messages", active: "sent" });
+    expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)?.tabs.map((t) => t.label)).toEqual(["Sent", "Failed", "Suppressed"]);
   });
 
   it("has no tabs on a detail page or a page without sections", () => {

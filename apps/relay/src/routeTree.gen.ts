@@ -20,6 +20,7 @@ import { Route as AppAppsRouteImport } from './routes/_app/apps'
 import { Route as AppCampaignsRouteImport } from './routes/_app/campaigns'
 import { Route as AppDomainsRouteImport } from './routes/_app/domains'
 import { Route as AppListsRouteImport } from './routes/_app/lists'
+import { Route as AppMailRouteImport } from './routes/_app/mail'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -136,6 +137,11 @@ const AppDomainsRoute = AppDomainsRouteImport.update({
 const AppListsRoute = AppListsRouteImport.update({
   id: '/lists',
   path: '/lists',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMailRoute = AppMailRouteImport.update({
+  id: '/mail',
+  path: '/mail',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMessagesRoute = AppMessagesRouteImport.update({
@@ -474,6 +480,7 @@ export interface FileRoutesByFullPath {
   '/campaigns': typeof AppCampaignsRoute
   '/domains': typeof AppDomainsRoute
   '/lists': typeof AppListsRoute
+  '/mail': typeof AppMailRoute
   '/messages': typeof AppMessagesRoute
   '/settings': typeof AppSettingsRoute
   '/api/health': typeof ApiHealthRoute
@@ -548,6 +555,7 @@ export interface FileRoutesByTo {
   '/campaigns': typeof AppCampaignsRoute
   '/domains': typeof AppDomainsRoute
   '/lists': typeof AppListsRoute
+  '/mail': typeof AppMailRoute
   '/messages': typeof AppMessagesRoute
   '/settings': typeof AppSettingsRoute
   '/api/health': typeof ApiHealthRoute
@@ -625,6 +633,7 @@ export interface FileRoutesById {
   '/_app/campaigns': typeof AppCampaignsRoute
   '/_app/domains': typeof AppDomainsRoute
   '/_app/lists': typeof AppListsRoute
+  '/_app/mail': typeof AppMailRoute
   '/_app/messages': typeof AppMessagesRoute
   '/_app/settings': typeof AppSettingsRoute
   '/api/health': typeof ApiHealthRoute
@@ -703,6 +712,7 @@ export interface FileRouteTypes {
     | '/campaigns'
     | '/domains'
     | '/lists'
+    | '/mail'
     | '/messages'
     | '/settings'
     | '/api/health'
@@ -777,6 +787,7 @@ export interface FileRouteTypes {
     | '/campaigns'
     | '/domains'
     | '/lists'
+    | '/mail'
     | '/messages'
     | '/settings'
     | '/api/health'
@@ -853,6 +864,7 @@ export interface FileRouteTypes {
     | '/_app/campaigns'
     | '/_app/domains'
     | '/_app/lists'
+    | '/_app/mail'
     | '/_app/messages'
     | '/_app/settings'
     | '/api/health'
@@ -1023,6 +1035,13 @@ declare module '@tanstack/react-router' {
       path: '/lists'
       fullPath: '/lists'
       preLoaderRoute: typeof AppListsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mail': {
+      id: '/_app/mail'
+      path: '/mail'
+      fullPath: '/mail'
+      preLoaderRoute: typeof AppMailRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/messages': {
@@ -1475,6 +1494,7 @@ interface AppRouteChildren {
   AppCampaignsRoute: typeof AppCampaignsRoute
   AppDomainsRoute: typeof AppDomainsRoute
   AppListsRoute: typeof AppListsRoute
+  AppMailRoute: typeof AppMailRoute
   AppMessagesRoute: typeof AppMessagesRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -1513,6 +1533,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCampaignsRoute: AppCampaignsRoute,
   AppDomainsRoute: AppDomainsRoute,
   AppListsRoute: AppListsRoute,
+  AppMailRoute: AppMailRoute,
   AppMessagesRoute: AppMessagesRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,

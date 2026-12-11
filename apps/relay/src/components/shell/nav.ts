@@ -18,6 +18,7 @@ import LayoutDashboard from "lucide-react/icons/layout-dashboard";
 import List from "lucide-react/icons/list";
 import Mail from "lucide-react/icons/mail";
 import Megaphone from "lucide-react/icons/megaphone";
+import Send from "lucide-react/icons/send";
 import Settings from "lucide-react/icons/settings";
 import Shield from "lucide-react/icons/shield";
 import type { FileRouteTypes } from "../../routeTree.gen";
@@ -57,13 +58,13 @@ const NAV: RawGroup[] = [
     id: "work",
     items: [
       { id: "overview", to: "/", icon: LayoutDashboard },
+      { id: "mail", to: "/mail", icon: Mail, need: { mailbox: ["read"] } },
       {
         id: "messages",
         to: "/messages",
-        icon: Mail,
+        icon: Send,
         children: [
           { id: "sent", icon: Send, label: "Sent", to: "/messages", search: { dir: "out" }, need: { log: ["read"] } },
-          { id: "received", icon: Inbox, label: "Received", to: "/messages", search: { dir: "in" }, need: { mailbox: ["read"] } },
           { id: "failures", icon: TriangleAlert, to: "/messages/failures", need: { mailbox: ["read"] } },
           { id: "suppressions", icon: Ban, to: "/messages/suppressions", need: { sending: ["read"] } },
         ],

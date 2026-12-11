@@ -65,6 +65,7 @@ export function deleteHistoryRows(sql: SqlStorage, ids: string[]): void {
   sql.exec(`DELETE FROM attachment WHERE message_id IN (${marks})`, ...ids);
   sql.exec(`DELETE FROM message_event WHERE message_id IN (${marks})`, ...ids);
   sql.exec(`DELETE FROM webhook_delivery WHERE message_id IN (${marks})`, ...ids);
+  sql.exec(`DELETE FROM message_mailbox WHERE message_id IN (${marks})`, ...ids);
   sql.exec(`DELETE FROM message WHERE id IN (${marks})`, ...ids);
 }
 
