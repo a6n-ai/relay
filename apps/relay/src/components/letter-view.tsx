@@ -42,7 +42,7 @@ export function LetterView({
       {asText ? (
         <TextLetter>{text?.trim() || "Content no longer available"}</TextLetter>
       ) : (
-        <div className={`${draft ? "h-96" : "h-[32rem]"} resize-y overflow-hidden rounded-lg border border-border`}>
+        <div className="h-96 resize-y overflow-hidden rounded-lg border border-border">
           <iframe
             title="Message content"
             sandbox={draft ? "" : "allow-popups allow-popups-to-escape-sandbox"}

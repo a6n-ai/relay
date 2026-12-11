@@ -63,7 +63,7 @@ function TeamsPage() {
     <>
       <PageHeader />
       {suspended ? <SuspendedNotice /> : null}
-      <Toolbar search={people.teams.length > 0 ? <SearchInput value={query} onChange={setQuery} placeholder="Search teams" /> : undefined}>
+      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search teams" />}>
         {canCreateTeam ? (
           <CreateDialog trigger="New team" title="New team">
             {(done) => <NewTeamForm done={done} />}

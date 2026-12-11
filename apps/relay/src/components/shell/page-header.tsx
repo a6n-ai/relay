@@ -37,7 +37,8 @@ export function PageHeader({ crumbs, badge, actions, description }: { crumbs?: C
         <div className="flex h-14 items-center justify-between gap-2 px-3">
           <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger size="icon" className="md:hidden" />
-            <Breadcrumb separator="/" className="[&_ol]:flex-nowrap">
+            {/* A phone has room for the scope and the page; the sections between are in the sidebar. */}
+            <Breadcrumb separator="/" className="[&_ol]:flex-nowrap max-sm:[&_li:not(:first-child):not(:nth-last-child(-n+2))]:hidden">
               <BreadcrumbItem key="scope">
                 {isAppScoped(pathname, pageOf) ? <ScopeSwitcher /> : <span>{shell.active?.name}</span>}
               </BreadcrumbItem>
