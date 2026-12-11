@@ -179,7 +179,7 @@ describe("console apps and API keys", { timeout: 60_000 }, () => {
 
 describe("console app pages", { timeout: 60_000 }, () => {
   it("shows facts and keys on Overview, forms on Settings, and nothing editable once archived", async () => {
-    const { cookie } = await workspaceFor("apps-split@example.com", "Apps Split Co");
+    const { cookie, workspaceId } = await workspaceFor("apps-split@example.com", "Apps Split Co");
     const actor = await requireActor(env, headersFor(cookie), WRITE);
     const { id: appId } = await addApp(env, actor, { name: "Web", slug: "web" });
     await createKey(env, actor, { appId, name: "Checkout key" });
@@ -193,6 +193,11 @@ describe("console app pages", { timeout: 60_000 }, () => {
 
     const settings = await page("/settings");
     for (const text of ["Allowed websites", "Default senders", "App audience"]) expect(settings).toContain(text);
+
+    const member = await addMember(workspaceId, "apps-split-member@example.com", "member");
+    const read = await (await SELF.fetch(`${ORIGIN}/apps/${appId}/settings`, { headers: { cookie: member } })).text();
+    expect(read).toContain("App audience");
+    expect(read).not.toContain('data-slot="fieldset-footer-actions"');
 
     await archiveApp(env, actor, appId);
     const archived = await page("/settings");

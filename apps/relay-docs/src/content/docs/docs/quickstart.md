@@ -30,7 +30,7 @@ A key belongs to one app in one workspace. Keep it on your server. In the exampl
 2. Enter your domain, for example `example.com`. Leave out `https://` and any path.
 3. Click **Add domain**.
 4. Open **DNS records** on the new row. Add each record at your DNS provider. They are CNAME records.
-5. Click the row menu, then **Check now**. The status changes to Verified. If it does not, wait and check again. DNS can take a while.
+5. Click **Check now** on the row. The status changes to Verified. If it does not, wait and check again. DNS can take a while.
 
 See [Domains](/docs/sending/domains/) for more.
 

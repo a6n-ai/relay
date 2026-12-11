@@ -13,14 +13,14 @@ description: Write a campaign, choose its audience, schedule it, and pause or ca
 
 ## Write it
 
-Under **Content**, choose **Send from** (a verified sender), then fill the **Subject**, **HTML** and **Plain text**. Use [merge fields](/docs/sending/templates/). Click **Preview** to check it, and **Send test to me** to get a copy.
+Under **Content**, choose **Send from** (a verified sender), then fill the **Subject**, **HTML** and **Plain text**. Use [merge fields](/docs/sending/templates/). The preview beside the fields updates as you type. Click **Send test to me** to get a copy.
 
 Under **Audience**, choose one:
 
 - **Lists.** Tick the lists. Relay shows how many will receive it, and how many are suppressed or lapsed.
 - **App audience.** Relay asks your server for the people. Connect it in the app's **Settings** tab first. See [Audience hook](/docs/audiences/audience-hook/).
 
-Click **Save**.
+Click **Save campaign**.
 
 ## Before it can be sent
 
@@ -35,7 +35,7 @@ The editor lists what is missing. You cannot schedule until the list is empty:
 
 ## Schedule it
 
-Click **Schedule...**. Choose **Send now** or **Schedule for later** and pick a time in your time zone. The time must be in the future. Click **Send now** or **Schedule**.
+Click **Send campaign**. Under **When to send**, choose **Now** or **Later**. For later, pick a time in your time zone; it must be in the future. Click **Send campaign** or **Schedule campaign**.
 
 Over the API, `POST /api/v1/campaigns/{id}/schedule` takes `{ "at": <milliseconds> }`.
 
@@ -43,9 +43,9 @@ Over the API, `POST /api/v1/campaigns/{id}/schedule` takes `{ "at": <millisecond
 
 A campaign page after scheduling shows a report. Its buttons depend on the status:
 
-- **Unschedule** while it is scheduled.
-- **Pause** while it is sending.
-- **Resume** while it is paused.
+- **Unschedule campaign** while it is scheduled.
+- **Pause campaign** while it is sending.
+- **Resume campaign** while it is paused.
 - **Cancel campaign** while scheduled, sending or paused. Queued mail is not sent. Mail already sent is unaffected.
 
 A campaign can pause itself, for example when the workspace reaches its [quota](/docs/sending/limits/).

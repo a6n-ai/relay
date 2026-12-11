@@ -14,11 +14,11 @@ description: Send a template automatically when someone joins a list.
 5. Choose the **Delay**: **Right away**, **1 hour**, **24 hours** or **Custom**. Custom takes 0 to 720 hours.
 6. Click **Create automation**.
 
-You need a list and a template first. The dialog tells you when you have none.
+You need a list and a template first. The page tells you when you have none.
 
 ## Manage automations
 
-The table shows each automation's list, template, delay, how many messages are waiting and how many were sent. Use the **Enabled** switch to turn one on or off.
+The list shows each automation's list, template, delay, how many messages are waiting and how many were sent. Use the switch to turn one on or off.
 
 **Edit** changes the name, template, sender and delay. You cannot change the list. Create a new automation for another list.
 

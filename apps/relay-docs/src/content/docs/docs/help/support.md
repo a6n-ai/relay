@@ -5,7 +5,7 @@ description: How to get help with Relay and what to send us.
 
 Email [support@a6n.ai](mailto:support@a6n.ai). Questions about access or limits go to the same address, or to [sales@a6n.ai](mailto:sales@a6n.ai).
 
-Access to Relay is by invite. Ask a workspace owner or admin to invite a new teammate under **Settings**, then **Invites**.
+Access to Relay is by invite. Ask a workspace owner or admin to invite a new teammate under **Settings**, then **Members**.
 
 ## What to include
 

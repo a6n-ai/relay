@@ -10,7 +10,7 @@ description: Save an email once, then send it with merge fields from the API.
 1. Open **Campaigns**, then **Templates**.
 2. Click **New template**.
 3. On the template page, set the name, subject, **HTML** and **Plain text**.
-4. Click **Preview** to see the rendered email, then **Save**.
+4. Check the preview beside the fields, which updates as you type. Then click **Save template**.
 
 Other fields on the page:
 

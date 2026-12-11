@@ -315,8 +315,9 @@ function AudiencePanel({
   }
 
   const editable = canWrite && hook && hook.kind !== "binding";
+  // Nothing to offer must be undefined, or the card draws an empty footer for a reader.
   const extraActions =
-    hook?.kind === "binding" ? undefined : (
+    hook?.kind !== "binding" && (editable || bindWorkspaceId) ? (
       <>
         {editable ? (
           <ConfirmDialog
@@ -347,7 +348,7 @@ function AudiencePanel({
           />
         ) : null}
       </>
-    );
+    ) : undefined;
 
   return (
     <SettingsForm

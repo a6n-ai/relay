@@ -66,6 +66,6 @@ A `marketing` message must contain `{{unsubscribe_url}}` in both `html` and `tex
 
 ## See messages in the console
 
-**Done in the console.** Open **Messages**. **Sent** lists outbound mail and **Received** lists mail to your receiving addresses. Search by address, or filter by status and app. Click a row for the body, attachments and timeline.
+**Done in the console.** Open **Messages**. **Sent** lists outbound mail and **Received** lists mail to your receiving addresses. Search by address. Filter by status with the chips, and pick the app in the header. Click a row for the body, attachments and timeline.
 
 If a call fails, see [Errors](/docs/help/errors/).

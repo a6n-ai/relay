@@ -183,4 +183,10 @@ describe("suppressions console", () => {
     expect(memberHtml).toContain("ssr-manual@x.test");
     expect(memberHtml).not.toContain(">Suppress address<");
   });
+
+  it("lets the empty table message wrap, so a phone does not cut it off", async () => {
+    const { cookie } = await workspaceFor("sup-empty@example.com", "Sup Empty Co");
+    const res = await SELF.fetch(`${ORIGIN}/messages/suppressions`, { headers: { cookie } });
+    expect(await res.text()).toMatch(/data-table-empty[^>]*><td[^>]*whitespace-normal/);
+  });
 });

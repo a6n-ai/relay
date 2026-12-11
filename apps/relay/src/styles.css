@@ -202,3 +202,7 @@ body:has(.admin-ui) {
   --ui-table-ring: transparent;
   border-radius: 0;
 }
+/* The kit's `truncate` halves are nowrap, which drops a space that falls on the split ("Ann Wellington" read "AnnWellington"). */
+[data-slot="middle-truncate"] > span {
+  white-space: pre;
+}

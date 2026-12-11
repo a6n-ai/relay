@@ -18,9 +18,9 @@ You need write access to sending.
 
 ## Verify it
 
-1. On the **Domains** table, open **DNS records** on your domain's row.
+1. On the **Domains** page, open **DNS records** under your domain.
 2. Publish each record at your DNS provider. Each is a CNAME: a name and the value it points to.
-3. Open the row menu and choose **Check now**.
+3. Click **Check now** on the row. For a verified domain it is in the row menu.
 
 The status shows **Verified**, **Pending** or **Failed**. If it is not verified yet, Relay tells you DNS can take a while. Check again later.
 
@@ -40,7 +40,7 @@ You can add an address only on a domain that is already added. To receive mail o
 
 ## Manage addresses
 
-The **Addresses** table has a **Can send** switch for each address. Turn it off to stop apps sending from it. The row menu has **Edit** and **Remove**. You cannot change an address or its app after you add it. Remove it and add a new one.
+The **Addresses** list has a row menu with **Edit** and **Remove**. Open an address to change its name, reply-to or app. You cannot change the address itself. Remove it and add a new one.
 
 Removing an address stops mail to it and stops the app sending from it.
 

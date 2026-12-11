@@ -58,7 +58,8 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
         {rows.length === 0 ? (
           <TableBody>
             <TableRow data-table-empty>
-              <TableCell colSpan={columns.length + (menu ? 1 : 0)}>
+              {/* Cells are nowrap; the empty message must wrap on a phone. */}
+              <TableCell colSpan={columns.length + (menu ? 1 : 0)} className="whitespace-normal">
                 {typeof empty === "string" ? <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p> : empty}
               </TableCell>
             </TableRow>

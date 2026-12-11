@@ -25,7 +25,7 @@ Open **Messages**, then **Suppressions**. The table shows Email, Reason, Stream 
 1. Click **Suppress address**.
 2. Enter the email.
 3. Choose **All streams** or one stream.
-4. Click **Add suppression**.
+4. Click **Suppress address**.
 
 ## Remove a suppression
 

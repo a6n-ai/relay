@@ -21,7 +21,9 @@ description: Read a campaign's counts for sent, delivered, opened, clicked and m
 | Suppressed | Addresses skipped because they are suppressed. |
 | Failed | Messages Relay could not send. |
 
-While a campaign is scheduled or sending, the page refreshes by itself. It keeps refreshing while mail is still waiting. A progress bar shows recipients against the people who can receive it. Under the counts you see when it was scheduled, started and finished.
+While a campaign is scheduled or sending, the page refreshes by itself. It keeps refreshing while mail is still waiting. While it is sending, a progress bar shows recipients against the people who can receive it.
+
+The page shows when the campaign was scheduled, started and finished. The counts are grouped into Delivery, Engagement and Queue, most with a rate. The subject, sender, audience and a preview follow.
 
 ## Over the API
 
