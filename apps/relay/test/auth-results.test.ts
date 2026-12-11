@@ -31,5 +31,8 @@ describe("senderAuthenticated", () => {
     expect(senderAuthenticated("mx; dmarc=none (x; dmarc=pass header.from=example.com)", "sam@example.com")).toBe(false);
     expect(senderAuthenticated('mx; dmarc=none reason="a; dmarc=pass header.from=example.com"', "sam@example.com")).toBe(false);
     expect(senderAuthenticated("mx; x-dmarc=pass header.from=example.com", "sam@example.com")).toBe(false);
+    expect(senderAuthenticated('mx; dmarc=none reason="a\\"; dmarc=pass header.from=example.com"', "sam@example.com")).toBe(false);
+    expect(senderAuthenticated('mx; dmarc=none reason="open; dmarc=pass header.from=example.com', "sam@example.com")).toBe(false);
+    expect(senderAuthenticated("mx; dmarc=none (a \\) b; dmarc=pass header.from=example.com)", "sam@example.com")).toBe(false);
   });
 });

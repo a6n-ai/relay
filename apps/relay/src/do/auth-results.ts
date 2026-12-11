@@ -2,23 +2,36 @@ type Resinfo = { method: string; result: string; props: Map<string, string> };
 
 const domainOf = (address: string) => address.slice(address.lastIndexOf("@") + 1).trim().toLowerCase();
 
-// RFC 8601: comments are in parentheses (they nest) and values may be quoted, and a `;` inside either is not a separator.
+// RFC 8601: comments are in parentheses (they nest) and values may be quoted; a `;` inside either is not a separator, and a
+// backslash quotes the next character. One pass tracks both, and a header that ends inside a quote or comment is refused whole.
 function resinfos(header: string): Resinfo[] {
-  let text = header;
-  for (let prev = ""; prev !== text; ) {
-    prev = text;
-    text = text.replace(/\([^()]*\)/g, " ");
-  }
   const segments: string[] = [];
   let current = "";
   let quoted = false;
-  for (const ch of text) {
-    if (ch === '"') quoted = !quoted;
-    if (ch === ";" && !quoted) {
+  let depth = 0;
+  for (let i = 0; i < header.length; i++) {
+    const ch = header[i];
+    if ((quoted || depth > 0) && ch === "\\") {
+      i++;
+      if (quoted) current += ch + (header[i] ?? "");
+    } else if (quoted) {
+      if (ch === '"') quoted = false;
+      current += ch;
+    } else if (depth > 0) {
+      if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+    } else if (ch === '"') {
+      quoted = true;
+      current += ch;
+    } else if (ch === "(") {
+      depth++;
+      current += " ";
+    } else if (ch === ";") {
       segments.push(current);
       current = "";
     } else current += ch;
   }
+  if (quoted || depth > 0) return [];
   segments.push(current);
   const out: Resinfo[] = [];
   for (const segment of segments.slice(1)) {
