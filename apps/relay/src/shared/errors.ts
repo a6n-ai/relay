@@ -113,6 +113,7 @@ export const ERRORS = {
   "app archived": { status: 409, copy: "This app is archived. Restore it to make changes." },
   "app has history": { status: 409, copy: "This app has mail, sent campaigns or contacts, so it can't be deleted. Archive it instead." },
   "app has addresses": { status: 409 },
+  "app has mailboxes": { status: 409, copy: "Team members' mailboxes live in this app, so it can't be deleted. Archive it instead." },
   "same app": { status: 409, copy: "The address is already in that app." },
   "rate limited": { status: 429 },
   "origin not registered": { status: 400 },

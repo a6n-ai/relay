@@ -309,6 +309,12 @@ describe("accepting an invite", { timeout: 60_000 }, () => {
     await expect(invite(`ravi@${domain}`, "ravi@gmail.test")).rejects.toMatchObject({ status: 409, message: "mailbox taken" });
   });
 
+  it("refuses a mailbox invite into an archived app", async () => {
+    const { domain, appId, invite } = await mailboxSetup("arch");
+    await db.update(app).set({ archivedAt: new Date() }).where(eq(app.id, appId));
+    await expect(invite(`ravi@${domain}`, "ravi@gmail.test")).rejects.toMatchObject({ status: 409, message: "app archived" });
+  });
+
   it("refuses a mailbox on an unverified domain", async () => {
     const { domain, invite } = await mailboxSetup("unver", "pending");
     await expect(invite(`ravi@${domain}`, "ravi@gmail.test")).rejects.toMatchObject({ status: 400, message: "invalid input" });

@@ -135,6 +135,8 @@ export async function inboxForRecipient(
     .from(address)
     .where(and(eq(address.email, email.trim().toLowerCase()), inArray(address.kind, ["inbox", "both", "personal"]), isNull(address.closedAt)));
   if (!row) return null;
+  // Personal mailboxes belong to a member, not an app, so archiving an app never reaches them.
+  if (row.kind === "personal") return row;
   const [owner] = await securityDb(env).select({ archivedAt: app.archivedAt }).from(app).where(eq(app.id, row.appId));
   return owner?.archivedAt ? null : row;
 }

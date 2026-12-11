@@ -119,10 +119,11 @@ async function verifiedDomain(env: Env, workspaceId: string, domain: string): Pr
 async function checkMailboxTarget(env: Env, workspaceId: string, mailbox: string, appId: string): Promise<void> {
   const dom = await verifiedDomain(env, workspaceId, mailbox.split("@")[1]);
   const [owned] = await securityDb(env)
-    .select({ id: app.id })
+    .select({ id: app.id, archivedAt: app.archivedAt })
     .from(app)
     .where(and(eq(app.id, appId), eq(app.workspaceId, workspaceId)));
   if (!dom || !owned) throw new RelayError("invalid input");
+  if (owned.archivedAt) throw new RelayError("app archived");
 }
 
 export async function inviteMember(env: Env, p: Principal, headers: Headers, input: InviteInput): Promise<{ id: string }> {

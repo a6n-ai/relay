@@ -15,6 +15,7 @@ import { apiKey, embedSession } from "../src/db/security/schema";
 import { LIMITS_KEY, type WorkspaceLimits } from "../src/core/limits";
 import { deleteAudienceHook, setAudienceHook } from "../src/services/audience-hook";
 import { createApp } from "../src/core/apps";
+import { createPersonalAddress } from "../src/core/addresses";
 import { clientFor } from "../src/do/client";
 import { resolveApiKey } from "../src/services/api-keys";
 import { addMember, cookieFor, createWorkspace, ORIGIN, setActive } from "./console-helpers";
@@ -270,27 +271,55 @@ describe("archive, restore and delete an app", { timeout: 60_000 }, () => {
     await expect(deleteApp(env, actor, appId)).rejects.toMatchObject({ message: "app has history" });
   });
 
-  it("deletes an app with a draft campaign, an empty list, a template and a webhook, leaving a clean slate", async () => {
+  it("deletes an app with a draft campaign, an empty list, a template and a webhook, leaving a clean slate and the sibling app intact", async () => {
     const { actor, workspaceId, appId } = await setup("life-draft@example.com", "Life Draft Co");
-    await createCampaign(env, actor, appId, { name: "Draft" });
-    await createList(env, actor, appId, { name: "Empty", consentSource: "express_optin" });
-    await createTemplate(env, actor, appId, { name: "T", subject: "s", html: "<p>x</p>", text: "x" });
-    await runInDurableObject(stubFor(workspaceId), (_i, state) => {
-      state.storage.sql.exec(
-        "INSERT INTO webhook (id, app_id, url, secret_enc, events, enabled, created_at, updated_at) VALUES ('whk_l', ?, 'https://x.test', 'e', '[]', 1, 1, 1)",
-        appId,
-      );
-      state.storage.sql.exec("INSERT INTO audience_hook (app_id, kind, url, enabled, created_at, updated_at) VALUES (?, 'https', 'https://x.test', 1, 1, 1)", appId);
-    });
+    const { id: otherId } = await addApp(env, actor, { name: "Other", slug: "other" });
+    const tables = ["campaign", "contact_list", "template", "automation", "webhook", "webhook_delivery", "audience_hook"];
+    const seed = async (id: string, tag: string) => {
+      await createCampaign(env, actor, id, { name: `Draft ${tag}` });
+      const list = await createList(env, actor, id, { name: `Empty ${tag}`, consentSource: "express_optin" });
+      const tpl = await createTemplate(env, actor, id, { name: `T ${tag}`, subject: "s", html: "<p>x</p>", text: "x" });
+      await runInDurableObject(stubFor(workspaceId), (_i, state) => {
+        const sql = state.storage.sql;
+        sql.exec("INSERT INTO webhook (id, app_id, url, secret_enc, events, enabled, created_at, updated_at) VALUES (?, ?, 'https://x.test', 'e', '[]', 1, 1, 1)", `whk_${tag}`, id);
+        sql.exec(
+          "INSERT INTO webhook_delivery (id, webhook_id, app_id, message_id, event, payload_key, next_attempt_at, created_at, updated_at) VALUES (?, ?, ?, 'm', 'sent', 'k', 1, 1, 1)",
+          `whd_${tag}`, `whk_${tag}`, id,
+        );
+        sql.exec(
+          "INSERT INTO automation (id, app_id, name, list_id, template_id, from_email, delay_hours, created_at, updated_at) VALUES (?, ?, 'A', ?, ?, 'a@b.test', 1, 1, 1)",
+          `aut_${tag}`, id, list.id, tpl.id,
+        );
+        sql.exec("INSERT INTO automation_run (automation_id, email, due_at, created_at) VALUES (?, 'r@x.test', 1, 1)", `aut_${tag}`);
+        sql.exec("INSERT INTO audience_hook (app_id, kind, url, enabled, created_at, updated_at) VALUES (?, 'https', 'https://x.test', 1, 1, 1)", id);
+      });
+    };
+    await seed(appId, "one");
+    await seed(otherId, "two");
     expect((await appStanding(env, actor, appId)).canDelete).toBe(true);
 
     await deleteApp(env, actor, appId);
-    const tables = ["campaign", "contact_list", "contact_list_member", "template", "automation", "webhook", "audience_hook"];
-    const left = await runInDurableObject(stubFor(workspaceId), (_i, state) =>
-      tables.map((t) => state.storage.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${t} WHERE app_id = ?`, appId).one().n),
-    );
-    expect(left).toEqual(tables.map(() => 0));
+    const count = (id: string) =>
+      runInDurableObject(stubFor(workspaceId), (_i, state) => [
+        ...tables.map((t) => state.storage.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${t} WHERE app_id = ?`, id).one().n),
+        state.storage.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM automation_run WHERE automation_id = ?", `aut_${id === appId ? "one" : "two"}`).one().n,
+      ]);
+    expect(await count(appId)).toEqual([...tables, "automation_run"].map(() => 0));
+    expect(await count(otherId)).toEqual([...tables, "automation_run"].map(() => 1));
     expect(await stubFor(workspaceId).appHistory(workspaceId, appId)).toEqual({ messages: 0, campaigns: 0, members: 0 });
+    await expect(getApp(env, actor, otherId)).resolves.toMatchObject({ id: otherId });
+  });
+
+  it("keeps team mailboxes out of the address list, counts them, and refuses delete with a plain reason", async () => {
+    const { actor, workspaceId, appId } = await setup("life-box@example.com", "Life Box Co");
+    const boxId = await createPersonalAddress(env, { workspaceId, appId, email: "ravi@life-box.test", ownerUserId: "usr_life_box", displayName: "Ravi" });
+    await coreDb(env).update(address).set({ closedAt: new Date() }).where(eq(address.id, boxId));
+    await createPersonalAddress(env, { workspaceId, appId, email: "asha@life-box.test", ownerUserId: "usr_life_box2", displayName: "Asha" });
+
+    const standing = await appStanding(env, actor, appId);
+    expect(standing).toMatchObject({ canDelete: false, addresses: [], mailboxes: 2 });
+    await expect(deleteApp(env, actor, appId)).rejects.toMatchObject({ status: 409, message: "app has mailboxes" });
+    await expect(getApp(env, actor, appId)).resolves.toMatchObject({ id: appId });
   });
 
   it("refuses to delete an app with an address and lists it", async () => {

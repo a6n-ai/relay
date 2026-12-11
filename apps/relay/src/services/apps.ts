@@ -172,17 +172,22 @@ const appKeys = (workspaceId: string, appId: string) =>
 
 export async function appStanding(env: Env, p: Principal, appId: string) {
   const { archivedAt } = await getApp(env, p, appId);
-  const [history, addresses] = await Promise.all([
+  const [history, addresses, [boxes]] = await Promise.all([
     clientFor(env, p.workspaceId).appHistory(p.workspaceId, appId),
     coreDb(env)
       .select({ id: address.id, email: address.email })
       .from(address)
-      .where(and(eq(address.workspaceId, p.workspaceId), eq(address.appId, appId)))
+      .where(and(eq(address.workspaceId, p.workspaceId), eq(address.appId, appId), ne(address.kind, "personal")))
       .orderBy(asc(address.email)),
+    coreDb(env)
+      .select({ n: count() })
+      .from(address)
+      .where(and(eq(address.workspaceId, p.workspaceId), eq(address.appId, appId), eq(address.kind, "personal"))),
   ]);
   const { messages, campaigns, members } = history;
+  const mailboxes = boxes.n;
   // Explicit fields: the RPC result carries a Symbol.dispose member that must not reach the serialized loader data.
-  return { canDelete: !(messages || campaigns || members) && addresses.length === 0, history: { messages, campaigns, members }, addresses, archivedAt };
+  return { canDelete: !(messages || campaigns || members || mailboxes) && addresses.length === 0, history: { messages, campaigns, members }, addresses, mailboxes, archivedAt };
 }
 
 // Keys go off with the app and stay off on restore: a person turns a key back on by making a new one.
@@ -209,6 +214,7 @@ export async function deleteApp(env: Env, p: Principal, appId: string): Promise<
   if (standing.addresses.length) {
     throw new RelayError("app has addresses", undefined, `${APP_HAS_ADDRESSES_LEAD} ${standing.addresses.map((a) => a.email).join(", ")}.`);
   }
+  if (standing.mailboxes) throw new RelayError("app has mailboxes");
   if (!standing.canDelete) throw new RelayError("app has history");
   await clientFor(env, p.workspaceId).deleteAppData(p.workspaceId, appId);
   const db = securityDb(env);
