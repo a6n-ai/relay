@@ -3,6 +3,8 @@ import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { requireActor } from "../src/console/actor";
 import { getMessage, listMessages } from "../src/services/inbox";
+import { createCampaign } from "../src/services/campaigns";
+import { createList } from "../src/services/lists";
 import { createAddress, createAddressGrant } from "../src/core/addresses";
 import { clientFor } from "../src/do/client";
 import { securityDb } from "../src/db/security/client";
@@ -709,5 +711,34 @@ describe("campaign message content", () => {
     expect(view.text).toBeNull();
     const html = await SELF.fetch(`${ORIGIN}/api/console/messages/msg_camp_gone_read/html`, { headers: { cookie: t.cookie } });
     expect(html.status).toBe(404);
+  });
+});
+
+describe("record list pages", () => {
+  it("shows status chips on messages, picks the app in the header only, and numbers no rows", async () => {
+    const t = await tenant("chips");
+    await seed(t.workspaceId, [{ appId: t.appA, direction: "out", toEmail: "x@example.com", subject: "Chip subject", createdAt: 1000 }]);
+    await createList(env, t.owner, t.appA, { name: "Chip list", consentSource: "purchase" });
+    await createCampaign(env, t.owner, t.appA, { name: "Chip campaign" });
+    await clientFor(env, t.workspaceId).createTemplate(t.workspaceId, t.appA, { name: "Chip template", subject: "S", html: "<p>a</p>", text: "a" });
+    const page = async (path: string) => (await SELF.fetch(`${ORIGIN}${path}`, { headers: { cookie: t.cookie } })).text();
+
+    const pages: [string, string][] = [
+      ["/messages?dir=out", "Chip subject"],
+      [`/lists?appId=${t.appA}`, "Chip list"],
+      [`/campaigns?appId=${t.appA}`, "Chip campaign"],
+      [`/campaigns/templates?appId=${t.appA}`, "Chip template"],
+    ];
+    for (const [path, row] of pages) {
+      const html = await page(path);
+      expect(html, path).toContain(row);
+      expect(html, path).not.toMatch(/>#<\/th>/);
+      expect(html, path).not.toContain('aria-label="Grid view"');
+    }
+    const messages = await page("/messages?dir=out");
+    expect(messages).toContain('aria-label="Status"');
+    for (const chip of [">Queued<", ">Sent<", ">Failed<", ">Suppressed<"]) expect(messages).toContain(chip);
+    expect(messages).not.toContain("lucide-list-filter");
+    expect(await page(`/lists?appId=${t.appA}`)).not.toContain("lucide-list-filter");
   });
 });

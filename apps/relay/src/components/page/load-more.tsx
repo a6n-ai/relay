@@ -3,12 +3,6 @@ import { Link } from "@tanstack/react-router";
 import { Loader2Icon } from "lucide-react";
 import type { FileRouteTypes } from "../../routeTree.gen";
 
-const withoutOffset = (s?: Record<string, unknown>) => {
-  if (!s) return s;
-  const { offset: _o, ...rest } = s;
-  return rest;
-};
-
 export function LoadMore({
   hasMore,
   loading = false,
@@ -18,8 +12,6 @@ export function LoadMore({
   search,
   resetTo,
   resetSearch,
-  offset,
-  pageSize,
 }: {
   hasMore: boolean;
   loading?: boolean;
@@ -29,8 +21,6 @@ export function LoadMore({
   search?: Record<string, unknown>;
   resetTo?: FileRouteTypes["to"];
   resetSearch?: Record<string, unknown>;
-  offset?: number;
-  pageSize?: number;
 }) {
   if (!hasMore && !resetTo) return null;
   const spinner = loading ? <Loader2Icon className="animate-spin" /> : null;
@@ -38,7 +28,7 @@ export function LoadMore({
     <div className="flex items-center justify-center gap-2 p-4">
       {hasMore ? (
         to ? (
-          <Button variant="outline" render={<Link to={to} params={params} search={pageSize === undefined ? search : { ...search, offset: (offset ?? 0) + pageSize }} />}>
+          <Button variant="outline" render={<Link to={to} params={params} search={search} />}>
             {spinner}Show older
           </Button>
         ) : (
@@ -48,7 +38,7 @@ export function LoadMore({
         )
       ) : null}
       {resetTo ? (
-        <Button variant="ghost" render={<Link to={resetTo} params={params} search={withoutOffset(resetSearch)} />}>
+        <Button variant="ghost" render={<Link to={resetTo} params={params} search={resetSearch} />}>
           Back to newest
         </Button>
       ) : null}

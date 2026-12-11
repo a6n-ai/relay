@@ -36,20 +36,19 @@ import {
 } from "../../console/lists.fns";
 import { FormError, FormBody, FormActions } from "../../components/form/form-parts";
 import { type ConsentSource, type MemberView } from "../../shared/views";
-import { str, posInt } from "../../components/lib/route-search";
+import { str } from "../../components/lib/route-search";
 import { appName } from "../../shared/scope";
 import { useSubmit } from "../../components/lib/use-submit";
 import { emailSchema } from "../../shared/schemas";
 import type { Crumb } from "../../components/shell/page-header";
 
-type ListSearch = { appId?: string; cursor?: string; q?: string; offset?: number };
+type ListSearch = { appId?: string; cursor?: string; q?: string };
 
 export const Route = createFileRoute("/_app/lists_/$listId")({
   validateSearch: (search: Record<string, unknown>): ListSearch => ({
     appId: str(search.appId),
     cursor: str(search.cursor),
     q: str(search.q),
-    offset: posInt(search.offset),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId, cursor: search.cursor }),
   loader: async ({ deps, params }) => {
@@ -91,7 +90,6 @@ function ListDetailPage() {
   }
   const { list, members } = page;
   const appLabel = appName(shell.apps, search.appId, "This list's app");
-  const offset = search.cursor ? (search.offset ?? 0) : 0;
   async function remove(memberId: string) {
     await confirmAction(() => removeMemberFn({ data: { listId, memberId } }), "Contact removed", () => router.invalidate());
   }
@@ -224,7 +222,6 @@ function ListDetailPage() {
         rows={shown}
         rowKey={(m) => m.id}
         rowLabel={(m) => m.email}
-        offset={offset}
         menu={
           canWrite
             ? (m) => [
@@ -242,8 +239,6 @@ function ListDetailPage() {
         search={{ appId: search.appId, q: search.q, cursor: members.nextCursor }}
         resetTo={search.cursor ? "/lists/$listId" : undefined}
         resetSearch={{ appId: search.appId, q: search.q }}
-        offset={offset}
-        pageSize={members.rows.length}
       />
     </>
   );

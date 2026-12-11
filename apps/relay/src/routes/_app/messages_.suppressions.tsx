@@ -19,11 +19,11 @@ import { formatWhen } from "../../components/lib/format-date";
 import { addSuppressionFn, fetchSuppressions, removeSuppressionFn } from "../../console/suppressions.fns";
 import { FormError, FormBody, FormActions } from "../../components/form/form-parts";
 import { STREAMS, type SuppressionReason } from "../../shared/mail";
-import { oneOf, posInt, str, trimmed } from "../../components/lib/route-search";
+import { oneOf, str, trimmed } from "../../components/lib/route-search";
 import { useSubmit } from "../../components/lib/use-submit";
 
 type Blocked = { email: string; reason: SuppressionReason };
-type SuppressionsSearch = { prefix?: string; cursor?: string; stream?: StreamFilter; offset?: number };
+type SuppressionsSearch = { prefix?: string; cursor?: string; stream?: StreamFilter };
 
 const STREAM_FILTERS = ["all", ...STREAMS] as const;
 type StreamFilter = (typeof STREAM_FILTERS)[number];
@@ -36,7 +36,6 @@ export const Route = createFileRoute("/_app/messages_/suppressions")({
     prefix: trimmed(search.prefix),
     cursor: str(search.cursor),
     stream: oneOf(STREAM_FILTERS, search.stream),
-    offset: posInt(search.offset),
   }),
   loaderDeps: ({ search }) => ({ prefix: search.prefix, cursor: search.cursor }),
   loader: ({ deps }) => fetchSuppressions({ data: deps }),
@@ -67,7 +66,6 @@ function SuppressionsPage() {
   }
   // The server has no stream filter, so the facet narrows the rows loaded on this page.
   const rows = search.stream ? page.rows.filter((s) => (search.stream === "all" ? !s.stream : s.stream === search.stream)) : page.rows;
-  const offset = search.cursor ? (search.offset ?? 0) : 0;
   return (
     <>
       <PageHeader />
@@ -109,7 +107,6 @@ function SuppressionsPage() {
           { header: "Added", secondary: true, kind: "time", cell: (s) => formatWhen(s.createdAt) },
         ]}
         rows={rows}
-        offset={offset}
         rowKey={(s) => `${s.email}:${s.reason}`}
         rowLabel={(s) => s.email}
         empty={search.stream && page.nextCursor ? "None on this page" : "No suppressed addresses match."}
@@ -133,8 +130,6 @@ function SuppressionsPage() {
         search={{ prefix: search.prefix, stream: search.stream, cursor: page.nextCursor }}
         resetTo={search.cursor ? "/messages/suppressions" : undefined}
         resetSearch={{ prefix: search.prefix, stream: search.stream }}
-        offset={offset}
-        pageSize={page.rows.length}
       />
     </>
   );

@@ -47,7 +47,8 @@ function MessagePage() {
     ...(m.direction === "in"
       ? [{ label: "Received", at: m.createdAt }]
       : [{ label: "Queued", at: m.createdAt }, ...(m.sentAt === null ? [] : [{ label: "Sent", at: m.sentAt }])]),
-    ...m.events.map((e) => ({ label: e.type, at: e.occurredAt, detail: e.detail })),
+    // The sentAt row above already says "Sent".
+    ...m.events.filter((e) => e.type !== "Send" || m.sentAt === null).map((e) => ({ label: e.type, at: e.occurredAt, detail: e.detail })),
     ...(m.status === "failed" ? [{ label: "Failed", at: m.updatedAt, detail: m.error }] : []),
   ];
 

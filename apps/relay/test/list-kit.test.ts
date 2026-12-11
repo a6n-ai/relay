@@ -2,12 +2,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FilterMenu } from "../src/components/page/filter-menu";
 import { fillPath } from "../src/components/lib/path";
 import { viewPref } from "../src/components/page/view-pref";
+import { eventLabel } from "../src/components/messages/event-label";
 
 describe("list kit", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("drops the cursor and row offset on a new filter", () => {
-    expect(FilterMenu({ facets: [], value: {}, onChange: () => {} }).props.reset).toEqual(["cursor", "offset"]);
+  it("drops the cursor on a new filter", () => {
+    expect(FilterMenu({ facets: [], value: {}, onChange: () => {} }).props.reset).toEqual(["cursor"]);
   });
 
   it("falls back to list for unknown stored values", () => {
@@ -27,5 +28,24 @@ describe("kit row links", () => {
   it("puts route params into the path", () => {
     expect(fillPath("/apps/$appId/webhooks/$webhookId", { appId: "a1", webhookId: "w1" })).toBe("/apps/a1/webhooks/w1");
     expect(fillPath("/apps")).toBe("/apps");
+  });
+});
+
+describe("event names", () => {
+  it("shows plain words for provider event types and keeps the rest", () => {
+    const names = {
+      Send: "Sent",
+      Delivery: "Delivered",
+      Open: "Opened",
+      Click: "Clicked",
+      Bounce: "Bounced",
+      Complaint: "Marked as spam",
+      DeliveryDelay: "Delayed",
+      Reject: "Rejected",
+      RenderingFailure: "Could not be built",
+      Queued: "Queued",
+      toString: "toString",
+    };
+    for (const [type, label] of Object.entries(names)) expect(eventLabel(type)).toBe(label);
   });
 });

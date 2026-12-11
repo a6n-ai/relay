@@ -1,8 +1,10 @@
-import { type Column, ResourceTable as KitResourceTable } from "@foundry/ui/admin/resource-table";
+import type { Column } from "@foundry/ui/admin/resource-table";
+import { ConsoleLink } from "@foundry/ui/admin/router";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@foundry/ui/table";
 import type { ReactNode } from "react";
 import type { FileRouteTypes } from "../../routeTree.gen";
 import { fillPath } from "../lib/path";
-import { type RowAction, toKitActions } from "./row-menu";
+import { type RowAction, RowMenu } from "./row-menu";
 
 export { CellWhen, type Column } from "@foundry/ui/admin/resource-table";
 
@@ -17,23 +19,97 @@ type Props<T> = {
   rows: T[];
   rowKey: (row: T) => string;
   empty: ReactNode;
-  offset?: number;
 } & (
   | { rowHref?: undefined; menu?: undefined; rowLabel?: (row: T) => string }
-  // rowLabel is the record's name: the kit reads it out as "Open <name>" and "<name> actions".
+  // rowLabel is the record's name: it is read out as "Open <name>" and "<name> actions".
   | { rowHref?: (row: T) => RowHref; menu?: (row: T) => RowAction[]; rowLabel: (row: T) => string }
 );
 
-export function ResourceTable<T>({ rowHref, menu, rowLabel, ...props }: Props<T>) {
-  const links = {
-    rowLabel,
-    rowHref:
-      rowHref &&
-      ((row: T) => {
-        const { to, params, search } = rowHref(row);
-        return { to: fillPath(to, params), search: search as Record<string, unknown> | undefined };
-      }),
-    menu: menu && ((row: T) => toKitActions(menu(row))),
-  };
-  return <KitResourceTable {...props} {...(links as { rowLabel: (row: T) => string })} />;
+// The kit's table without its row-number column, which it cannot turn off.
+const KIND = { name: "font-medium", mono: "font-mono text-xs", url: "break-all font-mono text-xs", time: "text-xs tabular-nums" } as const;
+
+// Only real controls sit above the row's overlay link; text, names and badges fall through to it.
+const ROW_LINK =
+  "relative hover:bg-muted/50 [&_td_:is(a,button,input,select,textarea,label,[role=switch],[role=checkbox],[role=combobox],[role=menuitem]):not([data-row-link])]:relative [&_td_:is(a,button,input,select,textarea,label,[role=switch],[role=checkbox],[role=combobox],[role=menuitem]):not([data-row-link])]:z-10";
+
+// Secondary columns drop out under sm, so a phone never cuts a cell mid-word.
+const cellClass = (c: { numeric?: boolean; secondary?: boolean }) =>
+  [c.numeric && "text-right tabular-nums", c.secondary && "hidden sm:table-cell"].filter(Boolean).join(" ") || undefined;
+
+// Plain text is cut short so one long address or subject cannot push the row off a phone.
+const TRUNCATE = "block max-w-32 truncate sm:max-w-64 xl:max-w-80";
+
+function cellContent<T>(column: Column<T>, row: T) {
+  const content = column.cell(row);
+  const kind = column.kind ? KIND[column.kind] : undefined;
+  if (typeof content === "string" && !column.numeric && column.kind !== "time")
+    return (
+      <span className={kind ? `${TRUNCATE} ${kind}` : TRUNCATE} title={content}>
+        {content}
+      </span>
+    );
+  return kind ? <span className={kind}>{content}</span> : content;
+}
+
+export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLabel, menu }: Props<T>) {
+  return (
+    <div className="px-4 pb-4 in-data-[slot=card-content]:p-0">
+      <Table>
+        {rows.length === 0 ? (
+          <TableBody>
+            <TableRow data-table-empty>
+              <TableCell colSpan={columns.length + (menu ? 1 : 0)}>
+                {typeof empty === "string" ? <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p> : empty}
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        ) : (
+          <>
+            <TableHeader>
+              <TableRow>
+                {columns.map((c) => (
+                  <TableHead key={c.header} className={cellClass(c)}>
+                    {c.header}
+                  </TableHead>
+                ))}
+                {menu ? (
+                  <TableHead className="w-10">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                ) : null}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => {
+                const href = rowHref?.(row);
+                return (
+                  <TableRow key={rowKey(row)} className={href ? ROW_LINK : undefined}>
+                    {columns.map((c, i) => (
+                      <TableCell key={c.header} className={cellClass(c)}>
+                        {cellContent(c, row)}
+                        {href && i === 0 ? (
+                          <ConsoleLink
+                            to={fillPath(href.to, href.params)}
+                            search={href.search as Record<string, unknown> | undefined}
+                            data-row-link
+                            aria-label={`Open ${rowLabel?.(row)}`}
+                            className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                          />
+                        ) : null}
+                      </TableCell>
+                    ))}
+                    {menu ? (
+                      <TableCell className="w-10 py-0 text-right">
+                        <RowMenu actions={menu(row)} label={`${rowLabel?.(row)} actions`} />
+                      </TableCell>
+                    ) : null}
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </>
+        )}
+      </Table>
+    </div>
+  );
 }
