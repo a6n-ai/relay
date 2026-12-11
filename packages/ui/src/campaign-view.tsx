@@ -1,10 +1,12 @@
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
-import type { Campaign, CampaignStats, RelayClient } from "@relay/sdk";
+import type { Campaign, CampaignStats, ListSummary, RelayClient } from "@relay/sdk";
 import { useState } from "react";
 import { useRelay } from "./provider";
 import { useRelayQuery } from "./hooks";
+import { CampaignSummary } from "./parts/campaign-summary";
+import { EmailPreview } from "./parts/email-preview";
 import { ErrorState, FormError, failureCopy } from "./parts/error-state";
 import { MeterBar } from "./parts/meter-bar";
 import { StatTile } from "./parts/stat-tile";
@@ -18,6 +20,7 @@ export function CampaignView({ id, onBack, onEdit }: { id: string; onBack: () =>
   const client = useRelay();
   const campaign = useRelayQuery([id], (c) => c.campaigns.get(id));
   const stats = useRelayQuery([id], (c) => c.campaigns.stats(id));
+  const lists = useRelayQuery(["lists"], (c) => c.lists.list());
   const failed = campaign.error ?? stats.error;
   if (failed)
     return (
@@ -41,6 +44,8 @@ export function CampaignView({ id, onBack, onEdit }: { id: string; onBack: () =>
     <CampaignDetail
       campaign={campaign.data}
       stats={stats.data}
+      // A lists failure only costs the names: the audience then reads as a count.
+      lists={lists.data ?? undefined}
       onBack={onBack}
       onEdit={onEdit}
       run={async (what) => {
@@ -56,12 +61,16 @@ export function CampaignView({ id, onBack, onEdit }: { id: string; onBack: () =>
 export function CampaignDetail({
   campaign: c,
   stats: s,
+  lists,
+  samples,
   run,
   onBack,
   onEdit,
 }: {
   campaign: Campaign;
   stats: CampaignStats;
+  lists?: ListSummary[];
+  samples?: Record<string, string>;
   run: (what: CampaignRun) => Promise<void>;
   onBack: () => void;
   onEdit: (id: string) => void;
@@ -152,6 +161,8 @@ export function CampaignDetail({
 
       <FormError message={act.error} />
 
+      <CampaignSummary campaign={c} lists={lists} />
+
       <div className="flex items-center gap-3">
         <MeterBar percent={percent} />
         <span className="text-xs tabular-nums text-muted-foreground">
@@ -163,6 +174,11 @@ export function CampaignDetail({
           <StatTile key={label} label={label} value={String(value)} />
         ))}
       </div>
+
+      <section className="grid gap-2">
+        <h3 className="text-sm font-medium">Email</h3>
+        <EmailPreview html={c.html} samples={samples} />
+      </section>
     </div>
   );
 }

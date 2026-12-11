@@ -4,3 +4,5 @@ export { Campaigns } from "./campaigns";
 export { usePagedQuery, useRelayAction, useRelayQuery } from "./hooks";
 export { Logs } from "./logs";
 export { RelayProvider, useRelay } from "./provider";
+export { CampaignSummary } from "./parts/campaign-summary";
+export { EmailPreview, fillSamples } from "./parts/email-preview";
