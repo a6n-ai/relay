@@ -151,6 +151,13 @@ describe("console shell", { timeout: 60_000 }, () => {
     }
   });
 
+  it("renders the inset shell", async () => {
+    const owner = await cookieFor("owner-inset@example.com", "admin");
+    const wsId = await createWorkspace(owner, "Inset Co");
+    await setActive(owner, wsId);
+    expect(await (await getPage("/", owner)).text()).toContain('data-variant="inset"');
+  });
+
   it("shows the Lists nav item to an owner and hides it from billing", async () => {
     const owner = await cookieFor("owner-lists-nav@example.com", "admin");
     const wsId = await createWorkspace(owner, "Lists Nav Co");

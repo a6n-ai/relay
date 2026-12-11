@@ -57,11 +57,12 @@ export function FindPalette({ shell }: { shell: Shell }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={cn(focusRing, "flex h-9 w-full items-center gap-2 rounded-(--ui-radius-control) border bg-sidebar px-3 text-sm text-muted-foreground hover:text-foreground")}
+        className={cn(focusRing, "flex h-9 w-full items-center gap-2 rounded-(--ui-radius-control) border bg-sidebar px-3 text-sm text-muted-foreground hover:text-foreground group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0")}
+        aria-label="Find"
       >
         <SearchIcon className="size-4" />
-        <span className="flex-1 text-left">Find</span>
-        <Kbd>F</Kbd>
+        <span className="flex-1 text-left group-data-[collapsible=icon]:hidden">Find</span>
+        <Kbd className="group-data-[collapsible=icon]:hidden">F</Kbd>
       </button>
       <CommandDialog open={open} onOpenChange={setOpen} title="Find" description="Jump to a page, app or action" className="duration-0">
         <Command>

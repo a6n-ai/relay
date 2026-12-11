@@ -60,12 +60,12 @@ export function UserMenu({ email, name }: { email: string; name?: string }) {
   }
 
   return (
-    <div className="flex items-center gap-2 px-2 py-1">
+    <div className="flex items-center gap-2 px-2 py-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
       <Avatar size="sm">
         <AvatarFallback>{initials(name ?? email)}</AvatarFallback>
       </Avatar>
       <Tooltip>
-        <TooltipTrigger render={<span className="min-w-0 flex-1 truncate text-sm text-sidebar-foreground" />}>{email}</TooltipTrigger>
+        <TooltipTrigger render={<span className="min-w-0 flex-1 truncate text-sm text-sidebar-foreground group-data-[collapsible=icon]:hidden" />}>{email}</TooltipTrigger>
         <TooltipContent side="top">{email}</TooltipContent>
       </Tooltip>
       <DropdownMenu>

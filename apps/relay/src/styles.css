@@ -172,7 +172,7 @@ body:has(.admin-ui) {
 [data-slot="sidebar"] [data-slot="sidebar-menu-button"] {
   font-size: 0.875rem;
 }
-/* The content panel: a bordered, rounded card beside the sidebar on desktop, full-bleed on mobile. */
+/* The inset content panel: Foundry gives the margin, Relay swaps its shadow for a border. */
 @media (min-width: 768px) {
   .admin-ui {
     --ui-radius-panel: 1rem;
@@ -184,11 +184,11 @@ body:has(.admin-ui) {
     overflow: hidden;
   }
 }
-/* A table inside a card is flush with the card edges: the card is the frame, so the table drops its own ring and inset. */
-[data-slot="card-content"]:has([data-slot="table-container"]) {
-  padding-inline: 0;
-}
+/* A table inside a card is flush with the card edges: the card is the frame, so the table drops its own ring and inset.
+   Only the table moves out; the forms and notes beside it keep the card padding. */
 [data-slot="card-content"] [data-slot="table-container"] {
+  margin-inline: calc(var(--card-spacing) * -1);
+  width: auto;
   --ui-table-ring: transparent;
   border-radius: 0;
 }

@@ -85,7 +85,7 @@ export function AppShell({ shell, find, children }: { shell: Shell; find?: React
   return (
     <SidebarProvider>
       <CloseOnNavigate />
-      <Sidebar collapsible="icon" variant="sidebar">
+      <Sidebar collapsible="icon" variant="inset">
         <SidebarHeader>
           <WorkspaceSwitcher active={shell.active} workspaces={shell.workspaces} />
           {find}
