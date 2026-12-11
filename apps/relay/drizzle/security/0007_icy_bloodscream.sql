@@ -1,0 +1,1 @@
+ALTER TABLE `app` ADD `archived_at` integer;

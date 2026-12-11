@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { coreDb } from "../db/core/client";
 import { address, sendingDomain, workspaceProfile } from "../db/core/schema";
 import { securityDb } from "../db/security/client";
-import { workspace } from "../db/security/schema";
+import { app, workspace } from "../db/security/schema";
 import type { Env } from "../env";
 import { senderDomainJoin, verifiedSenderWhere } from "./sending-domain";
 import { ensureWorkspaceProfile } from "./workspace-profile";
@@ -30,11 +30,15 @@ export async function loadWorkspaceLimits(env: Env, workspaceId: string): Promis
     .select({ quota: workspaceProfile.monthlyMessageQuota, postalAddress: workspaceProfile.physicalAddress })
     .from(workspaceProfile)
     .where(eq(workspaceProfile.workspaceId, workspaceId));
-  const rows = await coreDb(env)
+  // An archived app cannot send: its addresses are left out, so every send path refuses them as an unknown sender.
+  const archived = new Set(
+    (await securityDb(env).select({ id: app.id }).from(app).where(and(eq(app.workspaceId, workspaceId), isNotNull(app.archivedAt)))).map((a) => a.id),
+  );
+  const rows = (await coreDb(env)
     .select({ email: address.email, appId: address.appId, name: address.displayName, replyTo: address.replyTo, sesRegion: sendingDomain.sesRegion })
     .from(address)
     .innerJoin(sendingDomain, senderDomainJoin)
-    .where(verifiedSenderWhere(workspaceId));
+    .where(verifiedSenderWhere(workspaceId))).filter((r) => !archived.has(r.appId));
   return {
     monthlyQuota: profile?.quota ?? DEFAULT_MONTHLY_QUOTA,
     postalAddress: profile?.postalAddress ?? null,

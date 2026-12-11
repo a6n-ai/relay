@@ -18,7 +18,7 @@ import { type AudiencePreview, type CampaignStats, type CampaignView, type ListV
 import { startCampaignRun, stopRun, verifiedSenders } from "./campaign-run";
 import { refreshWorkspaceLimits } from "./limits";
 import { audit, owned, type Principal } from "./principal";
-import { ownApp } from "./apps";
+import { ownApp, ownWritableApp } from "./apps";
 import type { campaignCreateInput } from "./schemas";
 
 type CampaignResult = CampaignView & { consoleUrl?: string };
@@ -50,7 +50,7 @@ export async function campaignStats(env: Env, p: Principal, id: string): Promise
 }
 
 export async function createCampaign(env: Env, p: Principal, appId: string, input: z.infer<typeof campaignCreateInput>): Promise<CampaignResult> {
-  await ownApp(env, p, appId);
+  await ownWritableApp(env, p, appId);
   const audience = input.audienceKind ? { audienceKind: input.audienceKind, audienceQuery: input.audienceQuery ?? null } : undefined;
   const campaign = await clientFor(env, p.workspaceId).createCampaign(p.workspaceId, appId, input.name, input.templateId, audience);
   if (campaign === "template_missing") throw new RelayError("not found");

@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { read, run } from "./guard";
 import { READ, WRITE } from "./needs";
-import { addApp, createKey, deleteKey, getApp, getDefaultSenders, listApps, listKeys, renameApp, renameKey, revokeKey, setDefaultSenders } from "../services/apps";
+import { addApp, appStanding, archiveApp, createKey, deleteApp, deleteKey, getApp, getDefaultSenders, listApps, listKeys, renameApp, renameKey, restoreApp, revokeKey, setDefaultSenders } from "../services/apps";
 import { getEmbedOrigins, setEmbedOrigins } from "../services/embed-origins";
 import { deleteAudienceHook, getAudienceHook, setAudienceHook } from "../services/audience-hook";
 import { appId, slug, validate } from "./schemas";
@@ -59,6 +59,22 @@ export const deleteAudienceHookFn = createServerFn({ method: "POST" })
 export const setAppDefaultSendersFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ appId, transactionalId: id.nullable(), marketingId: id.nullable() })))
   .handler(({ data }) => run(EDIT, (p) => setDefaultSenders(env, p, data.appId, data)));
+
+export const archiveAppFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ appId })))
+  .handler(({ data }) => run(EDIT, (p) => archiveApp(env, p, data.appId)));
+
+export const restoreAppFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ appId })))
+  .handler(({ data }) => run(EDIT, (p) => restoreApp(env, p, data.appId)));
+
+export const deleteAppFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ appId })))
+  .handler(({ data }) => run(EDIT, (p) => deleteApp(env, p, data.appId)));
+
+export const fetchAppStanding = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ appId })))
+  .handler(({ data }) => read(VIEW, (p) => appStanding(env, p, data.appId)));
 
 export const updateAppFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id, name })))

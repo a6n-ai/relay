@@ -104,7 +104,7 @@ export async function moveAddress(env: Env, workspaceId: string, id: string, toA
   const [target] = await securityDb(env)
     .select({ id: app.id })
     .from(app)
-    .where(and(eq(app.id, toAppId), eq(app.workspaceId, workspaceId)));
+    .where(and(eq(app.id, toAppId), eq(app.workspaceId, workspaceId), isNull(app.archivedAt)));
   if (!target) return "bad_app";
   await coreDb(env).update(address).set({ appId: toAppId, updatedAt: new Date() }).where(eq(address.id, id));
   await clearDefaultSenders(env, workspaceId, [id]);
@@ -134,5 +134,7 @@ export async function inboxForRecipient(
     .select({ addressId: address.id, workspaceId: address.workspaceId, appId: address.appId, kind: address.kind })
     .from(address)
     .where(and(eq(address.email, email.trim().toLowerCase()), inArray(address.kind, ["inbox", "both", "personal"]), isNull(address.closedAt)));
-  return row ?? null;
+  if (!row) return null;
+  const [owner] = await securityDb(env).select({ archivedAt: app.archivedAt }).from(app).where(eq(app.id, row.appId));
+  return owner?.archivedAt ? null : row;
 }

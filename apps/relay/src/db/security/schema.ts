@@ -143,6 +143,8 @@ export const app = sqliteTable(
     defaultMarketingAddressId: text("default_marketing_address_id"),
     // JSON array of https origins allowed to embed this app's staff screens.
     embedOrigins: text("embed_origins").notNull().default("[]"),
+    // Set while the app is archived: its keys are off, its addresses cannot send, and pickers hide it.
+    archivedAt: timestamp("archived_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

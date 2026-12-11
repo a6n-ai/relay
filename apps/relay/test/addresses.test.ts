@@ -156,6 +156,16 @@ describe("moving an address to another app", () => {
     expect((await inboxForRecipient(env, "d@mv-def.test"))?.appId).toBe(t.secondId);
   });
 
+  it("answers no inbox for an archived app's address and refuses to move an address into it", async () => {
+    const t = await twoApps("mv-arch");
+    const { id } = await createAddress(env, { workspaceId: t.workspaceId, appId: t.appId, email: "in@mv-arch.test", kind: "both" });
+    expect(await inboxForRecipient(env, "in@mv-arch.test")).not.toBeNull();
+    await securityDb(env).update(app).set({ archivedAt: new Date() }).where(eq(app.id, t.appId));
+    expect(await inboxForRecipient(env, "in@mv-arch.test")).toBeNull();
+    await securityDb(env).update(app).set({ archivedAt: new Date() }).where(eq(app.id, t.secondId));
+    expect(await moveAddressRow(env, t.workspaceId, id, t.secondId)).toBe("bad_app");
+  });
+
   it("service refuses while a campaign or automation of the app sends from the address, naming them", async () => {
     const t = await twoApps("mv-use");
     const p = { workspaceId: t.workspaceId, appId: null, userId: null, keyId: null };

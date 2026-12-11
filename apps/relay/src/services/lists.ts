@@ -8,7 +8,7 @@ import { MEMBERS_IMPORT_MAX } from "../shared/limits";
 import type { MemberInput } from "../shared/schemas";
 import { type ListView, type MemberView } from "../shared/views";
 import { audit, owned, type Principal } from "./principal";
-import { ownApp } from "./apps";
+import { ownApp, ownWritableApp } from "./apps";
 
 const ownedList = async (env: Env, p: Principal, listId: string): Promise<ListView> => owned(p, await clientFor(env, p.workspaceId).getList(p.workspaceId, listId));
 
@@ -24,7 +24,7 @@ export async function listLists(env: Env, p: Principal, appId: string): Promise<
 }
 
 export async function createList(env: Env, p: Principal, appId: string, input: ListInput): Promise<ListView> {
-  await ownApp(env, p, appId);
+  await ownWritableApp(env, p, appId);
   const list = await clientFor(env, p.workspaceId).createList(p.workspaceId, appId, input);
   await audit(env, p, "list.create", list.id, { appId });
   return list;

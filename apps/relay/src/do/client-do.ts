@@ -28,6 +28,7 @@ import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult
 import * as schema from "./client-schema";
 import { blockSummaryRows, listBlockRows } from "./blocks";
 import { senderUses } from "./sender-uses";
+import { appHistory, deleteAppData, type AppHistory } from "./app-history";
 import { describeError } from "../core/log";
 import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, previewAudienceRows, recipientQuery, updateCampaignRow, type CampaignPatch, type CampaignSummary } from "./campaigns";
 import { CLIENT_MIGRATIONS, migrate } from "./migrations";
@@ -353,6 +354,21 @@ export class ClientDO extends DurableObject<Env> {
   async senderUses(workspaceId: string, appId: string, email: string): Promise<{ campaigns: string[]; automations: string[] }> {
     await this.ready(workspaceId);
     return senderUses(this.db, appId, email);
+  }
+
+  async appHistory(workspaceId: string, appId: string): Promise<AppHistory> {
+    await this.ready(workspaceId);
+    return appHistory(this.db, appId);
+  }
+
+  // The history check repeats inside the transaction: mail can land between the caller's check and this delete.
+  async deleteAppData(workspaceId: string, appId: string): Promise<void> {
+    await this.ready(workspaceId);
+    this.ctx.storage.transactionSync(() => {
+      const h = appHistory(this.db, appId);
+      if (h.messages || h.campaigns || h.members) throw new RelayError("app has history");
+      deleteAppData(this.db, appId);
+    });
   }
 
   async updateWebhook(workspaceId: string, appId: string, id: string, patch: WebhookPatch): Promise<WebhookView | null> {

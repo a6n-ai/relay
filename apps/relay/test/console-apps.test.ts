@@ -1,8 +1,18 @@
-import { env, SELF } from "cloudflare:test";
+import { env, runInDurableObject, SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { requireActor } from "../src/console/actor";
 import { uniqueViolation } from "../src/auth/session";
-import { addApp, createKey, deleteKey, getApp, listApps, listKeys, renameApp, renameKey, revokeKey } from "../src/services/apps";
+import { eq } from "drizzle-orm";
+import { addApp, appStanding, archiveApp, createKey, deleteApp, deleteKey, getApp, listApps, listKeys, renameApp, renameKey, restoreApp, revokeKey } from "../src/services/apps";
+import { createList } from "../src/services/lists";
+import { createCampaign } from "../src/services/campaigns";
+import { createTemplate } from "../src/services/templates";
+import { addAddress } from "../src/services/domains";
+import { coreDb } from "../src/db/core/client";
+import { address, sendingDomain } from "../src/db/core/schema";
+import { securityDb } from "../src/db/security/client";
+import { apiKey, embedSession } from "../src/db/security/schema";
+import { LIMITS_KEY, type WorkspaceLimits } from "../src/core/limits";
 import { deleteAudienceHook, setAudienceHook } from "../src/services/audience-hook";
 import { createApp } from "../src/core/apps";
 import { clientFor } from "../src/do/client";
@@ -196,5 +206,151 @@ describe("app audience hook", () => {
     await expect(renameApp(env, actorA, appB, "x")).rejects.toMatchObject({ status: 404 });
     await expect(renameKey(env, actorA, keyB, "x")).rejects.toMatchObject({ status: 404 });
     await expect(getApp(env, actorB, appB)).resolves.toMatchObject({ name: "Web" });
+  });
+});
+
+describe("archive, restore and delete an app", { timeout: 60_000 }, () => {
+  const stubFor = (workspaceId: string) => clientFor(env, workspaceId);
+  const sendersOf = (workspaceId: string) =>
+    runInDurableObject(stubFor(workspaceId), (_i, state) => Object.keys(state.storage.kv.get<WorkspaceLimits>(LIMITS_KEY)!.senders));
+
+  async function setup(email: string, name: string) {
+    const { cookie, workspaceId } = await workspaceFor(email, name);
+    const actor = await requireActor(env, headersFor(cookie), WRITE);
+    const { id: appId } = await addApp(env, actor, { name: "Web", slug: "web" });
+    return { actor, workspaceId, appId };
+  }
+  const keyRows = (workspaceId: string) => securityDb(env).select().from(apiKey).where(eq(apiKey.referenceId, workspaceId));
+
+  it("deletes an empty app and its keys", async () => {
+    const { actor, workspaceId, appId } = await setup("life-empty@example.com", "Life Empty Co");
+    const key = await createKey(env, actor, { appId, name: "k" });
+    expect(await appStanding(env, actor, appId)).toMatchObject({ canDelete: true, history: { messages: 0, campaigns: 0, members: 0 }, addresses: [], archivedAt: null });
+
+    await securityDb(env).insert(embedSession).values({
+      tokenHash: "h-life-empty", keyId: key.id, workspaceId, appId, subjectId: "s", grants: "{}", origin: "https://x.test", expiresAt: 1, createdAt: 1,
+    });
+    await deleteApp(env, actor, appId);
+    await expect(getApp(env, actor, appId)).rejects.toMatchObject({ status: 404 });
+    expect(await keyRows(workspaceId)).toEqual([]);
+    expect(await resolveApiKey(env, key.secret)).toBeNull();
+    expect(await securityDb(env).select().from(embedSession).where(eq(embedSession.keyId, key.id))).toEqual([]);
+  });
+
+  it("refuses to delete an app with a sent message, and archives it instead", async () => {
+    const { actor, workspaceId, appId } = await setup("life-hist@example.com", "Life Hist Co");
+    await runInDurableObject(stubFor(workspaceId), (_i, state) => {
+      state.storage.sql.exec(
+        "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, created_at, updated_at) VALUES ('msg_life', ?, 'out', 'transactional', 'sent', 'a@b.test', 'c@d.test', 'Hi', 1, 1)",
+        appId,
+      );
+    });
+    const standing = await appStanding(env, actor, appId);
+    expect(standing.canDelete).toBe(false);
+    expect(standing.history.messages).toBe(1);
+    await expect(deleteApp(env, actor, appId)).rejects.toMatchObject({ status: 409, message: "app has history" });
+    await expect(getApp(env, actor, appId)).resolves.toMatchObject({ id: appId });
+
+    await archiveApp(env, actor, appId);
+    expect(await getApp(env, actor, appId)).toMatchObject({ archivedAt: expect.any(Date) });
+  });
+
+  it("refuses to delete an app with a sent campaign or a list member", async () => {
+    const { actor, workspaceId, appId } = await setup("life-camp@example.com", "Life Camp Co");
+    const stub = stubFor(workspaceId);
+    const { id: campaignId } = (await createCampaign(env, actor, appId, { name: "Sent one" })) as { id: string };
+    await runInDurableObject(stub, (_i, state) => state.storage.sql.exec("UPDATE campaign SET status = 'sent' WHERE id = ?", campaignId));
+    await expect(deleteApp(env, actor, appId)).rejects.toMatchObject({ message: "app has history" });
+    expect((await appStanding(env, actor, appId)).history).toMatchObject({ campaigns: 1 });
+    await runInDurableObject(stub, (_i, state) => state.storage.sql.exec("DELETE FROM campaign"));
+
+    const list = await createList(env, actor, appId, { name: "L", consentSource: "express_optin" });
+    await stub.addMember(workspaceId, list.id, { email: "m@x.test" });
+    expect((await appStanding(env, actor, appId)).history).toMatchObject({ members: 1 });
+    await expect(deleteApp(env, actor, appId)).rejects.toMatchObject({ message: "app has history" });
+  });
+
+  it("deletes an app with a draft campaign, an empty list, a template and a webhook, leaving a clean slate", async () => {
+    const { actor, workspaceId, appId } = await setup("life-draft@example.com", "Life Draft Co");
+    await createCampaign(env, actor, appId, { name: "Draft" });
+    await createList(env, actor, appId, { name: "Empty", consentSource: "express_optin" });
+    await createTemplate(env, actor, appId, { name: "T", subject: "s", html: "<p>x</p>", text: "x" });
+    await runInDurableObject(stubFor(workspaceId), (_i, state) => {
+      state.storage.sql.exec(
+        "INSERT INTO webhook (id, app_id, url, secret_enc, events, enabled, created_at, updated_at) VALUES ('whk_l', ?, 'https://x.test', 'e', '[]', 1, 1, 1)",
+        appId,
+      );
+      state.storage.sql.exec("INSERT INTO audience_hook (app_id, kind, url, enabled, created_at, updated_at) VALUES (?, 'https', 'https://x.test', 1, 1, 1)", appId);
+    });
+    expect((await appStanding(env, actor, appId)).canDelete).toBe(true);
+
+    await deleteApp(env, actor, appId);
+    const tables = ["campaign", "contact_list", "contact_list_member", "template", "automation", "webhook", "audience_hook"];
+    const left = await runInDurableObject(stubFor(workspaceId), (_i, state) =>
+      tables.map((t) => state.storage.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${t} WHERE app_id = ?`, appId).one().n),
+    );
+    expect(left).toEqual(tables.map(() => 0));
+    expect(await stubFor(workspaceId).appHistory(workspaceId, appId)).toEqual({ messages: 0, campaigns: 0, members: 0 });
+  });
+
+  it("refuses to delete an app with an address and lists it", async () => {
+    const { actor, workspaceId, appId } = await setup("life-addr@example.com", "Life Addr Co");
+    await coreDb(env).insert(sendingDomain).values({ workspaceId, domain: "life-addr.test", sesRegion: "us-east-1", status: "verified" });
+    await addAddress(env, actor, { appId, email: "hi@life-addr.test", kind: "sender" });
+    const standing = await appStanding(env, actor, appId);
+    expect(standing).toMatchObject({ canDelete: false, addresses: [{ email: "hi@life-addr.test" }] });
+    await expect(deleteApp(env, actor, appId)).rejects.toMatchObject({ status: 409, message: expect.stringContaining("hi@life-addr.test") });
+    await expect(getApp(env, actor, appId)).resolves.toMatchObject({ id: appId });
+  });
+
+  it("answers not found for an app of another workspace and leaves it untouched", async () => {
+    const a = await setup("life-x-a@example.com", "Life X A Co");
+    const b = await setup("life-x-b@example.com", "Life X B Co");
+    const key = await createKey(env, b.actor, { appId: b.appId, name: "b" });
+    for (const fn of [archiveApp, restoreApp, deleteApp, appStanding]) await expect(fn(env, a.actor, b.appId)).rejects.toMatchObject({ status: 404 });
+    await expect(getApp(env, b.actor, b.appId)).resolves.toMatchObject({ archivedAt: null });
+    expect(await resolveApiKey(env, key.secret)).not.toBeNull();
+  });
+
+  it("archives: keys stop working, the app hides from the list, and restore brings it back with keys still off", async () => {
+    const { actor, appId } = await setup("life-arch@example.com", "Life Arch Co");
+    const key = await createKey(env, actor, { appId, name: "k" });
+    expect(await resolveApiKey(env, key.secret)).not.toBeNull();
+
+    await archiveApp(env, actor, appId);
+    expect(await resolveApiKey(env, key.secret)).toBeNull();
+    expect(await listApps(env, actor)).toEqual([]);
+    expect(await listApps(env, actor, { includeArchived: true })).toEqual([expect.objectContaining({ id: appId, keyCount: 0, archivedAt: expect.any(Date) })]);
+
+    await restoreApp(env, actor, appId);
+    expect(await resolveApiKey(env, key.secret)).toBeNull();
+    expect(await listApps(env, actor)).toEqual([expect.objectContaining({ id: appId, archivedAt: null })]);
+  });
+
+  it("drops the app's addresses from the sending limits while archived, and restores them", async () => {
+    const { actor, workspaceId, appId } = await setup("life-lim@example.com", "Life Lim Co");
+    await coreDb(env).insert(sendingDomain).values({ workspaceId, domain: "life-lim.test", sesRegion: "us-east-1", status: "verified" });
+    await addAddress(env, actor, { appId, email: "hi@life-lim.test", kind: "sender" });
+    expect(await sendersOf(workspaceId)).toContain("hi@life-lim.test");
+
+    await archiveApp(env, actor, appId);
+    expect(await sendersOf(workspaceId)).not.toContain("hi@life-lim.test");
+    await restoreApp(env, actor, appId);
+    expect(await sendersOf(workspaceId)).toContain("hi@life-lim.test");
+  });
+
+  it("refuses new work under an archived app", async () => {
+    const { actor, workspaceId, appId } = await setup("life-ro@example.com", "Life RO Co");
+    await coreDb(env).insert(sendingDomain).values({ workspaceId, domain: "life-ro.test", sesRegion: "us-east-1", status: "verified" });
+    await archiveApp(env, actor, appId);
+    const refused = { status: 409, message: "app archived" };
+    await expect(createCampaign(env, actor, appId, { name: "n" })).rejects.toMatchObject(refused);
+    await expect(createList(env, actor, appId, { name: "n", consentSource: "express_optin" })).rejects.toMatchObject(refused);
+    await expect(createTemplate(env, actor, appId, { name: "n", subject: "s", html: "x", text: "x" })).rejects.toMatchObject(refused);
+    await expect(addAddress(env, actor, { appId, email: "a@life-ro.test", kind: "sender" })).rejects.toMatchObject(refused);
+    await expect(createKey(env, actor, { appId, name: "n" })).rejects.toMatchObject(refused);
+    expect(await coreDb(env).select().from(address).where(eq(address.appId, appId))).toEqual([]);
+    await restoreApp(env, actor, appId);
+    await expect(createList(env, actor, appId, { name: "n", consentSource: "express_optin" })).resolves.toMatchObject({ name: "n" });
   });
 });

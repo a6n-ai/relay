@@ -7,7 +7,7 @@ import { RelayError } from "../shared/errors";
 import { fillUnsubscribe, MERGE_SAMPLES, renderMerge, unknownMergeFields } from "../shared/merge";
 import { type TemplateView } from "../shared/views";
 import { audit, owned, type Principal } from "./principal";
-import { ownApp } from "./apps";
+import { ownApp, ownWritableApp } from "./apps";
 
 function refuseUnknownFields(bodies: (string | null | undefined)[]): void {
   for (const body of bodies) {
@@ -31,7 +31,7 @@ export async function listTemplates(
 }
 
 export async function createTemplate(env: Env, p: Principal, appId: string, input: TemplateInput): Promise<TemplateView> {
-  await ownApp(env, p, appId);
+  await ownWritableApp(env, p, appId);
   refuseUnknownFields([input.subject, input.intro, input.html, input.text]);
   const template = await clientFor(env, p.workspaceId).createTemplate(p.workspaceId, appId, input);
   await audit(env, p, "template.create", template.id, { appId });

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { createApiKey, deleteApiKey, renameApiKey, revokeApiKey } from "./api-keys";
 import { createApp } from "../core/apps";
 import { getWorkspaceProfile, SELF_SERVE_APP_CAP } from "../core/workspace-profile";
@@ -9,17 +9,20 @@ import { apiKey, app } from "../db/security/schema";
 import type { Env } from "../env";
 import { uniqueViolation } from "../auth/session";
 import { audit, type Principal } from "./principal";
-import { RelayError } from "../shared/errors";
+import { APP_HAS_ADDRESSES_LEAD, RelayError } from "../shared/errors";
+import { clientFor } from "../do/client";
+import { refreshWorkspaceLimits } from "./limits";
 import { SLUG_RE } from "../shared/schemas";
 
 
-export async function listApps(env: Env, p: Principal) {
+// Archived apps are hidden unless asked for, so every app picker skips them without knowing about archiving.
+export async function listApps(env: Env, p: Principal, opts?: { includeArchived?: boolean }) {
   const db = securityDb(env);
   const [apps, counts] = await Promise.all([
     db
-      .select({ id: app.id, name: app.name, slug: app.slug })
+      .select({ id: app.id, name: app.name, slug: app.slug, archivedAt: app.archivedAt })
       .from(app)
-      .where(eq(app.workspaceId, p.workspaceId))
+      .where(opts?.includeArchived ? eq(app.workspaceId, p.workspaceId) : and(eq(app.workspaceId, p.workspaceId), isNull(app.archivedAt)))
       .orderBy(asc(app.createdAt)),
     db
       .select({ appId: sql<string>`json_extract(${apiKey.metadata}, '$.appId')`, n: count() })
@@ -33,7 +36,7 @@ export async function listApps(env: Env, p: Principal) {
 
 export async function getApp(env: Env, p: { workspaceId: string }, appId: string) {
   const [row] = await securityDb(env)
-    .select({ id: app.id, name: app.name, slug: app.slug })
+    .select({ id: app.id, name: app.name, slug: app.slug, archivedAt: app.archivedAt })
     .from(app)
     .where(and(eq(app.id, appId), eq(app.workspaceId, p.workspaceId)));
   if (!row) throw new RelayError("not found");
@@ -96,7 +99,7 @@ export async function createKey(
   p: Principal,
   input: { appId: string; name: string },
 ): Promise<{ id: string; secret: string }> {
-  await getApp(env, p, input.appId);
+  await ownWritableApp(env, p, input.appId);
   return createApiKey(env, { workspaceId: p.workspaceId, appId: input.appId, name: input.name });
 }
 
@@ -152,10 +155,65 @@ export async function setDefaultSenders(
 }
 
 // A key reaches only its own app; a console user reaches any app of the workspace.
-export async function ownApp(env: Env, p: Principal, appId: string): Promise<void> {
+// `writable` also refuses an archived app. A key of an archived app is already off, so only the console path reads the row.
+export async function ownApp(env: Env, p: Principal, appId: string, opts?: { writable?: boolean }): Promise<void> {
   if (p.appId !== null) {
     if (appId !== p.appId) throw new RelayError("not found");
     return;
   }
+  const row = await getApp(env, p, appId);
+  if (opts?.writable && row.archivedAt) throw new RelayError("app archived");
+}
+
+export const ownWritableApp = (env: Env, p: Principal, appId: string) => ownApp(env, p, appId, { writable: true });
+
+const appKeys = (workspaceId: string, appId: string) =>
+  and(eq(apiKey.referenceId, workspaceId), sql`json_extract(${apiKey.metadata}, '$.appId') = ${appId}`);
+
+export async function appStanding(env: Env, p: Principal, appId: string) {
+  const { archivedAt } = await getApp(env, p, appId);
+  const [history, addresses] = await Promise.all([
+    clientFor(env, p.workspaceId).appHistory(p.workspaceId, appId),
+    coreDb(env)
+      .select({ id: address.id, email: address.email })
+      .from(address)
+      .where(and(eq(address.workspaceId, p.workspaceId), eq(address.appId, appId)))
+      .orderBy(asc(address.email)),
+  ]);
+  const { messages, campaigns, members } = history;
+  // Explicit fields: the RPC result carries a Symbol.dispose member that must not reach the serialized loader data.
+  return { canDelete: !(messages || campaigns || members) && addresses.length === 0, history: { messages, campaigns, members }, addresses, archivedAt };
+}
+
+// Keys go off with the app and stay off on restore: a person turns a key back on by making a new one.
+export async function archiveApp(env: Env, p: Principal, appId: string): Promise<void> {
   await getApp(env, p, appId);
+  const db = securityDb(env);
+  await db.update(app).set({ archivedAt: new Date(), updatedAt: new Date() }).where(and(eq(app.id, appId), eq(app.workspaceId, p.workspaceId)));
+  await db.update(apiKey).set({ enabled: false }).where(appKeys(p.workspaceId, appId));
+  await refreshWorkspaceLimits(env, p.workspaceId);
+  await audit(env, p, "app.archive", appId);
+}
+
+export async function restoreApp(env: Env, p: Principal, appId: string): Promise<void> {
+  await getApp(env, p, appId);
+  await securityDb(env).update(app).set({ archivedAt: null, updatedAt: new Date() }).where(and(eq(app.id, appId), eq(app.workspaceId, p.workspaceId)));
+  await refreshWorkspaceLimits(env, p.workspaceId);
+  await audit(env, p, "app.restore", appId);
+}
+
+// Order matters: the workspace DO check and delete come first, so a refusal leaves keys and the app row alone.
+// Deleting the keys cascades to their embed sessions.
+export async function deleteApp(env: Env, p: Principal, appId: string): Promise<void> {
+  const standing = await appStanding(env, p, appId);
+  if (standing.addresses.length) {
+    throw new RelayError("app has addresses", undefined, `${APP_HAS_ADDRESSES_LEAD} ${standing.addresses.map((a) => a.email).join(", ")}.`);
+  }
+  if (!standing.canDelete) throw new RelayError("app has history");
+  await clientFor(env, p.workspaceId).deleteAppData(p.workspaceId, appId);
+  const db = securityDb(env);
+  await db.delete(apiKey).where(appKeys(p.workspaceId, appId));
+  await db.delete(app).where(and(eq(app.id, appId), eq(app.workspaceId, p.workspaceId)));
+  await refreshWorkspaceLimits(env, p.workspaceId);
+  await audit(env, p, "app.delete", appId);
 }

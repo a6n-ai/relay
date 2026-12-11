@@ -16,7 +16,7 @@ import type { Env } from "../env";
 import { writeAudit } from "../auth/audit";
 import { uniqueViolation } from "../auth/session";
 import { audit, type Principal } from "./principal";
-import { getApp } from "./apps";
+import { ownWritableApp } from "./apps";
 import { ADDRESS_IN_USE_LEAD, RelayError } from "../shared/errors";
 
 const HOSTNAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -187,7 +187,7 @@ export async function addAddress(
   p: Principal,
   input: { appId: string; email: string; kind: "inbox" | "sender" | "both"; displayName?: string; replyTo?: string | null },
 ): Promise<{ id: string }> {
-  await getApp(env, p, input.appId);
+  await ownWritableApp(env, p, input.appId);
   const email = normaliseEmail(input.email);
   const [owned] = await coreDb(env)
     .select({ status: sendingDomain.status })

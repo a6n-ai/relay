@@ -6,7 +6,7 @@ import { allows } from "../shared/permissions";
 import { RelayError, codeOf } from "../shared/errors";
 import { grantedAddressIds } from "./inbox";
 import { audit, type Principal } from "./principal";
-import { ownApp } from "./apps";
+import { ownApp, ownWritableApp } from "./apps";
 
 export async function listWebhooks(env: Env, p: Principal, appId: string): Promise<WebhookView[]> {
   await ownApp(env, p, appId);
@@ -31,7 +31,7 @@ export async function createWebhook(
   appId: string,
   input: WebhookInput,
 ): Promise<{ webhook: WebhookView; secret: string }> {
-  await ownApp(env, p, appId);
+  await ownWritableApp(env, p, appId);
   let created: { webhook: WebhookView; secret: string };
   try {
     created = await clientFor(env, p.workspaceId).createWebhook(p.workspaceId, appId, input);

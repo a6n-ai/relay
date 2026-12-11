@@ -110,6 +110,9 @@ export const ERRORS = {
   "auth refused": { status: 403 },
   "workspace not empty": { status: 409 },
   "address in use": { status: 409 },
+  "app archived": { status: 409, copy: "This app is archived. Restore it to make changes." },
+  "app has history": { status: 409, copy: "This app has mail, sent campaigns or contacts, so it can't be deleted. Archive it instead." },
+  "app has addresses": { status: 409 },
   "same app": { status: 409, copy: "The address is already in that app." },
   "rate limited": { status: 429 },
   "origin not registered": { status: 400 },
@@ -119,6 +122,8 @@ export type ErrorCode = keyof typeof ERRORS;
 
 // "address in use" has no fixed copy: its message names the campaigns and automations, so the console shows it as sent. This prefix is how the client tells it apart.
 export const ADDRESS_IN_USE_LEAD = "Still the sender of";
+// "app has addresses" names the addresses, so it has no fixed copy either.
+export const APP_HAS_ADDRESSES_LEAD = "Move or delete these addresses first:";
 
 // The message is the code unless a caller passes `message` to carry detail (a joined problem list, an upstream auth message).
 export class RelayError extends AppError {
