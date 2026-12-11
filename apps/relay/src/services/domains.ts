@@ -247,6 +247,7 @@ export async function moveAddress(env: Env, p: Principal, id: string, toAppId: s
   if (result === "personal") throw new RelayError("personal mailbox");
   if (result === "same_app") throw new RelayError("same app");
   if (result === "bad_app") throw new RelayError("not found");
+  await refreshWorkspaceLimits(env, p.workspaceId);
   const clearedDefaults = old?.marketing === id || old?.transactional === id;
   await audit(env, p, "address.move", id, { fromAppId: row.appId, toAppId, clearedDefaults });
   return { clearedDefaults };

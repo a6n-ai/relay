@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createAddress, createAddressGrant, createPersonalAddress, inboxForRecipient, moveAddress as moveAddressRow } from "../src/core/addresses";
 import { coreDb } from "../src/db/core/client";
-import { address } from "../src/db/core/schema";
+import { LIMITS_KEY } from "../src/core/limits";
+import { address, sendingDomain } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
 import { addressGrant, app, member, team, user, workspace } from "../src/db/security/schema";
 import { clientFor } from "../src/do/client";
@@ -177,5 +178,20 @@ describe("moving an address to another app", () => {
     await runInDurableObject(stub, (_i, state) => state.storage.sql.exec("DELETE FROM automation; UPDATE campaign SET from_email = NULL"));
     expect(await moveAddress(env, p, id, t.secondId)).toEqual({ clearedDefaults: false });
     expect(await appOf(id)).toBe(t.secondId);
+  });
+
+  it("refreshes the sending-limits snapshot so the new app owns the address at once", async () => {
+    const t = await twoApps("mv-lim");
+    const p = { workspaceId: t.workspaceId, appId: null, userId: null, keyId: null };
+    await coreDb(env).insert(sendingDomain).values({ workspaceId: t.workspaceId, domain: "mv-lim.test", sesRegion: "us-east-1", status: "verified" });
+    const { id } = await createAddress(env, { workspaceId: t.workspaceId, appId: t.appId, email: "s@mv-lim.test", kind: "sender" });
+    await coreDb(env).update(address).set({ canSend: true }).where(eq(address.id, id));
+    const stub = clientFor(env, t.workspaceId);
+    await stub.refreshLimits(t.workspaceId);
+    const owner = () =>
+      runInDurableObject(stub, (_i, state) => state.storage.kv.get<{ senders: Record<string, { appId: string }> }>(LIMITS_KEY)!.senders["s@mv-lim.test"].appId);
+    expect(await owner()).toBe(t.appId);
+    await moveAddress(env, p, id, t.secondId);
+    expect(await owner()).toBe(t.secondId);
   });
 });
