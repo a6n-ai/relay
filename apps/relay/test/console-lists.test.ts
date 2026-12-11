@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { requireActor } from "../src/console/actor";
 import { addApp } from "../src/services/apps";
 import { membersCsvHeader } from "../src/core/csv";
-import { addMember as addListMember, exportMembers, createList, deleteList, importCsv, listLists, listMembers, removeMember, updateContact, updateList } from "../src/services/lists";
+import { addMember as addListMember, exportMembers, createList, deleteList, importCsv, listAppId, listLists, listMembers, removeMember, updateContact, updateList } from "../src/services/lists";
 import { securityDb } from "../src/db/security/client";
 import { securityAudit } from "../src/db/security/schema";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
@@ -18,8 +18,8 @@ beforeAll(async () => {
   await SELF.fetch(`${ORIGIN}/sign-in`);
 }, 120_000);
 
-async function workspaceFor(email: string, name: string) {
-  const cookie = await cookieFor(email, "user");
+async function workspaceFor(email: string, name: string, role: "user" | "admin" = "user") {
+  const cookie = await cookieFor(email, role);
   const workspaceId = await createWorkspace(cookie, name);
   await setActive(cookie, workspaceId);
   const owner = await requireActor(env, headersFor(cookie));
@@ -47,6 +47,16 @@ describe("lists console", () => {
       expect([302, 307], path).toContain(res.status);
       expect(res.headers.get("location"), path).toContain(`appId=${appA}`);
     }
+  });
+
+  it("finds a list's app in one lookup, and only in the reader's workspace", async () => {
+    const a = await workspaceFor("lst-app-a@example.com", "Lst App A Co", "admin");
+    const b = await workspaceFor("lst-app-b@example.com", "Lst App B Co");
+    await addApp(env, a.owner, { name: "First", slug: "first" });
+    const { id: second } = await addApp(env, a.owner, { name: "Second", slug: "second" });
+    const list = await createList(env, a.owner, second, { name: "VIP", consentSource: "purchase" });
+    expect(await listAppId(env, a.owner, list.id)).toBe(second);
+    await expect(listAppId(env, b.owner, list.id)).rejects.toMatchObject({ status: 404 });
   });
 
   it("keeps a foreign list not found without appId", async () => {

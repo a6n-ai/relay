@@ -8,7 +8,6 @@ import { type FormEvent, useState } from "react";
 import { ConsentFields } from "../../components/lists/consent-fields";
 import { consentHint } from "../../components/lists/consent-labels";
 import { FixedField } from "../../components/form/fixed-field";
-import { findListApp } from "../../components/lib/find-list-app";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "../../components/page/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
@@ -29,6 +28,7 @@ import {
   fetchListMembers,
   updateContactFn,
   fetchLists,
+  fetchListApp,
   removeMemberFn,
   updateListFn,
 } from "../../console/lists.fns";
@@ -50,10 +50,10 @@ export const Route = createFileRoute("/_app/lists_/$listId")({
     offset: posInt(search.offset),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId, cursor: search.cursor }),
-  loader: async ({ context, deps, params }) => {
+  loader: async ({ deps, params }) => {
     if (!deps.appId) {
-      const appId = await findListApp(context.shell.apps, params.listId);
-      if (appId) throw redirect({ to: "/lists/$listId", params, search: { appId } });
+      const appId = await fetchListApp({ data: { listId: params.listId } });
+      if (typeof appId === "string") throw redirect({ to: "/lists/$listId", params, search: { appId } });
     }
     const lists = deps.appId ? await fetchLists({ data: { appId: deps.appId } }) : [];
     const members = await fetchListMembers({ data: { listId: params.listId, cursor: deps.cursor } });

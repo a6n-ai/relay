@@ -18,6 +18,9 @@ export async function getList(env: Env, p: Principal, listId: string): Promise<L
   return ownedList(env, p, listId);
 }
 
+// Lets a link that names only the list find its app in one read.
+export const listAppId = async (env: Env, p: Principal, listId: string): Promise<string> => (await ownedList(env, p, listId)).appId;
+
 export async function listLists(env: Env, p: Principal, appId: string): Promise<ListView[]> {
   await ownApp(env, p, appId);
   return clientFor(env, p.workspaceId).listLists(p.workspaceId, appId);

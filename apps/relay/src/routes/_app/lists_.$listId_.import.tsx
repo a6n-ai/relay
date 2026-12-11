@@ -3,14 +3,13 @@ import { FileUpload, FileUploadDropzone, FileUploadTrigger } from "@foundry/ui/f
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { consentHint } from "../../components/lists/consent-labels";
-import { findListApp } from "../../components/lib/find-list-app";
 import { PageDenied } from "../../components/page/page-denied";
 import { CreatePage } from "../../components/page/create-page";
 import { FormActions, FormError, FormPanel } from "../../components/form/form-parts";
 import { SettingsCard } from "../../components/page/settings-card";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
-import { fetchLists, importCsvFn } from "../../console/lists.fns";
+import { fetchListApp, fetchLists, importCsvFn } from "../../console/lists.fns";
 import { CSV_IMPORT_MAX_BYTES } from "../../shared/limits";
 import { str } from "../../components/lib/route-search";
 import { DefinitionList } from "../../components/page/definition-list";
@@ -23,10 +22,10 @@ export const Route = createFileRoute("/_app/lists_/$listId_/import")({
     appId: str(search.appId),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId }),
-  loader: async ({ context, deps, params }) => {
+  loader: async ({ deps, params }) => {
     if (!deps.appId) {
-      const appId = await findListApp(context.shell.apps, params.listId);
-      if (appId) throw redirect({ to: "/lists/$listId/import", params, search: { appId } });
+      const appId = await fetchListApp({ data: { listId: params.listId } });
+      if (typeof appId === "string") throw redirect({ to: "/lists/$listId/import", params, search: { appId } });
     }
     const lists = deps.appId ? await fetchLists({ data: { appId: deps.appId } }) : [];
     if (!lists) return null;

@@ -11,6 +11,7 @@ import {
   createList,
   deleteList,
   importCsv,
+  listAppId,
   listLists,
   listMembers,
   removeMember,
@@ -28,6 +29,10 @@ const IMPORT = WRITE("list", "import");
 export const fetchLists = createServerFn({ method: "GET" })
   .validator(validate(z.object({ appId: id })))
   .handler(({ data }) => read(VIEW, orMissing((p) => listLists(env, p, data.appId))));
+
+export const fetchListApp = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ listId: id })))
+  .handler(({ data }) => read(VIEW, orMissing((p) => listAppId(env, p, data.listId))));
 
 export const fetchListMembers = createServerFn({ method: "GET" })
   .validator(validate(z.object({ listId: id, cursor: z.string().max(254).optional() })))
