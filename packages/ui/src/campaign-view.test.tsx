@@ -1,7 +1,7 @@
 import { RelayError, type Campaign, type CampaignStats, type RelayClient } from "@relay/sdk";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CampaignView } from "./campaign-view";
+import { CampaignDetail, CampaignView } from "./campaign-view";
 import { RelayProvider } from "./provider";
 
 afterEach(cleanup);
@@ -140,5 +140,33 @@ describe("CampaignView", () => {
   it("shows the access state for a 403", async () => {
     setup("sent", { get: vi.fn().mockRejectedValue(new RelayError("forbidden", 403)) });
     expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+  });
+});
+
+describe("CampaignDetail on data the host holds", () => {
+  const show = (status: Campaign["status"], run = vi.fn().mockResolvedValue(undefined)) => {
+    render(<CampaignDetail campaign={campaign(status)} stats={stats} run={run} onBack={vi.fn()} onEdit={vi.fn()} />);
+    return run;
+  };
+
+  it("hands the host what the button asks for, with no Relay client around", async () => {
+    const run = show("sending");
+    fireEvent.click(screen.getByText("Pause"));
+    await waitFor(() => expect(run).toHaveBeenCalledWith({ kind: "pause" }));
+  });
+
+  it("schedules at the picked time", async () => {
+    const run = show("draft");
+    fireEvent.change(screen.getByLabelText("Send at"), { target: { value: "2030-01-02T03:04" } });
+    fireEvent.click(screen.getByText("Schedule"));
+    await waitFor(() => expect(run).toHaveBeenCalledWith({ kind: "schedule", at: new Date("2030-01-02T03:04").getTime() }));
+  });
+
+  it("shows a plain Error's message, and keeps the confirm open", async () => {
+    show("paused", vi.fn().mockRejectedValue(new Error("This campaign can no longer be cancelled.")));
+    fireEvent.click(screen.getByText("Cancel campaign"));
+    fireEvent.click(screen.getByText("Yes, cancel campaign"));
+    expect((await screen.findByRole("alert")).textContent).toBe("This campaign can no longer be cancelled.");
+    expect(screen.getByText("Yes, cancel campaign")).toBeTruthy();
   });
 });

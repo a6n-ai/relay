@@ -1,24 +1,23 @@
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
-import type { RelayClient } from "@relay/sdk";
+import type { Campaign, CampaignStats, RelayClient } from "@relay/sdk";
 import { useState } from "react";
-import { useRelayAction, useRelayQuery } from "./hooks";
-import { ErrorState, FormError, errorCopy } from "./parts/error-state";
+import { useRelay } from "./provider";
+import { useRelayQuery } from "./hooks";
+import { ErrorState, FormError, failureCopy } from "./parts/error-state";
 import { MeterBar } from "./parts/meter-bar";
 import { StatTile } from "./parts/stat-tile";
 import { StatusBadge } from "./parts/status-badge";
 
+/** What the buttons ask for. The host runs it; a rejection's message is what the operator reads. */
+export type CampaignRun = { kind: "schedule"; at: number } | { kind: "pause" } | { kind: "resume" } | { kind: "cancel" };
+
+/** Reads Relay through the provider's client; the screen itself is CampaignDetail. */
 export function CampaignView({ id, onBack, onEdit }: { id: string; onBack: () => void; onEdit: (id: string) => void }) {
+  const client = useRelay();
   const campaign = useRelayQuery([id], (c) => c.campaigns.get(id));
   const stats = useRelayQuery([id], (c) => c.campaigns.stats(id));
-  const act = useRelayAction(async (c: RelayClient, call: (c: RelayClient) => Promise<unknown>) => {
-    await call(c);
-    return true;
-  });
-  const [confirming, setConfirming] = useState(false);
-  const [at, setAt] = useState("");
-
   const failed = campaign.error ?? stats.error;
   if (failed)
     return (
@@ -30,22 +29,62 @@ export function CampaignView({ id, onBack, onEdit }: { id: string; onBack: () =>
         }}
       />
     );
-  const c = campaign.data;
-  const s = stats.data;
-  if (!c || !s)
+  if (!campaign.data || !stats.data)
     return (
       <p role="status" className="p-4 text-sm text-muted-foreground">
         Loading
       </p>
     );
+  const call = (what: CampaignRun, c: RelayClient) =>
+    what.kind === "schedule" ? c.campaigns.schedule(id, what.at) : what.kind === "pause" ? c.campaigns.pause(id) : what.kind === "resume" ? c.campaigns.resume(id) : c.campaigns.cancel(id);
+  return (
+    <CampaignDetail
+      campaign={campaign.data}
+      stats={stats.data}
+      onBack={onBack}
+      onEdit={onEdit}
+      run={async (what) => {
+        await call(what, client);
+        campaign.reload();
+        stats.reload();
+      }}
+    />
+  );
+}
 
-  const run = async (call: (c: RelayClient) => Promise<unknown>) => {
-    if (await act.run(call)) {
-      setConfirming(false);
-      campaign.reload();
-      stats.reload();
-    }
+/** The campaign screen on data the host already holds: Relay's own wrapper reads it with the SDK, a host with a server of its own can read it there. */
+export function CampaignDetail({
+  campaign: c,
+  stats: s,
+  run,
+  onBack,
+  onEdit,
+}: {
+  campaign: Campaign;
+  stats: CampaignStats;
+  run: (what: CampaignRun) => Promise<void>;
+  onBack: () => void;
+  onEdit: (id: string) => void;
+}) {
+  const id = c.id;
+  const [confirming, setConfirming] = useState(false);
+  const [at, setAt] = useState("");
+  const [state, setState] = useState<{ pending: boolean; error?: string }>({ pending: false });
+  const act = {
+    pending: state.pending,
+    error: state.error,
+    run: async (what: CampaignRun) => {
+      setState({ pending: true });
+      try {
+        await run(what);
+        setState({ pending: false });
+        setConfirming(false);
+      } catch (e) {
+        setState({ pending: false, error: failureCopy(e) });
+      }
+    },
   };
+
   const percent = s.total > 0 ? (s.sent / s.total) * 100 : 0;
   const tiles: [string, number][] = [
     ["Sent", s.sent],
@@ -74,18 +113,18 @@ export function CampaignView({ id, onBack, onEdit }: { id: string; onBack: () =>
                 Send at
               </Label>
               <Input id="relay-campaign-at" type="datetime-local" className="w-auto" value={at} onChange={(e) => setAt(e.target.value)} />
-              <Button disabled={!at || act.pending} onClick={() => void run((cl) => cl.campaigns.schedule(id, new Date(at).getTime()))}>
+              <Button disabled={!at || act.pending} onClick={() => void act.run({ kind: "schedule", at: new Date(at).getTime() })}>
                 Schedule
               </Button>
             </>
           ) : null}
           {c.status === "sending" ? (
-            <Button variant="outline" disabled={act.pending} onClick={() => void run((cl) => cl.campaigns.pause(id))}>
+            <Button variant="outline" disabled={act.pending} onClick={() => void act.run({ kind: "pause" })}>
               Pause
             </Button>
           ) : null}
           {c.status === "paused" ? (
-            <Button variant="outline" disabled={act.pending} onClick={() => void run((cl) => cl.campaigns.resume(id))}>
+            <Button variant="outline" disabled={act.pending} onClick={() => void act.run({ kind: "resume" })}>
               Resume
             </Button>
           ) : null}
@@ -104,14 +143,14 @@ export function CampaignView({ id, onBack, onEdit }: { id: string; onBack: () =>
             <Button variant="outline" onClick={() => setConfirming(false)}>
               Keep campaign
             </Button>
-            <Button variant="destructive" disabled={act.pending} onClick={() => void run((cl) => cl.campaigns.cancel(id))}>
+            <Button variant="destructive" disabled={act.pending} onClick={() => void act.run({ kind: "cancel" })}>
               Yes, cancel campaign
             </Button>
           </div>
         </div>
       ) : null}
 
-      <FormError message={errorCopy(act.error)} />
+      <FormError message={act.error} />
 
       <div className="flex items-center gap-3">
         <MeterBar percent={percent} />

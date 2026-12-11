@@ -2,10 +2,11 @@ import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { Textarea } from "@foundry/ui/textarea";
-import type { Campaign, CampaignPatch, ListSummary, RelayClient } from "@relay/sdk";
+import type { Campaign, CampaignPatch, ListSummary } from "@relay/sdk";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useRelayAction, useRelayQuery } from "./hooks";
-import { ErrorState, FormError, errorCopy } from "./parts/error-state";
+import { useRelayQuery } from "./hooks";
+import { useRelay } from "./provider";
+import { ErrorState, FormError, failureCopy } from "./parts/error-state";
 
 export type AudienceSlot = {
   value: string | null;
@@ -65,11 +66,20 @@ function diff(next: Values, base: Values): CampaignPatch {
 
 type FormProps = { lists: ListSummary[]; onDone: (id: string) => void; audience?: AudienceProp };
 
+/** How the editor saves. A rejection's message is what the operator reads. */
+export type CampaignWrites = {
+  create: (input: { name: string }) => Promise<{ id: string }>;
+  update: (id: string, patch: CampaignPatch) => Promise<unknown>;
+};
+
+/** Reads and writes Relay through the provider's client; the screen itself is CampaignEditor. */
 export function CampaignForm({ id, ...rest }: FormProps & { id?: string }) {
-  return id ? <EditLoader id={id} {...rest} /> : <Fields {...rest} />;
+  const client = useRelay();
+  const writes: CampaignWrites = { create: (input) => client.campaigns.create(input), update: (target, patch) => client.campaigns.update(target, patch) };
+  return id ? <EditLoader id={id} writes={writes} {...rest} /> : <CampaignEditor writes={writes} {...rest} />;
 }
 
-function EditLoader({ id, ...rest }: FormProps & { id: string }) {
+function EditLoader({ id, ...rest }: FormProps & { id: string; writes: CampaignWrites }) {
   const { data, error, reload } = useRelayQuery([id], (c) => c.campaigns.get(id));
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data)
@@ -78,7 +88,7 @@ function EditLoader({ id, ...rest }: FormProps & { id: string }) {
         Loading
       </p>
     );
-  return <Fields campaign={data} {...rest} />;
+  return <CampaignEditor campaign={data} {...rest} />;
 }
 
 function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
@@ -91,26 +101,39 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
   );
 }
 
-function Fields({ campaign, lists, onDone, audience }: FormProps & { campaign?: Campaign }) {
+/** The campaign form on a campaign the host already holds (none: a new one), saving through `writes`. */
+export function CampaignEditor({ campaign, lists, onDone, audience, writes }: FormProps & { campaign?: Campaign; writes: CampaignWrites }) {
   const [values, setValues] = useState<Values>(campaign ? valuesOf(campaign) : BLANK);
   const [problems, setProblems] = useState<Problems>({});
   const [savedId, setSavedId] = useState(campaign?.id);
   // What the server holds now; a failed save after the create keeps this so the retry only sends the rest.
   const base = useRef<Values>(campaign ? valuesOf(campaign) : BLANK);
-  const save = useRelayAction(async (c: RelayClient, v: Values) => {
-    let target = savedId;
-    if (!target) {
-      target = (await c.campaigns.create({ name: v.name })).id;
-      base.current = { ...BLANK, name: v.name };
-      setSavedId(target);
-    }
-    const patch = diff(v, base.current);
-    if (Object.keys(patch).length > 0) {
-      await c.campaigns.update(target, patch);
-      base.current = v;
-    }
-    return target;
-  });
+  const [saving, setSaving] = useState<{ pending: boolean; error?: string }>({ pending: false });
+  const save = {
+    pending: saving.pending,
+    error: saving.error,
+    run: async (v: Values): Promise<string | undefined> => {
+      setSaving({ pending: true });
+      try {
+        let target = savedId;
+        if (!target) {
+          target = (await writes.create({ name: v.name })).id;
+          base.current = { ...BLANK, name: v.name };
+          setSavedId(target);
+        }
+        const patch = diff(v, base.current);
+        if (Object.keys(patch).length > 0) {
+          await writes.update(target, patch);
+          base.current = v;
+        }
+        setSaving({ pending: false });
+        return target;
+      } catch (e) {
+        setSaving({ pending: false, error: failureCopy(e) });
+        return undefined;
+      }
+    },
+  };
 
   const readOnly = campaign !== undefined && campaign.status !== "draft";
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setValues((v) => ({ ...v, [key]: value }));
@@ -173,7 +196,7 @@ function Fields({ campaign, lists, onDone, audience }: FormProps & { campaign?: 
           ))}
         </fieldset>
       )}
-      <FormError message={errorCopy(save.error)} />
+      <FormError message={save.error} />
       {readOnly ? null : (
         <div>
           <Button type="submit" disabled={save.pending}>

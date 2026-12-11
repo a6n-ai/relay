@@ -1,7 +1,7 @@
 import { RelayError, type Campaign, type ListSummary, type RelayClient } from "@relay/sdk";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CampaignForm, type AudienceProp } from "./campaign-form";
+import { CampaignEditor, CampaignForm, type AudienceProp } from "./campaign-form";
 import { RelayProvider } from "./provider";
 
 afterEach(cleanup);
@@ -221,5 +221,30 @@ describe("CampaignForm audience slot", () => {
     });
     await screen.findByText("This campaign can no longer be edited");
     expect(seen).toHaveBeenLastCalledWith(true);
+  });
+});
+
+describe("CampaignEditor with the host's writes", () => {
+  const writes = (over: Record<string, unknown> = {}) => ({ create: vi.fn().mockResolvedValue({ id: "c9" }), update: vi.fn().mockResolvedValue(undefined), ...over });
+
+  it("creates, then sends only the rest, through the host's functions", async () => {
+    const w = writes();
+    const onDone = vi.fn();
+    render(<CampaignEditor lists={[]} writes={w} onDone={onDone} />);
+    fillAll();
+    fireEvent.click(screen.getByText("Create campaign"));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith("c9"));
+    expect(w.create).toHaveBeenCalledWith({ name: "Spring sale" });
+    expect(w.update).toHaveBeenCalledWith("c9", expect.objectContaining({ subject: expect.any(String) }));
+  });
+
+  it("shows a plain Error's message and stays on the form", async () => {
+    const w = writes({ create: vi.fn().mockRejectedValue(new Error("Relay is busy. Try again.")) });
+    const onDone = vi.fn();
+    render(<CampaignEditor lists={[]} writes={w} onDone={onDone} />);
+    fillAll();
+    fireEvent.click(screen.getByText("Create campaign"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Relay is busy. Try again.");
+    expect(onDone).not.toHaveBeenCalled();
   });
 });

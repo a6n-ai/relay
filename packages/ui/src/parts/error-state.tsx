@@ -1,5 +1,5 @@
 import { Button } from "@foundry/ui/button";
-import type { RelayError } from "@relay/sdk";
+import { RelayError } from "@relay/sdk";
 import { EmptyState } from "./empty-state";
 
 export const DENIED = "You don't have access to this";
@@ -22,6 +22,9 @@ export function ErrorState({ error, onRetry }: { error: RelayError; onRetry: () 
 
 // A refused action reads the same as a refused screen, not the raw server word.
 export const errorCopy = (e: RelayError | undefined): string | undefined => (e ? (e.status === 403 ? DENIED : e.message) : undefined);
+
+// An action handed in by the host may fail with a plain Error whose message is already the words to show.
+export const failureCopy = (e: unknown): string => (e instanceof RelayError ? (errorCopy(e) ?? e.message) : e instanceof Error ? e.message : "Request failed");
 
 export function FormError({ message }: { message: string | null | undefined }) {
   if (!message) return null;
