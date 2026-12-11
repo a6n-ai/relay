@@ -4,7 +4,8 @@ import type { OrgRole } from "./roles";
 import type { Grants } from "./permissions";
 import type { Stream, SuppressionReason } from "./mail";
 
-type CampaignStatus = "draft" | "scheduled" | "sending" | "paused" | "sent" | "cancelled";
+export const CAMPAIGN_STATUSES = ["draft", "scheduled", "sending", "paused", "sent", "cancelled"] as const;
+export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
 
 export type CampaignView = {
   id: string;

@@ -25,6 +25,7 @@ export type CampaignSummary = {
   createdAt: number;
   updatedAt: number;
 };
+export type CampaignFilter = { q?: string; status?: CampaignSummary["status"] };
 export type Campaign = CampaignSummary & { html: string; text: string; consoleUrl?: string };
 export type CampaignInput = { name: string; templateId?: string; audienceKind?: "lists" | "hook"; audienceQuery?: string | null };
 export type CampaignPatch = Partial<Pick<Campaign, "name" | "fromEmail" | "subject" | "html" | "text" | "listIds" | "audienceKind" | "audienceQuery">>;

@@ -7,6 +7,7 @@ import { PAGE_SIZE } from "../shared/limits";
 import { RelayError } from "../shared/errors";
 
 export type CampaignSummary = Omit<CampaignView, "html" | "text">;
+export type CampaignListFilter = { q?: string; status?: CampaignView["status"] };
 export type CampaignPatch = Partial<Pick<CampaignView, "name" | "fromEmail" | "subject" | "html" | "text" | "listIds" | "audienceKind" | "audienceQuery">>;
 
 const SUMMARY_COLUMNS = `id, app_id AS appId, name, status, from_email AS fromEmail, subject, list_ids AS listIds, audience_kind AS audienceKind, audience_query AS audienceQuery,
@@ -107,6 +108,7 @@ export function listCampaignRows(
   sql: SqlStorage,
   cursor?: string,
   appId?: string,
+  filter: CampaignListFilter = {},
 ): { rows: CampaignSummary[]; nextCursor: string | null } {
   const after = parseCursor(cursor);
   const where: string[] = [];
@@ -119,6 +121,14 @@ export function listCampaignRows(
   if (appId !== undefined) {
     where.push("app_id = ?");
     bindings.push(appId);
+  }
+  if (filter.status !== undefined) {
+    where.push("status = ?");
+    bindings.push(filter.status);
+  }
+  if (filter.q) {
+    where.push("name LIKE ? ESCAPE '\\'");
+    bindings.push(`%${filter.q.replace(/[\\%_]/g, "\\$&")}%`);
   }
   const clause = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
   const fetched = sql

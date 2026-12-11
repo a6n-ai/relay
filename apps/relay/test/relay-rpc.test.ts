@@ -103,6 +103,17 @@ describe("RelayRpc scope", () => {
   });
 });
 
+describe("RelayRpc campaign list filter", () => {
+  it("passes q and status through and refuses an unknown status", async () => {
+    const { rpc, key1 } = await seed("rpc-camp-filter");
+    await rpc.createCampaign(key1, { name: "Spring sale" });
+    await rpc.createCampaign(key1, { name: "Welcome" });
+    expect((await rpc.listCampaigns(key1, undefined, { q: "spring" })).rows.map((c) => c.name)).toEqual(["Spring sale"]);
+    expect((await rpc.listCampaigns(key1, undefined, { status: "sent" })).rows).toEqual([]);
+    await expect(rpc.listCampaigns(key1, undefined, { status: "nope" })).rejects.toThrow();
+  });
+});
+
 describe("RelayRpc app-audience campaigns", () => {
   it("creates a hook-audience campaign with its console link, and refuses to schedule it with no hook", async () => {
     const { rpc, key1, app1 } = await seed("rpc-audience");

@@ -116,8 +116,8 @@ export class RelayRpc extends WorkerEntrypoint<Env> {
     return withPrincipal(this.env, apiKey, (p) => importMembers(this.env, p, listId, membersImportInput.parse({ rows }).rows));
   }
 
-  async listCampaigns(apiKey: string, cursor?: string) {
-    return withPrincipal(this.env, apiKey, (p) => listCampaigns(this.env, p, p.appId, cursor));
+  async listCampaigns(apiKey: string, cursor?: string, filter?: unknown) {
+    return withPrincipal(this.env, apiKey, (p) => listCampaigns(this.env, p, p.appId, cursor, filter));
   }
 
   async getCampaign(apiKey: string, id: string) {

@@ -3,6 +3,7 @@ import { decodeCursor } from "../core/cursor";
 import { RelayError } from "../shared/errors";
 import { AUDIENCE_QUERY_MAX, BODY_MAX, CONSENT_NOTE_MAX, MEMBERS_IMPORT_MAX, NAME_MAX, TEMPLATE_NAME_MAX } from "../shared/limits";
 import { MESSAGE_STATUSES } from "../shared/mail";
+import { CAMPAIGN_STATUSES } from "../shared/views";
 import { emailSchema, idSchema, memberInput, subjectSchema } from "../shared/schemas";
 
 export { webhookInputSchema, webhookPatchSchema } from "../core/webhooks";
@@ -48,6 +49,11 @@ export function cursorParam(request: Request): string | undefined {
   if (cursor !== undefined && !decodeCursor(cursor)) throw new RelayError("invalid input");
   return cursor;
 }
+
+export const campaignListInput = z.object({
+  q: z.string().trim().max(100).optional(),
+  status: z.enum(CAMPAIGN_STATUSES).optional(),
+});
 
 export const messageListInput = z.object({ status: z.enum(MESSAGE_STATUSES).optional(), email: z.string().max(254).optional() });
 

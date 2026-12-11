@@ -75,7 +75,7 @@ console.log(sent.messageId, sent.status);
 
 | Method | What it does |
 | --- | --- |
-| `listCampaigns(apiKey, cursor?)` | List campaigns, 50 per page, without bodies. |
+| `listCampaigns(apiKey, cursor?, filter?)` | List campaigns, 50 per page, without bodies. `filter` is `{ q?, status? }`: a name search and one status. |
 | `getCampaign(apiKey, id)` | Get one campaign. |
 | `createCampaign(apiKey, input)` | Create a draft. |
 | `updateCampaign(apiKey, id, patch)` | Edit a draft. |

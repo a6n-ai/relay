@@ -80,6 +80,22 @@ describe("/api/v1 lists and campaigns", () => {
     expect((await call("POST", `/campaigns/${data.id}/explode`, key1, {})).status).toBe(404);
   });
 
+  it("filters the campaign list by q and status, and refuses a bad filter", async () => {
+    const { key1 } = await seed("api-camp-filter");
+    for (const name of ["Spring sale", "Welcome"]) await call("POST", "/campaigns", key1, { name });
+    const names = async (query: string) =>
+      ((await (await call("GET", `/campaigns${query}`, key1)).json()) as { data: { name: string }[] }).data.map((c) => c.name);
+    expect(await names("?q=SALE")).toEqual(["Spring sale"]);
+    expect(await names("?status=draft")).toHaveLength(2);
+    expect(await names("?status=sent")).toEqual([]);
+    expect(await names("?q=%20%20&status=")).toHaveLength(2);
+    for (const bad of ["?status=nope", `?q=${"x".repeat(101)}`]) {
+      const res = await call("GET", `/campaigns${bad}`, key1);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid input" });
+    }
+  });
+
   it("returns 400 invalid input for a malformed JSON body", async () => {
     const { key1 } = await seed("api-malformed");
     const res = await call("POST", "/lists", key1, "{not json");

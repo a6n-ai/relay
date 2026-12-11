@@ -5,7 +5,11 @@
     "method": "GET",
     "path": "/api/v1/campaigns",
     "summary": "Returns the campaigns of your app, 50 per page, without their bodies.",
-    "query": [{ "name": "cursor", "example": "", "description": "The nextCursor from the previous page. Omit it for the first page." }],
+    "query": [
+      { "name": "cursor", "example": "", "description": "The nextCursor from the previous page. Omit it for the first page." },
+      { "name": "q", "example": "november", "description": "Only campaigns whose name contains this text, ignoring case. Up to 100 characters." },
+      { "name": "status", "example": "draft", "description": "Only campaigns in this status: draft, scheduled, sending, paused, sent or cancelled." }
+    ],
     "status": 200,
     "response": {
       "data": [
@@ -32,7 +36,7 @@
       "nextCursor": null
     },
     "responseNote": "status is draft, scheduled, sending, paused, sent or cancelled.",
-    "errors": [{ "status": 400, "message": "invalid input", "when": "The cursor is not one Relay issued." }]
+    "errors": [{ "status": 400, "message": "invalid input", "when": "The cursor is not one Relay issued, status is not one of the listed values, or q is over 100 characters." }]
   },
   {
     "route": "campaigns.ts",

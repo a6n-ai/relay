@@ -1,10 +1,14 @@
 import { RelayError, type CampaignSummary, type RelayClient } from "@relay/sdk";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Campaigns } from "./campaigns";
 import { RelayProvider } from "./provider";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const campaign = (over: Partial<CampaignSummary> = {}): CampaignSummary => ({
   id: "c1",
@@ -43,7 +47,7 @@ describe("Campaigns", () => {
   it("renders name, status and updated time", async () => {
     setup(vi.fn().mockResolvedValue({ data: [campaign({ status: "paused" })], nextCursor: null }));
     expect(await screen.findByText("Spring sale")).toBeTruthy();
-    expect(screen.getByText("Paused")).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "Paused" })).toBeTruthy();
     expect(screen.getByText("3d ago")).toBeTruthy();
   });
 
@@ -67,7 +71,7 @@ describe("Campaigns", () => {
     setup(list);
     fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
     expect(await screen.findByText("Autumn sale")).toBeTruthy();
-    expect(list).toHaveBeenLastCalledWith("n1");
+    expect(list).toHaveBeenLastCalledWith("n1", {});
   });
 
   it("shows the empty state with a create action", async () => {
@@ -80,5 +84,48 @@ describe("Campaigns", () => {
   it("shows the access state for a 403", async () => {
     setup(vi.fn().mockRejectedValue(new RelayError("forbidden", 403)));
     expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+  });
+
+  it("shows the toolbar with a quiet loading state on the first load", async () => {
+    let resolve!: (v: unknown) => void;
+    setup(vi.fn().mockReturnValue(new Promise((r) => (resolve = r))));
+    expect(screen.getByRole("status").textContent).toBe("Loading");
+    await act(async () => resolve({ data: [campaign()], nextCursor: null }));
+    expect(screen.getByLabelText("Search")).toBeTruthy();
+    expect(screen.getByLabelText("Status")).toBeTruthy();
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["All statuses", "Draft", "Scheduled", "Sending", "Paused", "Sent", "Cancelled"]);
+  });
+
+  it("searches after a pause in typing and keeps the input mounted", async () => {
+    const list = vi.fn().mockResolvedValue({ data: [campaign()], nextCursor: null });
+    setup(list);
+    const input = (await screen.findByPlaceholderText("Search campaigns")) as HTMLInputElement;
+    vi.useFakeTimers();
+    fireEvent.change(input, { target: { value: "  spri" } });
+    fireEvent.change(input, { target: { value: "  spring " } });
+    await act(async () => void vi.advanceTimersByTime(200));
+    expect(list).toHaveBeenCalledTimes(1);
+    await act(async () => void vi.advanceTimersByTime(60));
+    expect(list).toHaveBeenLastCalledWith(undefined, { q: "spring" });
+    expect(screen.getByPlaceholderText("Search campaigns")).toBe(input);
+  });
+
+  it("filters by status", async () => {
+    const list = vi.fn().mockResolvedValue({ data: [campaign()], nextCursor: null });
+    setup(list);
+    fireEvent.change(await screen.findByLabelText("Status"), { target: { value: "sent" } });
+    await vi.waitFor(() => expect(list).toHaveBeenLastCalledWith(undefined, { status: "sent" }));
+  });
+
+  it("shows no match with a way to clear the filters", async () => {
+    const list = vi.fn().mockImplementation(async (_cursor, filter) => ({ data: filter.status ? [] : [campaign()], nextCursor: null }));
+    setup(list);
+    fireEvent.change(await screen.findByLabelText("Status"), { target: { value: "sent" } });
+    expect(await screen.findByText("No campaigns match")).toBeTruthy();
+    expect(screen.queryByText("No campaigns yet")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByText("Spring sale")).toBeTruthy();
+    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("");
+    expect(list).toHaveBeenLastCalledWith(undefined, {});
   });
 });

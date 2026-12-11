@@ -109,6 +109,48 @@ describe("campaign drafts in the workspace DO", () => {
   });
 });
 
+describe("campaign list filters", () => {
+  async function seedNamed(ws: string, names: string[]) {
+    const stub = stubFor(ws);
+    const ids: string[] = [];
+    for (const n of names) ids.push(((await stub.createCampaign(ws, "app_1", n)) as { id: string }).id);
+    return { stub, ids };
+  }
+  const names = (page: { rows: { name: string }[] }) => page.rows.map((r) => r.name).sort();
+
+  it("matches the name case-insensitively and by status, alone or together", async () => {
+    const ws = "ws_camp_filter";
+    const { stub, ids } = await seedNamed(ws, ["Spring sale", "Autumn SALE", "Welcome"]);
+    await runInDurableObject(stub, (_i, state) => {
+      state.storage.sql.exec("UPDATE campaign SET status = 'sent' WHERE id = ?", ids[0]);
+    });
+    expect(names(await stub.listCampaigns(ws, undefined, "app_1", { q: "sale" }))).toEqual(["Autumn SALE", "Spring sale"]);
+    expect(names(await stub.listCampaigns(ws, undefined, "app_1", { status: "sent" }))).toEqual(["Spring sale"]);
+    expect(names(await stub.listCampaigns(ws, undefined, "app_1", { q: "sale", status: "draft" }))).toEqual(["Autumn SALE"]);
+    expect(names(await stub.listCampaigns(ws, undefined, "app_1", { q: "nothing" }))).toEqual([]);
+    expect(names(await stub.listCampaigns(ws, undefined, "app_1", {}))).toHaveLength(3);
+  });
+
+  it("keeps the cursor working with a filter", async () => {
+    const ws = "ws_camp_filter_page";
+    const { stub } = await seedNamed(ws, [...Array.from({ length: 51 }, (_, i) => `Promo ${i}`), "Other"]);
+    const first = await stub.listCampaigns(ws, undefined, "app_1", { q: "promo" });
+    expect(first.rows).toHaveLength(50);
+    const second = await stub.listCampaigns(ws, first.nextCursor ?? undefined, "app_1", { q: "promo" });
+    expect(second.rows).toHaveLength(1);
+    expect(second.nextCursor).toBeNull();
+    expect([...first.rows, ...second.rows].every((r) => r.name.startsWith("Promo"))).toBe(true);
+  });
+
+  it("treats % and _ in the search as plain characters", async () => {
+    const ws = "ws_camp_filter_like";
+    const { stub } = await seedNamed(ws, ["100% off", "100 off", "a_b", "axb", "back\\slash"]);
+    expect(names(await stub.listCampaigns(ws, undefined, "app_1", { q: "100%" }))).toEqual(["100% off"]);
+    expect(names(await stub.listCampaigns(ws, undefined, "app_1", { q: "a_b" }))).toEqual(["a_b"]);
+    expect(names(await stub.listCampaigns(ws, undefined, "app_1", { q: "\\" }))).toEqual(["back\\slash"]);
+  });
+});
+
 describe("campaign live counters", () => {
   const BODY = {
     subject: "Hi {{contact.first_name}}",

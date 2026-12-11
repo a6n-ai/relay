@@ -8,7 +8,8 @@ export const Route = createFileRoute("/api/v1/campaigns")({
   server: {
     handlers: {
       GET: apiRoute(async ({ env, p, request }) => {
-        const page = await listCampaigns(env, p, p.appId, cursorParam(request));
+        const q = new URL(request.url).searchParams;
+        const page = await listCampaigns(env, p, p.appId, cursorParam(request), { q: q.get("q") ?? undefined, status: q.get("status") || undefined });
         return json({ data: page.rows, nextCursor: page.nextCursor });
       }, { browser: true, need: { campaign: ["read"] } }),
       POST: apiRoute(async ({ env, p, request }) =>

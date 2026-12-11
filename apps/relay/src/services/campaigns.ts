@@ -19,7 +19,7 @@ import { startCampaignRun, stopRun, verifiedSenders } from "./campaign-run";
 import { refreshWorkspaceLimits } from "./limits";
 import { audit, owned, type Principal } from "./principal";
 import { ownApp, ownWritableApp } from "./apps";
-import type { campaignCreateInput } from "./schemas";
+import { campaignListInput, type campaignCreateInput } from "./schemas";
 
 type CampaignResult = CampaignView & { consoleUrl?: string };
 
@@ -36,10 +36,12 @@ export async function listCampaigns(
   p: Principal,
   appId: string,
   cursor?: string,
+  filter?: unknown,
 ): Promise<{ rows: CampaignSummary[]; nextCursor: string | null }> {
   await ownApp(env, p, appId);
   if (cursor !== undefined && !decodeCursor(cursor)) throw new RelayError("invalid cursor");
-  return clientFor(env, p.workspaceId).listCampaigns(p.workspaceId, cursor, appId);
+  const { q, status } = campaignListInput.parse(filter ?? {});
+  return clientFor(env, p.workspaceId).listCampaigns(p.workspaceId, cursor, appId, { q, status });
 }
 
 export async function campaignStats(env: Env, p: Principal, id: string): Promise<CampaignStats> {

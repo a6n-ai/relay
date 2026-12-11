@@ -1,8 +1,8 @@
 import type { Requester } from "./client";
-import type { Campaign, CampaignInput, CampaignPatch, CampaignStats, CampaignSummary, Page, RunCancelled, RunStarted } from "./types";
+import type { Campaign, CampaignFilter, CampaignInput, CampaignPatch, CampaignStats, CampaignSummary, Page, RunCancelled, RunStarted } from "./types";
 
 export const campaigns = (r: Requester) => ({
-  list: (cursor?: string) => r<Page<CampaignSummary>>("GET", "/campaigns", { query: { cursor } }),
+  list: (cursor?: string, filter: CampaignFilter = {}) => r<Page<CampaignSummary>>("GET", "/campaigns", { query: { cursor, ...filter } }),
   get: (id: string) => r<Campaign>("GET", `/campaigns/${encodeURIComponent(id)}`),
   create: (input: CampaignInput) => r<Campaign>("POST", "/campaigns", { body: input }),
   update: (id: string, patch: CampaignPatch) => r<Campaign>("PATCH", `/campaigns/${encodeURIComponent(id)}`, { body: patch }),

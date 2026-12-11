@@ -30,7 +30,7 @@ import { blockSummaryRows, listBlockRows } from "./blocks";
 import { senderUses } from "./sender-uses";
 import { appHistory, deleteAppData, type AppHistory } from "./app-history";
 import { describeError } from "../core/log";
-import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, previewAudienceRows, recipientQuery, updateCampaignRow, type CampaignPatch, type CampaignSummary } from "./campaigns";
+import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, previewAudienceRows, recipientQuery, updateCampaignRow, type CampaignListFilter, type CampaignPatch, type CampaignSummary } from "./campaigns";
 import { CLIENT_MIGRATIONS, migrate } from "./migrations";
 import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, updateMemberRow, updateListRow, type ImportResult, type ListInput } from "./lists";
 import { maskEmails } from "../core/mask-emails";
@@ -470,9 +470,9 @@ export class ClientDO extends DurableObject<Env> {
     const view = this.ctx.storage.transactionSync(() => createCampaignRow(this.ctx.storage.sql, appId, name, templateId, audience));
     return view === "missing" ? "template_missing" : view;
   }
-  async listCampaigns(workspaceId: string, cursor?: string, appId?: string): Promise<{ rows: CampaignSummary[]; nextCursor: string | null }> {
+  async listCampaigns(workspaceId: string, cursor?: string, appId?: string, filter?: CampaignListFilter): Promise<{ rows: CampaignSummary[]; nextCursor: string | null }> {
     await this.ready(workspaceId);
-    return listCampaignRows(this.ctx.storage.sql, cursor, appId);
+    return listCampaignRows(this.ctx.storage.sql, cursor, appId, filter);
   }
   async getCampaign(workspaceId: string, id: string): Promise<CampaignView | null> {
     await this.ready(workspaceId);

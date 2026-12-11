@@ -32,6 +32,13 @@ describe("campaigns", () => {
     ]);
   });
 
+  it("sends the search and status filter with the cursor", async () => {
+    const h = harness(200, { data: [], nextCursor: null });
+    await h.client.campaigns.list("c", { q: "x y", status: "sent" });
+    await h.client.campaigns.list(undefined, { status: "draft" });
+    expect(h.seen.map((s) => s.query)).toEqual(["?cursor=c&q=x+y&status=sent", "?status=draft"]);
+  });
+
   it("reads, creates, updates, deletes and reads stats", async () => {
     const h = harness();
     await h.client.campaigns.get("c 1");
