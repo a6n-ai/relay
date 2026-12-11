@@ -15,7 +15,7 @@ import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FormActions, FormError } from "../../components/form/form-parts";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
-import { addAddressFn, fetchDomains } from "../../console/domains.fns";
+import { addAddressFn, fetchDomainChoices } from "../../console/domains.fns";
 import { type Kind, KINDS, LOCAL_RE } from "../../components/lib/address-kinds";
 import { EMAIL_MAX, NAME_MAX } from "../../shared/limits";
 import { str } from "../../components/lib/route-search";
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_app/domains_/addresses/new")({
   validateSearch: (search: Record<string, unknown>): { appId?: string } => ({
     appId: str(search.appId),
   }),
-  loader: async () => ({ domains: (await fetchDomains()) ?? [] }),
+  loader: async () => ({ domains: (await fetchDomainChoices()) ?? [] }),
   component: AddAddressPage,
 });
 

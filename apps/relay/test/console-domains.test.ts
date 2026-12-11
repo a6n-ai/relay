@@ -433,3 +433,19 @@ describe("self-serve sending domain cap", { timeout: 60_000 }, () => {
     await addDomain(env, adminActor, { domain: "dom-cap-b.test" });
   });
 });
+
+describe("pages that only need domain names", { timeout: 60_000 }, () => {
+  it("do not ask the mail provider about each domain", async () => {
+    const a = await workspaceFor("dom-names@example.com", "Dom Names Co");
+    const actor = await requireActor(env, headersFor(a.cookie), WRITE);
+    await addDomain(env, actor, { domain: "names-only.test" });
+    const lookups = vi.spyOn(memorySesIdentity, "get");
+
+    for (const path of ["/settings/members", "/domains/addresses/new"]) {
+      const res = await SELF.fetch(`${ORIGIN}${path}`, { headers: { cookie: a.cookie } });
+      expect(res.status).toBe(200);
+      await res.text();
+    }
+    expect(lookups).not.toHaveBeenCalled();
+  });
+});

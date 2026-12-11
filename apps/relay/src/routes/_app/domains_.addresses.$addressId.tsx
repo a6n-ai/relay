@@ -25,7 +25,7 @@ import { SettingsForm } from "../../components/page/settings-card";
 import { MoveAddressCard } from "../../components/domains/move-address-card";
 import { PageHeader } from "../../components/shell/page-header";
 import { fetchApps } from "../../console/apps.fns";
-import { fetchAddresses, fetchDomains, removeAddressFn, updateAddressFn } from "../../console/domains.fns";
+import { fetchAddresses, fetchDomainChoices, removeAddressFn, updateAddressFn } from "../../console/domains.fns";
 import { addGrantFn, fetchAddressAccess, removeGrantFn } from "../../console/grants.fns";
 import { FormError, FormBody, FormActions, FormPanel } from "../../components/form/form-parts";
 import { KIND_LABEL, KINDS } from "../../components/lib/address-kinds";
@@ -36,7 +36,7 @@ import type { Crumb } from "../../components/shell/page-header";
 
 export const Route = createFileRoute("/_app/domains_/addresses/$addressId")({
   loader: async ({ params }) => {
-    const domains = await fetchDomains();
+    const domains = await fetchDomainChoices();
     if (!domains) return null;
     const addresses = await fetchAddresses();
     if (!addresses) return null;

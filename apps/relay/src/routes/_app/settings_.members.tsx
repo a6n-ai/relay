@@ -26,7 +26,7 @@ import { SuspendedNotice } from "../../components/settings/suspended-notice";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
 import { cancelInviteFn, fetchPeople, removeMemberFn } from "../../console/members.fns";
-import { fetchDomains } from "../../console/domains.fns";
+import { fetchDomainChoices } from "../../console/domains.fns";
 import { flag, str } from "../../components/lib/route-search";
 import { useNewParam } from "../../components/shell/scope";
 import { isSuspended } from "../../shared/limits";
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/_app/settings_/members")({
     new: flag(search.new, 1, "1") && 1,
   }),
   loader: async () => {
-    const [people, domains, roles] = await Promise.all([fetchPeople(), fetchDomains(), fetchRoles()]);
+    const [people, domains, roles] = await Promise.all([fetchPeople(), fetchDomainChoices(), fetchRoles()]);
     return { people, domains: domains ?? [], customRoles: (roles ?? []).filter((r) => !r.builtIn).map((r) => ({ name: r.name, statements: r.statements })) };
   },
   pendingComponent: () => <ListSkeleton columns={4} search action />,

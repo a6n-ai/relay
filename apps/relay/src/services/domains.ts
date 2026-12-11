@@ -65,6 +65,15 @@ export const dkimRecords = (domain: string, identity: SesIdentity | null) =>
     value: `${token}.dkim.amazonses.com`,
   }));
 
+// From the database only, for forms that just pick a domain: listDomains asks the mail provider about every one.
+export async function listDomainChoices(env: Env, p: Principal) {
+  return coreDb(env)
+    .select({ domain: sendingDomain.domain, status: sendingDomain.status })
+    .from(sendingDomain)
+    .where(eq(sendingDomain.workspaceId, p.workspaceId))
+    .orderBy(asc(sendingDomain.createdAt));
+}
+
 export async function listDomains(env: Env, p: Principal) {
   const rows = await coreDb(env)
     .select({ ...getTableColumns(sendingDomain), releasable: releasableFlag })
