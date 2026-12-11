@@ -7,7 +7,11 @@
     ".": "./src/index.ts",
     "./events/types": "./src/events/types.ts",
     "./interpolate": "./src/render/interpolate.ts",
-    "./sanitize": "./src/sanitize.ts"
+    "./sanitize": "./src/sanitize.ts",
+    "./preheader": "./src/content/preheader.ts",
+    "./text": "./src/content/text.ts",
+    "./compat": "./src/content/compat.ts",
+    "./variables": "./src/content/variables.ts"
   },
   "types": "./src/index.ts",
   "scripts": {
