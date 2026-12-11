@@ -42,6 +42,7 @@ function DeliveriesPage() {
   const { shell } = Route.useRouteContext();
   const router = useRouter();
   const canWrite = useCan({ webhook: ["write"] });
+  const seesAll = useCan({ webhook: ["log_all"] });
   const [older, setOlder] = useState<Page | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -132,8 +133,8 @@ function DeliveriesPage() {
           empty={
             <EmptyState
               icon={SendIcon}
-              title="No deliveries yet"
-              description="Each new message that matches this webhook is listed here."
+              title={seesAll ? "No deliveries yet" : "No deliveries you can see"}
+              description={seesAll ? "Each new message that matches this webhook is listed here." : "You see deliveries for mail on addresses shared with you."}
             />
           }
         />

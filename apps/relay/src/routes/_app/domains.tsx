@@ -18,7 +18,8 @@ import { FormPanel } from "../../components/form/form-parts";
 import { EntitySection } from "../../components/page/entity-section";
 import { DomainRow } from "../../components/domains/domain-row";
 import { ListSkeleton } from "../../components/page/page-skeleton";
-import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { PageHeader } from "../../components/shell/page-header";
 import {
@@ -48,7 +49,7 @@ export const Route = createFileRoute("/_app/domains")({
     if (!domains) return null;
     return { domains, addresses: await fetchAddresses(), personal: (await fetchPersonalMailboxes()) ?? [] };
   },
-  pendingComponent: () => <ListSkeleton columns={3} sections={["Domains", "Addresses"]} search filter action />,
+  pendingComponent: () => <ListSkeleton entity columns={3} sections={["Domains", "Addresses"]} search filter action />,
   component: DomainsPage,
 });
 

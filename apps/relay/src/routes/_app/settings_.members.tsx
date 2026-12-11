@@ -4,7 +4,8 @@ import { Users } from "lucide-react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { PageDenied } from "../../components/page/page-denied";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { EntitySection } from "../../components/page/entity-section";
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/_app/settings_/members")({
     const [people, domains, roles] = await Promise.all([fetchPeople(), fetchDomainChoices(), fetchRoles()]);
     return { people, domains: domains ?? [], customRoles: (roles ?? []).filter((r) => !r.builtIn).map((r) => ({ name: r.name, statements: r.statements })) };
   },
-  pendingComponent: () => <ListSkeleton columns={4} search action />,
+  pendingComponent: () => <ListSkeleton entity columns={4} search action />,
   component: MembersPage,
 });
 

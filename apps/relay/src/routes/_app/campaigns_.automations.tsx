@@ -8,7 +8,7 @@ import { FilterMenu } from "../../components/page/filter-menu";
 import { EntitySection } from "../../components/page/entity-section";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
-import { Toolbar } from "@foundry/ui/admin/toolbar";
+import { Toolbar } from "../../components/page/toolbar";
 import { Entity, EntityContent } from "@foundry/ui/admin/entity";
 import { Badge } from "@foundry/ui/badge";
 import { FormPanel } from "../../components/form/form-parts";
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_app/campaigns_/automations")({
     status: oneOf(["on", "off"] as const, search.status),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId }),
-  pendingComponent: () => <ListSkeleton columns={7} filter action />,
+  pendingComponent: () => <ListSkeleton entity columns={7} filter action />,
   loader: ({ deps, context }) =>
     scopedLoad(
       deps.appId,

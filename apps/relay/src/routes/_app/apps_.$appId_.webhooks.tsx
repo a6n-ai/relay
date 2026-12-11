@@ -6,7 +6,7 @@ import { WebhookIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { Toolbar } from "@foundry/ui/admin/toolbar";
+import { Toolbar } from "../../components/page/toolbar";
 import { PageDenied } from "../../components/page/page-denied";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
@@ -33,7 +33,7 @@ const DESCRIPTION = "Where Relay tells your app about message events.";
 
 export const Route = createFileRoute("/_app/apps_/$appId_/webhooks")({
   loader: ({ params }) => fetchWebhooks({ data: { appId: params.appId } }),
-  pendingComponent: () => <ListSkeleton crumbs={[{ label: "Apps", to: "/apps" }, { label: "Webhooks" }]} columns={3} action />,
+  pendingComponent: () => <ListSkeleton entity crumbs={[{ label: "Apps", to: "/apps" }, { label: "Webhooks" }]} columns={3} action />,
   component: WebhooksPage,
 });
 

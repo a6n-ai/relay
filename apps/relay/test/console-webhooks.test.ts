@@ -159,6 +159,9 @@ describe("console webhooks: create, list, update, delete", { timeout: 60_000 }, 
     const memberCookie = await addMember(workspaceId, "hook-role-member@example.com", "member");
     const member: Principal = await requireActor(env, headersFor(memberCookie), { permission: { webhook: ["read"] } });
     expect(await listWebhooks(env, member, appId)).toHaveLength(1);
+    const [hook] = await listWebhooks(env, member, appId);
+    const page = await (await SELF.fetch(`${ORIGIN}/apps/${appId}/webhooks/${hook.id}`, { headers: { cookie: memberCookie } })).text();
+    expect(page).toContain("No deliveries you can see");
     await expect(requireActor(env, headersFor(memberCookie), { permission: { webhook: ["write"] }, write: true })).rejects.toMatchObject({
       status: 403,
     });

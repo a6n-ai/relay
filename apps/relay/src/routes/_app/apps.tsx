@@ -1,14 +1,15 @@
 import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
-import { Label } from "@foundry/ui/label";
-import { Switch } from "@foundry/ui/switch";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
+import ListFilter from "lucide-react/icons/list-filter";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BoxesIcon } from "lucide-react";
 import { useState } from "react";
 import { PageDenied } from "../../components/page/page-denied";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ResourceCard, ResourceGrid } from "../../components/page/resource-grid";
-import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { Toolbar } from "../../components/page/toolbar";
 import { ViewToggle } from "../../components/page/view-toggle";
 import { type View, viewPref } from "../../components/page/view-pref";
 import { useUrlFilter } from "../../components/page/use-url-filter";
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/_app/apps")({
   }),
   loaderDeps: ({ search }) => ({ archived: search.archived }),
   loader: ({ deps }) => fetchApps({ data: { includeArchived: !!deps.archived } }),
-  pendingComponent: () => <ListSkeleton columns={3} search view action />,
+  pendingComponent: () => <ListSkeleton columns={3} search filter view action />,
   component: AppsPage,
 });
 
@@ -49,11 +50,21 @@ function AppsPage() {
     { label: "Open", to: "/apps/$appId", params: { appId: a.id } },
     { label: "Webhooks", to: "/apps/$appId/webhooks", params: { appId: a.id } },
   ];
-  const showArchived = (
-    <Label className="font-normal">
-      <Switch checked={!!archived} onCheckedChange={(on) => void navigate({ to: ".", search: (prev) => ({ ...prev, archived: on ? true : undefined }), replace: true })} />
-      Show archived
-    </Label>
+  const filter = (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="outline" />}>
+        <ListFilter />
+        Filter
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuCheckboxItem
+          checked={!!archived}
+          onCheckedChange={(on) => void navigate({ to: ".", search: (prev) => ({ ...prev, archived: on ? true : undefined }), replace: true })}
+        >
+          Show archived
+        </DropdownMenuCheckboxItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
   const archivedBadge = (a: (typeof apps)[number]) => (a.archivedAt ? <Badge variant="outline">Archived</Badge> : null);
   const empty =
@@ -72,7 +83,7 @@ function AppsPage() {
       <PageHeader />
       <Toolbar
         search={apps.length > 0 ? <SearchInput value={query} onChange={setQuery} placeholder="Search apps" /> : undefined}
-        filters={showArchived}
+        filters={filter}
         view={apps.length > 0 ? <ViewToggle route={Route.fullPath} value={view} onChange={setView} /> : undefined}
       >
         {create}

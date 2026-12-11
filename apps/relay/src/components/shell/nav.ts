@@ -1,6 +1,17 @@
 import type { LucideIcon } from "lucide-react";
 import AppWindow from "lucide-react/icons/app-window";
 import Globe from "lucide-react/icons/globe";
+import Ban from "lucide-react/icons/ban";
+import FileText from "lucide-react/icons/file-text";
+import Inbox from "lucide-react/icons/inbox";
+import KeyRound from "lucide-react/icons/key-round";
+import Send from "lucide-react/icons/send";
+import SlidersHorizontal from "lucide-react/icons/sliders-horizontal";
+import TriangleAlert from "lucide-react/icons/triangle-alert";
+import Users from "lucide-react/icons/users";
+import UsersRound from "lucide-react/icons/users-round";
+import Webhook from "lucide-react/icons/webhook";
+import Workflow from "lucide-react/icons/workflow";
 import LayoutGrid from "lucide-react/icons/layout-grid";
 import UserPlus from "lucide-react/icons/user-plus";
 import LayoutDashboard from "lucide-react/icons/layout-dashboard";
@@ -18,13 +29,14 @@ import { trimSlash } from "../lib/path";
 type NavLeaf = {
   id: string;
   label?: string;
+  icon: LucideIcon;
   to: FileRouteTypes["to"];
   search?: Record<string, string>;
   need?: Permission;
 };
 
 type Leaf = Omit<NavLeaf, "label"> & { label: string };
-export type NavItem = Leaf & { icon: LucideIcon; children?: Leaf[] };
+export type NavItem = Leaf & { children?: Leaf[] };
 export type NavGroup = { id: "work" | "setup" | "platform"; items: NavItem[] };
 type CreateItem = {
   id: string;
@@ -37,7 +49,7 @@ type CreateItem = {
   start?: { icon: LucideIcon; title: string; line: string; cta: string };
 };
 
-type RawItem = NavLeaf & { icon: LucideIcon; children?: NavLeaf[] };
+type RawItem = NavLeaf & { children?: NavLeaf[] };
 type RawGroup = { id: NavGroup["id"]; items: RawItem[] };
 
 const NAV: RawGroup[] = [
@@ -50,10 +62,10 @@ const NAV: RawGroup[] = [
         to: "/messages",
         icon: Mail,
         children: [
-          { id: "sent", label: "Sent", to: "/messages", search: { dir: "out" }, need: { log: ["read"] } },
-          { id: "received", label: "Received", to: "/messages", search: { dir: "in" }, need: { mailbox: ["read"] } },
-          { id: "failures", to: "/messages/failures", need: { mailbox: ["read"] } },
-          { id: "suppressions", to: "/messages/suppressions", need: { sending: ["read"] } },
+          { id: "sent", icon: Send, label: "Sent", to: "/messages", search: { dir: "out" }, need: { log: ["read"] } },
+          { id: "received", icon: Inbox, label: "Received", to: "/messages", search: { dir: "in" }, need: { mailbox: ["read"] } },
+          { id: "failures", icon: TriangleAlert, to: "/messages/failures", need: { mailbox: ["read"] } },
+          { id: "suppressions", icon: Ban, to: "/messages/suppressions", need: { sending: ["read"] } },
         ],
       },
       {
@@ -61,9 +73,9 @@ const NAV: RawGroup[] = [
         to: "/campaigns",
         icon: Megaphone,
         children: [
-          { id: "campaigns", to: "/campaigns", need: { campaign: ["read"] } },
-          { id: "templates", to: "/campaigns/templates", need: { template: ["read"] } },
-          { id: "automations", to: "/campaigns/automations", need: { campaign: ["read"] } },
+          { id: "campaigns", icon: Megaphone, to: "/campaigns", need: { campaign: ["read"] } },
+          { id: "templates", icon: FileText, to: "/campaigns/templates", need: { template: ["read"] } },
+          { id: "automations", icon: Workflow, to: "/campaigns/automations", need: { campaign: ["read"] } },
         ],
       },
       { id: "lists", to: "/lists", icon: List, need: { list: ["read"] } },
@@ -79,10 +91,10 @@ const NAV: RawGroup[] = [
         to: "/settings",
         icon: Settings,
         children: [
-          { id: "general", label: "General", to: "/settings" },
-          { id: "members", to: "/settings/members" },
-          { id: "teams", to: "/settings/teams" },
-          { id: "roles", to: "/settings/roles", need: { ac: ["read"] } },
+          { id: "general", icon: SlidersHorizontal, label: "General", to: "/settings" },
+          { id: "members", icon: Users, to: "/settings/members" },
+          { id: "teams", icon: UsersRound, to: "/settings/teams" },
+          { id: "roles", icon: KeyRound, to: "/settings/roles", need: { ac: ["read"] } },
         ],
       },
     ],
@@ -159,9 +171,9 @@ export function createItems(grants: Grants, suspended: boolean): CreateItem[] {
   return CREATE.filter((c) => allows(grants, c.need));
 }
 
-export type SectionTab = { id: string; label: string; to: FileRouteTypes["to"]; params?: Record<string, string>; search?: Record<string, string> };
+export type SectionTab = { id: string; label: string; icon: LucideIcon; to: FileRouteTypes["to"]; params?: Record<string, string>; search?: Record<string, string> };
 
-// Section tabs show on a section's own pages (the children of a nav item); detail pages get a back link instead.
+// On a section's own pages (the children of a nav item, or one app) the sidebar drills in and lists these.
 export function sectionTabs(
   grants: Grants,
   pathname: string,
@@ -175,9 +187,9 @@ export function sectionTabs(
     return {
       title: null,
       tabs: [
-        { id: "overview", label: "Overview", to: "/apps/$appId", params },
-        { id: "webhooks", label: "Webhooks", to: "/apps/$appId/webhooks", params },
-        { id: "settings", label: "Settings", to: "/apps/$appId/settings", params },
+        { id: "overview", label: "Overview", icon: LayoutDashboard, to: "/apps/$appId", params },
+        { id: "webhooks", label: "Webhooks", icon: Webhook, to: "/apps/$appId/webhooks", params },
+        { id: "settings", label: "Settings", icon: Settings, to: "/apps/$appId/settings", params },
       ],
       active: appTabs[2] ?? "overview",
     };

@@ -8,7 +8,7 @@ import { loadShell } from "../src/services/shell";
 import { safeRedirect } from "../src/shared/redirect";
 import { securityDb } from "../src/db/security/client";
 import { newId } from "../src/shared/ids";
-import { app, member, user, workspace } from "../src/db/security/schema";
+import { app, member, team, user, workspace } from "../src/db/security/schema";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive, signIn } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -165,8 +165,34 @@ describe("console shell", { timeout: 60_000 }, () => {
     for (const [path, name] of [["/settings/members", "Members"], ["/campaigns/templates", "Templates"], ["/messages/failures", "Failed"]]) {
       const html = await (await getPage(path, owner)).text();
       expect(html, path).toMatch(new RegExp(`<h1[^>]*>${name}</h1>`));
-      expect(html, path).not.toContain('aria-label="Breadcrumb"');
+      expect(html, path).toContain('aria-label="Breadcrumb"');
     }
+  });
+
+  it("searches roles and teams from the URL", async () => {
+    const owner = await cookieFor("owner-search@example.com", "admin");
+    const wsId = await createWorkspace(owner, "Search Co");
+    await setActive(owner, wsId);
+    await db.insert(team).values(["Support desk", "Kitchen"].map((name) => ({ id: newId("tem"), name, organizationId: wsId, createdAt: new Date() })));
+    const roles = await (await getPage("/settings/roles?q=bill", owner)).text();
+    expect(roles).toContain('aria-label="Search roles"');
+    expect(roles).toContain('aria-label="Open Billing"');
+    expect(roles).not.toContain('aria-label="Open Member"');
+    const teams = await (await getPage("/settings/teams?q=kit", owner)).text();
+    expect(teams).toContain('aria-label="Search teams"');
+    expect(teams).toContain("Kitchen actions");
+    expect(teams).not.toContain("Support desk actions");
+  });
+
+  it("drills the sidebar into a section instead of showing tabs in the header", async () => {
+    const owner = await cookieFor("owner-drill@example.com", "admin");
+    const wsId = await createWorkspace(owner, "Drill Co");
+    await setActive(owner, wsId);
+    const members = await (await getPage("/settings/members", owner)).text();
+    expect(members).toContain('aria-label="Settings sections"');
+    expect(members).toContain('aria-label="Settings, back to menu"');
+    expect(members.slice(members.indexOf("<header"), members.indexOf("</header>"))).not.toContain("sections");
+    expect(await (await getPage("/", owner)).text()).not.toContain("back to menu");
   });
 
   it("shows the Lists nav item to an owner and hides it from billing", async () => {

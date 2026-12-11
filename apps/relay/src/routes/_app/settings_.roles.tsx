@@ -3,7 +3,10 @@ import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { Toolbar } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { useUrlFilter } from "../../components/page/use-url-filter";
+import { str } from "../../components/lib/route-search";
+import { Toolbar } from "../../components/page/toolbar";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { PageDenied } from "../../components/page/page-denied";
 import { ListSkeleton } from "../../components/page/page-skeleton";
@@ -20,8 +23,9 @@ import { ROLE_LABEL, isOrgRole } from "../../shared/roles";
 
 export const Route = createFileRoute("/_app/settings_/roles")({
   staticData: { title: "Roles", copy: "What each role can do in this workspace." },
+  validateSearch: (search: Record<string, unknown>): { q?: string } => ({ q: str(search.q) }),
   loader: () => fetchRoles(),
-  pendingComponent: () => <ListSkeleton columns={3} action />,
+  pendingComponent: () => <ListSkeleton columns={3} rows={4} entity search action />,
   component: RolesPage,
 });
 
@@ -36,26 +40,30 @@ function RolesPage() {
   const [opened, setOpened] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
 
+  const [query, setQuery] = useUrlFilter("q");
+
   if (!roles) {
     return <PageDenied />;
   }
   const label = (name: string) => (isOrgRole(name) ? ROLE_LABEL[name] : name);
+  const q = query.trim().toLowerCase();
+  const shown = q ? roles.filter((r) => label(r.name).toLowerCase().includes(q)) : roles;
   const openedRole = roles.find((r) => r.name === opened);
   const deletingRole = roles.find((r) => r.id === deleting);
 
   return (
     <>
       <PageHeader />
-      {canCreate ? (
-        <Toolbar>
+      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search roles" />}>
+        {canCreate ? (
           <CreateDialog trigger="New role" title="New role">
             {(done) => <RoleForm grants={grants} done={done} />}
           </CreateDialog>
-        </Toolbar>
-      ) : null}
+        ) : null}
+      </Toolbar>
       <FormPanel className="max-w-none">
-        <EntitySection empty={<EmptyState icon={ShieldCheck} title="No roles" description="Built-in roles appear here." />}>
-          {roles.map((r) => (
+        <EntitySection empty={roles.length > 0 ? "No roles match your search." : <EmptyState icon={ShieldCheck} title="No roles" description="Built-in roles appear here." />}>
+          {shown.map((r) => (
             <Entity
               key={r.name}
               link={<button type="button" aria-label={`Open ${label(r.name)}`} onClick={() => setOpened(r.name)} />}

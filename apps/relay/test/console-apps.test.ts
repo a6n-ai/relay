@@ -189,6 +189,7 @@ describe("console app pages", { timeout: 60_000 }, () => {
     expect(overview).toContain('data-slot="description-list"');
     expect(overview).toContain('data-slot="entity-list"');
     for (const text of ["Short name", "App ID", "Checkout key", ">Create key<"]) expect(overview).toContain(text);
+    expect(overview.indexOf(">Create key<")).toBeLessThan(overview.indexOf(">API keys<"));
     expect(overview).not.toContain("Allowed websites");
 
     const settings = await page("/settings");

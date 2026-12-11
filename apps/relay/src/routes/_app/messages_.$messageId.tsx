@@ -4,7 +4,6 @@ import { PageDenied } from "../../components/page/page-denied";
 import { EventTimeline, type TimelineItem } from "../../components/messages/event-timeline";
 import { formatWhen } from "../../components/lib/format-date";
 import { LetterView } from "../../components/letter-view";
-import { Toolbar } from "@foundry/ui/admin/toolbar";
 import { PageHeader } from "../../components/shell/page-header";
 import { StatusBadge } from "../../components/page/status-badge";
 import { previewHint } from "../../components/messages/preview-hint";
@@ -63,21 +62,23 @@ function MessagePage() {
           { label: m.direction === "in" ? "Received" : "Sent", to: "/messages", search: { dir: m.direction } },
           { label: m.subject || "(no subject)" },
         ]}
+        actions={
+          hasHtml || hasRaw ? (
+            <>
+              {hasHtml ? (
+                <Button variant="outline" render={<a href={`/api/console/messages/${m.id}/html`} />}>
+                  Download HTML
+                </Button>
+              ) : null}
+              {hasRaw ? (
+                <Button variant="outline" render={<a href={`/api/console/messages/${m.id}/raw`} />}>
+                  Download original
+                </Button>
+              ) : null}
+            </>
+          ) : undefined
+        }
       />
-      {hasHtml || hasRaw ? (
-        <Toolbar>
-          {hasHtml ? (
-            <Button variant="outline" render={<a href={`/api/console/messages/${m.id}/html`} />}>
-              Download HTML
-            </Button>
-          ) : null}
-          {hasRaw ? (
-            <Button variant="outline" render={<a href={`/api/console/messages/${m.id}/raw`} />}>
-              Download original
-            </Button>
-          ) : null}
-        </Toolbar>
-      ) : null}
       <div className="grid gap-6 p-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <aside aria-label="Details" className="grid gap-6 lg:col-start-2 lg:row-start-1">
           <DescriptionList>

@@ -15,8 +15,10 @@ import {
   useSidebar,
 } from "@foundry/ui/sidebar";
 import { Link, useLocation, useSearch } from "@tanstack/react-router";
+import ChevronLeft from "lucide-react/icons/chevron-left";
+import ChevronRight from "lucide-react/icons/chevron-right";
 import { Fragment, type ReactNode, useEffect } from "react";
-import { activeNav, type NavGroup, type NavItem, visibleNav } from "./nav";
+import { activeNav, type NavGroup, type NavItem, sectionTabs, visibleNav } from "./nav";
 import { usePageOf } from "./page-data";
 import { navSearch } from "./scope";
 import { UserMenu } from "./user-menu";
@@ -52,6 +54,7 @@ function LeafItem({ item, active }: { item: NavItem; active: Active }) {
       >
         <item.icon />
         <span>{item.label}</span>
+        {(item.children?.length ?? 0) > 1 ? <ChevronRight aria-hidden className="ml-auto text-muted-foreground group-data-[collapsible=icon]:hidden" /> : null}
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
@@ -78,10 +81,58 @@ function Groups({ groups, active }: { groups: NavGroup[]; active: Active }) {
   );
 }
 
+type Section = NonNullable<ReturnType<typeof sectionTabs>>;
+
+function Drill({ section, title, back }: { section: Section; title: string; back: "/" | "/apps" }) {
+  const appId = useAppId();
+  const pageOf = usePageOf();
+  return (
+    <SidebarGroup>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip="Back to menu"
+              render={<Link to={back} search={navSearch(back, undefined, appId, pageOf)} aria-label={`${title}, back to menu`} />}
+            >
+              <ChevronLeft />
+              <span className="truncate font-medium">{title}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+        <SidebarSeparator className="mx-0 my-2 w-full" />
+        <nav aria-label={`${title} sections`}>
+          <SidebarMenu>
+            {section.tabs.map((tab) => {
+              const current = tab.id === section.active;
+              return (
+                <SidebarMenuItem key={tab.id}>
+                  <SidebarMenuButton
+                    isActive={current}
+                    tooltip={tab.label}
+                    render={<Link to={tab.to} params={tab.params} search={navSearch(tab.to, tab.search, appId, pageOf)} aria-current={current ? "page" : undefined} />}
+                  >
+                    <tab.icon />
+                    <span>{tab.label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              );
+            })}
+          </SidebarMenu>
+        </nav>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
+
 export function AppShell({ shell, find, children }: { shell: Shell; find?: ReactNode; children: ReactNode }) {
   const { pathname, search } = useLocation();
-  const groups = visibleNav(shell.active?.grants ?? [], shell.platformAdmin, shell.active !== null, usePageOf());
+  const pageOf = usePageOf();
+  const grants = shell.active?.grants ?? [];
+  const groups = visibleNav(grants, shell.platformAdmin, shell.active !== null, pageOf);
   const active = activeNav(pathname, search as Record<string, unknown>);
+  const section = shell.active ? sectionTabs(grants, pathname, search as Record<string, unknown>, pageOf) : null;
+  const appName = shell.apps.find((a) => a.id === section?.tabs[0].params?.appId)?.name;
   return (
     <SidebarProvider>
       <CloseOnNavigate />
@@ -91,7 +142,11 @@ export function AppShell({ shell, find, children }: { shell: Shell; find?: React
           {find}
         </SidebarHeader>
         <SidebarContent className="overflow-x-hidden">
-          <Groups groups={groups} active={active} />
+          {section ? (
+            <Drill section={section} title={section.title ?? appName ?? "App"} back={section.title ? "/" : "/apps"} />
+          ) : (
+            <Groups groups={groups} active={active} />
+          )}
         </SidebarContent>
         <SidebarFooter>
           <UserMenu email={shell.user.email} name={shell.user.name} />

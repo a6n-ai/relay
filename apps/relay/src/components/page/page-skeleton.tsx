@@ -1,3 +1,4 @@
+import { Entity, EntityContent, EntityList } from "@foundry/ui/admin/entity";
 import { Card, CardContent, CardFooter, CardHeader } from "@foundry/ui/card";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@foundry/ui/table";
@@ -5,7 +6,7 @@ import { Fragment } from "react";
 import { type Crumb, PageHeader } from "../shell/page-header";
 import { FormPanel } from "../form/form-parts";
 import { TableInset } from "./table-inset";
-import { Toolbar } from "@foundry/ui/admin/toolbar";
+import { Toolbar } from "./toolbar";
 
 // Each skeleton renders the page's own header and mirrors its layout, so nothing moves when data arrives.
 type Props = { crumbs?: Crumb[] };
@@ -77,15 +78,30 @@ function CardSkeleton({ body = 1 }: { body?: number }) {
   );
 }
 
-// Toolbar plus one framed table per section; `sections` are the real section titles.
+function Rows({ rows }: { rows: number }) {
+  return (
+    <div role="status" aria-label="Loading" className="px-4 pb-4">
+      <EntityList>
+        {Array.from({ length: rows }, (_, i) => (
+          <Entity key={i}>
+            <EntityContent fill title={<Skeleton className="h-4 w-40" />} description={<Skeleton className="h-4 w-24" />} />
+          </Entity>
+        ))}
+      </EntityList>
+    </div>
+  );
+}
+
+// Toolbar plus one framed block per section (`entity` for row lists, a table otherwise); `sections` are the real section titles.
 export function ListSkeleton({
   crumbs,
   columns,
   rows = 8,
   sections,
   card,
+  entity,
   ...toolbar
-}: Props & { columns: number; rows?: number; sections?: string[]; card?: boolean; search?: boolean; filter?: boolean; view?: boolean; action?: boolean }) {
+}: Props & { columns: number; rows?: number; sections?: string[]; card?: boolean; entity?: boolean; search?: boolean; filter?: boolean; view?: boolean; action?: boolean }) {
   return (
     <>
       <PageHeader crumbs={crumbs} />
@@ -98,7 +114,7 @@ export function ListSkeleton({
       {(sections ?? [null]).map((title, i) => (
         <Fragment key={title ?? i}>
           {title ? <h2 className={`px-4 pb-2 text-sm font-medium ${i > 0 ? "pt-6" : ""}`}>{title}</h2> : null}
-          <Frame columns={columns} rows={title ? Math.min(rows, 3) : rows} />
+          {entity ? <Rows rows={title ? 2 : Math.min(rows, 4)} /> : <Frame columns={columns} rows={title ? Math.min(rows, 3) : rows} />}
         </Fragment>
       ))}
     </>

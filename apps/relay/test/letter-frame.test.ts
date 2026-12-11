@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inertLinks, letterSrcDoc } from "../src/components/letter-frame";
+import { inertLinks, isPlainLetter, letterSrcDoc } from "../src/components/letter-frame";
 
 const CSP = /^<meta http-equiv="Content-Security-Policy" content="([^"]*)">/;
 const policy = (doc: string) => doc.match(CSP)?.[1] ?? "";
@@ -36,5 +36,18 @@ describe("inertLinks", () => {
   it("drops every link target, so a draft link cannot load inside the preview", () => {
     const html = `<a href="https://a.test" target="_self">1</a><a/target='_top' href="https://b.test">2</a><area TARGET=_self>`;
     expect(inertLinks(html)).toBe(`<a href="https://a.test">1</a><a href="https://b.test">2</a><area>`);
+  });
+});
+
+describe("isPlainLetter", () => {
+  it("is true only for mail with no layout or styling of its own", () => {
+    expect(isPlainLetter('<p>Set your password:</p><p><a href="https://a.test/x">Set password</a></p>')).toBe(true);
+    for (const designed of ["<table><tr><td>x</td></tr></table>", '<img src="data:,">', "<style>p{}</style>", '<p style="color:red">x</p>', '<body bgcolor="#000">x</body>']) {
+      expect(isPlainLetter(designed), designed).toBe(false);
+    }
+  });
+
+  it("gives designed mail a sans default instead of the browser's serif", () => {
+    expect(letterSrcDoc("x", true)).toContain("sans-serif");
   });
 });

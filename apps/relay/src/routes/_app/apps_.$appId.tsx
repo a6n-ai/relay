@@ -61,6 +61,13 @@ function AppPage() {
         crumbs={[{ label: "Apps", to: "/apps" }, { label: app.name }]}
         description="Details and API keys for this app."
         badge={app.archivedAt ? <Badge variant="outline">Archived</Badge> : undefined}
+        actions={
+          editable ? (
+            <CreateDialog trigger="Create key" title="New API key" open={keyOpen} onOpenChange={setKeyOpen}>
+              {(done, lock) => <NewKeyForm appId={app.id} first={keys.length === 0} done={done} lock={lock} />}
+            </CreateDialog>
+          ) : undefined
+        }
       />
       <FormPanel className="gap-8">
         <DescriptionList columns={2}>
@@ -72,13 +79,6 @@ function AppPage() {
         <EntitySection
           title="API keys"
           description="Keys let this app send through Relay."
-          action={
-            editable ? (
-              <CreateDialog trigger="Create key" title="New API key" open={keyOpen} onOpenChange={setKeyOpen}>
-                {(done, lock) => <NewKeyForm appId={app.id} first={keys.length === 0} done={done} lock={lock} />}
-              </CreateDialog>
-            ) : null
-          }
           empty={<EmptyState icon={KeyRoundIcon} title="No keys yet" description="Create a key to start sending from this app." />}
         >
           {keys.map((k) => (
