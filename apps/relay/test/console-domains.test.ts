@@ -386,6 +386,7 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
 
     const html = await (await SELF.fetch(`${ORIGIN}/domains/addresses/${id}`, { headers: { cookie: owner.cookie } })).text();
     expect(html).toContain('data-slot="description-list"');
+    expect(html).toMatch(/<h3[^>]*>General<\/h3>/);
     expect(html).not.toMatch(/<h3[^>]*>(Mail|App)<\/h3>/);
     for (const text of [">Domain status<", ">Web<", ">Add access<"]) expect(html).toContain(text);
   });

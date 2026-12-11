@@ -141,7 +141,7 @@
 [role="alertdialog"] > * {
   min-width: 0;
 }
-[role="alertdialog"] label {
+[role="alertdialog"] label:has(> code) {
   display: block;
   overflow-wrap: anywhere;
 }
