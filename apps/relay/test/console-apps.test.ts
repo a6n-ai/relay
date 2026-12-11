@@ -157,6 +157,30 @@ describe("console apps and API keys", { timeout: 60_000 }, () => {
   });
 });
 
+describe("console app pages", { timeout: 60_000 }, () => {
+  it("shows facts and keys on Overview, forms on Settings, and nothing editable once archived", async () => {
+    const { cookie } = await workspaceFor("apps-split@example.com", "Apps Split Co");
+    const actor = await requireActor(env, headersFor(cookie), WRITE);
+    const { id: appId } = await addApp(env, actor, { name: "Web", slug: "web" });
+    await createKey(env, actor, { appId, name: "Checkout key" });
+    const page = async (path: string) => (await SELF.fetch(`${ORIGIN}/apps/${appId}${path}`, { headers: { cookie } })).text();
+
+    const overview = await page("");
+    expect(overview).toContain('data-slot="description-list"');
+    expect(overview).toContain('data-slot="entity-list"');
+    for (const text of ["Short name", "App ID", "Checkout key", ">Create key<"]) expect(overview).toContain(text);
+    expect(overview).not.toContain("Allowed websites");
+
+    const settings = await page("/settings");
+    for (const text of ["Allowed websites", "Default senders", "App audience"]) expect(settings).toContain(text);
+
+    await archiveApp(env, actor, appId);
+    const archived = await page("/settings");
+    expect(archived).toContain("Restore app");
+    expect(archived).not.toContain("<input");
+  });
+});
+
 describe("console app slug index", { timeout: 60_000 }, () => {
   it("names the workspace and slug index in the violation addApp maps to 409", async () => {
     const { workspaceId } = await workspaceFor("apps-unique@example.com", "Apps Unique Co");

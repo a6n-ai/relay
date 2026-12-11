@@ -47,10 +47,10 @@ export function PageHeader({ crumbs, badge, actions, description }: { crumbs?: C
                 to={parent.to}
                 params={parent.params}
                 search={parent.search}
-                className={cn(focusRing, "inline-flex h-9 items-center gap-1 rounded-md pr-3 pl-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground")}
+                className={cn(focusRing, "inline-flex h-9 min-w-0 items-center gap-1 rounded-md pr-3 pl-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground")}
               >
-                <ChevronLeft aria-hidden className="size-4" />
-                {parent.label}
+                <ChevronLeft aria-hidden className="size-4 shrink-0" />
+                <span className="truncate">{parent.label}</span>
               </Link>
             ) : isAppScoped(pathname, pageOf) ? (
               <ScopeSwitcher />

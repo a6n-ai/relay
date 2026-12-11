@@ -8,7 +8,7 @@ description: Let Relay ask your app who should receive a campaign.
 ## Set it up in the console
 
 1. Open **Apps** and click your app.
-2. In **App audience**, enter the **Audience URL**. It must be a public `https://` URL.
+2. In the app's **Settings** tab, under **App audience**, enter the **Audience URL**. It must be a public `https://` URL.
 3. Leave **Enabled** on and click **Save audience**.
 4. Copy the secret. Relay shows it once. Use it to verify requests.
 

@@ -18,7 +18,7 @@ Under **Content**, choose **Send from** (a verified sender), then fill the **Sub
 Under **Audience**, choose one:
 
 - **Lists.** Tick the lists. Relay shows how many will receive it, and how many are suppressed or lapsed.
-- **App audience.** Relay asks your server for the people. Connect it on the app page first. See [Audience hook](/docs/audiences/audience-hook/).
+- **App audience.** Relay asks your server for the people. Connect it in the app's **Settings** tab first. See [Audience hook](/docs/audiences/audience-hook/).
 
 Click **Save**.
 

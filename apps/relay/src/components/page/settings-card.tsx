@@ -94,7 +94,7 @@ export function SettingsForm({
         ) : undefined
       }
     >
-      <form id={formId} onSubmit={onSubmit} className="grid gap-3">
+      <form id={formId} onSubmit={onSubmit} className="grid grid-cols-1 gap-3">
         <UnsavedGuard when={dirty} bypass={bypass} />
         {children}
       </form>

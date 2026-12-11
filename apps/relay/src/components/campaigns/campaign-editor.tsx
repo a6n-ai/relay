@@ -248,7 +248,7 @@ export function CampaignEditor({
                 {
                   value: "hook",
                   label: "App audience",
-                  description: hookReady ? "Ask the app who should receive it." : "Connect an app audience on the app page to use this.",
+                  description: hookReady ? "Ask the app who should receive it." : "Connect an app audience in the app's Settings tab to use this.",
                   disabled: !canWrite || !hookReady,
                 },
               ]}

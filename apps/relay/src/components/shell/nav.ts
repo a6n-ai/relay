@@ -169,7 +169,7 @@ export function sectionTabs(
   pageOf: PageOf,
 ): { title: string | null; tabs: SectionTab[]; active: string } | null {
   const path = trimSlash(pathname);
-  const appTabs = /^\/apps\/([^/]+)(\/webhooks)?$/.exec(path);
+  const appTabs = /^\/apps\/([^/]+)(?:\/(webhooks|settings))?$/.exec(path);
   if (appTabs && appTabs[1] !== "new") {
     const params = { appId: appTabs[1] };
     return {
@@ -177,8 +177,9 @@ export function sectionTabs(
       tabs: [
         { id: "overview", label: "Overview", to: "/apps/$appId", params },
         { id: "webhooks", label: "Webhooks", to: "/apps/$appId/webhooks", params },
+        { id: "settings", label: "Settings", to: "/apps/$appId/settings", params },
       ],
-      active: appTabs[2] ? "webhooks" : "overview",
+      active: appTabs[2] ?? "overview",
     };
   }
   const item = NAV.flatMap((g) => g.items).find((i) => i.children?.some((c) => c.to === path));

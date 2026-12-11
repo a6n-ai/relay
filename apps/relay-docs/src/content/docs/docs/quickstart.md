@@ -43,7 +43,7 @@ See [Domains](/docs/sending/domains/) for more.
 3. Choose the app. Leave **Use** on **Sends**.
 4. Click **Add address**.
 
-Open your app and set the address as a default sender under **Default senders**. Then you can leave out `from` in requests.
+Open your app's **Settings** tab and set the address as a default sender under **Default senders**. Then you can leave out `from` in requests.
 
 ## 4. Send a message
 
