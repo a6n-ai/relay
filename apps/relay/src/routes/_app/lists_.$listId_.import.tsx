@@ -1,8 +1,9 @@
 import { Button } from "@foundry/ui/button";
 import { FileUpload, FileUploadDropzone, FileUploadTrigger } from "@foundry/ui/file-upload";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { consentHint } from "../../components/lists/consent-labels";
+import { findListApp } from "../../components/lib/find-list-app";
 import { PageDenied } from "../../components/page/page-denied";
 import { CreatePage } from "../../components/page/create-page";
 import { FormActions, FormError, FormPanel } from "../../components/form/form-parts";
@@ -22,7 +23,11 @@ export const Route = createFileRoute("/_app/lists_/$listId_/import")({
     appId: str(search.appId),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId }),
-  loader: async ({ deps, params }) => {
+  loader: async ({ context, deps, params }) => {
+    if (!deps.appId) {
+      const appId = await findListApp(context.shell.apps, params.listId);
+      if (appId) throw redirect({ to: "/lists/$listId/import", params, search: { appId } });
+    }
     const lists = deps.appId ? await fetchLists({ data: { appId: deps.appId } }) : [];
     if (!lists) return null;
     return { list: "missing" in lists ? undefined : lists.find((l) => l.id === params.listId) };

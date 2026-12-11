@@ -38,6 +38,28 @@ describe("lists console", () => {
     expect(await res.text()).toContain("List not found");
   });
 
+  it("redirects a list link without appId, to the page and to import", async () => {
+    const a = await workspaceFor("lst-link@example.com", "Lst Link Co");
+    const { id: appA } = await addApp(env, a.owner, { name: "Web", slug: "web" });
+    const list = await createList(env, a.owner, appA, { name: "VIP", consentSource: "purchase" });
+    for (const path of [`/lists/${list.id}`, `/lists/${list.id}/import`]) {
+      const res = await SELF.fetch(`${ORIGIN}${path}`, { headers: { cookie: a.cookie }, redirect: "manual" });
+      expect([302, 307], path).toContain(res.status);
+      expect(res.headers.get("location"), path).toContain(`appId=${appA}`);
+    }
+  });
+
+  it("keeps a foreign list not found without appId", async () => {
+    const a = await workspaceFor("lst-foreign-a@example.com", "Lst Foreign A Co");
+    const b = await workspaceFor("lst-foreign-b@example.com", "Lst Foreign B Co");
+    await addApp(env, a.owner, { name: "Web", slug: "web" });
+    const { id: appB } = await addApp(env, b.owner, { name: "Web", slug: "web" });
+    const foreign = await createList(env, b.owner, appB, { name: "VIP", consentSource: "purchase" });
+    const res = await SELF.fetch(`${ORIGIN}/lists/${foreign.id}`, { headers: { cookie: a.cookie } });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("List not found");
+  });
+
   it("lets a member read lists and refuses a create with 403", async () => {
     const { owner, workspaceId } = await workspaceFor("lst-role@example.com", "Lst Role Co");
     const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });

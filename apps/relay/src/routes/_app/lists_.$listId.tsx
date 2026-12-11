@@ -2,12 +2,13 @@ import { Badge } from "@foundry/ui/badge";
 import { confirmAction } from "../../components/lib/run-action";
 import { NameField, TextField } from "../../components/form/text-field";
 import { Button } from "@foundry/ui/button";
-import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { UsersIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { ConsentFields } from "../../components/lists/consent-fields";
 import { consentHint } from "../../components/lists/consent-labels";
 import { FixedField } from "../../components/form/fixed-field";
+import { findListApp } from "../../components/lib/find-list-app";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "../../components/page/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
@@ -49,7 +50,11 @@ export const Route = createFileRoute("/_app/lists_/$listId")({
     offset: posInt(search.offset),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId, cursor: search.cursor }),
-  loader: async ({ deps, params }) => {
+  loader: async ({ context, deps, params }) => {
+    if (!deps.appId) {
+      const appId = await findListApp(context.shell.apps, params.listId);
+      if (appId) throw redirect({ to: "/lists/$listId", params, search: { appId } });
+    }
     const lists = deps.appId ? await fetchLists({ data: { appId: deps.appId } }) : [];
     const members = await fetchListMembers({ data: { listId: params.listId, cursor: deps.cursor } });
     if (!lists || !members) return null;
