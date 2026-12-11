@@ -4,7 +4,6 @@ import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { moveAddressFn } from "../../console/domains.fns";
 import { ChoiceField } from "../form/choice-field";
-import { FixedField } from "../form/fixed-field";
 import { errorText } from "../lib/error-text";
 import { liveApps } from "../../shared/scope";
 import { ConfirmDialog } from "../page/confirm-dialog";
@@ -28,7 +27,6 @@ export function MoveAddressCard({ address, apps, canWrite }: { address: Address;
   const [confirming, setConfirming] = useState(false);
   const current = apps.find((a) => a.id === address.appId)?.name ?? address.appName;
   const target = others.find((a) => a.id === to);
-  const personal = address.kind === "personal";
 
   async function move() {
     if (!target) return;
@@ -43,19 +41,13 @@ export function MoveAddressCard({ address, apps, canWrite }: { address: Address;
     }
   }
 
-  if (!canWrite || personal || others.length === 0) {
-    return (
-      <SettingsCard title="App" description="The app this address belongs to.">
-        <FixedField hideLabel label="App" value={current} hint={personal ? "A personal mailbox stays in its app." : undefined} />
-      </SettingsCard>
-    );
-  }
+  if (!canWrite || address.kind === "personal" || others.length === 0) return null;
 
   return (
     <>
       <SettingsCard
-        title="App"
-        description="The app this address belongs to."
+        title="Move to another app"
+        description="The address can then send and receive for that app."
         footer="Moving it changes where new mail goes."
         disabledReason={target ? undefined : "Choose an app to move to."}
         action={
@@ -64,7 +56,6 @@ export function MoveAddressCard({ address, apps, canWrite }: { address: Address;
           </Button>
         }
       >
-        <FixedField hideLabel label="App" value={current} hint="Where mail to this address goes today." />
         <ChoiceField
           id="move-address-app"
           label="Move to"

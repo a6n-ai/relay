@@ -38,6 +38,15 @@ describe("lists console", () => {
     expect(await res.text()).toContain("List not found");
   });
 
+  it("shows a list's contacts and consent above the table", async () => {
+    const a = await workspaceFor("lst-facts@example.com", "Lst Facts Co");
+    const { id: appId } = await addApp(env, a.owner, { name: "Web", slug: "web" });
+    const list = await createList(env, a.owner, appId, { name: "VIP", consentSource: "express_optin" });
+    const html = await (await SELF.fetch(`${ORIGIN}/lists/${list.id}?appId=${appId}`, { headers: { cookie: a.cookie } })).text();
+    expect(html).toContain('data-slot="description-list"');
+    for (const text of [">Contacts<", "They asked to hear from you"]) expect(html).toContain(text);
+  });
+
   it("redirects a list link without appId, to the page and to import", async () => {
     const a = await workspaceFor("lst-link@example.com", "Lst Link Co");
     const { id: appA } = await addApp(env, a.owner, { name: "Web", slug: "web" });

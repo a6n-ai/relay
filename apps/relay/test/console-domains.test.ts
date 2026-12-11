@@ -376,6 +376,20 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
     expect(html).toMatch(/<button[^>]*>Check now<\/button>/);
   });
 
+  it("shows an address's facts under the title, with no card for Mail or App", async () => {
+    const owner = await workspaceFor("dom-facts@example.com", "Dom Facts Co");
+    const actor = await requireActor(env, headersFor(owner.cookie), WRITE);
+    const { id: appId } = await addApp(env, actor, { name: "Web", slug: "web" });
+    memorySesIdentity.preset("ap-south-1", "facts.test", { verified: true, dkimStatus: "SUCCESS", dkimTokens: ["t"] });
+    await addDomain(env, actor, { domain: "facts.test" });
+    const { id } = await addAddress(env, actor, { appId, email: "hi@facts.test", kind: "both" });
+
+    const html = await (await SELF.fetch(`${ORIGIN}/domains/addresses/${id}`, { headers: { cookie: owner.cookie } })).text();
+    expect(html).toContain('data-slot="description-list"');
+    expect(html).not.toMatch(/<h3[^>]*>(Mail|App)<\/h3>/);
+    for (const text of [">Domain status<", ">Web<", ">Add access<"]) expect(html).toContain(text);
+  });
+
   it("shows a member no domains or addresses, only the denied state", async () => {
     const owner = await workspaceFor("dom-ro-owner@example.com", "Dom Ro Co");
     const ownerActor = await requireActor(env, headersFor(owner.cookie), WRITE);

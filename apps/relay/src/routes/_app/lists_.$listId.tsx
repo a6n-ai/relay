@@ -5,8 +5,10 @@ import { Button } from "@foundry/ui/button";
 import { createFileRoute, Link, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { UsersIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { Description, DescriptionList } from "@foundry/ui/admin/description";
+import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { ConsentFields } from "../../components/lists/consent-fields";
-import { consentHint } from "../../components/lists/consent-labels";
+import { CONSENT_LABEL, consentHint } from "../../components/lists/consent-labels";
 import { FixedField } from "../../components/form/fixed-field";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
@@ -126,31 +128,40 @@ function ListDetailPage() {
   return (
     <>
       <PageHeader crumbs={[listsCrumb, { label: list.name }]} />
+      <DescriptionList columns={2} className="px-4 pb-2">
+        <Description title="Contacts" content={list.members} />
+        <Description title="Consent" content={CONSENT_LABEL[list.consentSource]} />
+        <Description title="App" content={appLabel} />
+        <Description title="Note" content={list.consentNote} />
+      </DescriptionList>
       <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search contacts" />}>
-        {canImport ? (
-          <Button variant="outline" render={<a href={`/lists/${listId}/export`} download />}>
-            Export CSV
-          </Button>
-        ) : null}
-        {canImport ? (
-          <Button variant="outline" render={<Link to="/lists/$listId/import" params={{ listId }} search={{ appId: search.appId }} />}>
-            Import contacts
-          </Button>
-        ) : null}
-        {canWrite ? (
-          <Button onClick={() => setAdding(true)}>
-            Add contact
-          </Button>
-        ) : null}
-        {canWrite ? (
-          <RowMenu
-            label="List actions"
-            actions={[
-              { label: "Edit list", onSelect: () => setEditing(true) },
-              { label: "Delete", destructive: true, onSelect: () => setDeleting(true) },
-            ]}
-          />
-        ) : null}
+        {/* The kit's action row does not wrap, so a phone needs this one to. */}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {canImport ? (
+            <Button variant="outline" render={<a href={`/lists/${listId}/export`} download />}>
+              Export CSV
+            </Button>
+          ) : null}
+          {canImport ? (
+            <Button variant="outline" render={<Link to="/lists/$listId/import" params={{ listId }} search={{ appId: search.appId }} />}>
+              Import contacts
+            </Button>
+          ) : null}
+          {canWrite ? (
+            <Button onClick={() => setAdding(true)}>
+              Add contact
+            </Button>
+          ) : null}
+          {canWrite ? (
+            <RowMenu
+              label="List actions"
+              actions={[
+                { label: "Edit list", onSelect: () => setEditing(true) },
+                { label: "Delete", destructive: true, onSelect: () => setDeleting(true) },
+              ]}
+            />
+          ) : null}
+        </div>
       </Toolbar>
       {canWrite ? (
         <CreateDialog title="Add contact" open={adding} onOpenChange={setAdding}>
@@ -185,8 +196,15 @@ function ListDetailPage() {
       />
       <ResourceTable
         columns={[
-          { header: "Email", cell: (m) => m.email },
-          { header: "Name", cell: (m) => [m.firstName, m.lastName].filter(Boolean).join(" ") || "—" },
+          {
+            header: "Email",
+            cell: (m) => (
+              <span className="flex w-36 sm:w-auto">
+                <MiddleTruncate value={m.email} tail={8} />
+              </span>
+            ),
+          },
+          { header: "Name", secondary: true, cell: (m) => [m.firstName, m.lastName].filter(Boolean).join(" ") || "—" },
           { header: "Source", secondary: true, cell: (m) => (m.source === "import" ? "Import" : "Manual") },
           { header: "Added", secondary: true, cell: (m) => <CellWhen when={formatDate(m.createdAt)} text={formatWhen(m.createdAt)} /> },
           {

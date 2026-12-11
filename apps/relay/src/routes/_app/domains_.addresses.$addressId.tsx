@@ -7,17 +7,21 @@ import { confirmAction } from "../../components/lib/run-action";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
-import { ResourceTable } from "../../components/page/resource-table";
+import { Description, DescriptionList } from "@foundry/ui/admin/description";
+import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
+import { EntitySection } from "../../components/page/entity-section";
+import { RowMenu } from "../../components/page/row-menu";
+import { StatusBadge } from "../../components/page/status-badge";
 import { useCan } from "../../components/lib/use-can";
 import { ChoiceField } from "../../components/form/choice-field";
 import { EmptyChoice } from "../../components/form/empty-choice";
 import { useFieldErrors } from "../../components/form/field";
-import { FixedField } from "../../components/form/fixed-field";
 import { NameField, TextField } from "../../components/form/text-field";
 import { DangerCard } from "../../components/page/danger-card";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
-import { SettingsCard, SettingsForm } from "../../components/page/settings-card";
+import { SettingsForm } from "../../components/page/settings-card";
 import { MoveAddressCard } from "../../components/domains/move-address-card";
 import { PageHeader } from "../../components/shell/page-header";
 import { fetchApps } from "../../console/apps.fns";
@@ -32,16 +36,18 @@ import type { Crumb } from "../../components/shell/page-header";
 
 export const Route = createFileRoute("/_app/domains_/addresses/$addressId")({
   loader: async ({ params }) => {
-    if (!(await fetchDomains())) return null;
+    const domains = await fetchDomains();
+    if (!domains) return null;
     const addresses = await fetchAddresses();
     if (!addresses) return null;
     const address = addresses.find((a) => a.id === params.addressId);
-    if (!address) return { address: null, access: null, apps: [] };
+    if (!address) return { address: null, access: null, apps: [], domainStatus: null };
     const [access, apps] = await Promise.all([
       address.kind === "sender" ? null : fetchAddressAccess({ data: { addressId: address.id } }),
       fetchApps(),
     ]);
-    return { address, access, apps: apps ?? [] };
+    const domainStatus = domains.find((d) => d.domain === address.email.split("@")[1])?.status ?? null;
+    return { address, access, apps: apps ?? [], domainStatus };
   },
   pendingComponent: () => <ListSkeleton crumbs={[{ label: "Domains", to: "/domains" }, { label: "Address" }]} columns={2} />,
   component: AddressPage,
@@ -65,7 +71,9 @@ function AddressPage() {
   if (!data.address) {
     return <PageDenied crumbs={crumbs} reason="not-found" />;
   }
-  const { address, access, apps } = data;
+  const { address, access, apps, domainStatus } = data;
+  const appLabel = apps.find((a) => a.id === address.appId)?.name ?? address.appName;
+  const kindHint = KINDS.find((k) => k.value === address.kind)?.hint ?? "";
 
   async function removeAccess(grantId: string) {
     await confirmAction(() => removeGrantFn({ data: { id: grantId } }), "Access removed", () => router.invalidate());
@@ -88,34 +96,30 @@ function AddressPage() {
     <>
       <PageHeader crumbs={[{ label: "Domains", to: "/domains" }, { label: address.email }]} description="Settings for this address." />
       <FormPanel>
+        <DescriptionList columns={2}>
+          <Description title="Address" content={<TextWithCopyButton textToCopy={address.email} textLabel="address" className="font-mono" />} />
+          <Description title="Domain status" content={domainStatus ? <StatusBadge status={domainStatus} /> : null} />
+          <Description title="App" content={<Fact value={appLabel} note={address.kind === "personal" ? "A personal mailbox stays in its app." : undefined} />} />
+          <Description title="Mail kind" content={<Fact value={KIND_LABEL[address.kind] ?? address.kind} note={`${kindHint} Remove the address and add it again to change it.`.trim()} />} />
+        </DescriptionList>
         <AddressDetailsCard key={address.id} address={address} canWrite={canWrite} bypass={leaving} />
-        <SettingsCard title="Mail" description="What this address can do.">
-          <FixedField
-            hideLabel
-            label="Mail"
-            value={KIND_LABEL[address.kind] ?? address.kind}
-            hint={`${KINDS.find((k) => k.value === address.kind)?.hint ?? ""} Remove the address and add it again to change it.`.trim()}
-          />
-        </SettingsCard>
         <MoveAddressCard key={address.appId} address={address} apps={apps} canWrite={canWrite} />
         {access ? (
-          <SettingsCard
+          <EntitySection
             title="Access"
             description="Owners and admins can read this address. Share it with a member or team."
-            action={canManage ? <Button variant="outline" onClick={() => setAdding(true)}>Add access</Button> : undefined}
+            action={canManage ? <Button variant="outline" onClick={() => setAdding(true)}>Add access</Button> : null}
+            empty={<EmptyState icon={UsersIcon} title="No one has been given access" description="Share this address with a member or team." />}
           >
-            <ResourceTable
-              columns={[
-                { header: "Who", cell: (g) => g.label },
-                { header: "Type", cell: (g) => (g.kind === "team" ? "Team" : "Member") },
-              ]}
-              rows={access.grants}
-              rowKey={(g) => g.id}
-              rowLabel={(g) => g.label}
-              menu={(g) => [{ label: "Remove access", hidden: !canManage, destructive: true, onSelect: () => setRemoving({ id: g.id, label: g.label }) }]}
-              empty={<EmptyState icon={UsersIcon} title="No one has been given access" description="Share this address with a member or team." />}
-            />
-          </SettingsCard>
+            {access.grants.map((g) => (
+              <Entity
+                key={g.id}
+                right={canManage ? <RowMenu label={`${g.label} actions`} actions={[{ label: "Remove access", destructive: true, onSelect: () => setRemoving({ id: g.id, label: g.label }) }]} /> : undefined}
+              >
+                <EntityContent fill title={g.label} description={g.kind === "team" ? "Team" : "Member"} />
+              </Entity>
+            ))}
+          </EntitySection>
         ) : null}
         {canWrite ? (
           <DangerCard
@@ -175,7 +179,6 @@ function AddressDetailsCard({ address, canWrite, bypass }: { address: Address; c
       bypass={bypass}
       onSubmit={save}
     >
-      <FixedField label="Address" value={address.email} hint="Remove it and add a new one to change it." />
       <NameField required={false} id="edit-address-name" hint="Shown to recipients as the sender name." value={name} disabled={!canWrite} onChange={(e) => setName(e.target.value)} />
       <TextField
         id="edit-address-reply-to"
@@ -190,6 +193,15 @@ function AddressDetailsCard({ address, canWrite, bypass }: { address: Address; c
       />
       <FormError message={error} />
     </SettingsForm>
+  );
+}
+
+function Fact({ value, note }: { value: string; note?: string }) {
+  return (
+    <>
+      {value}
+      {note ? <span className="block text-muted-foreground">{note}</span> : null}
+    </>
   );
 }
 

@@ -1,3 +1,7 @@
+import { Description, DescriptionList } from "@foundry/ui/admin/description";
+import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
+import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
+import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import { toast } from "@foundry/ui/toast";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
@@ -8,7 +12,6 @@ import { PageDenied } from "../../components/page/page-denied";
 import { errorText } from "../../components/lib/error-text";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { LoadMore } from "../../components/page/load-more";
-import { SettingsCard } from "../../components/page/settings-card";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { CellWhen, ResourceTable } from "../../components/page/resource-table";
 import { PageHeader } from "../../components/shell/page-header";
@@ -72,7 +75,16 @@ function DeliveriesPage() {
 
   return (
     <>
-      <PageHeader crumbs={[...base, { label: host }]} />
+      <PageHeader
+        crumbs={[...base, { label: host }]}
+        actions={
+          canWrite ? (
+            <Button type="button" variant="outline" onClick={() => setEditOpen(true)}>
+              Edit webhook
+            </Button>
+          ) : undefined
+        }
+      />
       <CreateDialog title="Edit webhook" open={editOpen} onOpenChange={setEditOpen}>
         {(done) => (
           <EditWebhookForm
@@ -82,31 +94,20 @@ function DeliveriesPage() {
           />
         )}
       </CreateDialog>
-      <div className="grid gap-4 py-4">
-        <div className="px-4">
-          <SettingsCard
-            title="Webhook"
-            description={page.webhook.events.map((e) => WEBHOOK_EVENT_LABELS[e]).join(", ") || undefined}
-            footer={page.webhook.enabled ? "Enabled" : "Disabled"}
-            action={
-              canWrite ? (
-                <Button type="button" variant="outline" onClick={() => setEditOpen(true)}>
-                  Edit webhook
-                </Button>
-              ) : undefined
-            }
-          >
-            <p className="break-all font-mono text-xs">{page.webhook.url}</p>
-          </SettingsCard>
-        </div>
+      <div className="grid grid-cols-1 gap-4 pb-4">
+        <DescriptionList columns={3} className="px-4">
+          <Description title="URL" content={<TextWithCopyButton textToCopy={page.webhook.url} textLabel="URL" className="font-mono" />} />
+          <Description title="Events" content={page.webhook.events.map((e) => WEBHOOK_EVENT_LABELS[e]).join(", ")} />
+          <Description title="State" content={<Badge variant={page.webhook.enabled ? "secondary" : "outline"}>{page.webhook.enabled ? "Enabled" : "Disabled"}</Badge>} />
+        </DescriptionList>
         <ResourceTable
           columns={[
             { header: "When", cell: (d) => <CellWhen when={formatDate(d.createdAt)} text={formatWhen(d.createdAt)} /> },
             {
               header: "Message",
               cell: (d) => (
-                <Link to="/messages/$messageId" params={{ messageId: d.messageId }} className="font-mono text-xs hover:underline">
-                  {d.messageId}
+                <Link to="/messages/$messageId" params={{ messageId: d.messageId }} className="flex w-24 font-mono text-xs hover:underline sm:w-48">
+                  <MiddleTruncate value={d.messageId} />
                 </Link>
               ),
             },

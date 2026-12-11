@@ -36,17 +36,11 @@ describe("MoveAddressCard", () => {
     const html = render({ apps: [...apps, { id: "a3", name: "Old", archivedAt: new Date() }] });
     expect(html).toContain("Blog");
     expect(html).not.toContain("Old");
-    expect(render({ apps: [apps[0]!, { id: "a3", name: "Old", archivedAt: new Date() }] })).not.toContain("Move address");
+    expect(render({ apps: [apps[0]!, { id: "a3", name: "Old", archivedAt: new Date() }] })).toBe("");
   });
-  it("keeps the app name when the person cannot list apps", () => {
-    const html = render({ apps: [], address: { ...address, appName: "Main" } });
-    expect(html).toContain("Main");
-    expect(html).not.toContain("Unknown app");
-  });
-  it("is hidden without write access, for a personal mailbox and with no other app", () => {
-    for (const html of [render({ canWrite: false }), render({ address: { ...address, kind: "personal" } }), render({ apps: [apps[0]!] })]) {
-      expect(html).toContain("Shop");
-      expect(html).not.toContain("Move address");
+  it("renders nothing without write access, for a personal mailbox, with no other app or no app list", () => {
+    for (const html of [render({ canWrite: false }), render({ address: { ...address, kind: "personal" } }), render({ apps: [apps[0]!] }), render({ apps: [] })]) {
+      expect(html).toBe("");
     }
     expect(dialog.props).toBeNull();
   });

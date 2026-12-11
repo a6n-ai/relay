@@ -137,6 +137,14 @@
 :is(form, [role="dialog"]) [data-slot="select-trigger"] {
   width: 100%;
 }
+/* The kit's confirm dialog lets a long typed phrase widen it; wrap inside the dialog instead. */
+[role="alertdialog"] > * {
+  min-width: 0;
+}
+[role="alertdialog"] label {
+  display: block;
+  overflow-wrap: anywhere;
+}
 /* Foundry sets data-active="false" on idle items and its data-active: variants match any value, so idle items look active. */
 :is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active="false"]:not(:hover, :focus-visible, [data-open]) {
   background-color: transparent;

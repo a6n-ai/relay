@@ -27,7 +27,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    <div className={cn("grid grid-cols-1 gap-1.5", className)}>
       {label ? (
         <Label id={`${id}-label`} className={hideLabel ? "sr-only" : undefined} htmlFor={htmlFor === null ? undefined : (htmlFor ?? id)}>
           {label}
