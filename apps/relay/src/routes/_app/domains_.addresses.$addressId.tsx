@@ -36,16 +36,11 @@ import type { Crumb } from "../../components/shell/page-header";
 
 export const Route = createFileRoute("/_app/domains_/addresses/$addressId")({
   loader: async ({ params }) => {
-    const domains = await fetchDomainChoices();
-    if (!domains) return null;
-    const addresses = await fetchAddresses();
-    if (!addresses) return null;
+    const [domains, addresses, apps] = await Promise.all([fetchDomainChoices(), fetchAddresses(), fetchApps()]);
+    if (!domains || !addresses) return null;
     const address = addresses.find((a) => a.id === params.addressId);
     if (!address) return { address: null, access: null, apps: [], domainStatus: null };
-    const [access, apps] = await Promise.all([
-      address.kind === "sender" ? null : fetchAddressAccess({ data: { addressId: address.id } }),
-      fetchApps(),
-    ]);
+    const access = address.kind === "sender" ? null : await fetchAddressAccess({ data: { addressId: address.id } });
     const domainStatus = domains.find((d) => d.domain === address.email.split("@")[1])?.status ?? null;
     return { address, access, apps: apps ?? [], domainStatus };
   },

@@ -5,7 +5,7 @@ import { Button } from "@foundry/ui/button";
 import type { fetchDomains } from "../../console/domains.fns";
 import { type RowAction, RowMenu } from "../page/row-menu";
 import { StatusBadge } from "../page/status-badge";
-import { DnsRecords } from "./dns-records";
+import { DnsRecords, LazyDnsRecords } from "./dns-records";
 
 type Domain = NonNullable<Awaited<ReturnType<typeof fetchDomains>>>[number];
 
@@ -47,7 +47,7 @@ export function DomainRow({ domain: d, addresses, actions, onCheck }: { domain: 
         </div>
       ) : null}
       <div className="px-4">
-        <DnsRecords domain={d.domain} records={d.records} defaultExpanded={d.status !== "verified"} />
+        {d.records ? <DnsRecords domain={d.domain} records={d.records} defaultExpanded={d.status !== "verified"} /> : <LazyDnsRecords id={d.id} domain={d.domain} />}
       </div>
     </li>
   );

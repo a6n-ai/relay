@@ -1,9 +1,39 @@
 import { Collapse } from "@foundry/ui/admin/collapse";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
+import { Button } from "@foundry/ui/button";
+import { useState } from "react";
+import { fetchDomainRecords } from "../../console/domains.fns";
+import { errorText } from "../lib/error-text";
 import { Hint } from "../form/text";
 
 type DnsRecord = { type: "CNAME"; name: string; value: string };
+
+export function LazyDnsRecords({ id, domain }: { id: string; domain: string }) {
+  const [records, setRecords] = useState<DnsRecord[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (records) return <DnsRecords domain={domain} records={records} defaultExpanded />;
+  const load = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setRecords(await fetchDomainRecords({ data: { id } }));
+    } catch (err) {
+      setError(errorText(err, "Could not load the DNS records. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-col items-start gap-1 py-2">
+      <Button variant="ghost" disabled={busy} onClick={load}>
+        Show DNS records
+      </Button>
+      {error ? <Hint size="xs">{error}</Hint> : null}
+    </div>
+  );
+}
 
 export function DnsRecords({ domain, records, defaultExpanded }: { domain: string; records: DnsRecord[]; defaultExpanded?: boolean }) {
   if (records.length === 0) return <Hint size="xs" className="py-2.5">DNS records are not available yet</Hint>;

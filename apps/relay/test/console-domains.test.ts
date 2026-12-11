@@ -7,6 +7,7 @@ import {
   addAddress,
   addDomain,
   checkDomain,
+  domainRecords,
   listAddresses,
   listDomains,
   removeAddress,
@@ -64,9 +65,9 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
 
     const [listed] = await listDomains(env, actor);
     expect(listed.records).toHaveLength(3);
-    expect(listed.records[0]).toMatchObject({ type: "CNAME" });
-    expect(listed.records[0].name).toMatch(/\._domainkey\.dom-add\.test$/);
-    expect(listed.records[0].value).toMatch(/\.dkim\.amazonses\.com$/);
+    expect(listed.records![0]).toMatchObject({ type: "CNAME" });
+    expect(listed.records![0].name).toMatch(/\._domainkey\.dom-add\.test$/);
+    expect(listed.records![0].value).toMatch(/\.dkim\.amazonses\.com$/);
 
     const b = await workspaceFor("dom-claim@example.com", "Dom Claim Co");
     const actorB = await requireActor(env, headersFor(b.cookie), WRITE);
@@ -369,7 +370,7 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
     expect(lists.length).toBeLessThanOrEqual(3);
     expect(html).not.toContain("<table");
     expect(pending.records).toHaveLength(3);
-    for (const [i] of pending.records.entries()) {
+    for (const [i] of pending.records!.entries()) {
       expect(html).toContain(`aria-label="Copy name of record ${i + 1} for entity-pending.test"`);
       expect(html).toContain(`aria-label="Copy value of record ${i + 1} for entity-pending.test"`);
     }
@@ -447,5 +448,24 @@ describe("pages that only need domain names", { timeout: 60_000 }, () => {
       await res.text();
     }
     expect(lookups).not.toHaveBeenCalled();
+  });
+});
+
+describe("the domain list", { timeout: 60_000 }, () => {
+  it("asks the mail provider only about domains that still need DNS records, and gives the rest on request", async () => {
+    const a = await workspaceFor("dom-lazy@example.com", "Dom Lazy Co");
+    const actor = await requireActor(env, headersFor(a.cookie), WRITE);
+    await addDomain(env, actor, { domain: "lazy-pending.test" });
+    memorySesIdentity.preset("ap-south-1", "lazy-live.test", { verified: true, dkimStatus: "SUCCESS", dkimTokens: ["t"] });
+    const { id } = await addDomain(env, actor, { domain: "lazy-live.test" });
+    const lookups = vi.spyOn(memorySesIdentity, "get");
+
+    const listed = await listDomains(env, actor);
+    expect(lookups).toHaveBeenCalledTimes(1);
+    expect(listed.find((d) => d.domain === "lazy-pending.test")!.records).toHaveLength(3);
+    expect(listed.find((d) => d.domain === "lazy-live.test")!.records).toBeNull();
+
+    expect(await domainRecords(env, actor, id)).toHaveLength(1);
+    await expect(domainRecords(env, actor, "dom_missing")).rejects.toMatchObject({ status: 404 });
   });
 });

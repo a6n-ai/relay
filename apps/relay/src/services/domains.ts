@@ -82,7 +82,8 @@ export async function listDomains(env: Env, p: Principal) {
     .orderBy(asc(sendingDomain.createdAt));
   return Promise.all(
     rows.map(async (d) => {
-      const identity = await sesRead.logAndAssumeUnknown(env, d.sesRegion, d.domain, d.id);
+      // A verified domain's records are already in DNS; the page asks for them only if the operator opens them.
+      const identity = d.status === "verified" ? null : await sesRead.logAndAssumeUnknown(env, d.sesRegion, d.domain, d.id);
       return {
         id: d.id,
         domain: d.domain,
@@ -91,10 +92,19 @@ export async function listDomains(env: Env, p: Principal) {
         dkimStatus: d.dkimStatus,
         protected: d.protected,
         releasable: d.releasable,
-        records: dkimRecords(d.domain, identity),
+        records: d.status === "verified" ? null : dkimRecords(d.domain, identity),
       };
     }),
   );
+}
+
+export async function domainRecords(env: Env, p: Principal, id: string) {
+  const [d] = await coreDb(env)
+    .select({ domain: sendingDomain.domain, sesRegion: sendingDomain.sesRegion })
+    .from(sendingDomain)
+    .where(and(eq(sendingDomain.id, id), eq(sendingDomain.workspaceId, p.workspaceId)));
+  if (!d) throw new RelayError("not found");
+  return dkimRecords(d.domain, await sesRead.logAndAssumeUnknown(env, d.sesRegion, d.domain, id));
 }
 
 export async function addDomain(env: Env, p: Principal, input: { domain: string; sesRegion?: string }): Promise<{ id: string }> {

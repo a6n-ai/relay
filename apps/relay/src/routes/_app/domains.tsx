@@ -45,9 +45,9 @@ export const Route = createFileRoute("/_app/domains")({
     status: oneOf(["verified", "pending", "failed"] as const, search.status),
   }),
   loader: async () => {
-    const domains = await fetchDomains();
-    if (!domains) return null;
-    return { domains, addresses: await fetchAddresses(), personal: (await fetchPersonalMailboxes()) ?? [] };
+    const [domains, addresses, personal] = await Promise.all([fetchDomains(), fetchAddresses(), fetchPersonalMailboxes()]);
+    if (!domains || !addresses) return null;
+    return { domains, addresses, personal: personal ?? [] };
   },
   pendingComponent: () => <ListSkeleton entity columns={3} sections={["Domains", "Addresses"]} search filter action />,
   component: DomainsPage,
