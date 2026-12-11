@@ -91,6 +91,26 @@ export async function clearDefaultSenders(env: Env, workspaceId: string, address
     .where(and(eq(app.workspaceId, workspaceId), inArray(app.defaultMarketingAddressId, addressIds)));
 }
 
+export type MoveResult = "moved" | "not_found" | "personal" | "same_app" | "bad_app";
+
+export async function moveAddress(env: Env, workspaceId: string, id: string, toAppId: string): Promise<MoveResult> {
+  const [row] = await coreDb(env)
+    .select({ kind: address.kind, appId: address.appId })
+    .from(address)
+    .where(and(eq(address.id, id), eq(address.workspaceId, workspaceId)));
+  if (!row) return "not_found";
+  if (row.kind === "personal") return "personal";
+  if (row.appId === toAppId) return "same_app";
+  const [target] = await securityDb(env)
+    .select({ id: app.id })
+    .from(app)
+    .where(and(eq(app.id, toAppId), eq(app.workspaceId, workspaceId)));
+  if (!target) return "bad_app";
+  await coreDb(env).update(address).set({ appId: toAppId, updatedAt: new Date() }).where(eq(address.id, id));
+  await clearDefaultSenders(env, workspaceId, [id]);
+  return "moved";
+}
+
 // Grants live in relay-security, so they go first: a failure leaves an address without grants, never a grant to a missing address.
 export async function deleteAddress(env: Env, workspaceId: string, id: string): Promise<boolean> {
   const [owned] = await coreDb(env)

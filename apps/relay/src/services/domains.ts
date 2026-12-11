@@ -1,5 +1,6 @@
 import { and, asc, count, eq, getTableColumns, inArray, like, ne, or } from "drizzle-orm";
-import { createAddress, deleteAddress as deleteAddressRow, updateAddress as updateAddressRow } from "../core/addresses";
+import { createAddress, deleteAddress as deleteAddressRow, moveAddress as moveAddressRow, updateAddress as updateAddressRow } from "../core/addresses";
+import { clientFor } from "../do/client";
 import { domainStateOf, releasableFlag, sesRead, type DomainStatus } from "../core/sending-domain";
 import { releasePendingRow } from "./domain-state";
 import { refreshWorkspaceLimits } from "./limits";
@@ -14,7 +15,7 @@ import { app } from "../db/security/schema";
 import type { Env } from "../env";
 import { writeAudit } from "../auth/audit";
 import { uniqueViolation } from "../auth/session";
-import type { Principal } from "./principal";
+import { audit, type Principal } from "./principal";
 import { getApp } from "./apps";
 import { RelayError } from "../shared/errors";
 
@@ -219,6 +220,36 @@ export async function updateAddress(
   const { displayName, replyTo } = patch;
   if (!(await updateAddressRow(env, p.workspaceId, id, { displayName, replyTo }))) throw new RelayError("not found");
   await refreshWorkspaceLimits(env, p.workspaceId);
+}
+
+const joinNames = (names: string[]) => names.map((n) => `"${n}"`).join(", ");
+
+export async function moveAddress(env: Env, p: Principal, id: string, toAppId: string): Promise<{ clearedDefaults: boolean }> {
+  const [row] = await coreDb(env)
+    .select({ email: address.email, appId: address.appId })
+    .from(address)
+    .where(and(eq(address.id, id), eq(address.workspaceId, p.workspaceId)));
+  if (!row) throw new RelayError("not found");
+  const uses = await clientFor(env, p.workspaceId).senderUses(p.workspaceId, row.appId, row.email);
+  if (uses.campaigns.length || uses.automations.length) {
+    const parts = [
+      uses.campaigns.length ? `campaigns ${joinNames(uses.campaigns)}` : "",
+      uses.automations.length ? `automations ${joinNames(uses.automations)}` : "",
+    ].filter(Boolean);
+    throw new RelayError("address in use", undefined, `Still the sender of ${parts.join(" and ")}. Change their sender, then move the address.`);
+  }
+  const [old] = await securityDb(env)
+    .select({ marketing: app.defaultMarketingAddressId, transactional: app.defaultTransactionalAddressId })
+    .from(app)
+    .where(eq(app.id, row.appId));
+  const result = await moveAddressRow(env, p.workspaceId, id, toAppId);
+  if (result === "not_found") throw new RelayError("not found");
+  if (result === "personal") throw new RelayError("personal mailbox");
+  if (result === "same_app") throw new RelayError("same app");
+  if (result === "bad_app") throw new RelayError("not found");
+  const clearedDefaults = old?.marketing === id || old?.transactional === id;
+  await audit(env, p, "address.move", id, { fromAppId: row.appId, toAppId, clearedDefaults });
+  return { clearedDefaults };
 }
 
 export async function removeAddress(env: Env, p: Principal, id: string): Promise<void> {

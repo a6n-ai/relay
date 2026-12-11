@@ -11,6 +11,7 @@ import {
   checkDomain,
   listAddresses,
   listDomains,
+  moveAddress,
   releaseDomain,
   removeAddress,
   setDomainProtected,
@@ -73,6 +74,10 @@ export const updateAddressFn = createServerFn({ method: "POST" })
     const { id: addressId, ...patch } = data;
     return run(EDIT, (p) => updateAddress(env, p, addressId, patch));
   });
+
+export const moveAddressFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id, toAppId: id })))
+  .handler(({ data }) => run(EDIT, (p) => moveAddress(env, p, data.id, data.toAppId)));
 
 export const removeAddressFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id })))

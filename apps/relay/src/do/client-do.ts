@@ -27,6 +27,7 @@ import { attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFai
 import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult } from "./inbound";
 import * as schema from "./client-schema";
 import { blockSummaryRows, listBlockRows } from "./blocks";
+import { senderUses } from "./sender-uses";
 import { describeError } from "../core/log";
 import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, previewAudienceRows, recipientQuery, updateCampaignRow, type CampaignPatch, type CampaignSummary } from "./campaigns";
 import { CLIENT_MIGRATIONS, migrate } from "./migrations";
@@ -347,6 +348,11 @@ export class ClientDO extends DurableObject<Env> {
   async listWebhooks(workspaceId: string, appId: string): Promise<WebhookView[]> {
     await this.ready(workspaceId);
     return listWebhookRows(this.db, appId).map(toWebhookView);
+  }
+
+  async senderUses(workspaceId: string, appId: string, email: string): Promise<{ campaigns: string[]; automations: string[] }> {
+    await this.ready(workspaceId);
+    return senderUses(this.db, appId, email);
   }
 
   async updateWebhook(workspaceId: string, appId: string, id: string, patch: WebhookPatch): Promise<WebhookView | null> {

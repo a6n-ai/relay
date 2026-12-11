@@ -109,6 +109,8 @@ export const ERRORS = {
   "app does not belong to workspace": { status: 404 },
   "auth refused": { status: 403 },
   "workspace not empty": { status: 409 },
+  "address in use": { status: 409 },
+  "same app": { status: 409, copy: "The address is already in that app." },
   "rate limited": { status: 429 },
   "origin not registered": { status: 400 },
 } as const satisfies Record<string, Row>;

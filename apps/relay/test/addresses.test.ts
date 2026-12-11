@@ -1,11 +1,13 @@
-import { env } from "cloudflare:test";
+import { env, runInDurableObject } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import { createAddress, createAddressGrant } from "../src/core/addresses";
+import { createAddress, createAddressGrant, createPersonalAddress, inboxForRecipient, moveAddress as moveAddressRow } from "../src/core/addresses";
 import { coreDb } from "../src/db/core/client";
 import { address } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
 import { addressGrant, app, member, team, user, workspace } from "../src/db/security/schema";
+import { clientFor } from "../src/do/client";
+import { moveAddress } from "../src/services/domains";
 import { applyMigrations } from "./migrate";
 
 beforeAll(async () => {
@@ -108,5 +110,72 @@ describe("cross-database checks", () => {
     await createAddressGrant(env, { workspaceId: a.workspaceId, addressId: id, teamId: t.id });
     const [row] = await securityDb(env).select().from(addressGrant).where(eq(addressGrant.addressId, id));
     expect(row).toMatchObject({ teamId: t.id, memberId: null });
+  });
+});
+
+describe("moving an address to another app", () => {
+  async function twoApps(slug: string) {
+    const a = await tenant(slug);
+    const [second] = await securityDb(env).insert(app).values({ workspaceId: a.workspaceId, name: "second", slug: "second" }).returning();
+    return { ...a, secondId: second.id };
+  }
+  const appOf = async (id: string) => (await coreDb(env).select().from(address).where(eq(address.id, id)))[0].appId;
+
+  it("moves a sender to another app of the workspace", async () => {
+    const t = await twoApps("mv-ok");
+    const { id } = await createAddress(env, { workspaceId: t.workspaceId, appId: t.appId, email: "s@mv-ok.test", kind: "sender" });
+    expect(await moveAddressRow(env, t.workspaceId, id, t.secondId)).toBe("moved");
+    expect(await appOf(id)).toBe(t.secondId);
+  });
+
+  it("refuses an app of another workspace, a missing address, a personal mailbox and the same app", async () => {
+    const t = await twoApps("mv-bad");
+    const other = await tenant("mv-bad-other");
+    const { id } = await createAddress(env, { workspaceId: t.workspaceId, appId: t.appId, email: "s@mv-bad.test", kind: "sender" });
+    expect(await moveAddressRow(env, t.workspaceId, id, other.appId)).toBe("bad_app");
+    expect(await moveAddressRow(env, other.workspaceId, id, other.appId)).toBe("not_found");
+    expect(await moveAddressRow(env, t.workspaceId, id, t.appId)).toBe("same_app");
+    expect(await appOf(id)).toBe(t.appId);
+
+    await securityDb(env).insert(user).values({ id: "usr_mv", name: "mv", email: "mv-owner@mv-bad.test" });
+    const personal = await createPersonalAddress(env, { workspaceId: t.workspaceId, appId: t.appId, email: "p@mv-bad.test", ownerUserId: "usr_mv", displayName: "P" });
+    expect(await moveAddressRow(env, t.workspaceId, personal, t.secondId)).toBe("personal");
+    expect(await appOf(personal)).toBe(t.appId);
+  });
+
+  it("unsets the old app default and routes inbound mail to the new app", async () => {
+    const t = await twoApps("mv-def");
+    const { id } = await createAddress(env, { workspaceId: t.workspaceId, appId: t.appId, email: "d@mv-def.test", kind: "both" });
+    await securityDb(env).update(app).set({ defaultMarketingAddressId: id, defaultTransactionalAddressId: id }).where(eq(app.id, t.appId));
+    expect((await inboxForRecipient(env, "d@mv-def.test"))?.appId).toBe(t.appId);
+    expect(await moveAddressRow(env, t.workspaceId, id, t.secondId)).toBe("moved");
+    const [old] = await securityDb(env).select().from(app).where(eq(app.id, t.appId));
+    expect(old.defaultMarketingAddressId).toBeNull();
+    expect(old.defaultTransactionalAddressId).toBeNull();
+    expect((await inboxForRecipient(env, "d@mv-def.test"))?.appId).toBe(t.secondId);
+  });
+
+  it("service refuses while a campaign or automation of the app sends from the address, naming them", async () => {
+    const t = await twoApps("mv-use");
+    const p = { workspaceId: t.workspaceId, appId: null, userId: null, keyId: null };
+    const { id } = await createAddress(env, { workspaceId: t.workspaceId, appId: t.appId, email: "Use@mv-use.test", kind: "sender" });
+    const stub = clientFor(env, t.workspaceId);
+    const { id: campaignId } = (await stub.createCampaign(t.workspaceId, t.appId, "Spring sale")) as { id: string };
+    await runInDurableObject(stub, (_i, state) => {
+      state.storage.sql.exec("UPDATE campaign SET from_email = ? WHERE id = ?", "use@mv-use.test", campaignId);
+      state.storage.sql.exec(
+        "INSERT INTO automation (id, app_id, name, list_id, template_id, from_email, delay_hours, enabled, created_at, updated_at) VALUES ('aut_x', ?, 'Welcome flow', 'l', 't', ?, 1, 0, 0, 0)",
+        t.appId,
+        "USE@mv-use.test",
+      );
+    });
+    expect(await stub.senderUses(t.workspaceId, t.appId, "use@mv-use.test")).toEqual({ campaigns: ["Spring sale"], automations: ["Welcome flow"] });
+    expect(await stub.senderUses(t.workspaceId, t.secondId, "use@mv-use.test")).toEqual({ campaigns: [], automations: [] });
+    await expect(moveAddress(env, p, id, t.secondId)).rejects.toThrow(/Spring sale.*Welcome flow/s);
+    expect(await appOf(id)).toBe(t.appId);
+
+    await runInDurableObject(stub, (_i, state) => state.storage.sql.exec("DELETE FROM automation; UPDATE campaign SET from_email = NULL"));
+    expect(await moveAddress(env, p, id, t.secondId)).toEqual({ clearedDefaults: false });
+    expect(await appOf(id)).toBe(t.secondId);
   });
 });
