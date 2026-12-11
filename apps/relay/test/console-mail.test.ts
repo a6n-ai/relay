@@ -221,9 +221,10 @@ describe("thread grouping and backfill", () => {
       receivedAt: 3000,
     });
     await deliverInbound(t.workspaceId, { ...base, from: "sam@example.com", subject: "Re: Order 1", messageId: "s2@x", inReplyTo: "s1@x", text: "Sam two", receivedAt: 4000 });
+    await deliverInbound(t.workspaceId, { ...base, from: "a@thr-spoof.test", subject: "Re: Order 1", messageId: "e2@x", inReplyTo: "s1@x", references: "s1@x j1@x", text: "Own address", receivedAt: 5000 });
 
     const threads = await listThreads(env, t.owner, { tab: "all" });
-    expect(threads.rows).toHaveLength(3);
+    expect(threads.rows).toHaveLength(4);
     const sam = threads.rows.find((r) => r.snippet === "Sam two")!;
     expect((await getThread(env, t.owner, sam.threadId)).messages.map((m) => m.text)).toEqual(["Sam one", "Sam two"]);
     const jo = threads.rows.find((r) => r.snippet === "Jo one")!;

@@ -54,7 +54,7 @@ export function resolveThreadOnInsert(
 
   const matches = sql
     .exec<{ id: string; threadId: string | null }>(
-      `SELECT id, thread_id AS threadId FROM message WHERE app_id = ? AND (${clauses.join(" OR ")}) AND (lower(from_email) = ? OR lower(to_email) = ?) ORDER BY created_at ASC, id ASC`,
+      `SELECT id, thread_id AS threadId FROM message WHERE app_id = ? AND (${clauses.join(" OR ")}) AND ((direction = 'in' AND lower(from_email) = ?) OR (direction = 'out' AND lower(to_email) = ?)) ORDER BY created_at ASC, id ASC`,
       ...params,
     )
     .toArray();
