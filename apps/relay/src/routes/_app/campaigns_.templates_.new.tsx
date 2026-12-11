@@ -11,7 +11,7 @@ import { useCan } from "../../components/lib/use-can";
 import { createTemplateFn } from "../../console/templates.fns";
 import { TEMPLATE_NAME_MAX } from "../../shared/limits";
 import { str } from "../../components/lib/route-search";
-import { startApp } from "../../shared/scope";
+import { startApp, liveApps } from "../../shared/scope";
 import { useSubmit } from "../../components/lib/use-submit";
 import type { Crumb } from "../../components/shell/page-header";
 
@@ -31,7 +31,7 @@ const crumbs: Crumb[] = [
 function NewTemplatePage() {
   const { appId: scopeParam } = Route.useSearch();
   const { shell } = Route.useRouteContext();
-  const { apps } = shell;
+  const apps = liveApps(shell.apps);
   const canWrite = useCan({ template: ["write"] });
   const navigate = useNavigate();
   const scopedAppId = apps.some((a) => a.id === scopeParam) ? scopeParam : undefined;

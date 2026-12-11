@@ -32,6 +32,12 @@ describe("MoveAddressCard", () => {
       confirmLabel: "Move address",
     });
   });
+  it("never offers an archived app", () => {
+    const html = render({ apps: [...apps, { id: "a3", name: "Old", archivedAt: new Date() }] });
+    expect(html).toContain("Blog");
+    expect(html).not.toContain("Old");
+    expect(render({ apps: [apps[0]!, { id: "a3", name: "Old", archivedAt: new Date() }] })).not.toContain("Move address");
+  });
   it("keeps the app name when the person cannot list apps", () => {
     const html = render({ apps: [], address: { ...address, appName: "Main" } });
     expect(html).toContain("Main");

@@ -9,6 +9,7 @@ export function DangerCard({
   description,
   buttonLabel,
   confirmTitle,
+  confirmDescription,
   confirmLabel = buttonLabel,
   typed,
   onConfirm,
@@ -17,6 +18,7 @@ export function DangerCard({
   description: string;
   buttonLabel: string;
   confirmTitle: string;
+  confirmDescription?: string;
   confirmLabel?: string;
   typed?: string;
   onConfirm: () => Promise<void>;
@@ -33,7 +35,7 @@ export function DangerCard({
           </Button>
         }
       />
-      <ConfirmDialog open={open} onOpenChange={setOpen} title={confirmTitle} confirmLabel={confirmLabel} typed={typed} onConfirm={onConfirm} />
+      <ConfirmDialog open={open} onOpenChange={setOpen} title={confirmTitle} description={confirmDescription} confirmLabel={confirmLabel} typed={typed} onConfirm={onConfirm} />
     </>
   );
 }

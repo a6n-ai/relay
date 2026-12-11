@@ -11,6 +11,7 @@ import { createItems } from "./nav";
 import { usePageOf } from "./page-data";
 import { pickApp, scopeLabel, scopeSearch, showsAllApps } from "./scope";
 import { isSuspended } from "../../shared/limits";
+import { liveApps } from "../../shared/scope";
 
 const row =
   "flex h-9 items-center justify-between gap-2 rounded-md px-2 text-sm hover:bg-muted focus-visible:bg-muted outline-none";
@@ -24,7 +25,7 @@ export function ScopeSwitcher() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const needle = query.trim().toLowerCase();
-  const apps = shell.apps.filter((a) => a.name.toLowerCase().includes(needle));
+  const apps = liveApps(shell.apps).filter((a) => a.name.toLowerCase().includes(needle));
   const current = pickApp(shell.apps, appId, all);
   const canCreateApp = createItems(shell.active?.grants ?? [], isSuspended(shell.active?.status)).some((i) => i.id === "app");
   const close = () => {

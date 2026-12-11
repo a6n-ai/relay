@@ -12,7 +12,7 @@ import { useCan } from "../../components/lib/use-can";
 import { createListFn } from "../../console/lists.fns";
 import { type ConsentSource } from "../../shared/views";
 import { str } from "../../components/lib/route-search";
-import { startApp } from "../../shared/scope";
+import { startApp, liveApps } from "../../shared/scope";
 import { useSubmit } from "../../components/lib/use-submit";
 import type { Crumb } from "../../components/shell/page-header";
 
@@ -28,7 +28,7 @@ const crumbs: Crumb[] = [{ label: "Lists", to: "/lists" }, { label: "New list" }
 function NewListPage() {
   const { appId: scopeParam } = Route.useSearch();
   const { shell } = Route.useRouteContext();
-  const { apps } = shell;
+  const apps = liveApps(shell.apps);
   const canWrite = useCan({ list: ["write"] });
   const navigate = useNavigate();
   const scopedAppId = apps.some((a) => a.id === scopeParam) ? scopeParam : undefined;

@@ -3,10 +3,10 @@ import { toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { moveAddressFn } from "../../console/domains.fns";
-import { ADDRESS_IN_USE_LEAD } from "../../shared/errors";
 import { ChoiceField } from "../form/choice-field";
 import { FixedField } from "../form/fixed-field";
 import { errorText } from "../lib/error-text";
+import { liveApps } from "../../shared/scope";
 import { ConfirmDialog } from "../page/confirm-dialog";
 import { SettingsCard } from "../page/settings-card";
 
@@ -17,14 +17,12 @@ export const moveConfirmText = (email: string, from: string, to: string) => ({
   description: `New mail to it goes to ${to}. Past mail stays in ${from}. If it is the default sender for ${from}, that default is cleared.`,
 });
 
-// A sender still in use is refused with a message that names the campaigns and automations, so it is shown as sent; every other refusal has its fixed copy.
-export function moveErrorText(err: unknown): string {
-  return err instanceof Error && err.message.startsWith(ADDRESS_IN_USE_LEAD) ? err.message : errorText(err, "Could not move the address.");
-}
+// errorText shows a sender still in use as sent (the message names the campaigns and automations); every other refusal has its fixed copy.
+export const moveErrorText = (err: unknown): string => errorText(err, "Could not move the address.");
 
-export function MoveAddressCard({ address, apps, canWrite }: { address: Address; apps: { id: string; name: string }[]; canWrite: boolean }) {
+export function MoveAddressCard({ address, apps, canWrite }: { address: Address; apps: { id: string; name: string; archivedAt?: Date | null }[]; canWrite: boolean }) {
   const router = useRouter();
-  const others = apps.filter((a) => a.id !== address.appId);
+  const others = liveApps(apps).filter((a) => a.id !== address.appId);
   const [to, setTo] = useState(others.length === 1 ? others[0]!.id : "");
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);

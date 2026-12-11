@@ -10,7 +10,7 @@ const shell = (roles: OrgRole[], over: Partial<Shell> = {}): Shell => ({
   platformAdmin: false,
   active: { id: "w", name: "W", slug: "w", status: "active", roles, grants: grantsFor(roles) },
   workspaces: [{ id: "w", name: "W" }],
-  apps: [{ id: "a1", name: "Alpha" }, { id: "a2", name: "Beta" }],
+  apps: [{ id: "a1", name: "Alpha", archivedAt: null }, { id: "a2", name: "Beta", archivedAt: null }],
   ...over,
 });
 
@@ -21,6 +21,11 @@ describe("findEntries", () => {
     expect(entries.some((e) => e.label === "New Domain")).toBe(false);
     expect(entries.filter((e) => e.group === "Apps").map((e) => [e.to, e.params])).toEqual([["/apps/$appId", { appId: "a1" }], ["/apps/$appId", { appId: "a2" }]]);
     expect(entries.find((e) => e.label === "Campaigns › Templates")).toMatchObject({ group: "Pages", to: "/campaigns/templates" });
+  });
+
+  it("leaves archived apps out of the entries", () => {
+    const apps = [{ id: "a1", name: "Alpha", archivedAt: null }, { id: "a2", name: "Old", archivedAt: new Date() }];
+    expect(findEntries(shell(["member"], { apps }), pageOf).filter((e) => e.group === "Apps").map((e) => e.label)).toEqual(["Alpha"]);
   });
 
   it("platform admin sees Admin; owner gets create items", () => {

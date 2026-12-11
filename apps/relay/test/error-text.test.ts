@@ -8,6 +8,13 @@ describe("errorText", () => {
     expect(text).not.toBe(errorText(new Error("no such message")));
   });
 
+  it("shows the refusals that name campaigns or addresses as sent", () => {
+    const sender = 'Still the sender of campaigns "Spring". Change their sender, then move the address.';
+    const addresses = "Move or delete these addresses first: hi@acme.com, ops@acme.com.";
+    expect(errorText(new Error(sender))).toBe(sender);
+    expect(errorText(new Error(addresses))).toBe(addresses);
+  });
+
   it("falls back for an unknown message, a prototype key or a non-error, never the raw text", () => {
     const fallback = errorText(null);
     expect(errorText(new Error("forbidden-ish"))).toBe(fallback);

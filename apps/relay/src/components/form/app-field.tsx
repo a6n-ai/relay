@@ -2,15 +2,17 @@ import { useEffect } from "react";
 import { ChoiceField } from "./choice-field";
 import { Label } from "@foundry/ui/label";
 import { Hint } from "./text";
+import { liveApps } from "../../shared/scope";
 
-type App = { id: string; name: string };
+type App = { id: string; name: string; archivedAt?: Date | null };
 
 export function needsAppChoice(apps: App[], scopedAppId?: string | null) {
-  return apps.length > 1 && !apps.some((a) => a.id === scopedAppId);
+  const live = liveApps(apps);
+  return live.length > 1 && !live.some((a) => a.id === scopedAppId);
 }
 
 export function AppField({
-  apps,
+  apps: all,
   scopedAppId,
   value,
   onChange,
@@ -24,6 +26,7 @@ export function AppField({
   id?: string;
   autoFocus?: boolean;
 }) {
+  const apps = liveApps(all);
   const scoped = scopedAppId ? apps.find((a) => a.id === scopedAppId) : undefined;
   const fixed = scoped ?? (apps.length === 1 ? apps[0] : undefined);
   const fixedId = fixed?.id;

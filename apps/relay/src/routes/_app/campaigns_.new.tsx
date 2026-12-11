@@ -13,7 +13,7 @@ import { createCampaignFn } from "../../console/campaigns.fns";
 import { fetchTemplates } from "../../console/templates.fns";
 import { str } from "../../components/lib/route-search";
 import { useSubmit } from "../../components/lib/use-submit";
-import { startApp } from "../../shared/scope";
+import { startApp, liveApps } from "../../shared/scope";
 import { useLoad } from "../../components/lib/use-load";
 import type { Crumb } from "../../components/shell/page-header";
 
@@ -29,7 +29,7 @@ const crumbs: Crumb[] = [{ label: "Campaigns", to: "/campaigns" }, { label: "New
 function NewCampaignPage() {
   const { appId: scopeParam } = Route.useSearch();
   const { shell } = Route.useRouteContext();
-  const { apps } = shell;
+  const apps = liveApps(shell.apps);
   const canWrite = useCan({ campaign: ["write"] });
   const navigate = useNavigate();
   const scopedAppId = apps.some((a) => a.id === scopeParam) ? scopeParam : undefined;

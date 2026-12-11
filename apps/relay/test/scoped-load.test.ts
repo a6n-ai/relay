@@ -23,7 +23,7 @@ describe("scopedLoad", () => {
   });
 
   it("loads the default app for a reader", async () => {
-    const apps = [{ id: "app_1", name: "One" }];
+    const apps = [{ id: "app_1", name: "One", archivedAt: null }];
     await expect(scopedLoad(undefined, shell(["member"], apps), async (id) => ({ rows: [id] }), none)).resolves.toEqual({ apps, appId: "app_1", rows: ["app_1"] });
   });
 

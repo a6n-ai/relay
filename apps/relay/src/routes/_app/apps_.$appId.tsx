@@ -6,6 +6,7 @@ import { Switch } from "@foundry/ui/switch";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { KeyRoundIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { AppLifecycleCard } from "../../components/apps/app-lifecycle-card";
 import { confirmAction } from "../../components/lib/run-action";
 import { ChoiceField, type ChoiceOption } from "../../components/form/choice-field";
 import { NameField, TextField } from "../../components/form/text-field";
@@ -27,6 +28,7 @@ import {
   updateAppFn,
   deleteAudienceHookFn,
   fetchAppDetail,
+  fetchAppStanding,
   fetchAudienceHook,
   fetchEmbedOrigins,
   revokeKeyFn,
@@ -50,8 +52,12 @@ export const Route = createFileRoute("/_app/apps_/$appId")({
   loader: async ({ params }) => {
     const data = await fetchAppDetail({ data: { appId: params.appId } });
     if (!data) return null;
-    const [hook, origins] = await Promise.all([fetchAudienceHook({ data: { appId: params.appId } }), fetchEmbedOrigins({ data: { appId: params.appId } })]);
-    return { ...data, hook, origins: origins ?? [] };
+    const [hook, origins, standing] = await Promise.all([
+      fetchAudienceHook({ data: { appId: params.appId } }),
+      fetchEmbedOrigins({ data: { appId: params.appId } }),
+      fetchAppStanding({ data: { appId: params.appId } }),
+    ]);
+    return { ...data, hook, origins: origins ?? [], standing };
   },
   component: AppPage,
 });
@@ -68,7 +74,8 @@ function AppPage() {
   if (!data) {
     return <PageDenied crumbs={[{ label: "Apps", to: "/apps" }, { label: "App" }]} />;
   }
-  const { app, keys, hook, senders, origins } = data;
+  const { app, keys, hook, senders, origins, standing } = data;
+  const editable = canWrite && !app.archivedAt;
   const revoking = keys.find((k) => k.id === revokeId);
   const renaming = keys.find((k) => k.id === renameId);
   const deleting = keys.find((k) => k.id === deleteId);
@@ -82,8 +89,9 @@ function AppPage() {
       <PageHeader
         crumbs={[{ label: "Apps", to: "/apps" }, { label: app.name }]}
         description="Details and API keys for this app."
+        badge={app.archivedAt ? <Badge variant="outline">Archived</Badge> : undefined}
         actions={
-          canWrite ? (
+          editable ? (
             <CreateDialog trigger="New key" title="New API key" open={keyOpen} onOpenChange={setKeyOpen}>
               {(done, lock) => <NewKeyForm appId={app.id} first={keys.length === 0} done={done} lock={lock} />}
             </CreateDialog>
@@ -91,7 +99,7 @@ function AppPage() {
         }
       />
       <FormPanel>
-        <AppDetailsPanel appId={app.id} name={app.name} slug={app.slug} canWrite={canWrite} />
+        <AppDetailsPanel appId={app.id} name={app.name} slug={app.slug} canWrite={editable} />
         <SettingsCard title="API keys" description="Keys let this app send through Relay.">
           <ResourceTable
             columns={[
@@ -107,7 +115,7 @@ function AppPage() {
             rows={keys}
             rowKey={(k) => k.id}
             menu={
-              canWrite
+              editable
                 ? (k) => [
                     { label: "Rename key", onSelect: () => setRenameId(k.id) },
                     { label: "Revoke key", destructive: true, hidden: !k.enabled, onSelect: () => setRevokeId(k.id) },
@@ -120,19 +128,20 @@ function AppPage() {
                 icon={KeyRoundIcon}
                 title="No keys yet"
                 description="Create a key to start sending from this app."
-                action={canWrite ? <Button variant="outline" onClick={() => setKeyOpen(true)}>Create key</Button> : undefined}
+                action={editable ? <Button variant="outline" onClick={() => setKeyOpen(true)}>Create key</Button> : undefined}
               />
             }
           />
         </SettingsCard>
-        <AllowedWebsitesPanel appId={app.id} origins={origins} canWrite={canWrite} />
-        <DefaultSendersPanel appId={app.id} senders={senders} canWrite={canWrite} />
+        <AllowedWebsitesPanel appId={app.id} origins={origins} canWrite={editable} />
+        <DefaultSendersPanel appId={app.id} senders={senders} canWrite={editable} />
         <AudiencePanel
           appId={app.id}
           hook={hook}
-          canWrite={canWrite}
+          canWrite={editable}
           bindWorkspaceId={shell.platformAdmin ? (shell.active?.id ?? null) : null}
         />
+        {standing ? <AppLifecycleCard appId={app.id} appName={app.name} standing={standing} canWrite={canWrite} /> : null}
       </FormPanel>
       <CreateDialog
         title="Rename key"

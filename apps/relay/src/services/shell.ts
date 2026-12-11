@@ -36,7 +36,7 @@ export async function loadShell(env: Env, { headers, userId, platformAdmin, acti
 
   const apps = current
     ? await db
-        .select({ id: app.id, name: app.name })
+        .select({ id: app.id, name: app.name, archivedAt: app.archivedAt })
         .from(app)
         .where(eq(app.workspaceId, current.id))
         .orderBy(asc(app.createdAt))

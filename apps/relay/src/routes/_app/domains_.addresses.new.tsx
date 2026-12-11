@@ -21,6 +21,7 @@ import { type Kind, KINDS, LOCAL_RE } from "../../components/lib/address-kinds";
 import { EMAIL_MAX, NAME_MAX } from "../../shared/limits";
 import { str } from "../../components/lib/route-search";
 import type { Crumb } from "../../components/shell/page-header";
+import { liveApps } from "../../shared/scope";
 
 export const Route = createFileRoute("/_app/domains_/addresses/new")({
   validateSearch: (search: Record<string, unknown>): { appId?: string } => ({
@@ -36,7 +37,7 @@ function AddAddressPage() {
   const { domains } = Route.useLoaderData();
   const { appId: scopeParam } = Route.useSearch();
   const { shell } = Route.useRouteContext();
-  const { apps } = shell;
+  const apps = liveApps(shell.apps);
   const canWrite = useCan({ sending: ["write"] });
   const navigate = useNavigate();
   const [address, setAddress] = useState({ local: "", domain: "" });

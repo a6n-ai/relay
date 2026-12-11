@@ -4,7 +4,7 @@ import { PageDenied } from "../../components/page/page-denied";
 import { NoAppState } from "../../components/page/no-app-state";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
-import { startApp } from "../../shared/scope";
+import { startApp, liveApps } from "../../shared/scope";
 import { str } from "../../components/lib/route-search";
 import type { Crumb } from "../../components/shell/page-header";
 
@@ -24,7 +24,7 @@ const crumbs: Crumb[] = [
 function NewAutomationPage() {
   const { appId: scopeParam } = Route.useSearch();
   const { shell } = Route.useRouteContext();
-  const { apps } = shell;
+  const apps = liveApps(shell.apps);
   const canSend = useCan({ campaign: ["send"] });
   if (!canSend) {
     return <PageDenied crumbs={crumbs} />;

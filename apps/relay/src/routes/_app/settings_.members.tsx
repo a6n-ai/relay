@@ -24,6 +24,7 @@ import { fetchDomains } from "../../console/domains.fns";
 import { flag, str } from "../../components/lib/route-search";
 import { useNewParam } from "../../components/shell/scope";
 import { isSuspended } from "../../shared/limits";
+import { liveApps } from "../../shared/scope";
 
 export const Route = createFileRoute("/_app/settings_/members")({
   staticData: { title: "Members", copy: "People in this workspace, and people you have invited." },
@@ -86,7 +87,7 @@ function MembersPage() {
         actions={
           canInvite && !suspended ? (
             <CreateDialog trigger="Invite member" title="Invite member" open={open} onOpenChange={setOpen}>
-              {(done) => <InviteForm done={done} canGrantOwner={ownerActor} domains={domains} apps={shell.apps} customRoles={customRoles} />}
+              {(done) => <InviteForm done={done} canGrantOwner={ownerActor} domains={domains} apps={liveApps(shell.apps)} customRoles={customRoles} />}
             </CreateDialog>
           ) : null
         }

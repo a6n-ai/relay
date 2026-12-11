@@ -120,7 +120,8 @@ export type Shell = {
   platformAdmin: boolean;
   active: { id: string; name: string; slug: string; status: WorkspaceStatus; roles: OrgRole[]; grants: Grants } | null;
   workspaces: { id: string; name: string }[];
-  apps: { id: string; name: string }[];
+  // Archived apps stay in the list so labels on old records resolve; pickers go through liveApps().
+  apps: { id: string; name: string; archivedAt: Date | null }[];
 };
 
 export type BlockSource = "link" | "one-click" | "admin" | "ses";

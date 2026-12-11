@@ -19,7 +19,7 @@ import { useCan } from "../../components/lib/use-can";
 import { fetchCampaigns } from "../../console/campaigns.fns";
 import { formatWhen } from "../../components/lib/format-date";
 import { PAGE_SIZE } from "../../shared/limits";
-import { appName } from "../../shared/scope";
+import { appName, liveApps } from "../../shared/scope";
 import { posInt, str } from "../../components/lib/route-search";
 import { loaded, ScopedDenied } from "../../components/page/scoped-page";
 import { scopedLoad } from "../../components/lib/scoped-load";
@@ -70,7 +70,7 @@ function CampaignsPage() {
   const rows = campaigns.rows.filter((c) => (!search.status || c.status === search.status) && (!q || c.name.toLowerCase().includes(q)));
   const facets = [
     { key: "status", label: "Status", options: [...new Set(campaigns.rows.map((c) => c.status))].map((s) => ({ value: s, label: `${s[0]?.toUpperCase()}${s.slice(1)}` })) },
-    { key: "appId", label: "App", options: apps.map((a) => ({ value: a.id, label: a.name })) },
+    { key: "appId", label: "App", options: liveApps(apps, search.appId).map((a) => ({ value: a.id, label: a.name })) },
   ];
   const showApp = !search.appId;
   const when = (c: (typeof rows)[number]) => {

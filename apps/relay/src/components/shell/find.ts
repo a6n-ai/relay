@@ -1,6 +1,7 @@
 import type { FileRouteTypes } from "../../routeTree.gen";
 import { createItems, visibleNav } from "./nav";
 import type { PageOf } from "./page-data";
+import { liveApps } from "../../shared/scope";
 import { type Shell } from "../../shared/views";
 import { isSuspended } from "../../shared/limits";
 
@@ -28,7 +29,7 @@ export function findEntries(shell: Shell, pageOf: PageOf): FindEntry[] {
         : [{ id: `page:${item.id}`, group: "Pages", label: item.label, to: item.to, search: item.search }],
     ),
   );
-  const apps = shell.apps.map((a): FindEntry => ({ id: `app:${a.id}`, group: "Apps", label: a.name, to: "/apps/$appId", params: { appId: a.id } }));
+  const apps = liveApps(shell.apps).map((a): FindEntry => ({ id: `app:${a.id}`, group: "Apps", label: a.name, to: "/apps/$appId", params: { appId: a.id } }));
   const actions = createItems(roles, isSuspended(shell.active?.status)).map(
     (c): FindEntry => ({ id: `new:${c.id}`, group: "Actions", label: c.find ?? `New ${c.label}`, to: c.to, search: c.new ? { new: String(c.new) } : undefined }),
   );

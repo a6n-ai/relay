@@ -15,7 +15,9 @@ const VIEW = READ("tenant", "read");
 const EDIT = WRITE("tenant", "write");
 
 // Null means no workspace or no access: the page shows a denied state with a 200, not an error status. A suspended workspace still reads; only writes are refused.
-export const fetchApps = createServerFn({ method: "GET" }).handler(() => read(VIEW, (p) => listApps(env, p)));
+export const fetchApps = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ includeArchived: z.boolean().optional() }).optional()))
+  .handler(({ data }) => read(VIEW, (p) => listApps(env, p, { includeArchived: data?.includeArchived })));
 
 export const fetchAppDetail = createServerFn({ method: "GET" })
   .validator(validate(z.object({ appId })))

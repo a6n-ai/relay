@@ -18,7 +18,7 @@ import { ListSkeleton } from "../../components/page/page-skeleton";
 import { PageHeader } from "../../components/shell/page-header";
 import { fetchLists } from "../../console/lists.fns";
 import { str } from "../../components/lib/route-search";
-import { appName, startApp } from "../../shared/scope";
+import { appName, liveApps } from "../../shared/scope";
 import { loaded, ScopedDenied } from "../../components/page/scoped-page";
 
 type ListsSearch = { appId?: string; q?: string };
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_app/lists")({
   loader: async ({ deps, context }) => {
     if (!canReadApps(context.shell)) return null;
     const apps = context.shell.apps;
-    const scoped = deps.appId ? apps.filter((a) => a.id === deps.appId) : apps;
+    const scoped = deps.appId ? apps.filter((a) => a.id === deps.appId) : liveApps(apps);
     if (deps.appId && scoped.length === 0) return { missing: true as const };
     const settled = await Promise.allSettled(scoped.map((a) => fetchLists({ data: { appId: a.id } })));
     const rejected = settled.filter((r): r is PromiseRejectedResult => r.status === "rejected");
@@ -56,7 +56,8 @@ function ListsPage() {
   const [view, setView] = useState<View>(() => viewPref.read("/lists"));
   if (!loaded(page)) return <ScopedDenied page={page} />;
   const { apps, appId, lists, failed } = page;
-  const canCreate = canWrite && !!startApp(apps, appId);
+  const choices = liveApps(apps, appId);
+  const canCreate = canWrite && liveApps(apps).length > 0;
   const q = query.trim().toLowerCase();
   const shown = q ? lists.filter((l) => l.name.toLowerCase().includes(q)) : lists;
   const empty = (
@@ -80,9 +81,9 @@ function ListsPage() {
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search lists" />}
         filters={
-          apps.length > 1 ? (
+          choices.length > 1 ? (
             <FilterMenu
-              facets={[{ key: "appId", label: "App", options: apps.map((a) => ({ value: a.id, label: a.name })) }]}
+              facets={[{ key: "appId", label: "App", options: choices.map((a) => ({ value: a.id, label: a.name })) }]}
               value={search}
               onChange={(next) => void navigate({ to: ".", search: (prev) => ({ ...prev, appId: str(next.appId) }) })}
             />

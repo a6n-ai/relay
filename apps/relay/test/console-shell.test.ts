@@ -203,7 +203,20 @@ describe("shell apps", { timeout: 60_000 }, () => {
 
     const shell = await loadShell(env, await requireUser(env, headersFor(owner)));
     expect(shell.apps.map((a) => a.name)).toEqual(["Earlier App", "Later App"]);
-    expect(Object.keys(shell.apps[0]).sort()).toEqual(["id", "name"]);
+    expect(Object.keys(shell.apps[0]).sort()).toEqual(["archivedAt", "id", "name"]);
+  });
+
+  it("keeps an archived app in the list, marked, so old records still show its name", async () => {
+    const owner = await cookieFor("apps-shell-archived@example.com", "admin");
+    const wsId = await createWorkspace(owner, "Apps Shell Archived Co");
+    await setActive(owner, wsId);
+    await db.insert(app).values([
+      { workspaceId: wsId, name: "Live App", slug: "live", createdAt: new Date(1000) },
+      { workspaceId: wsId, name: "Gone App", slug: "gone", createdAt: new Date(2000), archivedAt: new Date(3000) },
+    ]);
+
+    const shell = await loadShell(env, await requireUser(env, headersFor(owner)));
+    expect(shell.apps.map((a) => [a.name, a.archivedAt !== null])).toEqual([["Live App", false], ["Gone App", true]]);
   });
 
   it("exposes the active workspace's slug", async () => {
