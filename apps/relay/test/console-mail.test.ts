@@ -110,6 +110,7 @@ async function deliverInbound(
     references?: string;
     text?: string;
     html?: string;
+    auth?: string | null;
     receivedAt: number;
   },
 ) {
@@ -122,7 +123,7 @@ async function deliverInbound(
     rawKey,
     envelopeFrom: opts.from,
     envelopeTo: opts.to,
-    authResults: "mx; dmarc=pass",
+    authResults: opts.auth === undefined ? "mx; dmarc=pass" : opts.auth,
     receivedAt: opts.receivedAt,
   };
   return clientFor(env, workspaceId).ingestInbound(workspaceId, job);
@@ -231,6 +232,22 @@ describe("thread grouping and backfill", () => {
     expect(jo.messageCount).toBe(1);
   });
 
+  it("does not thread mail whose From address is not authenticated", async () => {
+    const t = await tenant("thr-auth");
+    const addr = await inbox(t.workspaceId, t.appA, "a@thr-auth.test");
+    const base = { appId: t.appA, addressId: addr, to: "a@thr-auth.test", from: "sam@example.com" };
+    await deliverInbound(t.workspaceId, { ...base, subject: "Order 1", messageId: "a1@x", text: "Real one", receivedAt: 1000 });
+    await deliverInbound(t.workspaceId, { ...base, subject: "Re: Order 1", messageId: "a2@x", inReplyTo: "a1@x", text: "Forged", auth: "mx; dmarc=none", receivedAt: 2000 });
+    await deliverInbound(t.workspaceId, { ...base, subject: "Re: Order 1", messageId: "a3@x", inReplyTo: "a1@x", text: "Misaligned", auth: "mx; spf=pass smtp.mailfrom=evil.net", receivedAt: 3000 });
+    await deliverInbound(t.workspaceId, { ...base, subject: "Re: Order 1", messageId: "a4@x", inReplyTo: "a1@x", text: "Unknown", auth: null, receivedAt: 4000 });
+    await deliverInbound(t.workspaceId, { ...base, subject: "Re: Order 1", messageId: "a5@x", inReplyTo: "a1@x", text: "Signed", auth: "mx; dkim=pass header.d=example.com", receivedAt: 5000 });
+
+    const threads = await listThreads(env, t.owner, { tab: "all" });
+    expect(threads.rows).toHaveLength(4);
+    const real = threads.rows.find((r) => r.snippet === "Signed")!;
+    expect((await getThread(env, t.owner, real.threadId)).messages.map((m) => m.text)).toEqual(["Real one", "Signed"]);
+  });
+
   it("backfill does not let a stranger's old mail pull other people's mail into one thread", async () => {
     const t = await tenant("thr-bf-spoof");
     const addr = await inbox(t.workspaceId, t.appA, "in@thr-bf-spoof.test");
@@ -248,21 +265,22 @@ describe("thread grouping and backfill", () => {
       sql.exec("ALTER TABLE message DROP COLUMN content_hash");
       state.storage.kv.delete("mail_read_baseline");
       state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 1);
-      const insert = (from: string, rfc: string, inReplyTo: string | null, refs: string | null, at: number) =>
+      const insert = (from: string, rfc: string, inReplyTo: string | null, refs: string | null, at: number, auth: string | null = null) =>
         sql.exec(
-          "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at) VALUES (?, ?, 'in', 'transactional', 'sent', ?, 'in@thr-bf-spoof.test', 'Topic', ?, ?, ?, ?, ?, ?, ?)",
-          newId("msg"), t.appA, from, `from ${from} at ${at}`, addr, rfc, inReplyTo, refs, at, at,
+          "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at, auth_results) VALUES (?, ?, 'in', 'transactional', 'sent', ?, 'in@thr-bf-spoof.test', 'Topic', ?, ?, ?, ?, ?, ?, ?, ?)",
+          newId("msg"), t.appA, from, `from ${from} at ${at}`, addr, rfc, inReplyTo, refs, at, at, auth,
         );
       insert("sam@example.com", "s1@x", null, null, 100);
       insert("jo@example.com", "j1@x", null, null, 200);
       insert("sam@example.com", "s2@x", "s1@x", null, 300);
       insert("evil@example.net", "e1@x", "s1@x", "s1@x j1@x", 400);
+      insert("sam@example.com", "s3@x", "s1@x", null, 500, "mx; dmarc=none");
       migrate(state.storage);
     });
 
     const list = await listThreads(env, t.owner, { tab: "all" });
-    expect(list.rows).toHaveLength(3);
-    expect(list.rows.map((r) => r.messageCount).sort()).toEqual([1, 1, 2]);
+    expect(list.rows).toHaveLength(4);
+    expect(list.rows.map((r) => r.messageCount).sort()).toEqual([1, 1, 1, 2]);
   });
 
   it("backfills pre-launch threads and marks pre-launch mail as read while keeping post-launch mail unread", async () => {

@@ -216,6 +216,7 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
       const threadId = resolveThreadOnInsert(storage.sql, {
         appId: job.appId,
         fromEmail: parsed.fromEmail,
+        authResults: job.authResults,
         rfcMessageId: parsed.rfcMessageId,
         inReplyTo,
         rfcReferences,

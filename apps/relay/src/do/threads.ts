@@ -1,4 +1,5 @@
 import { newId, ID_SHAPE } from "../shared/ids";
+import { senderAuthenticated } from "./auth-results";
 
 // Stored Message-ID values are bare (no angle brackets), space-separated in the reply headers.
 export function referencedIds(...headers: (string | null)[]): string[] {
@@ -28,12 +29,13 @@ function mergeThreadReads(sql: SqlStorage, targetThreadId: string, oldThreadIds:
 // Resolves (or creates) the thread_id for a newly inserted inbound message within one app. Must run inside transactionSync.
 // The reply headers are the sender's to write, so they only count against messages the sender already took part in:
 // a stranger quoting someone else's Message-ID starts a thread of their own instead of joining or merging theirs.
+// A From address the receiving server did not authenticate proves nothing, so that mail starts its own thread too.
 export function resolveThreadOnInsert(
   sql: SqlStorage,
-  msg: { appId: string; fromEmail: string | null; rfcMessageId: string | null; inReplyTo: string | null; rfcReferences: string | null },
+  msg: { appId: string; fromEmail: string | null; authResults: string | null; rfcMessageId: string | null; inReplyTo: string | null; rfcReferences: string | null },
 ): string {
   const sender = msg.fromEmail?.trim().toLowerCase();
-  if (!sender) return newId("thr");
+  if (!sender || !senderAuthenticated(msg.authResults, msg.fromEmail)) return newId("thr");
   const parents = referencedIds(msg.inReplyTo, msg.rfcReferences);
   const selfRfc = msg.rfcMessageId ? msg.rfcMessageId.replace(/^<(.*)>$/, "$1").trim() : null;
 
@@ -91,6 +93,7 @@ type BackfillRow = {
   direction: string;
   fromEmail: string | null;
   toEmail: string | null;
+  authResults: string | null;
   rfcMessageId: string | null;
   inReplyTo: string | null;
   rfcReferences: string | null;
@@ -104,6 +107,8 @@ function mayFollow(row: BackfillRow, target: BackfillRow): boolean {
   if (row.direction === "out") return target.direction === "out" || (lower(target.fromEmail) !== null && lower(target.fromEmail) === lower(row.toEmail));
   const sender = lower(row.fromEmail);
   if (!sender) return false;
+  // Mail stored before the receiving server's verdict was kept has none to judge, so only its sender is checked.
+  if (row.authResults !== null && !senderAuthenticated(row.authResults, row.fromEmail)) return false;
   return target.direction === "in" ? lower(target.fromEmail) === sender : lower(target.toEmail) === sender;
 }
 
@@ -143,7 +148,7 @@ export function backfillThreads(sql: SqlStorage): number {
 
     const rows = sql
       .exec<BackfillRow>(
-        `SELECT id, direction, from_email AS fromEmail, to_email AS toEmail, rfc_message_id AS rfcMessageId, in_reply_to AS inReplyTo, rfc_references AS rfcReferences, thread_id AS threadId
+        `SELECT id, direction, from_email AS fromEmail, to_email AS toEmail, auth_results AS authResults, rfc_message_id AS rfcMessageId, in_reply_to AS inReplyTo, rfc_references AS rfcReferences, thread_id AS threadId
          FROM message
          WHERE app_id = ?
            AND (rfc_message_id IS NOT NULL OR in_reply_to IS NOT NULL OR rfc_references IS NOT NULL)
