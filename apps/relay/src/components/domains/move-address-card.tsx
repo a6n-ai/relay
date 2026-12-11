@@ -10,7 +10,7 @@ import { errorText } from "../lib/error-text";
 import { ConfirmDialog } from "../page/confirm-dialog";
 import { SettingsCard } from "../page/settings-card";
 
-type Address = { id: string; email: string; kind: string; appId: string };
+type Address = { id: string; email: string; kind: string; appId: string; appName: string };
 
 export const moveConfirmText = (email: string, from: string, to: string) => ({
   title: `Move ${email} to ${to}?`,
@@ -28,7 +28,7 @@ export function MoveAddressCard({ address, apps, canWrite }: { address: Address;
   const [to, setTo] = useState(others.length === 1 ? others[0]!.id : "");
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const current = apps.find((a) => a.id === address.appId)?.name ?? "Unknown app";
+  const current = apps.find((a) => a.id === address.appId)?.name ?? address.appName;
   const target = others.find((a) => a.id === to);
   const personal = address.kind === "personal";
 

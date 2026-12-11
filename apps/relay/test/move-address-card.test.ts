@@ -16,7 +16,7 @@ const apps = [
   { id: "a1", name: "Shop" },
   { id: "a2", name: "Blog" },
 ];
-const address = { id: "ad1", email: "hi@acme.com", kind: "both", appId: "a1" };
+const address = { id: "ad1", email: "hi@acme.com", kind: "both", appId: "a1", appName: "Shop" };
 const render = (props: Partial<Parameters<typeof MoveAddressCard>[0]> = {}) => {
   dialog.props = null;
   return renderToStaticMarkup(createElement(MoveAddressCard, { address, apps, canWrite: true, ...props }));
@@ -31,6 +31,11 @@ describe("MoveAddressCard", () => {
       description: "New mail to it goes to Blog. Past mail stays in Shop. If it is the default sender for Shop, that default is cleared.",
       confirmLabel: "Move address",
     });
+  });
+  it("keeps the app name when the person cannot list apps", () => {
+    const html = render({ apps: [], address: { ...address, appName: "Main" } });
+    expect(html).toContain("Main");
+    expect(html).not.toContain("Unknown app");
   });
   it("is hidden without write access, for a personal mailbox and with no other app", () => {
     for (const html of [render({ canWrite: false }), render({ address: { ...address, kind: "personal" } }), render({ apps: [apps[0]!] })]) {
