@@ -61,21 +61,17 @@ function AppSettingsPage() {
   ];
   if (!data) return <PageDenied crumbs={crumbs} description={DESCRIPTION} />;
   const { app, hook, senders, origins, standing } = data;
+  const editable = canWrite && !app.archivedAt;
 
   return (
     <>
       <PageHeader crumbs={crumbs} description={DESCRIPTION} badge={app.archivedAt ? <Badge variant="outline">Archived</Badge> : undefined} />
       <FormPanel>
-        {app.archivedAt ? (
-          <Note>This app is archived, so its settings can't change.</Note>
-        ) : (
-          <>
-            <AppDetailsPanel appId={app.id} name={app.name} slug={app.slug} canWrite={canWrite} />
-            <AllowedWebsitesPanel appId={app.id} origins={origins} canWrite={canWrite} />
-            <DefaultSendersPanel appId={app.id} senders={senders} canWrite={canWrite} />
-            <AudiencePanel appId={app.id} hook={hook} canWrite={canWrite} bindWorkspaceId={shell.platformAdmin ? (shell.active?.id ?? null) : null} />
-          </>
-        )}
+        {app.archivedAt ? <Note>This app is archived, so its settings can't change.</Note> : null}
+        <AppDetailsPanel appId={app.id} name={app.name} slug={app.slug} canWrite={editable} />
+        <AllowedWebsitesPanel appId={app.id} origins={origins} canWrite={editable} />
+        <DefaultSendersPanel appId={app.id} senders={senders} canWrite={editable} />
+        <AudiencePanel appId={app.id} hook={hook} canWrite={editable} bindWorkspaceId={shell.platformAdmin && !app.archivedAt ? (shell.active?.id ?? null) : null} />
         {standing ? <AppLifecycleCard appId={app.id} appName={app.name} standing={standing} canWrite={canWrite} /> : null}
       </FormPanel>
     </>

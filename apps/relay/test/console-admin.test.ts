@@ -9,6 +9,7 @@ import { inviteMember } from "../src/services/members";
 import { memorySesIdentity } from "../src/core/ses-identity";
 import { securityDb } from "../src/db/security/client";
 import { invitation, securityAudit, user, workspace } from "../src/db/security/schema";
+import { errorText } from "../src/components/lib/error-text";
 import { changedLimits, saveLimits, wholeNumber } from "../src/components/platform/limits";
 import { addMember, cookieFor, createWorkspace, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
@@ -254,10 +255,10 @@ describe("admin limits form", { timeout: 60_000 }, () => {
   it("keeps saving after one save fails and names the failed one", async () => {
     const saved: string[] = [];
     const failed = await saveLimits(["region", "quota", "inviteCap"], async (key) => {
-      if (key === "quota") throw new Error("nope");
+      if (key === "quota") throw new Error("invalid quota");
       saved.push(key);
     });
-    expect(failed).toEqual(["monthly quota"]);
+    expect(failed).toEqual([`monthly quota: ${errorText(new Error("invalid quota"))}`]);
     expect(saved).toEqual(["region", "inviteCap"]);
   });
 

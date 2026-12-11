@@ -11,7 +11,6 @@ import {
   createCampaign,
   getCampaign,
   pauseCampaign,
-  previewHtml,
   resumeCampaign,
   scheduleCampaign,
   setPostalAddress,
@@ -83,18 +82,6 @@ describe("campaigns console", () => {
     const campaign = await createCampaign(env, owner, appId, { name: "From template", templateId: tpl.id });
     expect(campaign).toMatchObject({ subject: "Spring", html: "<p>a</p>", text: "a" });
     await expect(createCampaign(env, owner, appId, { name: "Missing", templateId: "tpl_nope" })).rejects.toMatchObject({ status: 404 });
-  });
-
-  it("renders a preview with no script element", async () => {
-    const { owner } = await workspaceFor("cmp-preview@example.com", "Cmp Preview Co");
-    const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
-    const campaign = await createCampaign(env, owner, appId, { name: "Spring" });
-    await updateCampaign(env, owner, campaign.id, {
-      html: '<p>Hi {{contact.first_name}}</p><script>alert(1)</script><a href="{{unsubscribe_url}}">Unsubscribe</a>',
-    });
-    const preview = await previewHtml(env, owner, campaign.id);
-    expect(preview.htmlSafe).not.toContain("<script");
-    expect(preview.htmlSafe).toContain("Priya");
   });
 });
 

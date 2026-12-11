@@ -1,5 +1,5 @@
 import { Button } from "@foundry/ui/button";
-import { letterSrcDoc } from "./letter-frame";
+import { inertLinks, letterSrcDoc } from "./letter-frame";
 import { FormItem } from "@foundry/ui/form";
 
 // No allow-scripts and no allow-same-origin: the letter gets an opaque origin and runs nothing.
@@ -28,7 +28,7 @@ export function LetterView({
             title="Message content"
             sandbox={draft ? "" : "allow-popups allow-popups-to-escape-sandbox"}
             referrerPolicy="no-referrer"
-            srcDoc={letterSrcDoc(htmlSafe, !images)}
+            srcDoc={letterSrcDoc(draft ? inertLinks(htmlSafe) : htmlSafe, !images)}
             className="block size-full border-0"
           />
         </div>

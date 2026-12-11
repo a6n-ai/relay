@@ -201,8 +201,9 @@ describe("console app pages", { timeout: 60_000 }, () => {
 
     await archiveApp(env, actor, appId);
     const archived = await page("/settings");
-    expect(archived).toContain("Restore app");
-    expect(archived).not.toContain("<input");
+    for (const text of ["Restore app", "Allowed websites", "Default senders", "App audience"]) expect(archived).toContain(text);
+    for (const label of ["Save app", "Add website", "Save senders", "Save audience", "Rotate secret", "Remove audience"]) expect(archived).not.toContain(`>${label}<`);
+    expect((archived.match(/<input[^>]*>/g) ?? []).filter((tag) => !tag.includes("disabled"))).toEqual([]);
   });
 });
 

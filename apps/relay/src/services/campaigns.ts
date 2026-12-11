@@ -2,7 +2,6 @@ import { describeError } from "../core/log";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { decodeCursor } from "../core/cursor";
-import { sanitizeEmailHtml } from "@relay/email/sanitize";
 import { getWorkspaceProfile, updateWorkspaceProfile } from "../core/workspace-profile";
 import { securityDb } from "../db/security/client";
 import { user as securityUser } from "../db/security/schema";
@@ -13,7 +12,7 @@ import type { Env } from "../env";
 import { hasDataToken } from "../shared/campaign-problems";
 import { RelayError } from "../shared/errors";
 import { DAY_MS } from "../shared/limits";
-import { fillUnsubscribe, MERGE_SAMPLES, renderMerge, unknownMergeFields } from "../shared/merge";
+import { unknownMergeFields } from "../shared/merge";
 import { type AudiencePreview, type CampaignStats, type CampaignView, type ListView } from "../shared/views";
 import { startCampaignRun, stopRun, verifiedSenders } from "./campaign-run";
 import { refreshWorkspaceLimits } from "./limits";
@@ -116,15 +115,6 @@ export async function setPostalAddress(env: Env, p: Principal, value: string): P
 }
 
 // Renders with the sample contact; unsubscribe links point at "#" and the HTML is sanitized as the recipient would see it.
-export async function previewHtml(env: Env, p: Principal, id: string): Promise<{ htmlSafe: string; text: string; subject: string }> {
-  const campaign = await getCampaign(env, p, id);
-  return {
-    htmlSafe: sanitizeEmailHtml(fillUnsubscribe(renderMerge(campaign.html, MERGE_SAMPLES, "html"), "#")).html,
-    text: fillUnsubscribe(renderMerge(campaign.text, MERGE_SAMPLES, "text"), "#"),
-    subject: renderMerge(campaign.subject, MERGE_SAMPLES, "subject"),
-  };
-}
-
 export async function scheduleCampaign(env: Env, p: Principal, id: string, at: number): Promise<{ runSeq: number }> {
   const now = Date.now();
   // Same window for both transports; the console shows its own copy for it, the API keeps the generic one.

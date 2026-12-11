@@ -7,6 +7,9 @@ const CSP_BLOCK =
 const CSP_SHOW =
   "default-src 'none'; img-src data: https:; style-src 'unsafe-inline' https:; font-src data: https:; media-src 'none'; frame-src 'none'; form-action 'none'";
 
+// A target of _self would beat the base default and load the page inside the frame.
+export const inertLinks = (html: string) => html.replace(/[\s/]+target\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+
 export function letterSrcDoc(htmlSafe: string, blockRemote: boolean): string {
   const csp = blockRemote ? CSP_BLOCK : CSP_SHOW;
   return `<meta http-equiv="Content-Security-Policy" content="${csp}">${FRAME_HEAD}${htmlSafe}`;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { letterSrcDoc } from "../src/components/letter-frame";
+import { inertLinks, letterSrcDoc } from "../src/components/letter-frame";
 
 const CSP = /^<meta http-equiv="Content-Security-Policy" content="([^"]*)">/;
 const policy = (doc: string) => doc.match(CSP)?.[1] ?? "";
@@ -29,5 +29,12 @@ describe("letterSrcDoc", () => {
     const csp = policy(letterSrcDoc("x", false));
     for (const d of ["img-src", "style-src", "font-src"]) expect(directive(csp, d)).toContain("https:");
     expect(csp).not.toMatch(/\shttp:/);
+  });
+});
+
+describe("inertLinks", () => {
+  it("drops every link target, so a draft link cannot load inside the preview", () => {
+    const html = `<a href="https://a.test" target="_self">1</a><a/target='_top' href="https://b.test">2</a><area TARGET=_self>`;
+    expect(inertLinks(html)).toBe(`<a href="https://a.test">1</a><a href="https://b.test">2</a><area>`);
   });
 });

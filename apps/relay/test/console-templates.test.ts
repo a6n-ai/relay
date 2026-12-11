@@ -2,7 +2,7 @@ import { env, SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { requireActor } from "../src/console/actor";
 import { addApp } from "../src/services/apps";
-import { createTemplate, getTemplate, previewTemplate, updateTemplate } from "../src/services/templates";
+import { createTemplate, getTemplate, updateTemplate } from "../src/services/templates";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -47,21 +47,6 @@ describe("templates console", () => {
     const { id: appB } = await addApp(env, b.owner, { name: "Web", slug: "web" });
     const theirs = await createTemplate(env, b.owner, appB, { name: "B only" });
     await expect(getTemplate(env, a.owner, theirs.id)).rejects.toMatchObject({ status: 404 });
-  });
-
-  it("previews without script tags and shows a sample for data fields", async () => {
-    const { owner } = await workspaceFor("tpl-preview@example.com", "Tpl Preview Co");
-    const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
-    const made = await createTemplate(env, owner, appId, {
-      name: "Preview",
-      subject: "Hi {{data.plan}}",
-      html: "<script>alert(1)</script><p>{{data.plan}}</p>",
-      text: "{{data.plan}}",
-    });
-    const preview = await previewTemplate(env, owner, made.id);
-    expect(preview.htmlSafe).not.toContain("<script");
-    expect(preview.htmlSafe).toContain("sample");
-    expect(preview.subject).toBe("Hi sample");
   });
 });
 

@@ -25,7 +25,7 @@ import { SES_REGIONS } from "../../shared/regions";
 import { formatDate } from "../../components/lib/format-date";
 import { Hint } from "../../components/form/text";
 import { StatusBadge } from "../../components/page/status-badge";
-import { isSuspended, MAX_INVITES_PER_DAY, WORKSPACE_STATUSES, type WorkspaceStatus } from "../../shared/limits";
+import { isSuspended, MAX_INVITES_PER_DAY, WORKSPACE_STATUSES, type WorkspaceStatus, MAX_MONTHLY_QUOTA } from "../../shared/limits";
 import { oneOf, str } from "../../components/lib/route-search";
 
 type AdminSearch = { ws?: string; q?: string; status?: WorkspaceStatus };
@@ -90,7 +90,7 @@ function LimitsCard({ w, refresh }: { w: Workspace; refresh: () => Promise<void>
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const nextQuota = wholeNumber(quota, 0);
+    const nextQuota = wholeNumber(quota, 0, MAX_MONTHLY_QUOTA);
     const nextCap = wholeNumber(cap, 1, MAX_INVITES_PER_DAY);
     setInvalid({ quota: nextQuota === null, cap: nextCap === null });
     if (nextQuota === null || nextCap === null) return;
@@ -102,7 +102,7 @@ function LimitsCard({ w, refresh }: { w: Workspace; refresh: () => Promise<void>
     const failed = await saveLimits(changedLimits(before, after), (key) => SAVE_LIMIT[key](w.id, after));
     await refresh();
     setPending(false);
-    if (failed.length > 0) setError(`Could not save ${failed.join(", ")}`);
+    if (failed.length > 0) setError(`Could not save ${failed.join(" ")}`);
     else toast.success("Limits saved");
   }
 
@@ -128,10 +128,11 @@ function LimitsCard({ w, refresh }: { w: Workspace; refresh: () => Promise<void>
         hint="0 is unlimited."
         type="number"
         min={0}
+        max={MAX_MONTHLY_QUOTA}
         step={1}
         suffix="messages / month"
         value={quota}
-        error={invalid.quota ? "Quota must be a whole number, 0 or more" : null}
+        error={invalid.quota ? `Quota must be a whole number from 0 to ${MAX_MONTHLY_QUOTA.toLocaleString("en-US")}` : null}
         onClearError={() => setInvalid((v) => ({ ...v, quota: false }))}
         onChange={(e) => setQuota(e.target.value)}
       />

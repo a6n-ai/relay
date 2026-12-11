@@ -5,7 +5,7 @@ import { read, run } from "./guard";
 import { READ, WRITE } from "./needs";
 import { validate } from "./schemas";
 import { id, templateInput, templatePatch } from "../services/schemas";
-import { createTemplate, deleteTemplate, getTemplate, listTemplates, previewTemplate, updateTemplate } from "../services/templates";
+import { createTemplate, deleteTemplate, getTemplate, listTemplates, updateTemplate } from "../services/templates";
 
 const VIEW = READ("template", "read");
 const EDIT = WRITE("template", "write");
@@ -18,10 +18,6 @@ export const fetchTemplates = createServerFn({ method: "GET" })
 export const fetchTemplate = createServerFn({ method: "GET" })
   .validator(validate(z.object({ id })))
   .handler(({ data }) => read(VIEW, (p) => getTemplate(env, p, data.id)));
-
-export const previewTemplateFn = createServerFn({ method: "GET" })
-  .validator(validate(z.object({ id })))
-  .handler(({ data }) => read(VIEW, (p) => previewTemplate(env, p, data.id)));
 
 export const createTemplateFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ appId: id, input: templateInput })))

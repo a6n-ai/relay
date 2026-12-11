@@ -1,3 +1,5 @@
+import { errorText } from "../lib/error-text";
+
 export type Limits = { region: string; quota: number; inviteCap: number };
 
 const LABELS: Record<keyof Limits, string> = { region: "region", quota: "monthly quota", inviteCap: "invites per day" };
@@ -5,14 +7,14 @@ const LABELS: Record<keyof Limits, string> = { region: "region", quota: "monthly
 export const changedLimits = (before: Limits, after: Limits): (keyof Limits)[] =>
   (Object.keys(LABELS) as (keyof Limits)[]).filter((key) => before[key] !== after[key]);
 
-// One save per limit, so a failure does not stop the rest. Returns the labels that failed.
+// One save per limit, so a failure does not stop the rest. Returns "label: reason" for each that failed.
 export async function saveLimits(keys: (keyof Limits)[], save: (key: keyof Limits) => Promise<unknown>): Promise<string[]> {
   const failed: string[] = [];
   for (const key of keys) {
     try {
       await save(key);
-    } catch {
-      failed.push(LABELS[key]);
+    } catch (err) {
+      failed.push(`${LABELS[key]}: ${errorText(err)}`);
     }
   }
   return failed;

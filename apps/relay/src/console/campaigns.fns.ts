@@ -15,7 +15,6 @@ import {
   listCampaigns,
   pauseCampaign,
   previewAudience,
-  previewHtml,
   resumeCampaign,
   scheduleCampaign,
   setPostalAddress,
@@ -49,10 +48,6 @@ export const fetchCampaignOptions = createServerFn({ method: "GET" })
 export const previewAudienceFn = createServerFn({ method: "GET" })
   .validator(validate(z.object({ id })))
   .handler(({ data }) => read(VIEW, (p) => previewAudience(env, p, data.id)));
-
-export const previewHtmlFn = createServerFn({ method: "GET" })
-  .validator(validate(z.object({ id })))
-  .handler(({ data }) => read(VIEW, (p) => previewHtml(env, p, data.id)));
 
 export const createCampaignFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ appId: id, name, templateId: id.optional() })))

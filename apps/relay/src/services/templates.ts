@@ -1,10 +1,9 @@
 import { decodeCursor } from "../core/cursor";
-import { sanitizeEmailHtml } from "@relay/email/sanitize";
 import { clientFor } from "../do/client";
 import type { TemplateInput, TemplateOverride } from "../do/templates";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
-import { fillUnsubscribe, renderMerge, sampleValues, unknownMergeFields } from "../shared/merge";
+import { unknownMergeFields } from "../shared/merge";
 import { type TemplateView } from "../shared/views";
 import { audit, owned, type Principal } from "./principal";
 import { ownApp, ownWritableApp } from "./apps";
@@ -56,18 +55,4 @@ export function templateOverrides(env: Env, p: Principal): Promise<TemplateOverr
   // A key is pinned to one app; a console principal names the app per call and has none here.
   if (p.appId === null) throw new RelayError("forbidden");
   return clientFor(env, p.workspaceId).templateOverrides(p.workspaceId, p.appId);
-}
-
-export async function previewTemplate(
-  env: Env,
-  p: Principal,
-  id: string,
-): Promise<{ htmlSafe: string; text: string; subject: string }> {
-  const template = await getTemplate(env, p, id);
-  const samples = sampleValues(template.subject, template.html, template.text);
-  return {
-    htmlSafe: sanitizeEmailHtml(fillUnsubscribe(renderMerge(template.html, samples, "html"), "#")).html,
-    text: fillUnsubscribe(renderMerge(template.text, samples, "text"), "#"),
-    subject: renderMerge(template.subject, samples, "subject"),
-  };
 }
