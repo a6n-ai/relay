@@ -83,11 +83,24 @@ function threadIdForRoot(messageId: string): string {
 
 type BackfillRow = {
   id: string;
+  direction: string;
+  fromEmail: string | null;
+  toEmail: string | null;
   rfcMessageId: string | null;
   inReplyTo: string | null;
   rfcReferences: string | null;
   threadId: string | null;
 };
+
+// The same rule as resolveThreadOnInsert: reply headers are the sender's to write, so a row may only follow a reference to mail it took part in.
+// Our own outbound mail is trusted, but must still answer the person it was sent to.
+function mayFollow(row: BackfillRow, target: BackfillRow): boolean {
+  const lower = (v: string | null) => v?.trim().toLowerCase() ?? null;
+  if (row.direction === "out") return target.direction === "out" || (lower(target.fromEmail) !== null && lower(target.fromEmail) === lower(row.toEmail));
+  const sender = lower(row.fromEmail);
+  if (!sender) return false;
+  return target.direction === "in" ? lower(target.fromEmail) === sender : lower(target.toEmail) === sender;
+}
 
 // Groups unthreaded rows into threads per app using In-Reply-To and References. Must run inside transactionSync.
 export function backfillThreads(sql: SqlStorage): number {
@@ -125,7 +138,7 @@ export function backfillThreads(sql: SqlStorage): number {
 
     const rows = sql
       .exec<BackfillRow>(
-        `SELECT id, rfc_message_id AS rfcMessageId, in_reply_to AS inReplyTo, rfc_references AS rfcReferences, thread_id AS threadId
+        `SELECT id, direction, from_email AS fromEmail, to_email AS toEmail, rfc_message_id AS rfcMessageId, in_reply_to AS inReplyTo, rfc_references AS rfcReferences, thread_id AS threadId
          FROM message
          WHERE app_id = ?
            AND (rfc_message_id IS NOT NULL OR in_reply_to IS NOT NULL OR rfc_references IS NOT NULL)
@@ -178,7 +191,7 @@ export function backfillThreads(sql: SqlStorage): number {
       const r = rows[i]!;
       for (const ref of referencedIds(r.inReplyTo, r.rfcReferences)) {
         const j = byRfc.get(ref);
-        if (j !== undefined) union(i, j);
+        if (j !== undefined && mayFollow(r, rows[j]!)) union(i, j);
       }
     }
 

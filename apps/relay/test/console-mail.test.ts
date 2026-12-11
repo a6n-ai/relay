@@ -231,6 +231,40 @@ describe("thread grouping and backfill", () => {
     expect(jo.messageCount).toBe(1);
   });
 
+  it("backfill does not let a stranger's old mail pull other people's mail into one thread", async () => {
+    const t = await tenant("thr-bf-spoof");
+    const addr = await inbox(t.workspaceId, t.appA, "in@thr-bf-spoof.test");
+    const stub = clientFor(env, t.workspaceId);
+    await stub.ping(t.workspaceId);
+
+    await runInDurableObject(stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      sql.exec("DROP TABLE IF EXISTS thread_read");
+      sql.exec("DROP TABLE IF EXISTS message_mailbox");
+      sql.exec("DROP INDEX IF EXISTS message_thread");
+      sql.exec("DROP INDEX IF EXISTS message_app_rfc");
+      sql.exec("ALTER TABLE message DROP COLUMN thread_id");
+      sql.exec("ALTER TABLE message DROP COLUMN written_by");
+      sql.exec("ALTER TABLE message DROP COLUMN content_hash");
+      state.storage.kv.delete("mail_read_baseline");
+      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 1);
+      const insert = (from: string, rfc: string, inReplyTo: string | null, refs: string | null, at: number) =>
+        sql.exec(
+          "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at) VALUES (?, ?, 'in', 'transactional', 'sent', ?, 'in@thr-bf-spoof.test', 'Topic', ?, ?, ?, ?, ?, ?, ?)",
+          newId("msg"), t.appA, from, `from ${from} at ${at}`, addr, rfc, inReplyTo, refs, at, at,
+        );
+      insert("sam@example.com", "s1@x", null, null, 100);
+      insert("jo@example.com", "j1@x", null, null, 200);
+      insert("sam@example.com", "s2@x", "s1@x", null, 300);
+      insert("evil@example.net", "e1@x", "s1@x", "s1@x j1@x", 400);
+      migrate(state.storage);
+    });
+
+    const list = await listThreads(env, t.owner, { tab: "all" });
+    expect(list.rows).toHaveLength(3);
+    expect(list.rows.map((r) => r.messageCount).sort()).toEqual([1, 1, 2]);
+  });
+
   it("backfills pre-launch threads and marks pre-launch mail as read while keeping post-launch mail unread", async () => {
     const t = await tenant("thr-backfill");
     const addr = await inbox(t.workspaceId, t.appA, "in@thr-backfill.test");
