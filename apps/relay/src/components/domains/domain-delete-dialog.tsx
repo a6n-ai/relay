@@ -89,7 +89,7 @@ export function DomainDeleteDialog({
         {preview && preview.dnsRecords.length > 0 ? (
           <div className="flex flex-col gap-1">
             <span>DNS records to remove from your DNS host:</span>
-            <DnsRecords records={preview.dnsRecords} />
+            <DnsRecords domain={domain} records={preview.dnsRecords} />
           </div>
         ) : null}
         {preview && !preview.sesDelete ? (

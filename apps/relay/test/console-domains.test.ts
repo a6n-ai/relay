@@ -353,6 +353,29 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
     expect(html).not.toContain('href="/domains"');
   });
 
+  it("lists domains, addresses and mailboxes as entity lists", async () => {
+    const owner = await workspaceFor("dom-entity@example.com", "Dom Entity Co");
+    const actor = await requireActor(env, headersFor(owner.cookie), WRITE);
+    const { id: appId } = await addApp(env, actor, { name: "Web", slug: "web" });
+    await addDomain(env, actor, { domain: "entity-pending.test" });
+    memorySesIdentity.preset("ap-south-1", "entity-live.test", { verified: true, dkimStatus: "SUCCESS", dkimTokens: ["t"] });
+    await addDomain(env, actor, { domain: "entity-live.test" });
+    await addAddress(env, actor, { appId, email: "hi@entity-live.test", kind: "sender" });
+    const pending = (await listDomains(env, actor)).find((d) => d.domain === "entity-pending.test")!;
+
+    const html = await (await SELF.fetch(`${ORIGIN}/domains`, { redirect: "manual", headers: { cookie: owner.cookie } })).text();
+    const lists = html.match(/data-slot="entity-list"/g) ?? [];
+    expect(lists.length).toBeGreaterThanOrEqual(2);
+    expect(lists.length).toBeLessThanOrEqual(3);
+    expect(html).not.toContain("<table");
+    expect(pending.records).toHaveLength(3);
+    for (const [i] of pending.records.entries()) {
+      expect(html).toContain(`aria-label="Copy name of record ${i + 1} for entity-pending.test"`);
+      expect(html).toContain(`aria-label="Copy value of record ${i + 1} for entity-pending.test"`);
+    }
+    expect(html).toMatch(/<button[^>]*>Check now<\/button>/);
+  });
+
   it("shows a member no domains or addresses, only the denied state", async () => {
     const owner = await workspaceFor("dom-ro-owner@example.com", "Dom Ro Co");
     const ownerActor = await requireActor(env, headersFor(owner.cookie), WRITE);

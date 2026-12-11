@@ -1,0 +1,21 @@
+import { EntityList } from "@foundry/ui/admin/entity";
+import { Children, type ReactNode } from "react";
+
+// A headed list of entity rows; with no rows, the empty state takes the list's place.
+export function EntitySection({ title, description, empty, children }: { title: string; description: string; empty: ReactNode; children: ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-3">
+      <div>
+        <h2 className="text-base font-semibold">{title}</h2>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      {Children.count(children) > 0 ? (
+        <EntityList>{children}</EntityList>
+      ) : (
+        <div className="rounded-(--ui-radius-card) border bg-card">
+          {typeof empty === "string" ? <p className="px-4 py-10 text-center text-sm text-muted-foreground">{empty}</p> : empty}
+        </div>
+      )}
+    </section>
+  );
+}

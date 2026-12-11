@@ -6,23 +6,20 @@ import { GlobeIcon } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { PageDenied } from "../../components/page/page-denied";
-import { DnsRecords } from "../../components/domains/dns-records";
 import { DomainDeleteDialog } from "../../components/domains/domain-delete-dialog";
 import { errorText } from "../../components/lib/error-text";
 import { confirmAction, runAction } from "../../components/lib/run-action";
-import { ResourceTable } from "../../components/page/resource-table";
-import { StatusBadge } from "../../components/page/status-badge";
 import { useCan } from "../../components/lib/use-can";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { FormPanel } from "../../components/form/form-parts";
-import { SettingsCard } from "../../components/page/settings-card";
-import { ResourceCard, ResourceGrid } from "../../components/page/resource-grid";
+import { EntitySection } from "../../components/page/entity-section";
+import { DomainRow } from "../../components/domains/domain-row";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
-import { ViewToggle } from "../../components/page/view-toggle";
-import { type View, viewPref } from "../../components/page/view-pref";
 import { PageHeader } from "../../components/shell/page-header";
 import {
   checkDomainFn,
@@ -35,11 +32,10 @@ import {
   removeAddressFn,
   setDomainProtectedFn,
 } from "../../console/domains.fns";
-import { Hint, Mono } from "../../components/form/text";
 import { KIND_LABEL } from "../../components/lib/address-kinds";
 import { formatWhen } from "../../components/lib/format-date";
 import { oneOf, str } from "../../components/lib/route-search";
-import type { RowAction } from "../../components/page/row-menu";
+import { type RowAction, RowMenu } from "../../components/page/row-menu";
 
 export const Route = createFileRoute("/_app/domains")({
   staticData: { title: "Domains", copy: "Domains you send from and receive on, and the addresses on them." },
@@ -52,7 +48,7 @@ export const Route = createFileRoute("/_app/domains")({
     if (!domains) return null;
     return { domains, addresses: await fetchAddresses(), personal: (await fetchPersonalMailboxes()) ?? [] };
   },
-  pendingComponent: () => <ListSkeleton columns={3} sections={["Domains", "Addresses"]} search filter view action />,
+  pendingComponent: () => <ListSkeleton columns={3} sections={["Domains", "Addresses"]} search filter action />,
   component: DomainsPage,
 });
 
@@ -74,7 +70,6 @@ function DomainsPage() {
   const { appId: scopeParam } = useSearch({ strict: false }) as { appId?: string };
   const { shell } = Route.useRouteContext();
   const router = useRouter();
-  const [view, setView] = useState<View>(() => viewPref.read("/domains"));
   const canWrite = useCan({ sending: ["write"] });
   const canManageMail = useCan({ mailbox: ["manage"] });
   const [releasing, setReleasing] = useState<{ id: string; domain: string } | null>(null);
@@ -118,7 +113,7 @@ function DomainsPage() {
     runAction(() => reopenPersonalMailboxFn({ data: { id } }), "Mailbox reopened", () => router.invalidate(), "Could not reopen the mailbox");
 
   const domainMenu = (d: (typeof domains)[number]): RowAction[] => [
-    { label: "Check now", hidden: !canWrite, onSelect: () => void check(d.id) },
+    { label: "Check now", hidden: !canWrite || d.status !== "verified", onSelect: () => void check(d.id) },
     { label: d.protected ? "Unprotect" : "Protect", hidden: !shell.platformAdmin, onSelect: () => void setProtected(d.id, !d.protected) },
     { label: "Release", hidden: !(shell.platformAdmin && d.releasable), onSelect: () => setReleasing({ id: d.id, domain: d.domain }) },
     { label: "Delete", hidden: !shell.platformAdmin, destructive: true, onSelect: () => setDeleting({ id: d.id, domain: d.domain }) },
@@ -147,7 +142,6 @@ function DomainsPage() {
       <Toolbar
         search={<SearchInput value={q} onChange={setQ} placeholder="Search domains and addresses" />}
         filters={<FilterMenu facets={[STATUS_FACET]} value={search} onChange={(next) => void navigate({ to: ".", search: (prev) => ({ ...prev, status: oneOf(["verified", "pending", "failed"] as const, next.status) }) })} />}
-        view={<ViewToggle route="/domains" value={view} onChange={setView} />}
       >
         {canWrite ? (
           <Button variant="outline" render={<Link to="/domains/addresses/new" search={{ appId: scopeParam }} />}>
@@ -158,110 +152,73 @@ function DomainsPage() {
       </Toolbar>
 
       <FormPanel className="max-w-none">
-      {view === "grid" ? (
-        <section className="-mx-4">
-        <h2 className="px-4 pb-2 text-base font-semibold">Domains</h2>
-        <ResourceGrid
-          items={domains}
-          rowKey={(d) => d.id}
-          rowLabel={(d) => d.domain}
-          menu={domainMenu}
-          empty={domainsEmpty}
-          card={(d) => (
-            <ResourceCard
-              title={<Mono>{d.domain}</Mono>}
-              badge={
-                <div className="flex items-center gap-2">
-                  <StatusBadge status={d.status} />
-                  {d.protected ? <Badge variant="warning">Protected</Badge> : null}
-                </div>
-              }
-              hints={[`${addressCount.get(d.domain) ?? 0} ${addressCount.get(d.domain) === 1 ? "address" : "addresses"} · ${d.sesRegion}`]}
+        <EntitySection title="Domains" description="Domains you send from and receive on." empty={domainsEmpty}>
+          {domains.map((d) => (
+            <DomainRow
+              key={d.id}
+              domain={d}
+              addresses={addressCount.get(d.domain) ?? 0}
+              actions={domainMenu(d)}
+              onCheck={canWrite && d.status !== "verified" ? () => void check(d.id) : undefined}
             />
-          )}
-        />
-        </section>
-      ) : (
-        <SettingsCard title="Domains" description="Domains you send from and receive on.">
-        <ResourceTable
-          columns={[
-            {
-              header: "Domain",
-              cell: (d) => (
-                <div className="flex flex-col gap-1">
-                  <Mono>{d.domain}</Mono>
-                  {d.protected ? (
-                    <>
-                      <Badge variant="warning">Protected</Badge>
-                      <Hint as="span" size="xs">Mail sent from this domain stops if it is released or deleted.</Hint>
-                    </>
-                  ) : null}
-                </div>
-              ),
-            },
-            { header: "Status", cell: (d) => <StatusBadge status={d.status} /> },
-            { header: "DNS", secondary: true, cell: (d) => <DnsRecords records={d.records} /> },
-          ]}
-          rows={domains}
-          rowKey={(d) => d.id}
-          rowLabel={(d) => d.domain}
-          menu={domainMenu}
-          empty={domainsEmpty}
-        />
-        </SettingsCard>
-      )}
+          ))}
+        </EntitySection>
 
-      <SettingsCard title="Addresses" description="The addresses on those domains.">
-      <ResourceTable
-        columns={[
-          {
-            header: "Address",
-            cell: (a) =>
-              canWrite || canManageMail ? (
-                <Link to="/domains/addresses/$addressId" params={{ addressId: a.id }} className="font-mono text-xs hover:underline">
-                  {a.email}
-                </Link>
-              ) : (
-                <Mono>{a.email}</Mono>
-              ),
-          },
-          { header: "App", secondary: true, cell: (a) => a.appName },
-          { header: "Name", secondary: true, cell: (a) => a.displayName ?? "—" },
-          { header: "Reply-To", secondary: true, cell: (a) => a.replyTo ?? "—" },
-          { header: "Mail", secondary: true, cell: (a) => KIND_LABEL[a.kind] },
-        ]}
-        rows={addresses}
-        rowKey={(a) => a.id}
-        rowLabel={(a) => a.email}
-        menu={(a) => [
-          { label: "Edit", hidden: !(canWrite || canManageMail), to: "/domains/addresses/$addressId", params: { addressId: a.id } },
-          { label: "Remove", hidden: !canWrite, destructive: true, onSelect: () => setRemoving({ id: a.id, email: a.email }) },
-        ]}
-        empty={needle ? "No addresses match your search." : "No addresses yet. Add one on a verified domain to send from it."}
-      />
-      </SettingsCard>
-      {canManageMail ? (
-        <SettingsCard title="Personal mailboxes" description="One mailbox for each member who was invited with one.">
-          <ResourceTable
-            columns={[
-              { header: "Address", cell: (m) => <Mono>{m.email}</Mono> },
-              { header: "Owner", cell: (m) => m.ownerName },
-              { header: "Recovery email", secondary: true, cell: (m) => (m.recoveryEmail ? <Mono>{m.recoveryEmail}</Mono> : "—") },
-              { header: "Status", cell: (m) => <Badge variant={m.closed ? "neutral" : "success"}>{m.closed ? "Closed" : "Open"}</Badge> },
-              { header: "Created", secondary: true, cell: (m) => formatWhen(m.createdAt) },
-            ]}
-            rows={data.personal}
-            rowKey={(m) => m.id}
-            rowLabel={(m) => m.email}
-            menu={(m) => [
-              { label: "Open mail", hidden: !m.canRead, to: "/messages", search: { dir: "in", addressId: m.id } },
-              { label: "Close", hidden: m.closed, destructive: true, onSelect: () => setClosing({ id: m.id, email: m.email }) },
-              { label: "Reopen", hidden: !m.closed, onSelect: () => void reopenMailbox(m.id) },
-            ]}
-            empty="No personal mailboxes yet."
-          />
-        </SettingsCard>
-      ) : null}
+        <EntitySection
+          title="Addresses"
+          description="The addresses on those domains."
+          empty={needle ? "No addresses match your search." : "No addresses yet. Add one on a verified domain to send from it."}
+        >
+          {addresses.map((a) => (
+            <Entity
+              key={a.id}
+              link={canWrite || canManageMail ? <Link to="/domains/addresses/$addressId" params={{ addressId: a.id }} aria-label={`Open ${a.email}`} /> : undefined}
+              right={
+                <RowMenu
+                  label={`${a.email} actions`}
+                  actions={[
+                    { label: "Edit", hidden: !(canWrite || canManageMail), to: "/domains/addresses/$addressId", params: { addressId: a.id } },
+                    { label: "Remove", hidden: !canWrite, destructive: true, onSelect: () => setRemoving({ id: a.id, email: a.email }) },
+                  ]}
+                />
+              }
+            >
+              <EntityContent
+                fill
+                title={<MiddleTruncate value={a.email} tail={12} className="font-mono" />}
+                description={[a.appName, KIND_LABEL[a.kind], a.displayName, a.replyTo && `Reply-To ${a.replyTo}`].filter(Boolean).join(" · ")}
+              />
+            </Entity>
+          ))}
+        </EntitySection>
+        {canManageMail ? (
+          <EntitySection title="Personal mailboxes" description="One mailbox for each member who was invited with one." empty="No personal mailboxes yet.">
+            {data.personal.map((m) => (
+              <Entity
+                key={m.id}
+                right={
+                  <>
+                    <Badge variant={m.closed ? "neutral" : "success"}>{m.closed ? "Closed" : "Open"}</Badge>
+                    <RowMenu
+                      label={`${m.email} actions`}
+                      actions={[
+                        { label: "Open mail", hidden: !m.canRead, to: "/messages", search: { dir: "in", addressId: m.id } },
+                        { label: "Close", hidden: m.closed, destructive: true, onSelect: () => setClosing({ id: m.id, email: m.email }) },
+                        { label: "Reopen", hidden: !m.closed, onSelect: () => void reopenMailbox(m.id) },
+                      ]}
+                    />
+                  </>
+                }
+              >
+                <EntityContent
+                  fill
+                  title={<MiddleTruncate value={m.email} tail={12} className="font-mono" />}
+                  description={[m.ownerName, m.recoveryEmail && `Recovery ${m.recoveryEmail}`, `Created ${formatWhen(m.createdAt)}`].filter(Boolean).join(" · ")}
+                />
+              </Entity>
+            ))}
+          </EntitySection>
+        ) : null}
       </FormPanel>
       <ConfirmDialog
         open={closing !== null}
