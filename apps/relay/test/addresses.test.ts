@@ -199,6 +199,25 @@ describe("moving an address to another app", () => {
     expect(await appOf(id)).toBe(t.secondId);
   });
 
+  it("lets an address move once its campaigns are sent or cancelled", async () => {
+    const t = await twoApps("mv-done");
+    const { id } = await createAddress(env, { workspaceId: t.workspaceId, appId: t.appId, email: "done@mv-done.test", kind: "sender" });
+    const stub = clientFor(env, t.workspaceId);
+    for (const name of ["Sent one", "Cancelled one", "Live one"]) await stub.createCampaign(t.workspaceId, t.appId, name);
+    await runInDurableObject(stub, (_i, state) => {
+      state.storage.sql.exec("UPDATE campaign SET from_email = 'done@mv-done.test'");
+      state.storage.sql.exec("UPDATE campaign SET status = 'sent' WHERE name = 'Sent one'");
+      state.storage.sql.exec("UPDATE campaign SET status = 'cancelled' WHERE name = 'Cancelled one'");
+      state.storage.sql.exec("UPDATE campaign SET status = 'paused' WHERE name = 'Live one'");
+    });
+    expect((await stub.senderUses(t.workspaceId, t.appId, "done@mv-done.test")).campaigns).toEqual(["Live one"]);
+    await runInDurableObject(stub, (_i, state) => state.storage.sql.exec("UPDATE campaign SET status = 'sent' WHERE name = 'Live one'"));
+    expect((await stub.senderUses(t.workspaceId, t.appId, "done@mv-done.test")).campaigns).toEqual([]);
+    const p = { workspaceId: t.workspaceId, appId: null, userId: null, keyId: null };
+    expect(await moveAddress(env, p, id, t.secondId)).toEqual({ clearedDefaults: false });
+    expect(await appOf(id)).toBe(t.secondId);
+  });
+
   it("refreshes the sending-limits snapshot so the new app owns the address at once", async () => {
     const t = await twoApps("mv-lim");
     const p = { workspaceId: t.workspaceId, appId: null, userId: null, keyId: null };
