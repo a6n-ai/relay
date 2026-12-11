@@ -28,7 +28,7 @@ const PRESETS = ["0", "1", "24"];
 function DelayField({ value, onChange, error, onClearError }: { value: string; onChange: (hours: string) => void; error?: string; onClearError: () => void }) {
   const [custom, setCustom] = useState(!PRESETS.includes(value));
   return (
-    <Field id="automation-delay" label="Send after" error={error}>
+    <Field id="automation-delay" label="Send after" error={error} className="max-w-96">
       <ChoiceControl
         id="automation-delay"
         labelledBy="automation-delay-label"
