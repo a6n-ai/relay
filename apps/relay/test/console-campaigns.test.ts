@@ -1,9 +1,10 @@
-import { env, SELF } from "cloudflare:test";
+import { env, runInDurableObject, SELF } from "cloudflare:test";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { rate } from "../src/components/campaigns/rate";
 import { campaignProblems } from "../src/shared/campaign-problems";
 import { clientFor } from "../src/do/client";
 import { requireActor } from "../src/console/actor";
-import { addApp } from "../src/services/apps";
+import { addApp, archiveApp } from "../src/services/apps";
 import {
   campaignStats,
   cancelCampaign,
@@ -30,7 +31,7 @@ async function workspaceFor(email: string, name: string) {
   const workspaceId = await createWorkspace(cookie, name);
   await setActive(cookie, workspaceId);
   const owner = await requireActor(env, headersFor(cookie));
-  return { workspaceId, owner };
+  return { workspaceId, owner, cookie };
 }
 
 describe("campaigns console", () => {
@@ -244,5 +245,50 @@ describe("hook-audience campaigns console", () => {
         "100 Main St",
       ),
     ).toContain("data_fields_need_hook");
+  });
+});
+
+describe("campaign pages", () => {
+  const page = async (id: string, cookie: string) => (await SELF.fetch(`${ORIGIN}/campaigns/${id}`, { headers: { cookie } })).text();
+
+  it("rounds a rate and dashes an empty whole", () => {
+    expect(rate(1, 3)).toBe("33%");
+    expect(rate(0, 0)).toBe("—");
+    expect(rate(3, 0)).toBe("—");
+    expect(rate(5, 5)).toBe("100%");
+  });
+
+  it("puts Send campaign in the title row and the checks in a note", async () => {
+    const { owner, cookie } = await workspaceFor("cmp-page@example.com", "Cmp Page Co");
+    const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
+    const campaign = await createCampaign(env, owner, appId, { name: "Spring" });
+    const html = await page(campaign.id, cookie);
+    const actions = html.indexOf('data-slot="page-actions"');
+    expect(actions).toBeGreaterThan(-1);
+    expect(html.slice(actions, html.indexOf('data-slot="card"'))).toContain("Send campaign");
+    expect(html).toContain('data-slot="note"');
+    expect(html).toContain("Before it can be sent");
+  });
+
+  it("shows what a sent campaign contained", async () => {
+    const { owner, cookie, workspaceId } = await workspaceFor("cmp-report@example.com", "Cmp Report Co");
+    const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
+    const campaign = await createCampaign(env, owner, appId, { name: "Spring" });
+    await updateCampaign(env, owner, campaign.id, { subject: "Fresh menu inside", html: "<p>Hi</p>" });
+    await runInDurableObject(clientFor(env, workspaceId), (_instance, state) => {
+      state.storage.sql.exec("UPDATE campaign SET status = 'sent', recipients = 4, sent = 2, delivered = 1 WHERE id = ?", campaign.id);
+    });
+    const html = await page(campaign.id, cookie);
+    expect(html).toContain("Fresh menu inside");
+    for (const group of ["Delivery", "Engagement", "Queue"]) expect(html).toContain(`aria-label="${group}"`);
+    expect(html).toContain(">50%<");
+
+    const member = await addMember(workspaceId, "cmp-report-member@example.com", "member");
+    await clientFor(env, workspaceId).listLists(workspaceId, appId);
+    await runInDurableObject(clientFor(env, workspaceId), (_instance, state) => {
+      state.storage.sql.exec("UPDATE campaign SET status = 'paused' WHERE id = ?", campaign.id);
+    });
+    await archiveApp(env, owner, appId);
+    expect(await page(campaign.id, member)).toContain("Fresh menu inside");
   });
 });

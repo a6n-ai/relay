@@ -189,7 +189,9 @@ body:has(.admin-ui) {
     border: 1px solid var(--border);
     border-radius: var(--ui-radius-panel);
     box-shadow: none;
-    overflow: hidden;
+    /* clip, not hidden: hidden makes a scroll box and the sticky editor preview would stop sticking. */
+    overflow: clip;
+    min-width: 0;
   }
 }
 /* A table inside a card is flush with the card edges: the card is the frame, so the table drops its own ring and inset.

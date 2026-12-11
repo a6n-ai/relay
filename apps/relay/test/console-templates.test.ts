@@ -16,7 +16,7 @@ async function workspaceFor(email: string, name: string) {
   const workspaceId = await createWorkspace(cookie, name);
   await setActive(cookie, workspaceId);
   const owner = await requireActor(env, headersFor(cookie));
-  return { workspaceId, owner };
+  return { workspaceId, owner, cookie };
 }
 
 describe("templates console", () => {
@@ -62,5 +62,19 @@ describe("templates console", () => {
     expect(preview.htmlSafe).not.toContain("<script");
     expect(preview.htmlSafe).toContain("sample");
     expect(preview.subject).toBe("Hi sample");
+  });
+});
+
+describe("template page", () => {
+  it("keeps Intro and Enabled in the content fieldset and Save in the title row", async () => {
+    const { owner, cookie } = await workspaceFor("tpl-page@example.com", "Tpl Page Co");
+    const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
+    const made = await createTemplate(env, owner, appId, { name: "Welcome", subject: "Hello {{data.plan}}", html: "<p>Hi</p>" });
+    const html = await (await SELF.fetch(`${ORIGIN}/campaigns/templates/${made.id}`, { headers: { cookie } })).text();
+    expect(html).not.toMatch(/data-slot="fieldset-title"[^>]*>\s*<h3[^>]*>(Intro|Enabled)</);
+    const actions = html.indexOf('data-slot="page-actions"');
+    expect(actions).toBeGreaterThan(-1);
+    expect(html.slice(actions, html.indexOf('data-slot="card"'))).toContain("Save template");
+    expect(html).toContain("Hello sample");
   });
 });

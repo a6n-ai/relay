@@ -3,7 +3,6 @@ import { CampaignEditor } from "../../components/campaigns/campaign-editor";
 import { CampaignReport } from "../../components/campaigns/campaign-report";
 import { PageDenied } from "../../components/page/page-denied";
 import { orMissing } from "../../components/lib/scoped-load";
-import { PageHeader } from "../../components/shell/page-header";
 import { StatusBadge } from "../../components/page/status-badge";
 import { fetchAudienceHook } from "../../console/apps.fns";
 import { fetchCampaign, fetchCampaignOptions, fetchCampaignStats } from "../../console/campaigns.fns";
@@ -22,9 +21,12 @@ export const Route = createFileRoute("/_app/campaigns_/$campaignId")({
     if (!campaign) return null;
     if ("missing" in campaign) return campaign;
     if (campaign.status !== "draft") {
-      const stats = await fetchCampaignStats({ data: { id: params.campaignId } });
+      const [stats, options] = await Promise.all([
+        fetchCampaignStats({ data: { id: params.campaignId } }),
+        fetchCampaignOptions({ data: { appId: campaign.appId } }),
+      ]);
       if (!stats) return null;
-      return { campaign, stats };
+      return { campaign, stats, options };
     }
     const [options, hook] = await Promise.all([
       fetchCampaignOptions({ data: { appId: campaign.appId } }),
@@ -48,22 +50,19 @@ function CampaignPage() {
     return <PageDenied crumbs={[{ label: "Campaigns", to: "/campaigns", search: { appId: search.appId } }, { label: "Campaign" }]} reason="not-found" label="Campaign not found" />;
   }
   const { campaign } = page;
-  return (
-    <>
-      <PageHeader
-        crumbs={[{ label: "Campaigns", to: "/campaigns", search: { appId: search.appId } }, { label: campaign.name }]}
-        badge={<StatusBadge status={campaign.status} />}
-      />
-      {page.stats ? (
-        <CampaignReport campaign={campaign} stats={page.stats} />
-      ) : (
-        <CampaignEditor
-          campaign={campaign}
-          options={page.options}
-          hookReady={page.hookReady}
-          appName={appName(shell.apps, campaign.appId, "—")}
-        />
-      )}
-    </>
+  const header = {
+    crumbs: [{ label: "Campaigns", to: "/campaigns" as const, search: { appId: search.appId } }, { label: campaign.name }],
+    badge: <StatusBadge status={campaign.status} />,
+  };
+  return page.stats ? (
+    <CampaignReport {...header} campaign={campaign} stats={page.stats} options={page.options} />
+  ) : (
+    <CampaignEditor
+      {...header}
+      campaign={campaign}
+      options={page.options}
+      hookReady={page.hookReady}
+      appName={appName(shell.apps, campaign.appId, "—")}
+    />
   );
 }

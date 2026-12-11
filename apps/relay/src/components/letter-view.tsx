@@ -9,22 +9,24 @@ export function LetterView({
   blockedRemote,
   images,
   onShowImages,
+  draft = false,
 }: {
   htmlSafe: string | null;
   text: string | null;
   blockedRemote: number;
   images: boolean;
   onShowImages: () => void;
+  draft?: boolean; // unsanitized editor content: the frame gets no permissions at all, so not even a link can leave it
 }) {
   return (
     <FormItem>
       {htmlSafe === null ? (
         <pre className="rounded-lg border border-border p-4 text-sm break-words whitespace-pre-wrap">{text ?? "Content no longer available"}</pre>
       ) : (
-        <div className="h-[32rem] resize-y overflow-hidden rounded-lg border border-border">
+        <div className={`${draft ? "h-96" : "h-[32rem]"} resize-y overflow-hidden rounded-lg border border-border`}>
           <iframe
             title="Message content"
-            sandbox="allow-popups allow-popups-to-escape-sandbox"
+            sandbox={draft ? "" : "allow-popups allow-popups-to-escape-sandbox"}
             referrerPolicy="no-referrer"
             srcDoc={letterSrcDoc(htmlSafe, !images)}
             className="block size-full border-0"

@@ -1,6 +1,6 @@
 import { Button } from "@foundry/ui/button";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { cancelCampaignFn, pauseCampaignFn, previewAudienceFn, resumeCampaignFn, unscheduleCampaignFn } from "../../console/campaigns.fns";
 import { copyOf } from "../../shared/errors";
 import { errorText } from "../lib/error-text";
@@ -11,10 +11,13 @@ import { formatWhen } from "../lib/format-date";
 import { MeterBar } from "../page/meter-bar";
 import { confirmAction, runAction } from "../lib/run-action";
 import { StatTile } from "../page/stat-tile";
-import { Toolbar } from "@foundry/ui/admin/toolbar";
+import { Description, DescriptionList } from "@foundry/ui/admin/description";
+import { type Crumb, PageHeader } from "../shell/page-header";
+import { LetterPreview } from "./letter-preview";
+import { rate } from "./rate";
 import { useCan } from "../lib/use-can";
-import { Hint } from "../form/text";
-import { type AudiencePreview, type CampaignStats, type CampaignView } from "../../shared/views";
+import { Hint, SectionTitle } from "../form/text";
+import { type AudiencePreview, type CampaignStats, type CampaignView, type ListView } from "../../shared/views";
 import { useLoad } from "../lib/use-load";
 
 // A paused campaign stores a code on its row, not an Error.
@@ -22,7 +25,19 @@ export const reasonText = (code: string | null): string | null => (code ? (copyO
 
 const LIVE = 10_000;
 
-export function CampaignReport({ campaign, stats }: { campaign: CampaignView; stats: CampaignStats }) {
+export function CampaignReport({
+  campaign,
+  stats,
+  options,
+  crumbs,
+  badge,
+}: {
+  campaign: CampaignView;
+  stats: CampaignStats;
+  options: { lists: ListView[] } | null;
+  crumbs: Crumb[];
+  badge: ReactNode;
+}) {
   const router = useRouter();
   const canSend = useCan({ campaign: ["send"] });
   const { id, status } = campaign;
@@ -60,19 +75,43 @@ export function CampaignReport({ campaign, stats }: { campaign: CampaignView; st
   );
   const sendable = audience?.sendable ?? 0;
   const percent = sendable > 0 ? (campaign.recipients / sendable) * 100 : 0;
-  const tiles: [string, number][] = [
-    ["Recipients", campaign.recipients],
-    ["Waiting", stats.queued],
-    ["Sent", stats.sent],
-    ["Delivered", stats.delivered],
-    ["Opened", stats.opened],
-    ["Clicked", stats.clicked],
-    ["Bounced", stats.bounced],
-    ["Complaints", stats.complained],
-    ["Unsubscribed", stats.unsubscribed],
-    ["Suppressed", stats.suppressed],
-    ["Failed", stats.failed],
+  const { recipients } = campaign;
+  // Delivery counts against who it was for or what left, engagement against what arrived.
+  const groups: [string, [string, number, string?][]][] = [
+    [
+      "Delivery",
+      [
+        ["Sent", stats.sent, rate(stats.sent, recipients)],
+        ["Delivered", stats.delivered, rate(stats.delivered, stats.sent)],
+        ["Bounced", stats.bounced, rate(stats.bounced, stats.sent)],
+        ["Failed", stats.failed, rate(stats.failed, recipients)],
+      ],
+    ],
+    [
+      "Engagement",
+      [
+        ["Opened", stats.opened, rate(stats.opened, stats.delivered)],
+        ["Clicked", stats.clicked, rate(stats.clicked, stats.delivered)],
+        ["Unsubscribed", stats.unsubscribed, rate(stats.unsubscribed, stats.delivered)],
+        ["Complaints", stats.complained, rate(stats.complained, stats.delivered)],
+      ],
+    ],
+    [
+      "Queue",
+      [
+        ["Recipients", recipients],
+        ["Waiting", stats.queued, rate(stats.queued, recipients)],
+        ["Suppressed", stats.suppressed, rate(stats.suppressed, recipients)],
+      ],
+    ],
   ];
+  const listNames = campaign.listIds.map((listId) => options?.lists.find((l) => l.id === listId)?.name).filter(Boolean);
+  const sentTo =
+    campaign.audienceKind === "hook"
+      ? `App audience${campaign.audienceQuery ? `: ${campaign.audienceQuery}` : ""}`
+      : listNames.length > 0
+        ? listNames.join(", ")
+        : `${campaign.listIds.length} ${campaign.listIds.length === 1 ? "list" : "lists"}`;
   const times = [
     campaign.scheduledAt !== null ? `Scheduled ${formatWhen(campaign.scheduledAt)}` : null,
     campaign.startedAt !== null ? `Started ${formatWhen(campaign.startedAt)}` : null,
@@ -82,24 +121,32 @@ export function CampaignReport({ campaign, stats }: { campaign: CampaignView; st
   const canAct = canSend && (status === "scheduled" || status === "sending" || status === "paused");
   return (
     <>
-      <Toolbar>
-        {canAct && status === "scheduled" && (
-          <Button variant="outline" onClick={() => void act(() => unscheduleCampaignFn({ data: { id } }), "Schedule removed")}>
-            Unschedule
-          </Button>
-        )}
-        {canAct && status === "sending" && (
-          <Button variant="outline" onClick={() => void act(() => pauseCampaignFn({ data: { id } }), "Campaign paused")}>
-            Pause
-          </Button>
-        )}
-        {canAct && status === "paused" && (
-          <Button variant="outline" onClick={() => void act(() => resumeCampaignFn({ data: { id } }), "Campaign resumed")}>
-            Resume
-          </Button>
-        )}
-        {canAct && cancel}
-      </Toolbar>
+      <PageHeader
+        crumbs={crumbs}
+        badge={badge}
+        actions={
+          canAct ? (
+            <>
+              {status === "scheduled" && (
+                <Button variant="outline" onClick={() => void act(() => unscheduleCampaignFn({ data: { id } }), "Schedule removed")}>
+                  Unschedule campaign
+                </Button>
+              )}
+              {status === "sending" && (
+                <Button variant="outline" onClick={() => void act(() => pauseCampaignFn({ data: { id } }), "Campaign paused")}>
+                  Pause campaign
+                </Button>
+              )}
+              {status === "paused" && (
+                <Button variant="outline" onClick={() => void act(() => resumeCampaignFn({ data: { id } }), "Campaign resumed")}>
+                  Resume campaign
+                </Button>
+              )}
+              {cancel}
+            </>
+          ) : undefined
+        }
+      />
       <div className="grid gap-4 px-4 pb-4">
         {times.length > 0 && <Hint>{times.join(" · ")}</Hint>}
         <FormError message={loadError ?? (status === "paused" ? reasonText(campaign.error) : null)} />
@@ -111,10 +158,23 @@ export function CampaignReport({ campaign, stats }: { campaign: CampaignView; st
             </span>
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {tiles.map(([label, value]) => (
-            <StatTile key={label} label={label} value={String(value)} />
-          ))}
+        {groups.map(([title, tiles]) => (
+          <section key={title} aria-label={title} className="grid gap-2">
+            <SectionTitle>{title}</SectionTitle>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {tiles.map(([label, value, share]) => (
+                <StatTile key={label} label={label} value={String(value)} rate={share} />
+              ))}
+            </div>
+          </section>
+        ))}
+        <div className="grid grid-cols-1 gap-4 pt-2 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
+          <DescriptionList>
+            <Description title="Subject" content={campaign.subject || "(no subject)"} />
+            <Description title="Sent from" content={campaign.fromEmail ?? "—"} />
+            <Description title="Audience" content={sentTo} />
+          </DescriptionList>
+          <LetterPreview subject={campaign.subject} html={campaign.html} text={campaign.text} />
         </div>
       </div>
     </>

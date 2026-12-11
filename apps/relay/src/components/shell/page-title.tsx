@@ -10,7 +10,11 @@ export function PageTitle({ title, description, badge, actions }: { title: strin
         </div>
         {description ? <p className="text-base text-muted-foreground">{description}</p> : null}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div data-slot="page-actions" className="flex flex-wrap items-center gap-2">
+          {actions}
+        </div>
+      ) : null}
     </div>
   );
 }

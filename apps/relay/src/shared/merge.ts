@@ -7,6 +7,14 @@ export const MERGE_SAMPLES: MergeValues = {
   "contact.name": "Priya Sharma",
   postal_address: "100 Sample Street, Toronto ON",
 };
+// Data fields render as a fixed sample so a preview shows the layout, not a blank.
+export function sampleValues(...bodies: string[]): Record<string, string> {
+  const values: Record<string, string> = { ...MERGE_SAMPLES };
+  for (const body of bodies) {
+    for (const [, name] of body.matchAll(/\{\{\s*(data\.[a-z0-9_]+)\s*\}\}/g)) values[name!] = "sample";
+  }
+  return values;
+}
 export type MergeData = { email: string; firstName: string | null; lastName: string | null; data?: Record<string, string> };
 
 const TOKEN_RE = /\{\{\s*([a-z0-9_.]+)\s*\}\}/g;

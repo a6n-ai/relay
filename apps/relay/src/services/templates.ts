@@ -4,7 +4,7 @@ import { clientFor } from "../do/client";
 import type { TemplateInput, TemplateOverride } from "../do/templates";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
-import { fillUnsubscribe, MERGE_SAMPLES, renderMerge, unknownMergeFields } from "../shared/merge";
+import { fillUnsubscribe, renderMerge, sampleValues, unknownMergeFields } from "../shared/merge";
 import { type TemplateView } from "../shared/views";
 import { audit, owned, type Principal } from "./principal";
 import { ownApp, ownWritableApp } from "./apps";
@@ -58,17 +58,13 @@ export function templateOverrides(env: Env, p: Principal): Promise<TemplateOverr
   return clientFor(env, p.workspaceId).templateOverrides(p.workspaceId, p.appId);
 }
 
-// Data fields render as a fixed sample so the preview shows the layout, not a blank.
 export async function previewTemplate(
   env: Env,
   p: Principal,
   id: string,
 ): Promise<{ htmlSafe: string; text: string; subject: string }> {
   const template = await getTemplate(env, p, id);
-  const samples: Record<string, string> = { ...MERGE_SAMPLES };
-  for (const body of [template.subject, template.html, template.text]) {
-    for (const [, name] of body.matchAll(/\{\{\s*(data\.[a-z0-9_]+)\s*\}\}/g)) samples[name!] = "sample";
-  }
+  const samples = sampleValues(template.subject, template.html, template.text);
   return {
     htmlSafe: sanitizeEmailHtml(fillUnsubscribe(renderMerge(template.html, samples, "html"), "#")).html,
     text: fillUnsubscribe(renderMerge(template.text, samples, "text"), "#"),
