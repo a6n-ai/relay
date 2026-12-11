@@ -58,12 +58,18 @@ function eml(opts: {
   references?: string;
   text?: string;
   html?: string;
+  auth?: string | null;
+  forgedAuth?: string;
 }): ArrayBuffer {
+  const fromDomain = /@([^>\s]+)>?\s*$/.exec(opts.from)![1];
+  const auth = opts.auth === undefined ? `mx; dmarc=pass header.from=${fromDomain}` : opts.auth;
   const headers = [
+    ...(auth ? [`Authentication-Results: ${auth}`] : []),
     `From: ${opts.from}`,
     `To: ${opts.to}`,
     `Subject: ${opts.subject}`,
     `Message-ID: <${opts.messageId}>`,
+    ...(opts.forgedAuth ? [`Authentication-Results: ${opts.forgedAuth}`] : []),
     ...(opts.inReplyTo ? [`In-Reply-To: <${opts.inReplyTo}>`] : []),
     ...(opts.references ? [`References: ${opts.references}`] : []),
     "Date: Tue, 01 Jul 2025 10:00:00 +0000",
@@ -111,6 +117,7 @@ async function deliverInbound(
     text?: string;
     html?: string;
     auth?: string | null;
+    forgedAuth?: string;
     receivedAt: number;
   },
 ) {
@@ -241,9 +248,10 @@ describe("thread grouping and backfill", () => {
     await deliverInbound(t.workspaceId, { ...base, subject: "Re: Order 1", messageId: "a3@x", inReplyTo: "a1@x", text: "Misaligned", auth: "mx; spf=pass smtp.mailfrom=evil.net", receivedAt: 3000 });
     await deliverInbound(t.workspaceId, { ...base, subject: "Re: Order 1", messageId: "a4@x", inReplyTo: "a1@x", text: "Unknown", auth: null, receivedAt: 4000 });
     await deliverInbound(t.workspaceId, { ...base, subject: "Re: Order 1", messageId: "a5@x", inReplyTo: "a1@x", text: "Signed", auth: "mx; dkim=pass header.d=example.com", receivedAt: 5000 });
+    await deliverInbound(t.workspaceId, { ...base, subject: "Re: Order 1", messageId: "a6@x", inReplyTo: "a1@x", text: "Self-declared", auth: "mx; dmarc=none", forgedAuth: "mx; dmarc=pass header.from=example.com", receivedAt: 6000 });
 
     const threads = await listThreads(env, t.owner, { tab: "all" });
-    expect(threads.rows).toHaveLength(4);
+    expect(threads.rows).toHaveLength(5);
     const real = threads.rows.find((r) => r.snippet === "Signed")!;
     expect((await getThread(env, t.owner, real.threadId)).messages.map((m) => m.text)).toEqual(["Real one", "Signed"]);
   });

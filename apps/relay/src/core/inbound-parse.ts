@@ -19,6 +19,8 @@ export type ParsedInbound = {
   inReplyTo: string | null;
   references: string | null;
   sentAt: number | null;
+  // The topmost Authentication-Results header: the one our own receiver added. Any later one was written by the sender or a relay.
+  authResults: string | null;
   attachments: { filename: string | null; mimeType: string; contentId: string | null; content: ArrayBuffer }[];
 };
 
@@ -67,6 +69,7 @@ export async function parseInboundEml(raw: ArrayBuffer): Promise<ParsedInbound> 
     inReplyTo: mail.inReplyTo ?? null,
     references: mail.references ?? null,
     sentAt: Number.isFinite(sentMs) ? sentMs : null,
+    authResults: mail.headers.find((h) => h.key === "authentication-results")?.value ?? null,
     attachments: mail.attachments.map((a) => ({
       filename: a.filename,
       mimeType: a.mimeType,
