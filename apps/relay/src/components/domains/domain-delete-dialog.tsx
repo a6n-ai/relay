@@ -71,7 +71,7 @@ export function DomainDeleteDialog({
       typed={domain}
       confirmDisabled={!preview}
     >
-      <div className="flex flex-col gap-3 text-sm">
+      <div className="flex min-w-0 flex-col gap-3 text-sm">
         {preview ? (
           <ul className="flex flex-col gap-1 tabular-nums">
             <li>
