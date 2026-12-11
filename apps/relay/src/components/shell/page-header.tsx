@@ -28,13 +28,12 @@ export function PageHeader({ crumbs, badge, actions, description }: { crumbs?: C
   const last = trail.length - 1;
   const section = sectionTabs(shell.active?.grants ?? [], pathname, search as Record<string, unknown>, pageOf);
   const tab = section?.tabs.find((t) => t.id === section.active)?.label;
-  const label = (section?.title ? tab : undefined) ?? trail[last]?.label;
-  const title = section?.title ?? label;
+  const title = (section?.title ? tab : undefined) ?? trail[last]?.label;
   const parent = section?.title ? undefined : trail[last - 1];
 
   useEffect(() => {
-    if (label) document.title = `${label} · Relay`;
-  }, [label]);
+    if (title) document.title = `${title} · Relay`;
+  }, [title]);
 
   return (
     <>
@@ -53,14 +52,6 @@ export function PageHeader({ crumbs, badge, actions, description }: { crumbs?: C
                 <ChevronLeft aria-hidden className="size-4" />
                 {parent.label}
               </Link>
-            ) : section?.title && !isAppScoped(pathname, pageOf) ? (
-              <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 px-2 text-base">
-                <Link to={section.tabs[0].to} className={cn(focusRing, "rounded-sm text-muted-foreground hover:text-foreground")}>
-                  {section.title}
-                </Link>
-                <span aria-hidden className="text-muted-foreground">/</span>
-                <span aria-current="page" className="truncate font-medium">{tab}</span>
-              </nav>
             ) : isAppScoped(pathname, pageOf) ? (
               <ScopeSwitcher />
             ) : (
@@ -69,7 +60,7 @@ export function PageHeader({ crumbs, badge, actions, description }: { crumbs?: C
           </div>
           <AddNewMenu />
         </div>
-        {section ? <SectionTabs tabs={section.tabs} active={section.active} appId={appId} label={`${title ?? "Page"} sections`} /> : null}
+        {section ? <SectionTabs tabs={section.tabs} active={section.active} appId={appId} label={`${section.title ?? title ?? "Page"} sections`} /> : null}
       </header>
       {title ? <PageTitle title={title} description={description ?? page?.copy} badge={badge} actions={actions} /> : null}
     </>
