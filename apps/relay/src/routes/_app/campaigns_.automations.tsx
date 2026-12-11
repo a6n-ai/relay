@@ -141,7 +141,15 @@ function AutomationsPage() {
                 title={a.name}
                 description={
                   <>
-                    <span className="block truncate">{[showApp && appName(apps, a.appId, "—"), listName(a.listId), delayText(a), templateName(a.templateId)].filter(Boolean).join(" · ")}</span>
+                    <span className="flex flex-wrap gap-x-3">
+                      {[showApp && appName(apps, a.appId, "—"), listName(a.listId), delayText(a), templateName(a.templateId)].map((fact, i) =>
+                        fact ? (
+                          <span key={i} className="max-w-full truncate">
+                            {fact}
+                          </span>
+                        ) : null,
+                      )}
+                    </span>
                     <span className="block tabular-nums">{`${a.pending} waiting · ${a.sent} sent`}</span>
                   </>
                 }

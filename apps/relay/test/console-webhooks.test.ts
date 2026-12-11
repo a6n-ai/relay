@@ -327,6 +327,7 @@ describe("console webhooks: delivery log and retry", { timeout: 60_000 }, () => 
     const memberListHtml = await memberList.text();
     expect(memberListHtml).not.toContain("New webhook");
     expect(memberListHtml).not.toContain('role="switch"');
+    expect(memberListHtml).not.toContain(`${HOOK_URL} actions`);
 
     const memberDetail = await SELF.fetch(`${ORIGIN}/apps/${appId}/webhooks/${webhook.id}`, {
       redirect: "manual",

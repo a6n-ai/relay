@@ -104,7 +104,7 @@ function WebhooksPage() {
                     label={`${w.url} actions`}
                     actions={[
                       { label: "Edit webhook", hidden: !canWrite, onSelect: () => setEditId(w.id) },
-                      { label: "View deliveries", to: "/apps/$appId/webhooks/$webhookId", params: { appId, webhookId: w.id } },
+                      { label: "View deliveries", hidden: !canWrite, to: "/apps/$appId/webhooks/$webhookId", params: { appId, webhookId: w.id } },
                       { label: "Delete webhook", destructive: true, hidden: !canWrite, onSelect: () => setDeleteId(w.id) },
                     ]}
                   />
