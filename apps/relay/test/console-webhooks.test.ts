@@ -307,7 +307,11 @@ describe("console webhooks: delivery log and retry", { timeout: 60_000 }, () => 
 
     const list = await SELF.fetch(`${ORIGIN}/apps/${appId}/webhooks`, { redirect: "manual", headers: { cookie } });
     expect(list.status).toBe(200);
-    expect(await list.text()).toContain(HOOK_URL);
+    const listHtml = await list.text();
+    expect(listHtml).toContain(HOOK_URL);
+    expect(listHtml).toContain('data-slot="entity-list"');
+    expect(listHtml).not.toContain("<table");
+    expect(listHtml).toContain('role="switch"');
 
     await rowsOf(workspaceId, "UPDATE webhook_delivery SET status = 'failed', attempts = 6 WHERE message_id = ?", messageId);
 
@@ -320,7 +324,9 @@ describe("console webhooks: delivery log and retry", { timeout: 60_000 }, () => 
 
     const memberList = await SELF.fetch(`${ORIGIN}/apps/${appId}/webhooks`, { redirect: "manual", headers: { cookie: memberCookie } });
     expect(memberList.status).toBe(200);
-    expect(await memberList.text()).not.toContain("New webhook");
+    const memberListHtml = await memberList.text();
+    expect(memberListHtml).not.toContain("New webhook");
+    expect(memberListHtml).not.toContain('role="switch"');
 
     const memberDetail = await SELF.fetch(`${ORIGIN}/apps/${appId}/webhooks/${webhook.id}`, {
       redirect: "manual",

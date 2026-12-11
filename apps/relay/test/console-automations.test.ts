@@ -3,6 +3,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { requireActor } from "../src/console/actor";
 import { addApp } from "../src/services/apps";
 import { createAutomation, listAutomations } from "../src/services/automations";
+import { clientFor } from "../src/do/client";
+import { createList } from "../src/services/lists";
+import { createTemplate } from "../src/services/templates";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -22,6 +25,26 @@ async function workspaceFor(email: string, name: string) {
 const input = { name: "Welcome", listId: "ctl_none", templateId: "tpl_none", fromEmail: "relay@a6n.ai", delayHours: 0 };
 
 describe("automations console", () => {
+  it("lists automations as entity rows, with a switch only for senders", async () => {
+    const { owner, workspaceId, cookie } = await workspaceFor("aut-rows@example.com", "Aut Rows Co");
+    const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
+    const list = await createList(env, owner, appId, { name: "Joiners", consentSource: "express_optin" });
+    const template = await createTemplate(env, owner, appId, { name: "Hello", subject: "s", html: "<p>x</p>", text: "x" });
+    await clientFor(env, workspaceId).createAutomation(workspaceId, appId, { ...input, listId: list.id, templateId: template.id });
+    const member = await addMember(workspaceId, "aut-rows-member@example.com", "member");
+    const page = async (as: string) => (await SELF.fetch(`${ORIGIN}/campaigns/automations?appId=${appId}`, { headers: { cookie: as } })).text();
+
+    const html = await page(cookie);
+    expect(html).toContain('data-slot="entity-list"');
+    expect(html).not.toContain("<table");
+    for (const text of ["Welcome", "Joiners", "Right away", "Hello", "0 waiting", 'role="switch"']) expect(html).toContain(text);
+
+    const readOnly = await page(member);
+    expect(readOnly).toContain("Welcome");
+    expect(readOnly).not.toContain('role="switch"');
+    expect(readOnly).not.toContain("Welcome actions");
+  });
+
   it("lets a member read automations and refuses a create with 403", async () => {
     const { owner, workspaceId } = await workspaceFor("aut-role@example.com", "Aut Role Co");
     const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });

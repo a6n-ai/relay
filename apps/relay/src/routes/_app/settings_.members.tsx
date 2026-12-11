@@ -7,7 +7,13 @@ import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ListSkeleton } from "../../components/page/page-skeleton";
-import { ResourceTable } from "../../components/page/resource-table";
+import { EntitySection } from "../../components/page/entity-section";
+import { RowMenu } from "../../components/page/row-menu";
+import { Avatar } from "@foundry/ui/admin/avatar";
+import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
+import { Badge } from "@foundry/ui/badge";
+import { FormPanel } from "../../components/form/form-parts";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { StatusBadge } from "../../components/page/status-badge";
 import { ROLE_LABEL, isOrgRole } from "../../shared/roles";
@@ -77,6 +83,15 @@ function MembersPage() {
   const needle = q.trim().toLowerCase();
   const rows = needle ? all.filter((r) => `${r.name} ${r.email}`.toLowerCase().includes(needle)) : all;
 
+  const menu = (r: Row) => {
+    if (r.kind === "invite") return [{ label: "Cancel invite", destructive: true, hidden: !canCancel || r.status !== "invited", onSelect: () => setCancelling(r.id) }];
+    const member = people.members.find((m) => m.id === r.id);
+    return [
+      { label: "Edit access", hidden: !canManage || !member?.canEdit || (!ownerActor && member?.roles.includes("owner")), onSelect: () => setChanging(r.id) },
+      { label: "Remove member", destructive: true, hidden: !canRemove || !member?.canEdit, onSelect: () => setRemoving(r.id) },
+    ];
+  };
+
   const changingMember = people.members.find((m) => m.id === changing);
   const removingMember = people.members.find((m) => m.id === removing);
   const cancellingInvite = people.invites.find((i) => i.id === cancelling);
@@ -92,36 +107,35 @@ function MembersPage() {
           </CreateDialog>
         ) : null}
       </Toolbar>
-      <ResourceTable
-        columns={[
-          { header: "Name", cell: (r) => r.name },
-          { header: "Email", kind: "mono", cell: (r) => r.email },
-          { header: "Role", cell: (r) => r.role },
-          { header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
-        ]}
-        rows={rows}
-        rowKey={(r) => `${r.kind}:${r.id}`}
-        rowLabel={(r) => r.name || r.email}
-        empty={
-          <EmptyState
-            icon={Users}
-            title={needle ? "No one matches" : "No members yet"}
-            description={needle ? "Try a different name or email." : "Invite people to share this workspace."}
-          />
-        }
-        menu={(r) =>
-          r.kind === "invite"
-            ? [{ label: "Cancel invite", destructive: true, hidden: !canCancel || r.status !== "invited", onSelect: () => setCancelling(r.id) }]
-            : [
-                {
-                  label: "Edit access",
-                  hidden: !canManage || !people.members.find((m) => m.id === r.id)?.canEdit || (!ownerActor && people.members.find((m) => m.id === r.id)?.roles.includes("owner")),
-                  onSelect: () => setChanging(r.id),
-                },
-                { label: "Remove member", destructive: true, hidden: !canRemove || !people.members.find((m) => m.id === r.id)?.canEdit, onSelect: () => setRemoving(r.id) },
-              ]
-        }
-      />
+      <FormPanel className="max-w-none">
+        <EntitySection
+          empty={
+            <EmptyState
+              icon={Users}
+              title={needle ? "No one matches" : "No members yet"}
+              description={needle ? "Try a different name or email." : "Invite people to share this workspace."}
+            />
+          }
+        >
+          {rows.map((r) => (
+            <Entity key={`${r.kind}:${r.id}`} left={<Avatar username={r.name || r.email} aria-hidden />} right={<RowMenu actions={menu(r)} label={`${r.name || r.email} actions`} />}>
+              <EntityContent
+                fill
+                title={<MiddleTruncate value={r.name || r.email} tail={10} />}
+                description={
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <StatusBadge status={r.status} />
+                    <Badge variant="outline" className="max-w-full">
+                      <span className="truncate">{r.role}</span>
+                    </Badge>
+                    {r.name && r.name !== r.email ? <MiddleTruncate value={r.email} tail={10} /> : null}
+                  </span>
+                }
+              />
+            </Entity>
+          ))}
+        </EntitySection>
+      </FormPanel>
       {changingMember ? (
         <EditAccessDialog
           key={changingMember.id}

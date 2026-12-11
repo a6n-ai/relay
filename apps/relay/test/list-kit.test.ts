@@ -16,6 +16,8 @@ describe("list kit", () => {
     expect(viewPref.read("/apps")).toBe("list");
     expect(viewPref.read("/lists")).toBe("grid");
     expect(viewPref.read("/none")).toBe("list");
+    expect(viewPref.read("/none", "grid")).toBe("grid");
+    expect(viewPref.read("/apps", "grid")).toBe("grid");
     viewPref.write("/none", "grid");
     expect(viewPref.read("/none")).toBe("grid");
   });

@@ -38,7 +38,7 @@ function AppsPage() {
   const navigate = useNavigate();
   const canWrite = useCan({ tenant: ["write"] });
   const [query, setQuery] = useUrlFilter("q");
-  const [view, setView] = useState<View>(() => viewPref.read(Route.fullPath));
+  const [view, setView] = useState<View>(() => viewPref.read(Route.fullPath, "grid"));
   if (!apps) {
     return <PageDenied />;
   }

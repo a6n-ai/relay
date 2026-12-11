@@ -1,7 +1,7 @@
 import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import { Switch } from "@foundry/ui/switch";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { WebhookIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
@@ -10,7 +10,11 @@ import { Toolbar } from "@foundry/ui/admin/toolbar";
 import { PageDenied } from "../../components/page/page-denied";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
-import { CellWhen, ResourceTable } from "../../components/page/resource-table";
+import { EntitySection } from "../../components/page/entity-section";
+import { RowMenu } from "../../components/page/row-menu";
+import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
+import { FormPanel } from "../../components/form/form-parts";
 import { PageHeader } from "../../components/shell/page-header";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { SecretOnce } from "../../components/page/secret-once";
@@ -18,7 +22,6 @@ import { useCan } from "../../components/lib/use-can";
 import { WEBHOOK_EVENT_LABELS, WEBHOOK_EVENT_LIST } from "../../components/webhooks/webhook-events";
 import { EditWebhookForm, WebhookEventsField, WebhookUrlField } from "../../components/webhooks/webhook-form";
 import { createWebhookFn, deleteWebhookFn, fetchWebhooks, updateWebhookFn } from "../../console/webhooks.fns";
-import { formatDate, formatWhen } from "../../components/lib/format-date";
 import { FormError, FormBody, FormActions } from "../../components/form/form-parts";
 import { type WebhookEvent } from "../../shared/mail";
 import { hostOf } from "../../components/lib/path";
@@ -30,7 +33,7 @@ const DESCRIPTION = "Where Relay tells your app about message events.";
 
 export const Route = createFileRoute("/_app/apps_/$appId_/webhooks")({
   loader: ({ params }) => fetchWebhooks({ data: { appId: params.appId } }),
-  pendingComponent: () => <ListSkeleton crumbs={[{ label: "Apps", to: "/apps" }, { label: "Webhooks" }]} columns={4} action />,
+  pendingComponent: () => <ListSkeleton crumbs={[{ label: "Apps", to: "/apps" }, { label: "Webhooks" }]} columns={3} action />,
   component: WebhooksPage,
 });
 
@@ -65,49 +68,54 @@ function WebhooksPage() {
           </CreateDialog>
         </Toolbar>
       ) : null}
-      <ResourceTable
-        columns={[
-          { header: "URL", kind: "url", cell: (w) => w.url },
-          { header: "Events", cell: (w) => w.events.map((e) => WEBHOOK_EVENT_LABELS[e]).join(", ") || "—" },
-          {
-            header: "Enabled",
-            cell: (w) =>
-              canWrite ? (
-                <Switch
-                  checked={w.enabled}
-                  onCheckedChange={(on) =>
-                    runAction(
-                      () => updateWebhookFn({ data: { appId, id: w.id, enabled: on } }),
-                      on ? "Webhook turned on" : "Webhook turned off",
-                      () => router.invalidate(),
-                    )
-                  }
-                  aria-label={`Enabled for ${w.url}`}
-                />
-              ) : (
-                <Badge variant={w.enabled ? "secondary" : "outline"}>{w.enabled ? "On" : "Off"}</Badge>
-              ),
-          },
-          { header: "Created", cell: (w) => <CellWhen when={formatDate(w.createdAt)} text={formatWhen(w.createdAt)} /> },
-        ]}
-        rows={webhooks}
-        rowKey={(w) => w.id}
-        rowHref={(w) => ({ to: "/apps/$appId/webhooks/$webhookId", params: { appId, webhookId: w.id } })}
-        rowLabel={(w) => w.url}
-        menu={(w) => [
-          { label: "Edit webhook", hidden: !canWrite, onSelect: () => setEditId(w.id) },
-          { label: "View deliveries", to: "/apps/$appId/webhooks/$webhookId", params: { appId, webhookId: w.id } },
-          { label: "Delete webhook", destructive: true, hidden: !canWrite, onSelect: () => setDeleteId(w.id) },
-        ]}
-        empty={
-          <EmptyState
-            icon={WebhookIcon}
-            title="No webhooks yet"
-            description="Relay calls your URL when mail is received."
-            action={canWrite ? <Button variant="outline" onClick={() => setCreateOpen(true)}>New webhook</Button> : undefined}
-          />
-        }
-      />
+      <FormPanel className="max-w-none">
+        <EntitySection
+          empty={
+            <EmptyState
+              icon={WebhookIcon}
+              title="No webhooks yet"
+              description="Relay calls your URL when mail is received."
+              action={canWrite ? <Button variant="outline" onClick={() => setCreateOpen(true)}>New webhook</Button> : undefined}
+            />
+          }
+        >
+          {webhooks.map((w) => (
+            <Entity
+              key={w.id}
+              link={<Link to="/apps/$appId/webhooks/$webhookId" params={{ appId, webhookId: w.id }} aria-label={`Open ${w.url}`} />}
+              right={
+                <>
+                  {canWrite ? (
+                    <Switch
+                      checked={w.enabled}
+                      onCheckedChange={(on) =>
+                        runAction(
+                          () => updateWebhookFn({ data: { appId, id: w.id, enabled: on } }),
+                          on ? "Webhook turned on" : "Webhook turned off",
+                          () => router.invalidate(),
+                        )
+                      }
+                      aria-label={`Enabled for ${w.url}`}
+                    />
+                  ) : (
+                    <Badge variant={w.enabled ? "secondary" : "outline"}>{w.enabled ? "On" : "Off"}</Badge>
+                  )}
+                  <RowMenu
+                    label={`${w.url} actions`}
+                    actions={[
+                      { label: "Edit webhook", hidden: !canWrite, onSelect: () => setEditId(w.id) },
+                      { label: "View deliveries", to: "/apps/$appId/webhooks/$webhookId", params: { appId, webhookId: w.id } },
+                      { label: "Delete webhook", destructive: true, hidden: !canWrite, onSelect: () => setDeleteId(w.id) },
+                    ]}
+                  />
+                </>
+              }
+            >
+              <EntityContent fill title={<MiddleTruncate value={w.url} tail={12} className="font-mono" />} description={w.events.map((e) => WEBHOOK_EVENT_LABELS[e]).join(", ") || "—"} />
+            </Entity>
+          ))}
+        </EntitySection>
+      </FormPanel>
       <CreateDialog
         title="Edit webhook"
         open={editing !== undefined}

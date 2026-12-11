@@ -84,6 +84,27 @@ describe("members page", { timeout: 60_000 }, () => {
   });
 });
 
+describe("settings collections", { timeout: 60_000 }, () => {
+  it("lists members, teams and roles as entity lists, and gives a member no team actions", async () => {
+    const { cookie, workspaceId } = await workspaceFor("entity-owner@example.com", "Entity Co");
+    await createTeam(env, headersFor(cookie), "Support crew");
+    const page = async (path: string, as = cookie) => (await SELF.fetch(`${ORIGIN}${path}`, { headers: { cookie: as } })).text();
+    for (const path of ["/settings/members", "/settings/teams", "/settings/roles"]) {
+      const html = await page(path);
+      expect(html, path).toContain('data-slot="entity-list"');
+      expect(html, path).not.toContain("<table");
+    }
+    expect(await page("/settings/roles")).toContain('aria-label="Open Owner"');
+
+    const member = await addMember(workspaceId, "entity-member@example.com", "member");
+    const teams = await page("/settings/teams", member);
+    expect(teams).toContain("Support crew");
+    expect(teams).not.toContain("New team");
+    expect(teams).not.toContain("Support crew actions");
+    expect(teams).not.toMatch(/data-slot="card-footer"[^>]*><\/div>/);
+  });
+});
+
 describe("console members, teams and invites", { timeout: 60_000 }, () => {
   it("creates the user row for a new email, mails the invite id, and lets the invitee accept after signing in", async () => {
     const owner = await workspaceFor("mem-owner@example.com", "Mem Owner Co");

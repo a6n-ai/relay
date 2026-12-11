@@ -46,6 +46,16 @@ describe("console apps and API keys", { timeout: 60_000 }, () => {
     expect(footer).toContain(">Create app<");
   });
 
+  it("shows apps as a grid until the table is chosen", async () => {
+    const { cookie } = await workspaceFor("apps-grid@example.com", "Apps Grid Co");
+    const actor = await requireActor(env, headersFor(cookie), WRITE);
+    await addApp(env, actor, { name: "Gridded", slug: "gridded" });
+    const html = await (await SELF.fetch(`${ORIGIN}/apps`, { headers: { cookie } })).text();
+    expect(html).toContain("Gridded");
+    expect(html).toContain('data-slot="card"');
+    expect(html).not.toContain("<table");
+  });
+
   it("shows a created key once: it resolves to its workspace and app", async () => {
     const { cookie, workspaceId } = await workspaceFor("apps-owner@example.com", "Apps Owner Co");
     const actor = await requireActor(env, headersFor(cookie), WRITE);

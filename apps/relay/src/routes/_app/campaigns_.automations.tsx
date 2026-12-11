@@ -5,13 +5,13 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { FilterMenu } from "../../components/page/filter-menu";
-import { ResourceCard, ResourceGrid } from "../../components/page/resource-grid";
-import { type View, viewPref } from "../../components/page/view-pref";
-import { ViewToggle } from "../../components/page/view-toggle";
+import { EntitySection } from "../../components/page/entity-section";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { Toolbar } from "@foundry/ui/admin/toolbar";
-import { ResourceTable } from "../../components/page/resource-table";
+import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { Badge } from "@foundry/ui/badge";
+import { FormPanel } from "../../components/form/form-parts";
 import { PageHeader } from "../../components/shell/page-header";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { useCan } from "../../components/lib/use-can";
@@ -23,11 +23,9 @@ import { type AutomationView } from "../../shared/views";
 import { oneOf, str } from "../../components/lib/route-search";
 import { loaded, ScopedDenied } from "../../components/page/scoped-page";
 import { scopedLoad } from "../../components/lib/scoped-load";
-import type { RowAction } from "../../components/page/row-menu";
+import { type RowAction, RowMenu } from "../../components/page/row-menu";
 
 type AutomationsSearch = { appId?: string; status?: "on" | "off" };
-
-const ROUTE = "/campaigns/automations";
 
 export const Route = createFileRoute("/_app/campaigns_/automations")({
   staticData: { title: "Automations", copy: "Emails that send themselves when something happens in an app.", scoped: "first" },
@@ -36,7 +34,7 @@ export const Route = createFileRoute("/_app/campaigns_/automations")({
     status: oneOf(["on", "off"] as const, search.status),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId }),
-  pendingComponent: () => <ListSkeleton columns={7} filter view action />,
+  pendingComponent: () => <ListSkeleton columns={7} filter action />,
   loader: ({ deps, context }) =>
     scopedLoad(
       deps.appId,
@@ -60,7 +58,6 @@ function AutomationsPage() {
   const router = useRouter();
   const canSend = useCan({ campaign: ["send"] });
   const navigate = useNavigate({ from: "/campaigns/automations" });
-  const [view, setView] = useState<View>(() => viewPref.read(ROUTE));
   const [deleting, setDeleting] = useState<AutomationView | null>(null);
   if (!loaded(page)) return <ScopedDenied page={page} />;
   const { apps, appId, automations, lists, templates } = page;
@@ -89,7 +86,6 @@ function AutomationsPage() {
   const toggle = (a: AutomationView) => (
     <Switch
       checked={a.enabled}
-      disabled={!canSend}
       aria-label={`Enabled for ${a.name}`}
       onCheckedChange={(on) =>
         runAction(
@@ -116,7 +112,6 @@ function AutomationsPage() {
       <PageHeader />
       <Toolbar
         filters={<FilterMenu facets={facets} value={search} onChange={(next) => navigate({ search: (prev) => ({ ...prev, appId: str(next.appId), status: oneOf(["on", "off"] as const, next.status) }), replace: true })} />}
-        view={<ViewToggle route={ROUTE} value={view} onChange={setView} />}
       >
         {newButton}
       </Toolbar>
@@ -128,43 +123,33 @@ function AutomationsPage() {
         confirmLabel="Delete automation"
         onConfirm={() => confirmAction(() => deleteAutomationFn({ data: { id: deleting?.id ?? "" } }), "Automation deleted", () => router.invalidate())}
       />
-      {view === "grid" ? (
-        <ResourceGrid
-          items={rows}
-          rowKey={(a) => a.id}
-          href={openRow}
-          rowLabel={(a) => `Open ${a.name}`}
-          menu={menu}
-          empty={empty}
-          card={(a) => (
-            <ResourceCard
-              title={a.name}
-              hints={[showApp && appName(apps, a.appId, "—"), `${listName(a.listId)} · ${templateName(a.templateId)}`, `${delayText(a)} · ${a.pending} waiting · ${a.sent} sent`]}
+      <FormPanel className="max-w-none">
+        <EntitySection empty={empty}>
+          {rows.map((a) => (
+            <Entity
+              key={a.id}
+              link={<Link {...openRow(a)} aria-label={`Open ${a.name}`} />}
+              right={
+                <>
+                  {canSend ? toggle(a) : <Badge variant={a.enabled ? "secondary" : "outline"}>{a.enabled ? "On" : "Off"}</Badge>}
+                  <RowMenu actions={menu(a)} label={`${a.name} actions`} />
+                </>
+              }
             >
-              <div>{toggle(a)}</div>
-            </ResourceCard>
-          )}
-        />
-      ) : (
-        <ResourceTable
-          columns={[
-            { header: "Name", kind: "name", cell: (a) => a.name },
-            ...(showApp ? [{ header: "App", cell: (a: AutomationView) => appName(apps, a.appId, "—") }] : []),
-            { header: "List", secondary: true, cell: (a) => listName(a.listId) },
-            { header: "Template", secondary: true, cell: (a) => templateName(a.templateId) },
-            { header: "Send after", secondary: true, cell: delayText },
-            { header: "Waiting", secondary: true, numeric: true, cell: (a) => a.pending },
-            { header: "Sent", secondary: true, numeric: true, cell: (a) => a.sent },
-            { header: "Enabled", cell: toggle },
-          ]}
-          rows={rows}
-          rowKey={(a) => a.id}
-          rowHref={openRow}
-          rowLabel={(a) => a.name}
-          menu={menu}
-          empty={empty}
-        />
-      )}
+              <EntityContent
+                fill
+                title={a.name}
+                description={
+                  <>
+                    <span className="block truncate">{[showApp && appName(apps, a.appId, "—"), listName(a.listId), delayText(a), templateName(a.templateId)].filter(Boolean).join(" · ")}</span>
+                    <span className="block tabular-nums">{`${a.pending} waiting · ${a.sent} sent`}</span>
+                  </>
+                }
+              />
+            </Entity>
+          ))}
+        </EntitySection>
+      </FormPanel>
     </>
   );
 }

@@ -7,7 +7,11 @@ import { Toolbar } from "@foundry/ui/admin/toolbar";
 import { PageDenied } from "../../components/page/page-denied";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
-import { ResourceTable } from "../../components/page/resource-table";
+import { EntitySection } from "../../components/page/entity-section";
+import { RowMenu } from "../../components/page/row-menu";
+import { Avatar, AvatarGroup, AvatarGroupCount } from "@foundry/ui/admin/avatar";
+import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { FormPanel } from "../../components/form/form-parts";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { NewTeamForm } from "../../components/settings/new-team-form";
 import { RenameForm } from "../../components/form/rename-form";
@@ -59,30 +63,40 @@ function TeamsPage() {
           </CreateDialog>
         </Toolbar>
       ) : null}
-      <ResourceTable
-        columns={[
-          { header: "Team", cell: (t) => t.name },
-          {
-            header: "Members",
-            cell: (t) => t.memberIds.map((id) => namesById.get(id)).filter(Boolean).join(", ") || "—",
-          },
-        ]}
-        rows={people.teams}
-        rowKey={(t) => t.id}
-        rowLabel={(t) => t.name}
-        empty={
-          <EmptyState
-            icon={UsersRound}
-            title="No teams yet"
-            description="Teams group members so you can share an address with all of them."
-          />
-        }
-        menu={(t) => [
-          { label: "Rename team", hidden: !canEditTeam, onSelect: () => setRenaming(t.id) },
-          { label: "Manage members", hidden: !canEditTeam, onSelect: () => setEditing(t.id) },
-          { label: "Delete team", destructive: true, hidden: !canDeleteTeam, onSelect: () => setDeleting(t.id) },
-        ]}
-      />
+      <FormPanel className="max-w-none">
+        <EntitySection empty={<EmptyState icon={UsersRound} title="No teams yet" description="Teams group members so you can share an address with all of them." />}>
+          {people.teams.map((t) => {
+            const members = t.memberIds.flatMap((id) => (namesById.has(id) ? [{ id, name: namesById.get(id)! }] : []));
+            return (
+              <Entity
+                key={t.id}
+                right={
+                  <>
+                    {members.length > 0 ? (
+                      <AvatarGroup className="gap-1 space-x-0">
+                        {members.slice(0, 3).map((m) => (
+                          <Avatar key={m.id} size="sm" username={m.name} title={m.name} />
+                        ))}
+                        {members.length > 3 ? <AvatarGroupCount>+{members.length - 3}</AvatarGroupCount> : null}
+                      </AvatarGroup>
+                    ) : null}
+                    <RowMenu
+                      label={`${t.name} actions`}
+                      actions={[
+                        { label: "Rename team", hidden: !canEditTeam, onSelect: () => setRenaming(t.id) },
+                        { label: "Manage members", hidden: !canEditTeam, onSelect: () => setEditing(t.id) },
+                        { label: "Delete team", destructive: true, hidden: !canDeleteTeam, onSelect: () => setDeleting(t.id) },
+                      ]}
+                    />
+                  </>
+                }
+              >
+                <EntityContent fill title={t.name} description={`${members.length} ${members.length === 1 ? "member" : "members"}`} />
+              </Entity>
+            );
+          })}
+        </EntitySection>
+      </FormPanel>
       {editingTeam ? (
         <TeamMembersDialog
           team={editingTeam}
