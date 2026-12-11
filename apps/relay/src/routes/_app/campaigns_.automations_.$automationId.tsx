@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_app/campaigns_/automations_/$automationI
     });
     return { automation, listName: options?.lists.find((l) => l.id === automation.listId)?.name };
   },
-  pendingComponent: () => <FormSkeleton crumbs={[{ label: "Campaigns", to: "/campaigns" }, { label: "Automations", to: "/campaigns/automations" }, { label: "Automation" }]} cards={3} action />,
+  pendingComponent: () => <FormSkeleton description="Settings for this automation." crumbs={[{ label: "Campaigns", to: "/campaigns" }, { label: "Automations", to: "/campaigns/automations" }, { label: "Automation" }]} cards={3} action />,
   component: AutomationPage,
 });
 

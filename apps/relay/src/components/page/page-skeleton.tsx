@@ -100,11 +100,12 @@ export function ListSkeleton({
   sections,
   card,
   entity,
+  description,
   ...toolbar
-}: Props & { columns: number; rows?: number; sections?: string[]; card?: boolean; entity?: boolean; search?: boolean; filter?: boolean; view?: boolean; action?: boolean }) {
+}: Props & { columns: number; rows?: number; sections?: string[]; card?: boolean; entity?: boolean; description?: string; search?: boolean; filter?: boolean; view?: boolean; action?: boolean }) {
   return (
     <>
-      <PageHeader crumbs={crumbs} />
+      <PageHeader crumbs={crumbs} description={description} />
       <SkeletonToolbar {...toolbar} />
       {card ? (
         <div className="px-4 pb-4">
@@ -173,10 +174,10 @@ export function CardsSkeleton({ crumbs, tiles = 4, usage = true, days = 7 }: Pro
 }
 
 // Stacked settings cards in the one form wrapper; `action` is the page primary beside the title.
-export function FormSkeleton({ crumbs, cards = 1, action }: Props & { cards?: number; action?: boolean }) {
+export function FormSkeleton({ crumbs, cards = 1, action, description }: Props & { cards?: number; action?: boolean; description?: string }) {
   return (
     <>
-      <PageHeader crumbs={crumbs} actions={action ? <Skeleton className="h-9 w-24" /> : undefined} />
+      <PageHeader crumbs={crumbs} description={description} actions={action ? <Skeleton className="h-9 w-24" /> : undefined} />
       <FormPanel>
         {Array.from({ length: cards }, (_, i) => (
           <CardSkeleton key={i} />
@@ -190,8 +191,7 @@ export function FormSkeleton({ crumbs, cards = 1, action }: Props & { cards?: nu
 export function DetailSkeleton({ crumbs, action }: Props & { action?: boolean }) {
   return (
     <>
-      <PageHeader crumbs={crumbs} />
-      <SkeletonToolbar action={action} />
+      <PageHeader crumbs={crumbs} actions={action ? <Skeleton className="h-9 w-32" /> : undefined} />
       <div role="status" aria-label="Loading" className="grid gap-6 p-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <aside className="grid gap-6 lg:col-start-2 lg:row-start-1">
           <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">

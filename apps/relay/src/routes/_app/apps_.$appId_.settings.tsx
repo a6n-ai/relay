@@ -45,7 +45,7 @@ const DESCRIPTION = "Name, websites, senders and audience for this app.";
 
 export const Route = createFileRoute("/_app/apps_/$appId_/settings")({
   loader: ({ params }) => loadApp(params.appId),
-  pendingComponent: () => <FormSkeleton crumbs={[{ label: "Apps", to: "/apps" }, { label: "Settings" }]} cards={3} />,
+  pendingComponent: () => <FormSkeleton description={DESCRIPTION} crumbs={[{ label: "Apps", to: "/apps" }, { label: "Settings" }]} cards={3} />,
   component: AppSettingsPage,
 });
 

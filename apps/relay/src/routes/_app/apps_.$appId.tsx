@@ -27,7 +27,7 @@ import { createKeyFn, deleteKeyFn, renameKeyFn, revokeKeyFn } from "../../consol
 import { KEY_NAME_MAX } from "../../shared/limits";
 
 export const Route = createFileRoute("/_app/apps_/$appId")({
-  pendingComponent: () => <FormSkeleton crumbs={[{ label: "Apps", to: "/apps" }, { label: "App" }]} cards={2} />,
+  pendingComponent: () => <FormSkeleton action description="Details and API keys for this app." crumbs={[{ label: "Apps", to: "/apps" }, { label: "App" }]} cards={2} />,
   loader: ({ params }) => loadApp(params.appId),
   component: AppPage,
 });
