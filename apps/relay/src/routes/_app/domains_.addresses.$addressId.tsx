@@ -18,7 +18,9 @@ import { DangerCard } from "../../components/page/danger-card";
 import { EmptyState } from "../../components/page/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { SettingsCard, SettingsForm } from "../../components/page/settings-card";
+import { MoveAddressCard } from "../../components/domains/move-address-card";
 import { PageHeader } from "../../components/shell/page-header";
+import { fetchApps } from "../../console/apps.fns";
 import { fetchAddresses, fetchDomains, removeAddressFn, updateAddressFn } from "../../console/domains.fns";
 import { addGrantFn, fetchAddressAccess, removeGrantFn } from "../../console/grants.fns";
 import { FormError, FormBody, FormActions, FormPanel } from "../../components/form/form-parts";
@@ -34,9 +36,12 @@ export const Route = createFileRoute("/_app/domains_/addresses/$addressId")({
     const addresses = await fetchAddresses();
     if (!addresses) return null;
     const address = addresses.find((a) => a.id === params.addressId);
-    if (!address) return { address: null, access: null };
-    const access = address.kind === "sender" ? null : await fetchAddressAccess({ data: { addressId: address.id } });
-    return { address, access };
+    if (!address) return { address: null, access: null, apps: [] };
+    const [access, apps] = await Promise.all([
+      address.kind === "sender" ? null : fetchAddressAccess({ data: { addressId: address.id } }),
+      fetchApps(),
+    ]);
+    return { address, access, apps: apps ?? [] };
   },
   pendingComponent: () => <ListSkeleton crumbs={[{ label: "Domains", to: "/domains" }, { label: "Address" }]} columns={2} />,
   component: AddressPage,
@@ -60,7 +65,7 @@ function AddressPage() {
   if (!data.address) {
     return <PageDenied crumbs={crumbs} reason="not-found" />;
   }
-  const { address, access } = data;
+  const { address, access, apps } = data;
 
   async function removeAccess(grantId: string) {
     await confirmAction(() => removeGrantFn({ data: { id: grantId } }), "Access removed", () => router.invalidate());
@@ -92,9 +97,7 @@ function AddressPage() {
             hint={`${KINDS.find((k) => k.value === address.kind)?.hint ?? ""} Remove the address and add it again to change it.`.trim()}
           />
         </SettingsCard>
-        <SettingsCard title="App" description="The app this address belongs to.">
-          <FixedField hideLabel label="App" value={address.appName} hint="Remove the address and add it again under another app." />
-        </SettingsCard>
+        <MoveAddressCard key={address.appId} address={address} apps={apps} canWrite={canWrite} />
         {access ? (
           <SettingsCard
             title="Access"

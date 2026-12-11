@@ -117,6 +117,9 @@ export const ERRORS = {
 
 export type ErrorCode = keyof typeof ERRORS;
 
+// "address in use" has no fixed copy: its message names the campaigns and automations, so the console shows it as sent. This prefix is how the client tells it apart.
+export const ADDRESS_IN_USE_LEAD = "Still the sender of";
+
 // The message is the code unless a caller passes `message` to carry detail (a joined problem list, an upstream auth message).
 export class RelayError extends AppError {
   constructor(

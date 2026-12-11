@@ -17,7 +17,7 @@ import { writeAudit } from "../auth/audit";
 import { uniqueViolation } from "../auth/session";
 import { audit, type Principal } from "./principal";
 import { getApp } from "./apps";
-import { RelayError } from "../shared/errors";
+import { ADDRESS_IN_USE_LEAD, RelayError } from "../shared/errors";
 
 const HOSTNAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -236,7 +236,7 @@ export async function moveAddress(env: Env, p: Principal, id: string, toAppId: s
       uses.campaigns.length ? `campaigns ${joinNames(uses.campaigns)}` : "",
       uses.automations.length ? `automations ${joinNames(uses.automations)}` : "",
     ].filter(Boolean);
-    throw new RelayError("address in use", undefined, `Still the sender of ${parts.join(" and ")}. Change their sender, then move the address.`);
+    throw new RelayError("address in use", undefined, `${ADDRESS_IN_USE_LEAD} ${parts.join(" and ")}. Change their sender, then move the address.`);
   }
   const [old] = await securityDb(env)
     .select({ marketing: app.defaultMarketingAddressId, transactional: app.defaultTransactionalAddressId })
