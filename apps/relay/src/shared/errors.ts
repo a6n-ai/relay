@@ -21,6 +21,7 @@ export const ERRORS = {
   "slug taken": { status: 409, copy: "That slug is already used in this workspace." },
   "slug does not match": { status: 400 },
   "invalid domain": { status: 400, copy: "Enter a domain like example.com." },
+  "invalid key name": { status: 400, copy: "Key names can be up to 32 characters." },
   "invalid address": { status: 400, copy: "Enter a valid email address." },
   "invalid quota": { status: 400, copy: "Quota must be a whole number, 0 or more." },
   "unknown region": { status: 400, copy: "That sending region is not available." },

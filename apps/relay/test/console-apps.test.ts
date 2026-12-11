@@ -66,6 +66,16 @@ describe("console apps and API keys", { timeout: 60_000 }, () => {
     expect(await resolveApiKey(env, secret)).toMatchObject({ workspaceId, appId, keyId: id });
   });
 
+  it("refuses a key name the key store cannot hold", async () => {
+    const { cookie } = await workspaceFor("apps-longkey@example.com", "Apps Long Key Co");
+    const actor = await requireActor(env, headersFor(cookie), WRITE);
+    const { id: appId } = await addApp(env, actor, { name: "Web", slug: "web" });
+    const long = "k".repeat(33);
+    await expect(createKey(env, actor, { appId, name: long })).rejects.toMatchObject({ code: "invalid key name", status: 400 });
+    const { id } = await createKey(env, actor, { appId, name: "k".repeat(32) });
+    await expect(renameKey(env, actor, id, long)).rejects.toMatchObject({ code: "invalid key name", status: 400 });
+  });
+
   it("lists keys without the key or the secret", async () => {
     const { cookie } = await workspaceFor("apps-list@example.com", "Apps List Co");
     const actor = await requireActor(env, headersFor(cookie), WRITE);

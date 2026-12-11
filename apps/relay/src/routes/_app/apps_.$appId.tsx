@@ -24,6 +24,7 @@ import { RowMenu } from "../../components/page/row-menu";
 import { SecretOnce } from "../../components/page/secret-once";
 import { PageHeader } from "../../components/shell/page-header";
 import { createKeyFn, deleteKeyFn, renameKeyFn, revokeKeyFn } from "../../console/apps.fns";
+import { KEY_NAME_MAX } from "../../shared/limits";
 
 export const Route = createFileRoute("/_app/apps_/$appId")({
   pendingComponent: () => <FormSkeleton crumbs={[{ label: "Apps", to: "/apps" }, { label: "App" }]} cards={2} />,
@@ -121,7 +122,7 @@ function AppPage() {
           if (!o) setRenameId(null);
         }}
       >
-        {(done) => (renaming ? <RenameForm key={renaming.id} id="key-rename" noun="Key" initial={renaming.name ?? ""} hint="Only the name changes. The key itself keeps working." save={(name) => renameKeyFn({ data: { id: renaming.id, name } })} done={done} /> : null)}
+        {(done) => (renaming ? <RenameForm key={renaming.id} id="key-rename" noun="Key" maxLength={KEY_NAME_MAX} initial={renaming.name ?? ""} hint="Only the name changes. The key itself keeps working." save={(name) => renameKeyFn({ data: { id: renaming.id, name } })} done={done} /> : null)}
       </CreateDialog>
       <ConfirmDialog
         open={revokeId !== null}
@@ -172,6 +173,7 @@ function NewKeyForm({ appId, first, done, lock }: { appId: string; first: boolea
     <FormBody onSubmit={submit}>
       <NameField
         id="key-name"
+        maxLength={KEY_NAME_MAX}
         hint="Production, Staging or the service that uses it."
         autoFocus
         placeholder="Production"

@@ -9,6 +9,7 @@ export function RenameForm({
   initial,
   placeholder,
   hint,
+  maxLength,
   save,
   done,
 }: {
@@ -17,6 +18,7 @@ export function RenameForm({
   initial: string;
   placeholder?: string;
   hint?: string;
+  maxLength?: number;
   save: (name: string) => Promise<unknown>;
   done: () => void;
 }) {
@@ -34,7 +36,7 @@ export function RenameForm({
 
   return (
     <FormBody onSubmit={submit}>
-      <NameField id={id} hint={hint} autoFocus placeholder={placeholder} value={name} onChange={(e) => setName(e.target.value)} />
+      <NameField id={id} hint={hint} maxLength={maxLength} autoFocus placeholder={placeholder} value={name} onChange={(e) => setName(e.target.value)} />
       <FormError message={error} />
       <FormActions cancel submitLabel="Save name" pending={pending} pendingLabel="Saving…" disabled={!dirty} disabledReason={name.trim() ? "Change the name to save." : "Enter a name first."} />
     </FormBody>

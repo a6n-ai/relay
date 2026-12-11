@@ -10,6 +10,7 @@ import type { Env } from "../env";
 import { uniqueViolation } from "../auth/session";
 import { audit, type Principal } from "./principal";
 import { APP_HAS_ADDRESSES_LEAD, RelayError } from "../shared/errors";
+import { KEY_NAME_MAX } from "../shared/limits";
 import { clientFor } from "../do/client";
 import { refreshWorkspaceLimits } from "./limits";
 import { SLUG_RE } from "../shared/schemas";
@@ -94,12 +95,17 @@ export async function listKeys(env: Env, p: Principal, appId: string) {
   }));
 }
 
+function checkKeyName(name: string) {
+  if (name.length > KEY_NAME_MAX) throw new RelayError("invalid key name");
+}
+
 export async function createKey(
   env: Env,
   p: Principal,
   input: { appId: string; name: string },
 ): Promise<{ id: string; secret: string }> {
   await ownWritableApp(env, p, input.appId);
+  checkKeyName(input.name);
   return createApiKey(env, { workspaceId: p.workspaceId, appId: input.appId, name: input.name });
 }
 
@@ -112,6 +118,7 @@ export async function deleteKey(env: Env, p: Principal, id: string): Promise<voi
 }
 
 export async function renameKey(env: Env, p: Principal, id: string, name: string): Promise<void> {
+  checkKeyName(name);
   if (!(await renameApiKey(env, p.workspaceId, id, name))) throw new RelayError("not found");
 }
 
