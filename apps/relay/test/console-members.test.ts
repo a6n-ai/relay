@@ -315,6 +315,17 @@ describe("accepting an invite", { timeout: 60_000 }, () => {
     await expect(invite(`ravi@${domain}`, "ravi@gmail.test")).rejects.toMatchObject({ status: 409, message: "app archived" });
   });
 
+  it("accepts a mailbox invite sent before its app was archived", async () => {
+    const { domain, appId, invite } = await mailboxSetup("arch-acc");
+    const mailbox = `ravi@${domain}`;
+    const { id } = await invite(mailbox, "ravi-aa@gmail.test");
+    await db.update(app).set({ archivedAt: new Date() }).where(eq(app.id, appId));
+    const cookie = await signIn(mailbox, "ravi-aa@gmail.test");
+    await acceptInvite(env, await requireUser(env, headersFor(cookie), { write: true }), id);
+    const [a] = await coreDb(env).select().from(address).where(eq(address.email, mailbox));
+    expect(a).toMatchObject({ kind: "personal", appId });
+  });
+
   it("refuses a mailbox on an unverified domain", async () => {
     const { domain, invite } = await mailboxSetup("unver", "pending");
     await expect(invite(`ravi@${domain}`, "ravi@gmail.test")).rejects.toMatchObject({ status: 400, message: "invalid input" });

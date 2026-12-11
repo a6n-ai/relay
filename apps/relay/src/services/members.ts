@@ -116,14 +116,14 @@ async function verifiedDomain(env: Env, workspaceId: string, domain: string): Pr
   return !!dom;
 }
 
-async function checkMailboxTarget(env: Env, workspaceId: string, mailbox: string, appId: string): Promise<void> {
+async function checkMailboxTarget(env: Env, workspaceId: string, mailbox: string, appId: string, opts: { allowArchived?: boolean } = {}): Promise<void> {
   const dom = await verifiedDomain(env, workspaceId, mailbox.split("@")[1]);
   const [owned] = await securityDb(env)
     .select({ id: app.id, archivedAt: app.archivedAt })
     .from(app)
     .where(and(eq(app.id, appId), eq(app.workspaceId, workspaceId)));
   if (!dom || !owned) throw new RelayError("invalid input");
-  if (owned.archivedAt) throw new RelayError("app archived");
+  if (owned.archivedAt && !opts.allowArchived) throw new RelayError("app archived");
 }
 
 export async function inviteMember(env: Env, p: Principal, headers: Headers, input: InviteInput): Promise<{ id: string }> {
@@ -353,7 +353,8 @@ export async function acceptInvite(env: Env, { headers, userId, sessionCreatedAt
   }
   // A session older than the invite may belong to someone who signed in under an earlier, cancelled invite for this mailbox.
   if (sessionCreatedAt < row.createdAt) throw new RelayError("invite expired");
-  await checkMailboxTarget(env, row.workspaceId, row.email, row.appId ?? "");
+  // Archiving keeps team mailboxes working, so an invite sent before the archive still lands.
+  await checkMailboxTarget(env, row.workspaceId, row.email, row.appId ?? "", { allowArchived: true });
   const name = row.mailboxName ?? row.email.split("@")[0];
   const addressId = await createPersonalAddress(env, { workspaceId: row.workspaceId, appId: row.appId!, email: row.email, ownerUserId: userId, displayName: name });
   try {
