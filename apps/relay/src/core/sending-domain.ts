@@ -1,4 +1,4 @@
-import { and, eq, isNull, like, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, sql, type SQLWrapper } from "drizzle-orm";
 import { address, sendingDomain } from "../db/core/schema";
 import type { Env } from "../env";
 import { describeError } from "./log";
@@ -46,9 +46,11 @@ export const releasableWhere = and(
 );
 export const releasableFlag = sql<boolean>`${releasableWhere}`.mapWith(Boolean);
 
-// Stored addresses on a domain, matched by their email suffix (also used as the LIKE pattern in a workspace DO).
-export const domainLikePattern = (domain: string) => `%@${domain}`;
-export const onDomain = (domain: string) => like(address.email, domainLikePattern(domain));
+// Suffix matches are not LIKE: D1 and DO SQLite refuse patterns over 50 bytes, shorter than many domains.
+// Lower-cased because LIKE ignored case. `suffix` must be lower case.
+export const endsWithSql = (column: string, suffix: string) => `lower(substr(${column}, -${suffix.length})) = ?`;
+export const endsWith = (column: SQLWrapper, suffix: string) => sql`lower(substr(${column}, ${-suffix.length})) = ${suffix}`;
+export const onDomain = (domain: string) => endsWith(address.email, `@${domain}`);
 
 // The send path and the campaign sender list both read senders as: an address whose domain is verified in the same workspace.
 export const senderDomainJoin = and(

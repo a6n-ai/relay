@@ -1,7 +1,7 @@
-import { and, asc, count, eq, getTableColumns, inArray, like, ne, or } from "drizzle-orm";
+import { and, asc, count, eq, getTableColumns, inArray, ne, or } from "drizzle-orm";
 import { createAddress, deleteAddress as deleteAddressRow, moveAddress as moveAddressRow, updateAddress as updateAddressRow } from "../core/addresses";
 import { clientFor } from "../do/client";
-import { domainStateOf, releasableFlag, sesRead, type DomainStatus } from "../core/sending-domain";
+import { domainStateOf, endsWith, releasableFlag, sesRead, type DomainStatus } from "../core/sending-domain";
 import { releasePendingRow } from "./domain-state";
 import { refreshWorkspaceLimits } from "./limits";
 import { isSesRegion, SES_REGION_IDS } from "../shared/regions";
@@ -52,7 +52,7 @@ async function claimedByAnother(env: Env, workspaceId: string, domain: string): 
     .where(
       and(
         ne(sendingDomain.workspaceId, workspaceId),
-        or(inArray(sendingDomain.domain, parents), like(sendingDomain.domain, `%.${domain}`)),
+        or(inArray(sendingDomain.domain, parents), endsWith(sendingDomain.domain, `.${domain}`)),
       ),
     );
   return hit !== undefined;

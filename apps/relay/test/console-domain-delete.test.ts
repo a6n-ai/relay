@@ -155,6 +155,23 @@ describe("sending domain delete", { timeout: 60_000 }, () => {
     expect(JSON.parse(audit.data ?? "{}")).toMatchObject({ historyDeleted: true });
   });
 
+  it("adds and deletes a domain too long for a LIKE pattern", async () => {
+    const { workspaceId, actor } = await adminActorFor("del-long@example.com", "Del Long Co");
+    const { id: appId } = await createApp(env, { workspaceId, name: "Web", slug: "web" });
+    const name = "notifications.marketing.my-very-long-company-name.test";
+    const dom = await addDomain(env, actor, { domain: name });
+    await addAddress(env, actor, { appId, email: `hi@${name}`, kind: "sender" });
+    const { id: campaignId } = (await stubFor(workspaceId).createCampaign(workspaceId, appId, "Spring")) as { id: string };
+    await seedMail(workspaceId, appId, name, campaignId);
+
+    expect(await previewDomainDelete(env, actor, dom.id)).toMatchObject({ addresses: { total: 1 }, campaigns: 1, automations: 1, messages: 2 });
+    await deleteDomain(env, actor, dom.id, { confirm: name, deleteHistory: true });
+
+    expect(await domainRow(dom.id)).toBeUndefined();
+    expect(await doCount(workspaceId, "SELECT COUNT(*) AS n FROM message")).toBe(0);
+    expect(await doCount(workspaceId, "SELECT COUNT(*) AS n FROM campaign WHERE from_email IS NULL")).toBe(1);
+  });
+
   it("keeps a protected domain's SES identity and returns the owner command instead", async () => {
     const { actor } = await adminActorFor("del-c@example.com", "Del C Co");
     const dom = await addDomain(env, actor, { domain: "del-c.test" });
