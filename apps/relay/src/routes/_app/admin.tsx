@@ -1,5 +1,5 @@
-import { Button } from "@foundry/ui/button";
 import { Switch } from "@foundry/ui/switch";
+import { toast } from "@foundry/ui/toast";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@foundry/ui/sheet";
 import { createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { BuildingIcon } from "lucide-react";
@@ -11,7 +11,9 @@ import { ChoiceField } from "../../components/form/choice-field";
 import { type Facet } from "@foundry/ui/admin/filters";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { SettingsCard } from "../../components/page/settings-card";
+import { SettingsCard, SettingsForm } from "../../components/page/settings-card";
+import { FormError } from "../../components/form/form-parts";
+import { changedLimits, type Limits, saveLimits, wholeNumber } from "../../components/platform/limits";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ListSkeleton } from "../../components/page/page-skeleton";
@@ -71,131 +73,94 @@ function StatusCell({ w }: { w: Workspace }) {
   );
 }
 
-function NumberCard({
-  id,
-  title,
-  description,
-  value: initial,
-  min,
-  max,
-  error,
-  unit,
-  saveLabel,
-  onSave,
-}: {
-  id: string;
-  title: string;
-  description: string;
-  value: number;
-  min: number;
-  max?: number;
-  error: string;
-  unit: string;
-  saveLabel: string;
-  onSave: (value: number) => void;
-}) {
-  const [value, setValue] = useState(String(initial));
-  const [invalid, setInvalid] = useState(false);
+const SAVE_LIMIT: Record<keyof Limits, (workspaceId: string, after: Limits) => Promise<unknown>> = {
+  region: (workspaceId, { region }) => setWorkspaceRegionFn({ data: { workspaceId, region } }),
+  quota: (workspaceId, { quota }) => setWorkspaceQuotaFn({ data: { workspaceId, quota } }),
+  inviteCap: (workspaceId, { inviteCap }) => setWorkspaceInviteCapFn({ data: { workspaceId, cap: inviteCap } }),
+};
 
-  function submit(e: FormEvent) {
+function LimitsCard({ w, refresh }: { w: Workspace; refresh: () => Promise<void> }) {
+  const before: Limits = { region: w.sesRegion ?? "", quota: w.quota, inviteCap: w.invitesPerDay };
+  const [region, setRegion] = useState(before.region);
+  const [quota, setQuota] = useState(String(before.quota));
+  const [cap, setCap] = useState(String(before.inviteCap));
+  const [invalid, setInvalid] = useState<{ quota?: boolean; cap?: boolean }>({});
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    const next = Number(value);
-    // Number("") is 0, which would silently make the workspace unlimited.
-    if (value.trim() === "" || !Number.isInteger(next) || next < min || (max !== undefined && next > max)) {
-      setInvalid(true);
-      return;
-    }
-    setInvalid(false);
-    onSave(next);
+    const nextQuota = wholeNumber(quota, 0);
+    const nextCap = wholeNumber(cap, 1, MAX_INVITES_PER_DAY);
+    setInvalid({ quota: nextQuota === null, cap: nextCap === null });
+    if (nextQuota === null || nextCap === null) return;
+    const after = { region, quota: nextQuota, inviteCap: nextCap };
+    setQuota(String(nextQuota));
+    setCap(String(nextCap));
+    setError(null);
+    setPending(true);
+    const failed = await saveLimits(changedLimits(before, after), (key) => SAVE_LIMIT[key](w.id, after));
+    await refresh();
+    setPending(false);
+    if (failed.length > 0) setError(`Could not save ${failed.join(", ")}`);
+    else toast.success("Limits saved");
   }
 
-  const unchanged = value === String(initial);
   return (
-    <SettingsCard
-      title={title}
-      description={description}
-      disabledReason={unchanged ? "Change the value to save it." : undefined}
-      action={
-        <Button type="submit" form={id} variant="outline" disabled={unchanged}>
-          {saveLabel}
-        </Button>
-      }
+    <SettingsForm
+      title="Limits"
+      description="Where this workspace sends from and how much it can send."
+      dirty={region !== before.region || quota !== String(before.quota) || cap !== String(before.inviteCap)}
+      pending={pending}
+      saveLabel="Save limits"
+      onSubmit={submit}
     >
-      <form id={id} onSubmit={submit}>
-        <TextField
-          id={`${id}-input`}
-          label={title}
-          hideLabel
-          type="number"
-          min={min}
-          max={max}
-          step={1}
-          suffix={unit}
-          value={value}
-          error={invalid ? error : null}
-          onClearError={() => setInvalid(false)}
-          onChange={(e) => setValue(e.target.value)}
-        />
-      </form>
-    </SettingsCard>
+      <ChoiceField
+        id={`region-${w.id}`}
+        label="Region"
+        value={region}
+        onChange={setRegion}
+        options={SES_REGIONS.map((r) => ({ value: r.id, label: r.label }))}
+      />
+      <TextField
+        id={`quota-${w.id}`}
+        label="Monthly quota"
+        hint="0 is unlimited."
+        type="number"
+        min={0}
+        step={1}
+        suffix="messages / month"
+        value={quota}
+        error={invalid.quota ? "Quota must be a whole number, 0 or more" : null}
+        onClearError={() => setInvalid((v) => ({ ...v, quota: false }))}
+        onChange={(e) => setQuota(e.target.value)}
+      />
+      <TextField
+        id={`invites-${w.id}`}
+        label="Invites per day"
+        type="number"
+        min={1}
+        max={MAX_INVITES_PER_DAY}
+        step={1}
+        suffix="invites / day"
+        value={cap}
+        error={invalid.cap ? `Invites per day must be a whole number from 1 to ${MAX_INVITES_PER_DAY}` : null}
+        onClearError={() => setInvalid((v) => ({ ...v, cap: false }))}
+        onChange={(e) => setCap(e.target.value)}
+      />
+      <FormError message={error} />
+    </SettingsForm>
   );
 }
 
 type Run = (action: () => Promise<unknown>, success: string) => void;
 
-function ManageSheet({ w, run, confirm }: { w: Workspace; run: Run; confirm: (action: () => Promise<unknown>, success: string) => Promise<void> }) {
-  const [region, setRegion] = useState(w.sesRegion ?? "");
+function ManageSheet({ w, run, confirm, refresh }: { w: Workspace; run: Run; confirm: (action: () => Promise<unknown>, success: string) => Promise<void>; refresh: () => Promise<void> }) {
   const suspend = !isSuspended(w.status);
   return (
     <div className="grid min-h-0 flex-1 auto-rows-max gap-4 overflow-y-auto px-4 pb-4">
       <StatusCell w={w} />
-      <SettingsCard
-        title="Region"
-        description="Where this workspace sends from."
-        action={
-          <Button
-            variant="outline"
-            disabled={!region || region === w.sesRegion}
-            onClick={() => run(() => setWorkspaceRegionFn({ data: { workspaceId: w.id, region } }), "Region saved")}
-          >
-            Save region
-          </Button>
-        }
-      >
-        <ChoiceField
-          id={`region-${w.id}`}
-          label="Region"
-          hideLabel
-          value={region}
-          onChange={setRegion}
-          options={SES_REGIONS.map((r) => ({ value: r.id, label: r.label }))}
-        />
-      </SettingsCard>
-      <NumberCard
-        key={`quota-${w.quota}`}
-        id={`quota-${w.id}`}
-        title="Monthly quota"
-        description="Messages per month. 0 is unlimited."
-        value={w.quota}
-        min={0}
-        error="Quota must be a whole number, 0 or more"
-        unit="messages / month"
-        saveLabel="Save quota"
-        onSave={(quota) => run(() => setWorkspaceQuotaFn({ data: { workspaceId: w.id, quota } }), "Quota saved")}
-      />
-      <NumberCard
-        key={`invites-${w.invitesPerDay}`}
-        id={`invites-${w.id}`}
-        title="Invites per day"
-        description="Team invitations this workspace can send each day."
-        value={w.invitesPerDay}
-        min={1}
-        max={MAX_INVITES_PER_DAY}
-        error={`Invites per day must be a whole number from 1 to ${MAX_INVITES_PER_DAY}`}
-        unit="invites / day"
-        saveLabel="Save limit"
-        onSave={(cap) => run(() => setWorkspaceInviteCapFn({ data: { workspaceId: w.id, cap } }), "Invites per day saved")}
-      />
+      <LimitsCard w={w} refresh={refresh} />
       <SettingsCard title="Personal mailboxes">
         <div className="flex items-center justify-between gap-3">
           <label htmlFor={`personal-${w.id}`} className="text-sm">Owners and admins can read personal mailboxes</label>
@@ -304,7 +269,7 @@ function AdminPage() {
                 <SheetTitle>Manage {selected.name}</SheetTitle>
                 <SheetDescription>{selected.slug}</SheetDescription>
               </SheetHeader>
-              <ManageSheet key={selected.id} w={selected} run={run} confirm={confirm} />
+              <ManageSheet key={selected.id} w={selected} run={run} confirm={confirm} refresh={() => router.invalidate()} />
             </>
           ) : null}
         </SheetContent>

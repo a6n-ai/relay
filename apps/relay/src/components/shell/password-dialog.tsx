@@ -1,0 +1,96 @@
+import { Checkbox } from "@foundry/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
+import { Label } from "@foundry/ui/label";
+import { toast } from "@foundry/ui/toast";
+import { type FormEvent, useEffect, useState } from "react";
+import { passwordStatusFn, setPasswordFn } from "../../console/password.fns";
+import { PASSWORD_MAX, PASSWORD_MIN } from "../../shared/limits";
+import { FormActions, FormBody, FormError } from "../form/form-parts";
+import { Hint } from "../form/text";
+import { TextField } from "../form/text-field";
+import { authFetch } from "../lib/auth-fetch";
+import { errorText } from "../lib/error-text";
+
+// Setting goes through a server function (setPassword has no HTTP route); changing goes through Better Auth with the current password.
+export function PasswordDialog({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+  const [hasPassword, setHasPassword] = useState<boolean | null>(null);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [others, setOthers] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    passwordStatusFn().then(
+      (r) => setHasPassword(r.hasPassword),
+      (err) => setError(errorText(err, "Could not load your password settings.")),
+    );
+  }, []);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    if (next.length < PASSWORD_MIN || next.length > PASSWORD_MAX) return setError(`Use ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`);
+    if (next !== confirm) return setError("The passwords do not match.");
+    setPending(true);
+    try {
+      if (hasPassword) {
+        const res = await authFetch("/change-password", { currentPassword: current, newPassword: next, revokeOtherSessions: others });
+        if (res.error) return setError(res.error);
+        if (res.status === 403) return setError("Sign in again to set a password.");
+        if (!res.ok) return setError(res.status === 400 ? "Your current password is wrong." : "Could not change the password. Try again.");
+      } else {
+        await setPasswordFn({ data: { newPassword: next } });
+      }
+      toast.success(hasPassword ? "Password changed" : "Password set");
+      onOpenChange(false);
+    } catch (err) {
+      setError(errorText(err, "Could not save the password."));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const needsCurrent = Boolean(hasPassword) && !current;
+  const title = hasPassword === null ? "Password" : hasPassword ? "Change password" : "Set password";
+
+  return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <FormBody onSubmit={submit}>
+          {hasPassword === null ? (
+            error ? null : <p className="text-sm">Loading…</p>
+          ) : (
+            <>
+              <Hint size="xs">{hasPassword ? `At least ${PASSWORD_MIN} characters.` : `At least ${PASSWORD_MIN} characters. You can still sign in with an email code.`}</Hint>
+              {hasPassword ? (
+                <TextField id="current-password" label="Current password" type="password" autoComplete="current-password" maxLength={PASSWORD_MAX} value={current} onChange={(e) => setCurrent(e.target.value)} wide />
+              ) : null}
+              <TextField id="new-password" label="New password" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={PASSWORD_MAX} value={next} onChange={(e) => setNext(e.target.value)} wide />
+              <TextField id="confirm-password" label="Confirm new password" type="password" autoComplete="new-password" maxLength={PASSWORD_MAX} value={confirm} onChange={(e) => setConfirm(e.target.value)} wide />
+              {hasPassword ? (
+                <Label className="font-normal">
+                  <Checkbox checked={others} onCheckedChange={(on) => setOthers(on === true)} />
+                  Sign out my other sessions
+                </Label>
+              ) : null}
+            </>
+          )}
+          <FormError message={error} />
+          <FormActions
+            cancel
+            submitLabel={hasPassword === null ? undefined : title}
+            pending={pending}
+            pendingLabel="Saving…"
+            disabled={!next || !confirm || needsCurrent}
+            disabledReason={needsCurrent ? "Enter your current password." : "Enter and confirm the new password."}
+          />
+        </FormBody>
+      </DialogContent>
+    </Dialog>
+  );
+}

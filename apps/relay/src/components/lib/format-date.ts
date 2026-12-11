@@ -37,3 +37,8 @@ export function formatWhen(d: Date | number | string, now = Date.now(), tz?: str
   if (diff < 7 * DAY) return `${Math.floor(diff / DAY)}d ago`;
   return formatDate(d, tz).slice(0, 10);
 }
+
+// Usage days and months are stored as UTC dates, so they are drawn in UTC.
+const utc = (date: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-CA", { ...options, timeZone: "UTC" }).format(new Date(date));
+export const monthName = (month: string): string => utc(`${month}-01`, { month: "long", year: "numeric" });
+export const dayName = (day: string): string => utc(day, { month: "short", day: "numeric" });

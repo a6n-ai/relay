@@ -9,6 +9,7 @@ import { inviteMember } from "../src/services/members";
 import { memorySesIdentity } from "../src/core/ses-identity";
 import { securityDb } from "../src/db/security/client";
 import { invitation, securityAudit, user, workspace } from "../src/db/security/schema";
+import { changedLimits, saveLimits, wholeNumber } from "../src/components/platform/limits";
 import { addMember, cookieFor, createWorkspace, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -238,5 +239,38 @@ describe("audience binding (super admin)", () => {
     await expect(setAudienceBinding(env, admin, a.workspaceId, appId, "MAIL")).rejects.toThrow("unknown binding");
     await expect(setAudienceBinding(env, admin, "ws_not_mine", appId, "TIFFIN_AUDIENCE")).rejects.toMatchObject({ status: 404 });
     expect(await setAudienceBinding(env, admin, a.workspaceId, appId, "TIFFIN_AUDIENCE")).toEqual({ secret: null });
+  });
+});
+
+describe("admin limits form", { timeout: 60_000 }, () => {
+  const before = { region: "ap-south-1", quota: 10000, inviteCap: 20 };
+
+  it("changedLimits returns only the changed keys", () => {
+    expect(changedLimits(before, { ...before })).toEqual([]);
+    expect(changedLimits(before, { ...before, quota: 0 })).toEqual(["quota"]);
+    expect(changedLimits(before, { region: "us-east-1", quota: 10000, inviteCap: 5 })).toEqual(["region", "inviteCap"]);
+  });
+
+  it("keeps saving after one save fails and names the failed one", async () => {
+    const saved: string[] = [];
+    const failed = await saveLimits(["region", "quota", "inviteCap"], async (key) => {
+      if (key === "quota") throw new Error("nope");
+      saved.push(key);
+    });
+    expect(failed).toEqual(["monthly quota"]);
+    expect(saved).toEqual(["region", "inviteCap"]);
+  });
+
+  it("reads an empty or fractional number as invalid, never as 0", () => {
+    expect(["", "  ", "1.5", "-1", "x"].map((v) => wholeNumber(v, 0))).toEqual([null, null, null, null, null]);
+    expect([wholeNumber("0", 0), wholeNumber("51", 1, 50)]).toEqual([0, null]);
+  });
+
+  it("has no password form on the settings page", async () => {
+    const a = await workspaceFor("adm-no-pass@example.com", "adm-no-pass-co");
+    const res = await SELF.fetch(`${ORIGIN}/settings`, { headers: { cookie: a.cookie } });
+    const html = await res.text();
+    expect(html).toContain("Workspace name");
+    expect(html).not.toContain("New password");
   });
 });

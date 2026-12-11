@@ -7,7 +7,9 @@ import { MeterBar } from "./page/meter-bar";
 import { Hint, SectionTitle } from "./form/text";
 import { createItems } from "./shell/nav";
 import { PageHeader } from "./shell/page-header";
-import { StatTile } from "./page/stat-tile";
+import { StatStrip } from "./page/stat-tile";
+import { rate } from "./campaigns/rate";
+import { dayName, monthName } from "./lib/format-date";
 import { type Shell } from "../shared/views";
 import { isSuspended } from "../shared/limits";
 
@@ -55,16 +57,18 @@ export default function Overview({ overview, shell }: { overview: OverviewData |
         {shell.apps.length === 0 ? (
           <GetStarted shell={shell} />
         ) : (
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatTile label="Sent" value={fmt(sent)} />
-            <StatTile label="Delivered" value={fmt(delivered)} />
-            <StatTile label="Bounced" value={fmt(bounced)} />
-            <StatTile label="Received" value={fmt(inbound)} />
-          </div>
+          <StatStrip
+            stats={[
+              { label: "Sent", value: fmt(sent) },
+              { label: "Delivered", value: fmt(delivered), rate: rate(delivered, sent) },
+              { label: "Bounced", value: fmt(bounced), rate: rate(bounced, sent) },
+              { label: "Received", value: fmt(inbound) },
+            ]}
+          />
         )}
         <Card>
           <CardHeader>
-            <CardTitle>{month} usage</CardTitle>
+            <CardTitle>{`${monthName(month)} usage`}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2">
             {quota === 0 ? (
@@ -81,10 +85,13 @@ export default function Overview({ overview, shell }: { overview: OverviewData |
         </Card>
         {days.length > 0 ? (
           <Card>
+            <CardHeader>
+              <CardTitle>Sent per day</CardTitle>
+            </CardHeader>
             <CardContent className="grid gap-2">
               {days.map((d) => (
                 <div key={d.day} className="flex items-center gap-3 text-xs">
-                  <span className="w-20 shrink-0 tabular-nums text-muted-foreground">{d.day}</span>
+                  <span className="w-14 shrink-0 tabular-nums text-muted-foreground">{dayName(d.day)}</span>
                   <MeterBar percent={(d.sent / busiest) * 100} />
                   <span className="w-12 text-right tabular-nums">{fmt(d.sent)}</span>
                 </div>

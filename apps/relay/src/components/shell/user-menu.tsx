@@ -17,6 +17,7 @@ import Ellipsis from "lucide-react/icons/ellipsis";
 import { useEffect, useState } from "react";
 import { authOptionsFn } from "../../console/shell.fns";
 import { useSignOut } from "./sign-out";
+import { PasswordDialog } from "./password-dialog";
 import { LINK_MARKER, SignInMethodsDialog } from "./sign-in-methods-dialog";
 import { resolveTheme, THEME_KEY, type ThemePref } from "./theme";
 
@@ -32,6 +33,7 @@ export function UserMenu({ email, name }: { email: string; name?: string }) {
   const [pref, setPref] = useState<ThemePref>("dark");
   const [google, setGoogle] = useState(false);
   const [methodsOpen, setMethodsOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   useEffect(() => {
     authOptionsFn().then((o) => setGoogle(o.google), () => {});
@@ -80,10 +82,12 @@ export function UserMenu({ email, name }: { email: string; name?: string }) {
             <DropdownMenuRadioItem value="system">System</DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => setPasswordOpen(true)}>Password</DropdownMenuItem>
           {google ? <DropdownMenuItem onClick={() => setMethodsOpen(true)}>Sign-in methods</DropdownMenuItem> : null}
           <DropdownMenuItem onClick={signOut}>Sign out</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {passwordOpen ? <PasswordDialog onOpenChange={setPasswordOpen} /> : null}
       {methodsOpen ? <SignInMethodsDialog onOpenChange={setMethodsOpen} /> : null}
     </div>
   );

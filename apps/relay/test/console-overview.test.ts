@@ -1,6 +1,7 @@
 import { env, SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { requireActor } from "../src/console/actor";
+import { addApp } from "../src/services/apps";
 import { getOverview } from "../src/services/overview";
 import { coreDb } from "../src/db/core/client";
 import { usageDaily } from "../src/db/core/schema";
@@ -64,6 +65,27 @@ describe("workspace overview", { timeout: 60_000 }, () => {
     const html = await res.text();
     expect(html).toContain("10,000");
     expect(html).toMatch(/>5</);
+  });
+
+  it("names the month and days, and shows delivery and bounce rates", async () => {
+    const owner = await cookieFor("ov-rates-owner@example.com", "admin");
+    const wsId = await createWorkspace(owner, "Overview Rates Co");
+    await setActive(owner, wsId);
+    const actor = await requireActor(env, headersFor(owner), { permission: { sending: ["write"] }, write: true });
+    await addApp(env, actor, { name: "Web", slug: "web" });
+    const now = Date.now();
+    await coreDb(env).insert(usageDaily).values({ workspaceId: wsId, day: utcDay(now), sent: 4, delivered: 3, bounced: 1 });
+
+    const res = await SELF.fetch(`${ORIGIN}/`, { headers: { cookie: owner } });
+    // The loader data in the scripts keeps the stored dates; only what is drawn must be readable.
+    const html = (await res.text()).replace(/<script[\s\S]*?<\/script>/g, "");
+    const utc = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-CA", { ...options, timeZone: "UTC" }).format(now);
+    expect(html).toContain(`${utc({ month: "long", year: "numeric" })} usage`);
+    expect(html).toContain("Sent per day");
+    expect(html).toContain(`>${utc({ month: "short", day: "numeric" })}<`);
+    expect(html).not.toMatch(/>\d{4}-\d\d(-\d\d)?\b/);
+    expect(html).toContain(">75%<");
+    expect(html).toContain(">25%<");
   });
 
   it("shows no numbers to a member", async () => {

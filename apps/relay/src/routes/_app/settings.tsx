@@ -7,15 +7,12 @@ import { DeleteWorkspaceCard } from "../../components/settings/delete-workspace-
 import { SettingsCard, SettingsForm } from "../../components/page/settings-card";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
-import { passwordStatusFn } from "../../console/password.fns";
 import { renameWorkspaceFn } from "../../console/workspaces.fns";
-import { PasswordCard } from "../../components/settings/password-card";
 import { isSuspended, NAME_MAX } from "../../shared/limits";
 import { useSubmit } from "../../components/lib/use-submit";
 
 export const Route = createFileRoute("/_app/settings")({
   staticData: { title: "Settings", copy: "Your workspace name and who has access." },
-  loader: () => passwordStatusFn(),
   component: GeneralPage,
 });
 
@@ -53,7 +50,6 @@ function WorkspaceNameCard({ name: current, slug }: { name: string; slug: string
 
 function GeneralPage() {
   const { shell } = Route.useRouteContext();
-  const { hasPassword } = Route.useLoaderData();
   const active = shell.active;
   const suspended = isSuspended(active?.status);
   return (
@@ -67,7 +63,6 @@ function GeneralPage() {
           />
         ) : null}
         {active ? <WorkspaceNameCard key={`${active.id}-${active.name}`} name={active.name} slug={active.slug} /> : null}
-        <PasswordCard hasPassword={hasPassword} />
         {active ? <DeleteWorkspaceCard slug={active.slug} /> : null}
       </FormPanel>
     </>
