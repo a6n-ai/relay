@@ -36,7 +36,7 @@ import {
   updateAppFn,
 } from "../../console/apps.fns";
 import { setAudienceBindingFn } from "../../console/admin.fns";
-import { AUDIENCE_BINDINGS } from "../../shared/audience";
+import { AUDIENCE_BINDING_NAMES, AUDIENCE_BINDINGS } from "../../shared/audience";
 import { MAX_ORIGINS, parseOrigin } from "../../shared/embed";
 import { URL_MAX } from "../../shared/limits";
 import { appName } from "../../shared/scope";
@@ -192,9 +192,6 @@ type DefaultSenders = NonNullable<Awaited<ReturnType<typeof fetchAppDetail>>>["s
 
 const NONE = "none";
 
-// The loader returns no display name for the audience binding, so the one platform-admin button names it here.
-const BINDING = AUDIENCE_BINDINGS[0];
-const BINDING_NAME = "TiffinGrab";
 
 function DefaultSendersPanel({ appId, senders, canWrite }: { appId: string; senders: DefaultSenders; canWrite: boolean }) {
   const known = new Set(senders.options.map((o) => o.id));
@@ -305,9 +302,9 @@ function AudiencePanel({
     );
   }
 
-  async function connectBinding() {
+  async function connectBinding(binding: (typeof AUDIENCE_BINDINGS)[number]) {
     if (!bindWorkspaceId) return;
-    await confirmAction(() => setAudienceBindingFn({ data: { workspaceId: bindWorkspaceId, appId, binding: BINDING } }), "App audience connected", () => router.invalidate());
+    await confirmAction(() => setAudienceBindingFn({ data: { workspaceId: bindWorkspaceId, appId, binding } }), "App audience connected", () => router.invalidate());
   }
 
   const editable = canWrite && hook && hook.kind !== "binding";
@@ -333,16 +330,19 @@ function AudiencePanel({
             onConfirm={rotate}
           />
         ) : null}
-        {bindWorkspaceId ? (
-          <ConfirmDialog
-            trigger={`Connect ${BINDING_NAME}`}
-            title="Connect this audience?"
-            description="Campaigns in this app will reach the connected app's customers. This replaces any Audience URL."
-            confirmLabel="Connect audience"
-            destructive={false}
-            onConfirm={connectBinding}
-          />
-        ) : null}
+        {bindWorkspaceId
+          ? AUDIENCE_BINDINGS.map((binding) => (
+              <ConfirmDialog
+                key={binding}
+                trigger={`Connect ${AUDIENCE_BINDING_NAMES[binding]}`}
+                title="Connect this audience?"
+                description="Campaigns in this app will reach the connected app's customers. This replaces any Audience URL."
+                confirmLabel="Connect audience"
+                destructive={false}
+                onConfirm={() => connectBinding(binding)}
+              />
+            ))
+          : null}
       </>
     ) : undefined;
 

@@ -240,6 +240,7 @@ describe("audience binding (super admin)", () => {
     await expect(setAudienceBinding(env, admin, a.workspaceId, appId, "MAIL")).rejects.toThrow("unknown binding");
     await expect(setAudienceBinding(env, admin, "ws_not_mine", appId, "TIFFIN_AUDIENCE")).rejects.toMatchObject({ status: 404 });
     expect(await setAudienceBinding(env, admin, a.workspaceId, appId, "TIFFIN_AUDIENCE")).toEqual({ secret: null });
+    expect(await setAudienceBinding(env, admin, a.workspaceId, appId, "GHARKA_AUDIENCE")).toEqual({ secret: null });
   });
 });
 

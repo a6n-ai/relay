@@ -42,8 +42,9 @@ declare global {
       PROTECTED_DOMAINS?: string;
       WEBHOOK_SECRET_KEY?: string;
       UNSUBSCRIBE_SECRET?: string;
-      // Optional so a deploy works without the TiffinGrab Worker bound.
+      // Optional so a deploy works without the client Workers bound.
       TIFFIN_AUDIENCE?: { resolveAudience(request: AudienceRequest): Promise<unknown> };
+      GHARKA_AUDIENCE?: { resolveAudience(request: AudienceRequest): Promise<unknown> };
     }
   }
 }

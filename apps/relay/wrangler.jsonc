@@ -84,7 +84,10 @@
       },
     ],
   },
-  // TiffinGrab's audience entrypoint. Only a platform admin can point an app's audience hook at it.
-  "services": [{ "binding": "TIFFIN_AUDIENCE", "service": "tiffin-grab", "entrypoint": "RelayAudience" }],
+  // Client audience entrypoints. Only a platform admin can point an app's audience hook at one.
+  "services": [
+    { "binding": "TIFFIN_AUDIENCE", "service": "tiffin-grab", "entrypoint": "RelayAudience" },
+    { "binding": "GHARKA_AUDIENCE", "service": "gharka", "entrypoint": "RelayAudience" },
+  ],
   "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1001", "simple": { "limit": 600, "period": 60 } }],
 }
