@@ -195,4 +195,30 @@ describe("replying to a conversation", { timeout: 60_000 }, () => {
     const claim = await clientFor(env, t.workspaceId).claimSend(t.workspaceId, sent.messageId);
     expect(claim.kind === "send" && claim.request.from).toBe("vip@rp-two.test");
   });
+
+  it("sends the formatted reply, with anything that could run script taken out", async () => {
+    const t = await tenant("rp-html");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
+    const threadId = await firstThread(t);
+    const sent = await replyToThread(env, t.owner, {
+      threadId,
+      text: "Hello there",
+      html: '<p>Hello <strong>there</strong></p><script>alert(1)</script><p onclick="x()">Bye</p>',
+      idempotencyKey: "html-1",
+    });
+    const claim = await clientFor(env, t.workspaceId).claimSend(t.workspaceId, sent.messageId);
+    if (claim.kind !== "send") throw new Error("expected a send");
+    expect(claim.request.html).toContain("<strong>there</strong>");
+    expect(claim.request.html).not.toMatch(/script|onclick/i);
+    expect(claim.request.text).toBe("Hello there");
+  });
+
+  it("refuses a reply whose formatted body is empty once cleaned", async () => {
+    const t = await tenant("rp-empty");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
+    const threadId = await firstThread(t);
+    await expect(
+      replyToThread(env, t.owner, { threadId, text: "x", html: "<script>alert(1)</script>", idempotencyKey: "empty-1" }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
 });

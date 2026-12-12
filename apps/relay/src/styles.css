@@ -206,3 +206,17 @@ body:has(.admin-ui) {
 [data-slot="middle-truncate"] > span {
   white-space: pre;
 }
+
+@layer components {
+  .rich-editor .ProseMirror { @apply min-h-24 max-h-72 overflow-y-auto outline-none; }
+  .rich-editor .ProseMirror > * + * { @apply mt-2; }
+  .rich-editor .ProseMirror p.is-editor-empty:first-child::before { @apply pointer-events-none float-left h-0 text-muted-foreground; content: attr(data-placeholder); }
+  .rich-editor .ProseMirror ul { @apply list-disc pl-5; }
+  .rich-editor .ProseMirror ol { @apply list-decimal pl-5; }
+  .rich-editor .ProseMirror blockquote { @apply border-l-2 border-border pl-3 text-muted-foreground; }
+  .rich-editor .ProseMirror a { @apply text-info underline; }
+  .rich-editor .ProseMirror code { @apply rounded bg-muted px-1 font-mono text-[0.9em]; }
+  .rich-editor .ProseMirror h1, .rich-editor .ProseMirror h2, .rich-editor .ProseMirror h3 { @apply font-semibold; }
+  .rich-editor .ProseMirror h1 { @apply text-lg; }
+  .rich-editor .ProseMirror h2 { @apply text-base; }
+}

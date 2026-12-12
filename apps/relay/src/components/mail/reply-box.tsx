@@ -1,16 +1,18 @@
 import { Button } from "@foundry/ui/button";
-import { Textarea } from "@foundry/ui/textarea";
 import { toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import { replyFn } from "../../console/mail.fns";
 import type { ReplyView } from "../../shared/views";
 import { errorText } from "../lib/error-text";
+import { type EditorValue, RichEditor } from "./rich-editor";
 
 // The box under a conversation. A reader who cannot answer sees why, rather than no box at all.
 export function ReplyBox({ threadId, reply }: { threadId: string; reply: ReplyView }) {
   const router = useRouter();
-  const [text, setText] = useState("");
+  const [value, setValue] = useState<EditorValue>({ html: "", text: "", empty: true });
+  // A new editor after each send: it starts empty without clearing it by hand.
+  const [compose, setCompose] = useState(0);
   const [busy, setBusy] = useState(false);
   // One key per compose: a second click on Send, or a retry after a dropped connection, is the same reply and goes out once.
   const key = useRef(crypto.randomUUID());
@@ -21,16 +23,17 @@ export function ReplyBox({ threadId, reply }: { threadId: string; reply: ReplyVi
 
   async function send(e?: FormEvent) {
     e?.preventDefault();
-    if (busy || !text.trim()) return;
+    if (busy || value.empty || !value.text.trim()) return;
     setBusy(true);
     try {
-      const res = await replyFn({ data: { threadId, text, idempotencyKey: key.current } });
+      const res = await replyFn({ data: { threadId, text: value.text, html: value.html, idempotencyKey: key.current } });
       if (res.status === "suppressed") {
         toast.error("Not sent. That address asked not to get mail from you.");
       } else {
         toast.success("Reply sent");
       }
-      setText("");
+      setValue({ html: "", text: "", empty: true });
+      setCompose((n) => n + 1);
       key.current = crypto.randomUUID();
       await router.invalidate();
     } catch (err) {
@@ -45,18 +48,9 @@ export function ReplyBox({ threadId, reply }: { threadId: string; reply: ReplyVi
       <p className="truncate text-xs text-muted-foreground">
         Reply to {reply.to} from {reply.from}
       </p>
-      <Textarea
-        aria-label="Reply"
-        rows={3}
-        value={text}
-        placeholder="Write a reply"
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
-        }}
-      />
+      <RichEditor key={compose} disabled={busy} onChange={setValue} onSubmit={() => void send()} />
       <div className="flex justify-end">
-        <Button type="submit" disabled={busy || !text.trim()}>
+        <Button type="submit" disabled={busy || value.empty}>
           Send reply
         </Button>
       </div>

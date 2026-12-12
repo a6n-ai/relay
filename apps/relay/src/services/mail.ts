@@ -1,4 +1,5 @@
 import { sanitizeEmailHtml } from "@relay/email/sanitize";
+import { htmlToText } from "@relay/email/text";
 import { and, eq, inArray } from "drizzle-orm";
 import { decodeCursor } from "../core/cursor";
 import { coreDb } from "../db/core/client";
@@ -186,7 +187,7 @@ export async function markThreadRead(env: Env, p: Principal, threadId: string): 
 }
 
 // The browser sends only which conversation and what to say. The mailbox, recipient, subject and threading headers come from the received message.
-export async function replyToThread(env: Env, p: Principal, input: { threadId: string; text: string; idempotencyKey: string }) {
+export async function replyToThread(env: Env, p: Principal, input: { threadId: string; text: string; html?: string; idempotencyKey: string }) {
   requireMailboxSend(p);
   if (!p.userId) throw new RelayError("forbidden");
   const access = await messageAccess(env, p);
@@ -200,9 +201,12 @@ export async function replyToThread(env: Env, p: Principal, input: { threadId: s
   if (!box) throw new RelayError("not found");
   if (!box.canSend) throw new RelayError("mailbox cannot send");
   const text = input.text.trim();
+  // The editor sends formatted HTML; it is cleaned the way mail we show is, so nothing that runs script goes to the recipient.
+  const html = input.html === undefined ? htmlFromText(text) : sanitizeEmailHtml(input.html, { remoteImages: "allow" }).html;
+  if (!text || !htmlToText(html)) throw new RelayError("invalid input");
   const sent = await client.send(
     p.workspaceId,
-    { appId: ctx.appId, stream: "transactional", from: box.email, to: ctx.to, subject: ctx.subject, text, html: htmlFromText(text), idempotencyKey: input.idempotencyKey },
+    { appId: ctx.appId, stream: "transactional", from: box.email, to: ctx.to, subject: ctx.subject, text, html, idempotencyKey: input.idempotencyKey },
     { threadId: input.threadId, writtenBy: p.userId, addressId: ctx.addressId, inReplyTo: ctx.inReplyTo, rfcReferences: ctx.references.join(" ") || null },
   );
   return { messageId: sent.messageId, status: sent.status, duplicate: sent.duplicate };
