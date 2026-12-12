@@ -5,7 +5,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { replyFn } from "../../console/mail.fns";
 import type { ReplyView } from "../../shared/views";
 import { errorText } from "../lib/error-text";
-import { type EditorValue, RichEditor } from "./rich-editor";
+import { type EditorValue, RichEditor } from "../editor/rich-editor";
 
 // The box under a conversation. A reader who cannot answer sees why, rather than no box at all.
 export function ReplyBox({ threadId, reply }: { threadId: string; reply: ReplyView }) {

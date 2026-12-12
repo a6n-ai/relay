@@ -10,17 +10,26 @@ import ListOrdered from "lucide-react/icons/list-ordered";
 import Quote from "lucide-react/icons/quote";
 import Strikethrough from "lucide-react/icons/strikethrough";
 import { useRef, useState, type ComponentType } from "react";
+import { htmlToPlain } from "./html";
 
 export type EditorValue = { html: string; text: string; empty: boolean };
+export type MergeField = { label: string; token: string };
 
-// A writing box that behaves like a document editor: Markdown shortcuts as you type (`- `, `1. `, `> `, `**bold**`), a bar for the rest, and clean HTML plus a plain-text copy out.
+// A merge field stands where an address would in a link: {{unsubscribe_url}}.
+const MERGE_LINK = /^\{\{[\w.]+\}\}$/;
+
+// The one writing box in Relay, for a reply and for a campaign or template alike: Markdown shortcuts as you type (`- `, `1. `, `> `, `**bold**`), a bar for the rest, merge fields where the email has them, and clean HTML plus a plain-text copy out.
 export function RichEditor({
+  initialHtml = "",
+  fields,
   onChange,
   onSubmit,
   placeholder = "Write a reply",
   label = "Reply",
   disabled = false,
 }: {
+  initialHtml?: string;
+  fields?: MergeField[];
   onChange: (value: EditorValue) => void;
   onSubmit?: () => void;
   placeholder?: string;
@@ -33,7 +42,13 @@ export function RichEditor({
     // The editor builds on the client only; on the server the box is an empty frame, so the page markup matches after load.
     immediatelyRender: false,
     editable: !disabled,
-    extensions: [StarterKit.configure({ link: { openOnClick: false, autolink: true } }), Placeholder.configure({ placeholder })],
+    content: initialHtml,
+    extensions: [
+      StarterKit.configure({
+        link: { openOnClick: false, autolink: true, isAllowedUri: (url, ctx) => MERGE_LINK.test(url) || ctx.defaultValidate(url) },
+      }),
+      Placeholder.configure({ placeholder }),
+    ],
     editorProps: {
       attributes: { "aria-label": label, role: "textbox", "aria-multiline": "true" },
       handleKeyDown: (_view, e) => {
@@ -44,12 +59,15 @@ export function RichEditor({
         return false;
       },
     },
-    onUpdate: ({ editor: ed }) => onChange({ html: ed.getHTML(), text: ed.getText({ blockSeparator: "\n\n" }), empty: ed.isEmpty }),
+    onUpdate: ({ editor: ed }) => {
+      const html = ed.getHTML();
+      onChange({ html, text: htmlToPlain(html), empty: ed.isEmpty });
+    },
   });
 
   return (
     <div className="rich-editor overflow-hidden rounded-md border border-border bg-background focus-within:ring-2 focus-within:ring-ring/50">
-      <Toolbar editor={editor} disabled={disabled} />
+      <Toolbar editor={editor} disabled={disabled} fields={fields} />
       <EditorContent editor={editor} className="px-3 py-2 text-sm" />
     </div>
   );
@@ -66,14 +84,14 @@ const TOOLS: Tool[] = [
   { name: "Quote", icon: Quote, active: "blockquote", run: (e) => e.chain().focus().toggleBlockquote().run() },
 ];
 
-function Toolbar({ editor, disabled }: { editor: Editor | null; disabled: boolean }) {
+function Toolbar({ editor, disabled, fields }: { editor: Editor | null; disabled: boolean; fields?: MergeField[] }) {
   const [href, setHref] = useState<string | null>(null);
   if (!editor) return <div className="h-9 border-b border-border" aria-hidden />;
 
   function applyLink() {
     const url = (href ?? "").trim();
     if (!url) editor!.chain().focus().extendMarkRange("link").unsetLink().run();
-    else editor!.chain().focus().extendMarkRange("link").setLink({ href: /^[a-z][a-z0-9+.-]*:/i.test(url) ? url : `https://${url}` }).run();
+    else editor!.chain().focus().extendMarkRange("link").setLink({ href: /^[a-z][a-z0-9+.-]*:/i.test(url) || MERGE_LINK.test(url) ? url : `https://${url}` }).run();
     setHref(null);
   }
 
@@ -109,6 +127,24 @@ function Toolbar({ editor, disabled }: { editor: Editor | null; disabled: boolea
         >
           <Link2 className="size-4" />
         </Button>
+        {fields?.length ? (
+          <select
+            aria-label="Insert field"
+            disabled={disabled}
+            className="ml-1 h-8 rounded-md border border-border bg-background px-2 text-sm text-muted-foreground"
+            value=""
+            onChange={(e) => {
+              if (e.target.value) editor.chain().focus().insertContent(e.target.value).run();
+            }}
+          >
+            <option value="">Insert field</option>
+            {fields.map((f) => (
+              <option key={f.token} value={f.token}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+        ) : null}
       </div>
       {href !== null ? (
         <form
