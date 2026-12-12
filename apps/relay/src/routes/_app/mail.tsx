@@ -2,8 +2,9 @@ import { Skeleton } from "@foundry/ui/skeleton";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ConversationView } from "../../components/mail/conversation-view";
-import { type MailSearch, parseMailSearch } from "../../components/mail/mail-search";
+import { type MailSearch, mailListDeps, parseMailSearch } from "../../components/mail/mail-search";
 import { ThreadList } from "../../components/mail/thread-list";
+import { useOpenThread } from "../../components/mail/use-open-thread";
 import { PageDenied } from "../../components/page/page-denied";
 import { PageHeader } from "../../components/shell/page-header";
 import { fetchMailMessageImages, fetchThread, fetchThreads } from "../../console/mail.fns";
@@ -13,14 +14,16 @@ const POLL_MS = 30_000;
 export const Route = createFileRoute("/_app/mail")({
   staticData: { title: "Mail", copy: "Conversations with your contacts.", scoped: "all" },
   validateSearch: (raw: Record<string, unknown>): MailSearch => parseMailSearch(raw),
-  loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) => {
+  loaderDeps: ({ search }) => mailListDeps(search),
+  // The open conversation is read from the location, not the deps: choosing another one leaves this loader alone. The page fetches it (below); the first load and every refresh still bring it along.
+  loader: async ({ deps, location }) => {
+    const open = parseMailSearch(location.search as Record<string, unknown>).thread;
     const [list, detail] = await Promise.all([
       fetchThreads({ data: { tab: deps.tab, appId: deps.appId, addressId: deps.addressId, cursor: deps.cursor } }),
-      deps.thread ? fetchThread({ data: { threadId: deps.thread } }) : Promise.resolve(null),
+      open ? fetchThread({ data: { threadId: open } }) : Promise.resolve(null),
     ]);
     if (!list) return null;
-    return { list, detail };
+    return { list, detail, detailFor: open ?? null };
   },
   pendingComponent: MailSkeleton,
   component: MailPage,
@@ -60,6 +63,7 @@ function MailPage() {
   const navigate = useNavigate({ from: "/mail" });
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const opened = useOpenThread(search.thread, data);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -74,7 +78,9 @@ function MailPage() {
     return <PageDenied />;
   }
 
-  const { list, detail } = data;
+  const { list } = data;
+  const detail = opened ?? null;
+  const loading = opened === undefined;
   const missing = Boolean(detail && "missing" in detail);
   const thread = detail && "thread" in detail ? detail.thread : null;
   const loadedAt = detail && "thread" in detail ? detail.thread.loadedAt : list.loadedAt;
@@ -100,8 +106,9 @@ function MailPage() {
           }
         />
         <ConversationView
-          key={thread?.threadId ?? (missing ? "missing" : "empty")}
+          key={thread?.threadId ?? (loading ? `loading-${search.thread}` : missing ? "missing" : "empty")}
           thread={thread}
+          loading={loading}
           missing={missing}
           loadedAt={loadedAt}
           currentUserId={shell.user.id}

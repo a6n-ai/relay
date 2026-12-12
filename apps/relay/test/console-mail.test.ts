@@ -1,7 +1,7 @@
 import { env, runInDurableObject, SELF } from "cloudflare:test";
 import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import { parseMailSearch } from "../src/components/mail/mail-search";
+import { mailListDeps, parseMailSearch } from "../src/components/mail/mail-search";
 import { requireActor } from "../src/console/actor";
 import { createAddress, createAddressGrant, createPersonalAddress } from "../src/core/addresses";
 import type { InboundJob } from "../src/core/jobs";
@@ -682,6 +682,15 @@ describe("Mail SSR and navigation", { timeout: 60_000 }, () => {
     const msgHtml = await (await SELF.fetch(`${ORIGIN}/messages/${res.messageId}`, { headers: { cookie: t.cookie } })).text();
     expect(msgHtml).toContain('href="https://example.com/help"');
     expect(msgHtml).toContain('target="_blank"');
+  });
+});
+
+describe("mailListDeps", () => {
+  it("leaves the open conversation out, so choosing one does not reload the list", () => {
+    const a = mailListDeps(parseMailSearch({ tab: "unread", appId: "app_1", thread: "thr_1" }));
+    const b = mailListDeps(parseMailSearch({ tab: "unread", appId: "app_1", thread: "thr_2" }));
+    expect(a).toEqual(b);
+    expect(a).toEqual({ tab: "unread", appId: "app_1", addressId: undefined, cursor: undefined });
   });
 });
 

@@ -2,6 +2,7 @@ import { Avatar } from "@foundry/ui/admin/avatar";
 import { Button } from "@foundry/ui/admin/button";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { cn } from "@foundry/ui/cn";
+import { Skeleton } from "@foundry/ui/skeleton";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon, MailOpenIcon, PaperclipIcon } from "lucide-react";
 import { Fragment, useState } from "react";
@@ -29,6 +30,7 @@ type ImageOverride = { htmlSafe: string | null; blockedRemote: number };
 
 export function ConversationView({
   thread,
+  loading,
   missing,
   loadedAt,
   currentUserId,
@@ -36,6 +38,7 @@ export function ConversationView({
   onLoadImages,
 }: {
   thread: ThreadDetailView | null;
+  loading?: boolean;
   missing?: boolean;
   loadedAt: number;
   currentUserId: string;
@@ -65,6 +68,16 @@ export function ConversationView({
           title="Conversation not found"
           description="It doesn't exist or isn't shared with you."
         />
+      </main>
+    );
+  }
+
+  if (loading) {
+    return (
+      <main aria-label="Conversation" aria-busy className={cn("grid min-h-0 content-start gap-4 p-5", !search.thread && "max-[699px]:hidden")}>
+        <Skeleton className="h-10 w-2/3" />
+        <Skeleton className="h-24 w-3/4" />
+        <Skeleton className="ml-auto h-20 w-2/3" />
       </main>
     );
   }

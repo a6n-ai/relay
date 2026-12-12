@@ -18,3 +18,8 @@ export function parseMailSearch(raw: Record<string, unknown>): MailSearch {
     cursor: str(raw.cursor),
   };
 }
+
+// What the list depends on. The open conversation is left out: choosing one must not reload the list.
+export function mailListDeps(s: MailSearch) {
+  return { tab: s.tab, appId: s.appId, addressId: s.addressId, cursor: s.cursor };
+}

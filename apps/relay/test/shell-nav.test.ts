@@ -72,13 +72,13 @@ describe("createItems", () => {
 });
 
 describe("sectionTabs", () => {
-  it("lists Messages tabs and follows the dir search", () => {
-    expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)).toMatchObject({ title: "Messages", active: "sent" });
+  it("lists the Mail tabs and follows the dir search", () => {
+    expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)).toMatchObject({ title: "Mail", active: "sent" });
     expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)?.tabs.map((t) => t.label)).toEqual(["Received", "Sent", "Failed", "Suppressed"]);
   });
 
-  it("keeps the Messages tabs on a message page, and has none on a page without sections", () => {
-    expect(sectionTabs(grantsFor(["owner"]), "/messages/abc", {}, pageOf)).toMatchObject({ title: "Messages", active: "sent" });
+  it("keeps the Mail tabs on a message page, and has none on a page without sections", () => {
+    expect(sectionTabs(grantsFor(["owner"]), "/messages/abc", {}, pageOf)).toMatchObject({ title: "Mail", active: "sent" });
     expect(sectionTabs(grantsFor(["owner"]), "/domains", {}, pageOf)).toBeNull();
   });
 
@@ -89,7 +89,7 @@ describe("sectionTabs", () => {
   });
 
   it("lists Received with the other message tabs, and keeps them while you read mail", () => {
-    expect(sectionTabs(grantsFor(["owner"]), "/mail", {}, pageOf)).toMatchObject({ title: "Messages", active: "received" });
+    expect(sectionTabs(grantsFor(["owner"]), "/mail", {}, pageOf)).toMatchObject({ title: "Mail", active: "received" });
     expect(sectionTabs(grantsFor(["billing"]), "/messages", {}, pageOf)?.tabs.map((t) => t.label) ?? []).not.toContain("Received");
   });
 
