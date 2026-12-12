@@ -4,6 +4,7 @@ import Globe from "lucide-react/icons/globe";
 import Ban from "lucide-react/icons/ban";
 import FileText from "lucide-react/icons/file-text";
 import KeyRound from "lucide-react/icons/key-round";
+import Inbox from "lucide-react/icons/inbox";
 import Send from "lucide-react/icons/send";
 import SlidersHorizontal from "lucide-react/icons/sliders-horizontal";
 import TriangleAlert from "lucide-react/icons/triangle-alert";
@@ -15,7 +16,6 @@ import LayoutGrid from "lucide-react/icons/layout-grid";
 import UserPlus from "lucide-react/icons/user-plus";
 import LayoutDashboard from "lucide-react/icons/layout-dashboard";
 import List from "lucide-react/icons/list";
-import Mail from "lucide-react/icons/mail";
 import Megaphone from "lucide-react/icons/megaphone";
 import Settings from "lucide-react/icons/settings";
 import Shield from "lucide-react/icons/shield";
@@ -56,12 +56,12 @@ const NAV: RawGroup[] = [
     id: "work",
     items: [
       { id: "overview", to: "/", icon: LayoutDashboard },
-      { id: "mail", to: "/mail", icon: Mail, need: { mailbox: ["read"] } },
       {
         id: "messages",
         to: "/messages",
         icon: Send,
         children: [
+          { id: "received", icon: Inbox, label: "Received", to: "/mail", need: { mailbox: ["read"] } },
           { id: "sent", icon: Send, label: "Sent", to: "/messages", search: { dir: "out" }, need: { log: ["read"] } },
           { id: "failures", icon: TriangleAlert, to: "/messages/failures", need: { mailbox: ["read"] } },
           { id: "suppressions", icon: Ban, to: "/messages/suppressions", need: { sending: ["read"] } },
@@ -155,7 +155,7 @@ export function activeNav(
   search: Record<string, unknown>,
 ): { item: string; child?: string } | null {
   const item = NAV.flatMap((g) => g.items)
-    .filter((i) => matchesPath(pathname, i.to))
+    .filter((i) => matchesPath(pathname, i.to) || i.children?.some((c) => matchesPath(pathname, c.to)))
     .sort((a, b) => b.to.length - a.to.length)[0];
   if (!item) return null;
 

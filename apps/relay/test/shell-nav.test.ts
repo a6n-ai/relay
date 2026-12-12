@@ -42,7 +42,7 @@ describe("activeNav", () => {
   it.each([
     ["/campaigns/templates/abc", {}, { item: "campaigns", child: "templates" }],
     ["/campaigns/c1", {}, { item: "campaigns", child: "campaigns" }],
-    ["/mail", {}, { item: "mail" }],
+    ["/mail", {}, { item: "messages", child: "received" }],
     ["/messages", {}, { item: "messages", child: "sent" }],
     ["/messages/m1", {}, { item: "messages", child: "sent" }],
     ["/", {}, { item: "overview" }],
@@ -74,12 +74,23 @@ describe("createItems", () => {
 describe("sectionTabs", () => {
   it("lists Messages tabs and follows the dir search", () => {
     expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)).toMatchObject({ title: "Messages", active: "sent" });
-    expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)?.tabs.map((t) => t.label)).toEqual(["Sent", "Failed", "Suppressed"]);
+    expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)?.tabs.map((t) => t.label)).toEqual(["Received", "Sent", "Failed", "Suppressed"]);
   });
 
   it("keeps the Messages tabs on a message page, and has none on a page without sections", () => {
     expect(sectionTabs(grantsFor(["owner"]), "/messages/abc", {}, pageOf)).toMatchObject({ title: "Messages", active: "sent" });
     expect(sectionTabs(grantsFor(["owner"]), "/domains", {}, pageOf)).toBeNull();
+  });
+
+  it("has one entry for mail and messages, not two", () => {
+    const top = visibleNav(grantsFor(["owner"]), false, true, pageOf).flatMap((g) => g.items.map((i) => i.id));
+    expect(top).toContain("messages");
+    expect(top).not.toContain("mail");
+  });
+
+  it("lists Received with the other message tabs, and keeps them while you read mail", () => {
+    expect(sectionTabs(grantsFor(["owner"]), "/mail", {}, pageOf)).toMatchObject({ title: "Messages", active: "received" });
+    expect(sectionTabs(grantsFor(["billing"]), "/messages", {}, pageOf)?.tabs.map((t) => t.label) ?? []).not.toContain("Received");
   });
 
   it("gives an app its Overview, Webhooks and Settings tabs", () => {
