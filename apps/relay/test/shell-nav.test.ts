@@ -77,8 +77,8 @@ describe("sectionTabs", () => {
     expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)?.tabs.map((t) => t.label)).toEqual(["Sent", "Failed", "Suppressed"]);
   });
 
-  it("has no tabs on a detail page or a page without sections", () => {
-    expect(sectionTabs(grantsFor(["owner"]), "/messages/abc", {}, pageOf)).toBeNull();
+  it("keeps the Messages tabs on a message page, and has none on a page without sections", () => {
+    expect(sectionTabs(grantsFor(["owner"]), "/messages/abc", {}, pageOf)).toMatchObject({ title: "Messages", active: "sent" });
     expect(sectionTabs(grantsFor(["owner"]), "/domains", {}, pageOf)).toBeNull();
   });
 

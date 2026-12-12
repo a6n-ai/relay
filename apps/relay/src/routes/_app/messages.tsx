@@ -18,7 +18,7 @@ import { MESSAGE_STATUSES } from "../../shared/mail";
 import { status } from "../../components/lib/route-search";
 
 export const Route = createFileRoute("/_app/messages")({
-  staticData: { title: "Messages", copy: "Every email you send and receive, with its delivery status.", scoped: "all" },
+  staticData: { title: "Messages", copy: "Every email your apps send, with its delivery status. Mail you receive is in Mail.", scoped: "all" },
   validateSearch: (raw: Record<string, unknown>): MessagesSearch => parseMessagesSearch(raw),
   loaderDeps: ({ search }) => search,
   loader: ({ deps: { appId, ...rest } }) => fetchMessages({ data: { ...rest, app: appId } }),
