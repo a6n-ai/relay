@@ -1,0 +1,65 @@
+import { Button } from "@foundry/ui/button";
+import { Textarea } from "@foundry/ui/textarea";
+import { toast } from "@foundry/ui/toast";
+import { useRouter } from "@tanstack/react-router";
+import { type FormEvent, useRef, useState } from "react";
+import { replyFn } from "../../console/mail.fns";
+import type { ReplyView } from "../../shared/views";
+import { errorText } from "../lib/error-text";
+
+// The box under a conversation. A reader who cannot answer sees why, rather than no box at all.
+export function ReplyBox({ threadId, reply }: { threadId: string; reply: ReplyView }) {
+  const router = useRouter();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  // One key per compose: a second click on Send, or a retry after a dropped connection, is the same reply and goes out once.
+  const key = useRef(crypto.randomUUID());
+
+  if (!reply.allowed) {
+    return <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">{reply.reason}</p>;
+  }
+
+  async function send(e?: FormEvent) {
+    e?.preventDefault();
+    if (busy || !text.trim()) return;
+    setBusy(true);
+    try {
+      const res = await replyFn({ data: { threadId, text, idempotencyKey: key.current } });
+      if (res.status === "suppressed") {
+        toast.error("Not sent. That address asked not to get mail from you.");
+      } else {
+        toast.success("Reply sent");
+      }
+      setText("");
+      key.current = crypto.randomUUID();
+      await router.invalidate();
+    } catch (err) {
+      toast.error(errorText(err, "Could not send the reply. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={send} className="grid gap-2 border-t border-border p-3 sm:p-4">
+      <p className="truncate text-xs text-muted-foreground">
+        Reply to {reply.to} from {reply.from}
+      </p>
+      <Textarea
+        aria-label="Reply"
+        rows={3}
+        value={text}
+        placeholder="Write a reply"
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
+        }}
+      />
+      <div className="flex justify-end">
+        <Button type="submit" disabled={busy || !text.trim()}>
+          Send reply
+        </Button>
+      </div>
+    </form>
+  );
+}

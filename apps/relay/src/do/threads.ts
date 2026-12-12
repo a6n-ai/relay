@@ -43,6 +43,11 @@ export function resolveThreadOnInsert(
     clauses.push("rfc_message_id IN (SELECT value FROM json_each(?))");
     params.push(JSON.stringify(parents));
   }
+  if (parents.length > 0) {
+    // Mail we sent carries the Message-ID the mail service gave it, which we only know as its id; a reply quotes that id with the service's domain.
+    clauses.push("(direction = 'out' AND ses_message_id IN (SELECT value FROM json_each(?)))");
+    params.push(JSON.stringify(parents.map((id) => id.split("@")[0]!).filter(Boolean)));
+  }
   if (selfRfc) {
     clauses.push("instr(' ' || COALESCE(in_reply_to, '') || ' ', ' ' || ? || ' ') > 0");
     params.push(selfRfc);

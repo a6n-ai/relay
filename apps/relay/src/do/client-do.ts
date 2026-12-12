@@ -23,7 +23,7 @@ import { isPublicWebhookUrl, type WebhookInput, type WebhookPatch, type WebhookV
 import type { Env } from "../env";
 import type { InboundJob } from "../core/jobs";
 import { newId } from "../shared/ids";
-import { attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
+import { readReplyContext, type ReplyContext, attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
 import { backfillThreads } from "./threads";
 import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult } from "./inbound";
 import * as schema from "./client-schema";
@@ -47,7 +47,7 @@ import {
   type AudienceHookInput,
   type AudienceHookView,
 } from "./audience-hook";
-import type { MessageView, SendResult } from "./types";
+import type { MessageView, ReplyExtra, SendResult } from "./types";
 import type { AudiencePage, HookCall } from "../core/audience-protocol";
 import { createAutomationRow, deleteAutomationRow, earliestDue, enrolAutomations, listAutomationRows, nextAutomationAlarm, runDueAutomationRows, setAutomationEnabledRow, updateAutomationRow, type AutomationInput, type AutomationPatch } from "./automations";
 import { RelayError, codeOf, fail } from "../shared/errors";
@@ -82,6 +82,15 @@ const reasonRank = (column: SQLWrapper) =>
   sql`CASE ${column} WHEN 'complaint' THEN 4 WHEN 'bounce' THEN 3 WHEN 'unsubscribe' THEN 2 ELSE 1 END`;
 
 // The one pre-send check: a row that is gone, already settled or leased by another job never reaches a send.
+// Stored bare, sent in angle brackets: the headers a mail client threads by.
+function replyHeaders(row: { inReplyTo: string | null; rfcReferences: string | null }): { name: string; value: string }[] {
+  const bracket = (ids: string) => ids.split(/\s+/).filter(Boolean).map((id) => `<${id}>`).join(" ");
+  return [
+    ...(row.inReplyTo ? [{ name: "In-Reply-To", value: bracket(row.inReplyTo) }] : []),
+    ...(row.rfcReferences ? [{ name: "References", value: bracket(row.rfcReferences) }] : []),
+  ];
+}
+
 function claimGate<R extends { status: string; sesMessageId: string | null; claimedUntil: number | null }>(row: R | undefined, now: number): { gate: SendClaim } | { row: R } {
   if (!row) return { gate: { kind: "skip", reason: "missing" } };
   if (row.status !== "queued" || row.sesMessageId) {
@@ -120,10 +129,15 @@ export class ClientDO extends DurableObject<Env> {
     return { version: CLIENT_MIGRATIONS.length };
   }
 
-  async send(workspaceId: string, input: ResolvedSendInput): Promise<SendResult> {
+  async replyContext(workspaceId: string, threadId: string, access: MessageAccess): Promise<ReplyContext | null> {
+    await this.ready(workspaceId);
+    return readReplyContext(this.db, threadId, access);
+  }
+
+  async send(workspaceId: string, input: ResolvedSendInput, reply?: ReplyExtra): Promise<SendResult> {
     await this.ready(workspaceId);
     const data = resolvedSendSchema.parse(input);
-    if (!data.idempotencyKey) return this.create(workspaceId, data);
+    if (!data.idempotencyKey) return this.create(workspaceId, data, reply);
 
     const key = `${data.appId}:${data.idempotencyKey}`;
     // No await between this check and the set, so a same-key caller always finds the entry.
@@ -132,12 +146,12 @@ export class ClientDO extends DurableObject<Env> {
     const existing = this.findByKey(data.appId, data.idempotencyKey);
     if (existing) return existing;
 
-    const created = this.create(workspaceId, data).finally(() => this.inFlight.delete(key));
+    const created = this.create(workspaceId, data, reply).finally(() => this.inFlight.delete(key));
     this.inFlight.set(key, created);
     return created;
   }
 
-  private async create(workspaceId: string, data: ResolvedSendInput): Promise<SendResult> {
+  private async create(workspaceId: string, data: ResolvedSendInput, reply?: ReplyExtra): Promise<SendResult> {
     const limits = await this.limitsOrThrow(workspaceId, { forSender: data.from });
     if (isSuspended(limits.status)) throw new RelayError("workspace_suspended");
     const sender = limits.senders[data.from];
@@ -189,11 +203,24 @@ export class ClientDO extends DurableObject<Env> {
             subject: data.subject,
             text: data.text,
             htmlKey: suppressed ? null : htmlKey,
-            threadId: newId("thr"),
+            threadId: reply?.threadId ?? newId("thr"),
+            ...(reply
+              ? { writtenBy: reply.writtenBy, addressId: reply.addressId, inReplyTo: reply.inReplyTo, rfcReferences: reply.rfcReferences }
+              : {}),
             createdAt: now,
             updatedAt: now,
           })
           .run();
+        if (reply) {
+          this.db.insert(schema.messageMailbox).values({ messageId: id, addressId: reply.addressId, createdAt: now }).onConflictDoNothing().run();
+          this.ctx.storage.sql.exec(
+            `INSERT INTO thread_read (thread_id, user_id, read_at) VALUES (?, ?, ?)
+             ON CONFLICT (thread_id, user_id) DO UPDATE SET read_at = max(thread_read.read_at, excluded.read_at)`,
+            reply.threadId,
+            reply.writtenBy,
+            now,
+          );
+        }
         if (files.length && !suppressed) {
           this.db
             .insert(schema.attachment)
@@ -1087,7 +1114,7 @@ export class ClientDO extends DurableObject<Env> {
         html: body ? fill(body.html) : object ? fill(await object.text()) : null,
         text: body ? fill(body.text) : fill(row.text ?? ""),
         tags: { ws: workspaceId, msg: messageId },
-        ...(url ? { headers: listUnsubscribeHeaders(url) } : {}),
+        ...(url || row.inReplyTo || row.rfcReferences ? { headers: [...(url ? listUnsubscribeHeaders(url) : []), ...replyHeaders(row)] } : {}),
         ...(row.replyTo ? { replyTo: row.replyTo } : {}),
         ...(attachments.length ? { attachments } : {}),
       },

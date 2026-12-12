@@ -11,12 +11,33 @@ import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
 import { snippetFromText } from "../shared/mail-display";
 import { allows } from "../shared/permissions";
-import type { ThreadDetailView, ThreadMessageView, ThreadSummaryView } from "../shared/views";
+import type { ReplyView, ThreadDetailView, ThreadMessageView, ThreadSummaryView } from "../shared/views";
 import { heldCidImages, messageAccess } from "./inbox";
 import type { Principal } from "./principal";
 
 function requireMailboxRead(p: Principal) {
   if (!allows(p.grants ?? [], { mailbox: ["read"] })) throw new RelayError("forbidden");
+}
+
+function requireMailboxSend(p: Principal) {
+  if (!allows(p.grants ?? [], { mailbox: ["send"] })) throw new RelayError("forbidden");
+}
+
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const htmlFromText = (text: string) => `<div style="white-space:pre-wrap">${escapeHtml(text)}</div>`;
+
+async function replyState(env: Env, p: Principal, threadId: string, access: Awaited<ReturnType<typeof messageAccess>>): Promise<ReplyView> {
+  const no = (reason: string): ReplyView => ({ allowed: false, reason, from: null, to: null });
+  if (!allows(p.grants ?? [], { mailbox: ["send"] })) return no("Your role cannot send mail.");
+  const ctx = await clientFor(env, p.workspaceId).replyContext(p.workspaceId, threadId, access);
+  if (!ctx) return no("There is no received message in this conversation to reply to.");
+  const [box] = await coreDb(env)
+    .select({ email: address.email, canSend: address.canSend })
+    .from(address)
+    .where(and(eq(address.id, ctx.addressId), eq(address.workspaceId, p.workspaceId)));
+  if (!box) return no("The mailbox this arrived at no longer exists.");
+  if (!box.canSend) return no("This mailbox only receives mail, so it cannot reply. Change it to send and receive in Domains.");
+  return { allowed: true, reason: null, from: box.email, to: ctx.to };
 }
 
 async function resolveAddressEmails(env: Env, workspaceId: string, addressIds: string[]): Promise<Map<string, string>> {
@@ -109,7 +130,8 @@ export async function getThread(
   );
   if (!detail) throw new RelayError("not found");
 
-  const [addresses, names] = await Promise.all([
+  const [reply, addresses, names] = await Promise.all([
+    replyState(env, p, threadId, access),
     resolveAddressEmails(env, p.workspaceId, detail.mailboxAddressIds),
     resolveUserNames(
       env,
@@ -150,6 +172,7 @@ export async function getThread(
     }),
     latestMessageId: detail.latestMessageId,
     messages,
+    reply,
     loadedAt: Date.now(),
   };
 }
@@ -160,4 +183,27 @@ export async function markThreadRead(env: Env, p: Principal, threadId: string): 
   const access = await messageAccess(env, p);
   const ok = await clientFor(env, p.workspaceId).markThreadRead(p.workspaceId, threadId, p.userId, access);
   if (!ok) throw new RelayError("not found");
+}
+
+// The browser sends only which conversation and what to say. The mailbox, recipient, subject and threading headers come from the received message.
+export async function replyToThread(env: Env, p: Principal, input: { threadId: string; text: string; idempotencyKey: string }) {
+  requireMailboxSend(p);
+  if (!p.userId) throw new RelayError("forbidden");
+  const access = await messageAccess(env, p);
+  const client = clientFor(env, p.workspaceId);
+  const ctx = await client.replyContext(p.workspaceId, input.threadId, access);
+  if (!ctx) throw new RelayError("not found");
+  const [box] = await coreDb(env)
+    .select({ email: address.email, canSend: address.canSend })
+    .from(address)
+    .where(and(eq(address.id, ctx.addressId), eq(address.workspaceId, p.workspaceId)));
+  if (!box) throw new RelayError("not found");
+  if (!box.canSend) throw new RelayError("mailbox cannot send");
+  const text = input.text.trim();
+  const sent = await client.send(
+    p.workspaceId,
+    { appId: ctx.appId, stream: "transactional", from: box.email, to: ctx.to, subject: ctx.subject, text, html: htmlFromText(text), idempotencyKey: input.idempotencyKey },
+    { threadId: input.threadId, writtenBy: p.userId, addressId: ctx.addressId, inReplyTo: ctx.inReplyTo, rfcReferences: ctx.references.join(" ") || null },
+  );
+  return { messageId: sent.messageId, status: sent.status, duplicate: sent.duplicate };
 }

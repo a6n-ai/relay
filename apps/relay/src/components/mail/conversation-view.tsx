@@ -10,6 +10,7 @@ import type { MailDeliveryStatus, ThreadDetailView, ThreadMessageView } from "..
 import { LetterFrame } from "../letter-view";
 import { LinkifiedText } from "../linkified-text";
 import { previewHint } from "../messages/preview-hint";
+import { ReplyBox } from "./reply-box";
 import { dayKey, formatDaySeparator, formatMessageTime } from "./mail-dates";
 import type { MailSearch } from "./mail-search";
 
@@ -161,6 +162,7 @@ export function ConversationView({
           );
         })}
       </div>
+      <ReplyBox threadId={thread.threadId} reply={thread.reply} />
     </main>
   );
 }

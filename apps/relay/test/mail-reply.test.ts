@@ -1,0 +1,179 @@
+import { env, SELF } from "cloudflare:test";
+import { and, eq } from "drizzle-orm";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { requireActor } from "../src/console/actor";
+import { createAddress, createAddressGrant } from "../src/core/addresses";
+import type { InboundJob } from "../src/core/jobs";
+import { coreDb } from "../src/db/core/client";
+import { sendingDomain } from "../src/db/core/schema";
+import { securityDb } from "../src/db/security/client";
+import { app, member, user } from "../src/db/security/schema";
+import { clientFor } from "../src/do/client";
+import { getThread, listThreads, replyToThread } from "../src/services/mail";
+import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
+import { applyMigrations } from "./migrate";
+
+beforeAll(async () => {
+  await applyMigrations();
+});
+
+beforeEach(() => {
+  vi.spyOn(env.SEND, "send").mockResolvedValue(undefined as never);
+});
+afterEach(() => vi.restoreAllMocks());
+
+const db = securityDb(env);
+
+async function tenant(slug: string, kind: "both" | "inbox" = "both") {
+  const cookie = await cookieFor(`${slug}-owner@example.com`, "user");
+  const workspaceId = await createWorkspace(cookie, slug);
+  await setActive(cookie, workspaceId);
+  const [a] = await db.insert(app).values({ workspaceId, name: "App A", slug: "a" }).returning();
+  await coreDb(env).insert(sendingDomain).values({ workspaceId, domain: `${slug}.test`, sesRegion: "ap-south-1", status: "verified" });
+  const { id: addressId } = await createAddress(env, { workspaceId, appId: a.id, email: `support@${slug}.test`, kind, canSend: kind !== "inbox" });
+  const owner = await requireActor(env, headersFor(cookie));
+  return { workspaceId, appId: a.id, addressId, owner, slug, cookie };
+}
+
+type T = Awaited<ReturnType<typeof tenant>>;
+
+const eml = (o: { from: string; to: string; subject: string; messageId: string; inReplyTo?: string; text: string }) =>
+  new TextEncoder().encode(
+    [
+      `Authentication-Results: mx; dmarc=pass header.from=${o.from.slice(o.from.indexOf("@") + 1)}`,
+      `From: ${o.from}`,
+      `To: ${o.to}`,
+      `Subject: ${o.subject}`,
+      `Message-ID: <${o.messageId}>`,
+      ...(o.inReplyTo ? [`In-Reply-To: <${o.inReplyTo}>`] : []),
+      "Date: Tue, 01 Jul 2025 10:00:00 +0000",
+      "Content-Type: text/plain; charset=utf-8",
+      "",
+      o.text,
+    ].join("\r\n"),
+  ).buffer as ArrayBuffer;
+
+async function arrive(t: T, o: { from?: string; subject: string; messageId: string; inReplyTo?: string; text: string; at: number }) {
+  const from = o.from ?? "sam@example.com";
+  const to = `support@${t.slug}.test`;
+  const rawKey = `ws/${t.workspaceId}/raw/2026/12/${crypto.randomUUID()}.eml`;
+  await env.MAIL.put(rawKey, eml({ from, to, subject: o.subject, messageId: o.messageId, inReplyTo: o.inReplyTo, text: o.text }));
+  const job: InboundJob = {
+    workspaceId: t.workspaceId,
+    appId: t.appId,
+    addressId: t.addressId,
+    rawKey,
+    envelopeFrom: from,
+    envelopeTo: to,
+    authResults: "mx; dmarc=pass",
+    receivedAt: o.at,
+  };
+  await clientFor(env, t.workspaceId).ingestInbound(t.workspaceId, job);
+}
+
+const firstThread = async (t: T) => (await listThreads(env, t.owner, { tab: "all" })).rows[0]!.threadId;
+
+describe("replying to a conversation", { timeout: 60_000 }, () => {
+  it("sends from the mailbox the mail arrived at, to the sender, inside the same conversation", async () => {
+    const t = await tenant("rp-basic");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Where is it?", at: 1000 });
+    const threadId = await firstThread(t);
+
+    const sent = await replyToThread(env, t.owner, { threadId, text: "On its way.\nThanks", idempotencyKey: "compose-1" });
+    expect(sent.status).toBe("queued");
+
+    const detail = await getThread(env, t.owner, threadId);
+    expect(detail.messages.map((m) => [m.direction, m.text])).toEqual([["in", "Where is it?"], ["out", "On its way.\nThanks"]]);
+    expect(detail.messages[1]).toMatchObject({ fromEmail: "support@rp-basic.test", toEmail: "sam@example.com", subject: "Re: Order 1", writtenBy: t.owner.userId });
+
+    const claim = await clientFor(env, t.workspaceId).claimSend(t.workspaceId, sent.messageId);
+    expect(claim.kind).toBe("send");
+    if (claim.kind !== "send") return;
+    expect(claim.request).toMatchObject({ from: "support@rp-basic.test", to: "sam@example.com", subject: "Re: Order 1" });
+    expect(claim.request.headers).toEqual(expect.arrayContaining([{ name: "In-Reply-To", value: "<m1@x>" }, { name: "References", value: "<m1@x>" }]));
+  });
+
+  it("keeps a customer's answer to the sent reply in the same conversation", async () => {
+    const t = await tenant("rp-thread");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Where is it?", at: 1000 });
+    const threadId = await firstThread(t);
+    const sent = await replyToThread(env, t.owner, { threadId, text: "On its way", idempotencyKey: "compose-2" });
+    await clientFor(env, t.workspaceId).claimSend(t.workspaceId, sent.messageId);
+    await clientFor(env, t.workspaceId).markSent(t.workspaceId, sent.messageId, "0100sesid-000000");
+
+    await arrive(t, { subject: "Re: Order 1", messageId: "m2@x", inReplyTo: "0100sesid-000000@ap-south-1.amazonses.com", text: "Thanks!", at: 3000 });
+
+    const rows = (await listThreads(env, t.owner, { tab: "all" })).rows;
+    expect(rows).toHaveLength(1);
+    expect((await getThread(env, t.owner, threadId)).messages).toHaveLength(3);
+  });
+
+  it("sends once when the same compose is submitted twice", async () => {
+    const t = await tenant("rp-once");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
+    const threadId = await firstThread(t);
+    const a = await replyToThread(env, t.owner, { threadId, text: "One", idempotencyKey: "same" });
+    const b = await replyToThread(env, t.owner, { threadId, text: "One", idempotencyKey: "same" });
+    expect(b.messageId).toBe(a.messageId);
+    expect((await getThread(env, t.owner, threadId)).messages).toHaveLength(2);
+  });
+
+  it("says why a mailbox that only receives cannot reply, and refuses the send", async () => {
+    const t = await tenant("rp-inbox", "inbox");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
+    const threadId = await firstThread(t);
+    const detail = await getThread(env, t.owner, threadId);
+    expect(detail.reply).toMatchObject({ allowed: false, reason: expect.stringContaining("only receives") });
+    await expect(replyToThread(env, t.owner, { threadId, text: "Hello", idempotencyKey: "k" })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("offers a reply with its addresses when the mailbox can send", async () => {
+    const t = await tenant("rp-offer");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
+    const detail = await getThread(env, t.owner, await firstThread(t));
+    expect(detail.reply).toEqual({ allowed: true, reason: null, from: "support@rp-offer.test", to: "sam@example.com" });
+  });
+
+  it("does not let a member without the mailbox grant reply to its conversations", async () => {
+    const t = await tenant("rp-grant");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
+    const threadId = await firstThread(t);
+    const cookie = await addMember(t.workspaceId, "rp-grant-member@example.com", "member");
+    const actor = await requireActor(env, headersFor(cookie));
+    await expect(replyToThread(env, actor, { threadId, text: "Hello", idempotencyKey: "k" })).rejects.toMatchObject({ status: 404 });
+
+    const [u] = await db.select({ id: user.id }).from(user).where(eq(user.email, "rp-grant-member@example.com"));
+    const [m] = await db.select({ id: member.id }).from(member).where(and(eq(member.organizationId, t.workspaceId), eq(member.userId, u.id)));
+    await createAddressGrant(env, { workspaceId: t.workspaceId, addressId: t.addressId, memberId: m.id });
+    expect((await replyToThread(env, actor, { threadId, text: "Hello", idempotencyKey: "k2" })).status).toBe("queued");
+  });
+
+  it("refuses a role that cannot send mail", async () => {
+    const t = await tenant("rp-role");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
+    const threadId = await firstThread(t);
+    const cookie = await addMember(t.workspaceId, "rp-role-billing@example.com", "billing");
+    const actor = await requireActor(env, headersFor(cookie));
+    await expect(replyToThread(env, actor, { threadId, text: "Hello", idempotencyKey: "k" })).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("shows the reply box with who it goes to, or says why there is none", async () => {
+    const page = async (t: T) => {
+      const res = await SELF.fetch(`${ORIGIN}/mail?thread=${await firstThread(t)}`, { headers: { cookie: t.cookie } });
+      expect(res.status).toBe(200);
+      return res.text();
+    };
+    const open = await tenant("rp-ssr-open");
+    await arrive(open, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
+    const openHtml = await page(open);
+    expect(openHtml).toContain("Send reply");
+    expect(openHtml).toContain("sam@example.com");
+    expect(openHtml).toContain("support@rp-ssr-open.test");
+
+    const closed = await tenant("rp-ssr-closed", "inbox");
+    await arrive(closed, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
+    const closedHtml = await page(closed);
+    expect(closedHtml).not.toContain("Send reply");
+    expect(closedHtml).toContain("only receives mail");
+  });
+});

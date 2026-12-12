@@ -11,6 +11,7 @@ export const ERRORS = {
   "workspace suspended": { status: 403, denied: true, copy: "This workspace is suspended, so changes are paused." },
   "no workspace": { status: 403, denied: true, copy: "Pick or create a workspace first." },
   "not a member": { status: 403, denied: true, copy: "You are not a member of this workspace." },
+  "mailbox cannot send": { status: 400, copy: "This mailbox only receives mail. Change it to send and receive before replying." },
   "not found": { status: 404, copy: "That item no longer exists. Refresh and try again." },
   "cross-origin write": { status: 403, copy: "This request was blocked. Reload the page and try again." },
   unauthorized: { status: 401, copy: "Your session has ended. Sign in again." },

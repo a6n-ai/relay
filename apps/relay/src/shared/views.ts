@@ -174,6 +174,9 @@ export type ThreadMessageView = {
   attachments: ThreadAttachmentView[];
 };
 
+// Whether the reader can answer this conversation, and if not, why, so the page can say so instead of hiding the box.
+export type ReplyView = { allowed: boolean; reason: string | null; from: string | null; to: string | null };
+
 export type ThreadDetailView = {
   threadId: string;
   appId: string;
@@ -183,4 +186,5 @@ export type ThreadDetailView = {
   mailboxEmails: string[];
   latestMessageId: string;
   messages: ThreadMessageView[];
+  reply: ReplyView;
 };

@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
-import { orMissing, read } from "./guard";
-import { READ } from "./needs";
+import { orMissing, read, run } from "./guard";
+import { READ, WRITE } from "./needs";
 import { getMessage } from "../services/inbox";
-import { getThread, listThreads } from "../services/mail";
+import { getThread, listThreads, replyToThread } from "../services/mail";
 import { appId, validate } from "./schemas";
 import { id } from "../services/schemas";
 import { MAIL_TABS } from "../shared/mail";
@@ -53,3 +53,7 @@ export const fetchMailMessageImages = createServerFn({ method: "GET" })
       }),
     ),
   );
+
+export const replyFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ threadId: id, text: z.string().trim().min(1).max(20_000), idempotencyKey: z.string().min(8).max(64) })))
+  .handler(({ data }) => run(WRITE("mailbox", "send"), (p) => replyToThread(env, p, data)));

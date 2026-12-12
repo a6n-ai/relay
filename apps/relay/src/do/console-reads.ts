@@ -806,6 +806,30 @@ export async function readThreadDetail(
   };
 }
 
+export type ReplyContext = { appId: string; addressId: string; to: string; subject: string; inReplyTo: string | null; references: string[] };
+
+// A reply answers the newest received message the reader can see, from the mailbox it arrived at.
+export function readReplyContext(db: Db, threadId: string, access: MessageAccess): ReplyContext | null {
+  const m = schema.message;
+  const rows = db
+    .select()
+    .from(m)
+    .where(and(eq(m.threadId, threadId), visibleTo(access)))
+    .orderBy(desc(m.createdAt), desc(m.id))
+    .all();
+  const target = rows.find((r) => r.direction === "in" && r.addressId && r.fromEmail);
+  if (!target) return null;
+  const subject = (target.subject ?? "").replace(/[\r\n]+/g, " ").trim();
+  return {
+    appId: target.appId,
+    addressId: target.addressId!,
+    to: target.fromEmail!,
+    subject: (/^re:/i.test(subject) ? subject : `Re: ${subject}`).slice(0, 200),
+    inReplyTo: target.rfcMessageId,
+    references: [...new Set([...referencedIds(target.rfcReferences), ...(target.rfcMessageId ? [target.rfcMessageId] : [])])].slice(-20),
+  };
+}
+
 export function markThreadReadRow(
   storage: DurableObjectStorage,
   threadId: string,
