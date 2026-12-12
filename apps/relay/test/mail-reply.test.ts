@@ -53,7 +53,7 @@ const eml = (o: { from: string; to: string; subject: string; messageId: string; 
     ].join("\r\n"),
   ).buffer as ArrayBuffer;
 
-async function arrive(t: T, o: { from?: string; subject: string; messageId: string; inReplyTo?: string; text: string; at: number }) {
+async function arrive(t: T, o: { from?: string; subject: string; messageId: string; inReplyTo?: string; text: string; at: number; addressId?: string }) {
   const from = o.from ?? "sam@example.com";
   const to = `support@${t.slug}.test`;
   const rawKey = `ws/${t.workspaceId}/raw/2026/12/${crypto.randomUUID()}.eml`;
@@ -61,7 +61,7 @@ async function arrive(t: T, o: { from?: string; subject: string; messageId: stri
   const job: InboundJob = {
     workspaceId: t.workspaceId,
     appId: t.appId,
-    addressId: t.addressId,
+    addressId: o.addressId ?? t.addressId,
     rawKey,
     envelopeFrom: from,
     envelopeTo: to,
@@ -175,5 +175,24 @@ describe("replying to a conversation", { timeout: 60_000 }, () => {
     const closedHtml = await page(closed);
     expect(closedHtml).not.toContain("Send reply");
     expect(closedHtml).toContain("only receives mail");
+  });
+
+  it("answers from the mailbox the reader may use when one letter reached two mailboxes", async () => {
+    const t = await tenant("rp-two");
+    const { id: second } = await createAddress(env, { workspaceId: t.workspaceId, appId: t.appId, email: "vip@rp-two.test", kind: "both", canSend: true });
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000, addressId: second });
+    const threadId = await firstThread(t);
+
+    const cookie = await addMember(t.workspaceId, "rp-two-member@example.com", "member");
+    const actor = await requireActor(env, headersFor(cookie));
+    const [u] = await db.select({ id: user.id }).from(user).where(eq(user.email, "rp-two-member@example.com"));
+    const [m] = await db.select({ id: member.id }).from(member).where(and(eq(member.organizationId, t.workspaceId), eq(member.userId, u.id)));
+    await createAddressGrant(env, { workspaceId: t.workspaceId, addressId: second, memberId: m.id });
+
+    expect((await getThread(env, actor, threadId)).reply).toMatchObject({ allowed: true, from: "vip@rp-two.test" });
+    const sent = await replyToThread(env, actor, { threadId, text: "Hello", idempotencyKey: "two-1" });
+    const claim = await clientFor(env, t.workspaceId).claimSend(t.workspaceId, sent.messageId);
+    expect(claim.kind === "send" && claim.request.from).toBe("vip@rp-two.test");
   });
 });

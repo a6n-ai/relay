@@ -819,10 +819,14 @@ export function readReplyContext(db: Db, threadId: string, access: MessageAccess
     .all();
   const target = rows.find((r) => r.direction === "in" && r.addressId && r.fromEmail);
   if (!target) return null;
+  // One letter can reach several mailboxes; the reply goes out from one this reader is allowed to use, never another's.
+  const linked = db.select({ addressId: schema.messageMailbox.addressId }).from(schema.messageMailbox).where(eq(schema.messageMailbox.messageId, target.id)).all();
+  const addressId = [target.addressId!, ...linked.map((l) => l.addressId)].find((id) => canSeeAddress(access, id));
+  if (!addressId) return null;
   const subject = (target.subject ?? "").replace(/[\r\n]+/g, " ").trim();
   return {
     appId: target.appId,
-    addressId: target.addressId!,
+    addressId,
     to: target.fromEmail!,
     subject: (/^re:/i.test(subject) ? subject : `Re: ${subject}`).slice(0, 200),
     inReplyTo: target.rfcMessageId,
