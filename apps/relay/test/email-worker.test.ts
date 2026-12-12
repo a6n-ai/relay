@@ -114,6 +114,32 @@ describe("email worker", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("logs which headers and verdict kinds arrive, never their values", async () => {
+    const a = await tenant("ew-shape");
+    await createAddress(env, { workspaceId: a.workspaceId, appId: a.appId, email: "shape@ew-shape.test", kind: "inbox" });
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const { message } = fakeMessage({
+      to: "shape@ew-shape.test",
+      headers: {
+        "authentication-results": "mx.example.net; dkim=pass header.d=secret-domain.test; spf=softfail smtp.mailfrom=who@secret-domain.test; dmarc=pass header.from=secret-domain.test",
+        "arc-authentication-results": "i=1; mx.example.net; arc=none",
+        subject: "private subject",
+      },
+    });
+
+    await receive(message);
+
+    const line = info.mock.calls.map((c) => c.map(String).join(" ")).find((l) => l.includes("inbound headers"))!;
+    expect(line).toContain("authentication-results");
+    expect(line).toContain("arc-authentication-results");
+    expect(line).toContain("mx.example.net");
+    expect(line).toContain("dkim=pass");
+    expect(line).toContain("spf=softfail");
+    expect(line).toContain("dmarc=pass");
+    expect(line).not.toContain("secret-domain");
+    expect(line).not.toContain("private subject");
+  });
+
   it("rejects a letter over 25 MiB before any lookup", async () => {
     const { message, setReject } = fakeMessage({ to: "big@ew-size.test", rawSize: 26_214_401 });
 

@@ -27,6 +27,15 @@ export async function receiveEmail(message: ForwardableEmailMessage, env: Env): 
     return;
   }
   const authResults = message.headers.get("authentication-results");
+  // Temporary: shows which verdict headers a real delivery carries and who wrote them. Names and verdict kinds only, no addresses, domains or subjects.
+  console.info(
+    "inbound headers",
+    JSON.stringify({
+      names: [...message.headers.keys()].filter((n) => /^(arc-)?authentication-results$|^received-spf$|^dkim-signature$/i.test(n)),
+      authserv: authResults?.split(";")[0]?.trim().slice(0, 64) ?? null,
+      verdicts: [...(authResults ?? "").matchAll(/\b(dkim|spf|dmarc|arc)=([a-z]+)/gi)].map((m) => `${m[1]}=${m[2]}`.toLowerCase()),
+    }),
+  );
   if (/\bdmarc=fail\b/i.test(authResults ?? "")) {
     message.setReject("Message failed DMARC");
     return;
