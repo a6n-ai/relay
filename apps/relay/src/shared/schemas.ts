@@ -31,7 +31,7 @@ const base64Content = z
   .string()
   .refine((c) => c.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(c), "attachment content must be base64")
   .refine((c) => (c.length / 4) * 3 - (c.endsWith("==") ? 2 : c.endsWith("=") ? 1 : 0) <= MAX_ATTACHMENT_BYTES, "attachment exceeds 5 MB");
-const attachmentSchema = z.object({
+export const attachmentSchema = z.object({
   filename: z
     .string()
     .min(1)
@@ -40,6 +40,8 @@ const attachmentSchema = z.object({
   contentType: z.string().min(1).max(100).refine(noLineBreak, "contentType must not contain line breaks"),
   content: base64Content,
 });
+
+export const attachmentsSchema = z.array(attachmentSchema).max(3);
 
 const sendInputSchema = z.object({
   appId: z.string().min(1),
@@ -56,7 +58,7 @@ const sendInputSchema = z.object({
   campaignId: z.string().min(1).optional(),
   fromName: z.string().max(100).refine(noLineBreak, "fromName must not contain line breaks").optional(),
   replyTo: emailSchema.optional(),
-  attachments: z.array(attachmentSchema).max(3).optional(),
+  attachments: attachmentsSchema.optional(),
 });
 
 export const sendBody = sendInputSchema.omit({ appId: true, campaignId: true });

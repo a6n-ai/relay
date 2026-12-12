@@ -8,6 +8,7 @@ import { getThread, listThreads, replyToThread } from "../services/mail";
 import { appId, validate } from "./schemas";
 import { id } from "../services/schemas";
 import { MAIL_TABS } from "../shared/mail";
+import { attachmentsSchema } from "../shared/schemas";
 
 const MAIL_READ = READ("mailbox", "read");
 
@@ -55,5 +56,5 @@ export const fetchMailMessageImages = createServerFn({ method: "GET" })
   );
 
 export const replyFn = createServerFn({ method: "POST" })
-  .validator(validate(z.object({ threadId: id, text: z.string().trim().min(1).max(20_000), html: z.string().max(200_000).optional(), idempotencyKey: z.string().min(8).max(64) })))
+  .validator(validate(z.object({ threadId: id, text: z.string().trim().min(1).max(20_000), html: z.string().max(200_000).optional(), attachments: attachmentsSchema.optional(), idempotencyKey: z.string().min(8).max(64) })))
   .handler(({ data }) => run(WRITE("mailbox", "send"), (p) => replyToThread(env, p, data)));

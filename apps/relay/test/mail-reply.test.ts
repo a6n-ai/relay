@@ -167,6 +167,7 @@ describe("replying to a conversation", { timeout: 60_000 }, () => {
     await arrive(open, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
     const openHtml = await page(open);
     expect(openHtml).toContain("Send reply");
+    expect(openHtml).toContain("Attach");
     expect(openHtml).toContain("sam@example.com");
     expect(openHtml).toContain("support@rp-ssr-open.test");
 
@@ -220,5 +221,23 @@ describe("replying to a conversation", { timeout: 60_000 }, () => {
     await expect(
       replyToThread(env, t.owner, { threadId, text: "x", html: "<script>alert(1)</script>", idempotencyKey: "empty-1" }),
     ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("sends the files attached to a reply, up to three, each within the size limit", async () => {
+    const t = await tenant("rp-files");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
+    const threadId = await firstThread(t);
+    const file = (name: string) => ({ filename: name, contentType: "text/plain", content: btoa(`file ${name}`) });
+
+    const sent = await replyToThread(env, t.owner, { threadId, text: "See attached", attachments: [file("a.txt"), file("b.txt")], idempotencyKey: "files-1" });
+    const claim = await clientFor(env, t.workspaceId).claimSend(t.workspaceId, sent.messageId);
+    if (claim.kind !== "send") throw new Error("expected a send");
+    expect(claim.request.attachments?.map((a) => a.filename)).toEqual(["a.txt", "b.txt"]);
+
+    await expect(
+      replyToThread(env, t.owner, { threadId, text: "Too many", attachments: ["1", "2", "3", "4"].map((n) => file(`${n}.txt`)), idempotencyKey: "files-2" }),
+    ).rejects.toMatchObject({ status: 400 });
+    const big = { filename: "big.bin", contentType: "application/octet-stream", content: "A".repeat(8 * 1024 * 1024) };
+    await expect(replyToThread(env, t.owner, { threadId, text: "Too big", attachments: [big], idempotencyKey: "files-3" })).rejects.toMatchObject({ status: 400 });
   });
 });
