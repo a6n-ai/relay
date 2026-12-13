@@ -1,7 +1,7 @@
-import { Badge } from "@foundry/ui/badge";
+import { Badge } from "@foundry/ui/admin/badge";
 import { confirmAction } from "../../components/lib/run-action";
 import { NameField, TextField } from "../../components/form/text-field";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, Link, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { UsersIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";

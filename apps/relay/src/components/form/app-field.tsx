@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { ChoiceField } from "./choice-field";
-import { Label } from "@foundry/ui/label";
+import { Label } from "@foundry/ui/admin/label";
 import { Hint } from "./text";
 import { liveApps } from "../../shared/scope";
 

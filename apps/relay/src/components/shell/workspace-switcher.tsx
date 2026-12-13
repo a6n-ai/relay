@@ -1,5 +1,5 @@
 import { Avatar, AvatarFallback } from "@foundry/ui/avatar";
-import { Badge } from "@foundry/ui/badge";
+import { Badge } from "@foundry/ui/admin/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import { initials } from "@foundry/ui/initials";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@foundry/ui/sidebar";

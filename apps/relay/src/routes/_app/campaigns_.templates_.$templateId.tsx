@@ -1,7 +1,7 @@
-import { Button } from "@foundry/ui/button";
-import { Label } from "@foundry/ui/label";
+import { Button } from "@foundry/ui/admin/button";
+import { Label } from "@foundry/ui/admin/label";
 import { Switch } from "@foundry/ui/switch";
-import { Textarea } from "@foundry/ui/textarea";
+import { Textarea } from "@foundry/ui/admin/textarea";
 import { createFileRoute, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import { DangerCard } from "../../components/page/danger-card";

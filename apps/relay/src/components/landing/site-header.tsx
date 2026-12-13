@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import type { ReactNode } from "react";
 import "./landing.css";
 import { DOCS_BASE } from "../../shared/site";

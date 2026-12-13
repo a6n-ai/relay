@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { cn } from "@foundry/ui/cn";
-import { Label } from "@foundry/ui/label";
+import { Label } from "@foundry/ui/admin/label";
 import { Hint } from "./text";
 
 export function fieldDescribedBy(id: string, hint?: ReactNode, error?: string | null) {

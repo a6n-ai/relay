@@ -1,7 +1,7 @@
 import { Entity, EntityContent } from "@foundry/ui/admin/entity";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { Note, NoteLabel } from "@foundry/ui/admin/note";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import type { fetchDomains } from "../../console/domains.fns";
 import { type RowAction, RowMenu } from "../page/row-menu";
 import { StatusBadge } from "../page/status-badge";

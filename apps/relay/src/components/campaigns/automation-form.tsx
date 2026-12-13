@@ -1,5 +1,5 @@
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@foundry/ui/input-group";
-import { toast } from "@foundry/ui/toast";
+import { toast } from "@foundry/ui/admin/toast";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { createAutomationFn, deleteAutomationFn, updateAutomationFn } from "../../console/automations.fns";

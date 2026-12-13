@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
 import { useEffect, useState } from "react";
 import { FormActions, FormBody, FormError } from "../form/form-parts";

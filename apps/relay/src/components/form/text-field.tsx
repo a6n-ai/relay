@@ -1,10 +1,9 @@
 import { NAME_MAX } from "../../shared/limits";
 import type { ComponentProps, ReactNode } from "react";
-import { Input } from "@foundry/ui/input";
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@foundry/ui/input-group";
+import { Input } from "@foundry/ui/admin/input";
 import { Field, fieldDescribedBy } from "./field";
 
-type TextFieldProps = Omit<ComponentProps<"input">, "id" | "prefix"> & {
+type TextFieldProps = Omit<ComponentProps<"input">, "id" | "prefix" | "size"> & {
   id: string;
   label: ReactNode;
   hint?: ReactNode;
@@ -29,23 +28,7 @@ export function TextField({ id, label, hint, error, hideLabel, prefix, suffix, o
   };
   return (
     <Field id={id} label={label} hint={hint} error={error} hideLabel={hideLabel} className={wide ? undefined : "max-w-96"}>
-      {prefix || suffix ? (
-        <InputGroup>
-          {prefix ? (
-            <InputGroupAddon>
-              <InputGroupText>{prefix}</InputGroupText>
-            </InputGroupAddon>
-          ) : null}
-          <InputGroupInput {...control} />
-          {suffix ? (
-            <InputGroupAddon align="inline-end">
-              <InputGroupText>{suffix}</InputGroupText>
-            </InputGroupAddon>
-          ) : null}
-        </InputGroup>
-      ) : (
-        <Input {...control} />
-      )}
+      <Input {...control} prefix={prefix || undefined} suffix={suffix || undefined} />
     </Field>
   );
 }

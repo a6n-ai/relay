@@ -3,7 +3,7 @@ import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { Entity, EntityContent } from "@foundry/ui/admin/entity";
 import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
-import { Badge } from "@foundry/ui/badge";
+import { Badge } from "@foundry/ui/admin/badge";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { KeyRoundIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";

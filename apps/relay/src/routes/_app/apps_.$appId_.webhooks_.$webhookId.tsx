@@ -1,9 +1,9 @@
 import { Description, DescriptionList } from "@foundry/ui/admin/description";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
-import { toast } from "@foundry/ui/toast";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
+import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { SendIcon } from "lucide-react";
 import { useState } from "react";

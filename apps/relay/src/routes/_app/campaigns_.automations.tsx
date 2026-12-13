@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import WorkflowIcon from "lucide-react/icons/workflow";
 import { Switch } from "@foundry/ui/switch";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
@@ -10,7 +10,7 @@ import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { Toolbar } from "../../components/page/toolbar";
 import { Entity, EntityContent } from "@foundry/ui/admin/entity";
-import { Badge } from "@foundry/ui/badge";
+import { Badge } from "@foundry/ui/admin/badge";
 import { FormPanel } from "../../components/form/form-parts";
 import { PageHeader } from "../../components/shell/page-header";
 import { confirmAction, runAction } from "../../components/lib/run-action";

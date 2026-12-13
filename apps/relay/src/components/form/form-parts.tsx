@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { cn } from "@foundry/ui/cn";
 import { DialogClose } from "@foundry/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";

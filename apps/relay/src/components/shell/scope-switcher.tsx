@@ -1,7 +1,7 @@
 import { Avatar, AvatarFallback } from "@foundry/ui/avatar";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { initials } from "@foundry/ui/initials";
-import { Input } from "@foundry/ui/input";
+import { Input } from "@foundry/ui/admin/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
 import { Link, useLocation, useRouteContext, useSearch } from "@tanstack/react-router";
 import Check from "lucide-react/icons/check";

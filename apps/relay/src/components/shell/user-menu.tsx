@@ -1,5 +1,5 @@
 import { Avatar, AvatarFallback } from "@foundry/ui/avatar";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import {
   DropdownMenu,
   DropdownMenuContent,

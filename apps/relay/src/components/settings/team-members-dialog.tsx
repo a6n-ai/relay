@@ -1,6 +1,6 @@
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
-import { Input } from "@foundry/ui/input";
+import { Input } from "@foundry/ui/admin/input";
 import { Switch } from "@foundry/ui/switch";
 import { useState } from "react";
 import { Hint } from "../form/text";

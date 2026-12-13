@@ -1,4 +1,4 @@
-import { Badge } from "@foundry/ui/badge";
+import { Badge } from "@foundry/ui/admin/badge";
 
 export const STATUS = {
   pending: { tone: "warning", label: "Pending" },

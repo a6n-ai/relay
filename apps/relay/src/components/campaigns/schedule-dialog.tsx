@@ -1,5 +1,5 @@
 import { TextField } from "../form/text-field";
-import { toast } from "@foundry/ui/toast";
+import { toast } from "@foundry/ui/admin/toast";
 import { type FormEvent, useState } from "react";
 import { scheduleCampaignFn } from "../../console/campaigns.fns";
 import { ChoiceControl } from "../form/choice-field";

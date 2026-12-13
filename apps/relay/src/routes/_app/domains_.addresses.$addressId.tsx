@@ -1,5 +1,5 @@
-import { Button } from "@foundry/ui/button";
-import { toast } from "@foundry/ui/toast";
+import { Button } from "@foundry/ui/admin/button";
+import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { UsersIcon } from "lucide-react";
 import { type FormEvent, type RefObject, useRef, useState } from "react";

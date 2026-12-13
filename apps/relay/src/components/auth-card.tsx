@@ -1,7 +1,7 @@
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { cn } from "@foundry/ui/cn";
-import { Input } from "@foundry/ui/input";
-import { Label } from "@foundry/ui/label";
+import { Input } from "@foundry/ui/admin/input";
+import { Label } from "@foundry/ui/admin/label";
 import { Link } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
 import { DOCS_BASE } from "../shared/site";

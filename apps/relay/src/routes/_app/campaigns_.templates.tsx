@@ -1,5 +1,5 @@
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import FileTextIcon from "lucide-react/icons/file-text";
 import { EmptyState } from "@foundry/ui/admin/empty-state";

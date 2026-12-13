@@ -1,4 +1,4 @@
-import { toast } from "@foundry/ui/toast";
+import { toast } from "@foundry/ui/admin/toast";
 import { errorText } from "./error-text";
 
 type Invalidate = () => Promise<void>;

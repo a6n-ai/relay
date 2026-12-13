@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { Link } from "@tanstack/react-router";
 import { Loader2Icon } from "lucide-react";
 import type { FileRouteTypes } from "../../routeTree.gen";

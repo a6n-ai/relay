@@ -1,4 +1,4 @@
-import { toast } from "@foundry/ui/toast";
+import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { confirmAction } from "../../components/lib/run-action";

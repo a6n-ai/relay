@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { MailIcon } from "lucide-react";
 import { type Crumb, PageHeader } from "../shell/page-header";
 import { EmptyState } from "@foundry/ui/admin/empty-state";

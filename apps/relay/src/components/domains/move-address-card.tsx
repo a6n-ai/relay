@@ -1,5 +1,5 @@
-import { Button } from "@foundry/ui/button";
-import { toast } from "@foundry/ui/toast";
+import { Button } from "@foundry/ui/admin/button";
+import { toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { moveAddressFn } from "../../console/domains.fns";

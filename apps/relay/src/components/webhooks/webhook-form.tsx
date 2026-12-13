@@ -1,5 +1,5 @@
-import { Checkbox } from "@foundry/ui/checkbox";
-import { Label } from "@foundry/ui/label";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { Label } from "@foundry/ui/admin/label";
 import { type FormEvent, useState } from "react";
 import { updateWebhookFn } from "../../console/webhooks.fns";
 import { TextField } from "../form/text-field";

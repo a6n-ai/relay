@@ -13,7 +13,7 @@ import { RowMenu } from "../../components/page/row-menu";
 import { Avatar } from "@foundry/ui/admin/avatar";
 import { Entity, EntityContent } from "@foundry/ui/admin/entity";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
-import { Badge } from "@foundry/ui/badge";
+import { Badge } from "@foundry/ui/admin/badge";
 import { FormPanel } from "../../components/form/form-parts";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { StatusBadge } from "../../components/page/status-badge";

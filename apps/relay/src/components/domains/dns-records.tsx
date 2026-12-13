@@ -1,7 +1,7 @@
 import { Collapse } from "@foundry/ui/admin/collapse";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { useState } from "react";
 import { fetchDomainRecords } from "../../console/domains.fns";
 import { errorText } from "../lib/error-text";

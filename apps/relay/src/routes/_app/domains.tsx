@@ -1,6 +1,6 @@
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
-import { toast } from "@foundry/ui/toast";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
+import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, Link, useRouter, useSearch } from "@tanstack/react-router";
 import { GlobeIcon } from "lucide-react";
 import { useState } from "react";

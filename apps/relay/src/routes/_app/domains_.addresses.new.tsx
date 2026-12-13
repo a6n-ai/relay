@@ -1,9 +1,9 @@
 import { ChoiceboxGroup, ChoiceboxGroupItem } from "@foundry/ui/admin/choicebox";
-import { toast } from "@foundry/ui/toast";
+import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { PageDenied } from "../../components/page/page-denied";
 import { errorText } from "../../components/lib/error-text";
 import { codeOf } from "../../shared/errors";

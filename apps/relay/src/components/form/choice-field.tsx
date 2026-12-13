@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { ChevronsUpDownIcon } from "lucide-react";
-import { Badge } from "@foundry/ui/badge";
+import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@foundry/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";

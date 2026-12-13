@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@foundry/ui/card";
 import { Link } from "@tanstack/react-router";
 import type { fetchOverview } from "../console/overview.fns";

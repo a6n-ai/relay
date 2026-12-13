@@ -1,5 +1,5 @@
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import ListFilter from "lucide-react/icons/list-filter";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";

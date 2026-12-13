@@ -1,5 +1,5 @@
 import { canReadApps } from "../../components/lib/scoped-load";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ListIcon } from "lucide-react";
 import { CONSENT_SHORT } from "../../components/lists/consent-labels";

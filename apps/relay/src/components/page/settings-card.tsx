@@ -7,7 +7,7 @@ import {
   FieldsetSubtitle,
   FieldsetTitle,
 } from "@foundry/ui/admin/fieldset";
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { type FormEvent, type ReactNode, type RefObject, useId } from "react";
 import { UnsavedGuard } from "./unsaved-guard";
 

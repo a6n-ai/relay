@@ -1,7 +1,7 @@
 import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
-import { Input } from "@foundry/ui/input";
-import { Label } from "@foundry/ui/label";
-import { Textarea } from "@foundry/ui/textarea";
+import { Input } from "@foundry/ui/admin/input";
+import { Label } from "@foundry/ui/admin/label";
+import { Textarea } from "@foundry/ui/admin/textarea";
 import { useState } from "react";
 import { canEditVisually, startsVisual } from "../editor/html";
 import { type MergeField, RichEditor } from "../editor/rich-editor";

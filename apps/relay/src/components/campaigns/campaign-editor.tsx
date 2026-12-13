@@ -1,8 +1,8 @@
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { NameField, TextField } from "../form/text-field";
-import { Checkbox } from "@foundry/ui/checkbox";
-import { Label } from "@foundry/ui/label";
-import { toast } from "@foundry/ui/toast";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { Label } from "@foundry/ui/admin/label";
+import { toast } from "@foundry/ui/admin/toast";
 import { useRouter, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import {

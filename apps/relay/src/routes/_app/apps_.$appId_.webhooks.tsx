@@ -1,5 +1,5 @@
-import { Badge } from "@foundry/ui/badge";
-import { Button } from "@foundry/ui/button";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
 import { Switch } from "@foundry/ui/switch";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { WebhookIcon } from "lucide-react";

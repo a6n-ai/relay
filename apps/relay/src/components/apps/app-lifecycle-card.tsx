@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/button";
+import { Button } from "@foundry/ui/admin/button";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { archiveAppFn, deleteAppFn, type fetchAppStanding, restoreAppFn } from "../../console/apps.fns";

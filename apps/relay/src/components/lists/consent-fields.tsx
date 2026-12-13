@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChoiceboxGroup, ChoiceboxGroupItem } from "@foundry/ui/admin/choicebox";
-import { Button } from "@foundry/ui/button";
-import { Textarea } from "@foundry/ui/textarea";
+import { Button } from "@foundry/ui/admin/button";
+import { Textarea } from "@foundry/ui/admin/textarea";
 import { CONSENT_LABEL } from "./consent-labels";
 import { Field } from "../form/field";
 import { type ConsentSource } from "../../shared/views";

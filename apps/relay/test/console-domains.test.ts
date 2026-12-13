@@ -374,7 +374,7 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
       expect(html).toContain(`aria-label="Copy name of record ${i + 1} for entity-pending.test"`);
       expect(html).toContain(`aria-label="Copy value of record ${i + 1} for entity-pending.test"`);
     }
-    expect(html).toMatch(/<button[^>]*>Check now<\/button>/);
+    expect(html).toMatch(/<button[^>]*>(<span[^>]*>)?Check now(<\/span>)?<\/button>/);
   });
 
   it("shows an address's facts under the title, with no card for Mail or App", async () => {

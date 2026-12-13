@@ -1,6 +1,6 @@
-import { Checkbox } from "@foundry/ui/checkbox";
-import { Label } from "@foundry/ui/label";
-import { toast } from "@foundry/ui/toast";
+import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { Label } from "@foundry/ui/admin/label";
+import { toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { deleteDomainFn, domainDeletePreview } from "../../console/domains.fns";
