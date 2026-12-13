@@ -345,6 +345,18 @@ describe("CampaignEditor's review", () => {
   });
 });
 
+describe("CampaignEditor and the fields Relay fills", () => {
+  it("previews them filled, and does not call them unavailable", () => {
+    const writes = { create: vi.fn(), update: vi.fn() };
+    const campaign = { ...existing(), html: '<p>Hi</p><p>{{postal_address}}</p><a href="{{unsubscribe_url}}">Leave</a>' };
+    render(<CampaignEditor campaign={campaign} lists={lists} writes={writes} onDone={vi.fn()} step="review" onStep={vi.fn()} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    const preview = document.querySelector("iframe")!.getAttribute("srcdoc")!;
+    expect(preview).toContain("Your postal address");
+    expect(preview).not.toContain("{{");
+  });
+});
+
 describe("CampaignEditor with the app's senders", () => {
   const writes = () => ({ create: vi.fn().mockResolvedValue({ id: "c9" }), update: vi.fn().mockResolvedValue(undefined) });
   const fill = () => {

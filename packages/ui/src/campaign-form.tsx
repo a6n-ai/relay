@@ -124,6 +124,9 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
+// Relay fills these two for every recipient, whatever merge fields the host offers.
+const FOOTER_SAMPLES: Record<string, string> = { postal_address: "Your postal address", unsubscribe_url: "#" };
+
 type Props = FormProps & {
   campaign?: Campaign;
   writes: CampaignWrites;
@@ -198,7 +201,9 @@ export function CampaignEditor({ campaign, lists, onDone, audience, senders = []
     }
   };
 
-  const unknown = findUnknownVariables(`${values.subject}\n${values.html}`, variables);
+  const known = [...variables, ...Object.keys(FOOTER_SAMPLES)];
+  const shown = { ...FOOTER_SAMPLES, ...samples };
+  const unknown = findUnknownVariables(`${values.subject}\n${values.html}`, known);
   const problems = unknown.map((k) => `The email uses {{${k}}}, which is not available.`);
   const names = values.listIds.map((id) => lists.find((l) => l.id === id)?.name ?? id);
   const sending = run !== undefined && !readOnly;
@@ -248,7 +253,7 @@ export function CampaignEditor({ campaign, lists, onDone, audience, senders = []
         </fieldset>
       ) : null}
       <p className="text-xs text-muted-foreground">An unsubscribe link and your postal address are added at the end if the email has none.</p>
-      <EmailPreview html={withFooter(values).html} samples={samples} />
+      <EmailPreview html={withFooter(values).html} samples={shown} />
     </div>
   );
 
@@ -326,8 +331,8 @@ export function CampaignEditor({ campaign, lists, onDone, audience, senders = []
                 </Field>
                 <EmailEditor
                   value={values.html}
-                  variables={variables}
-                  samples={samples}
+                  variables={known}
+                  samples={shown}
                   disabled={readOnly}
                   onChange={(html) => setValues((v) => ({ ...v, html, text: htmlToText(bodyOf(html)) }))}
                 />
