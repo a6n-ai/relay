@@ -5,6 +5,7 @@ import { Label } from "@foundry/ui/label";
 import { Entity, EntityContent, EntityList } from "@foundry/ui/admin/entity";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { Note } from "@foundry/ui/admin/note";
+import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { Switch } from "@foundry/ui/switch";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -43,7 +44,16 @@ import { appName } from "../../shared/scope";
 
 const DESCRIPTION = "Name, websites, senders and audience for this app.";
 
+const TABS = [
+  { value: "general", label: "General" },
+  { value: "senders", label: "Senders" },
+  { value: "audience", label: "Audience" },
+  { value: "advanced", label: "Advanced" },
+] as const;
+type Tab = (typeof TABS)[number]["value"];
+
 export const Route = createFileRoute("/_app/apps_/$appId_/settings")({
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({ tab: TABS.find((t) => t.value === s.tab)?.value }),
   loader: ({ params }) => loadApp(params.appId),
   pendingComponent: () => <FormSkeleton description={DESCRIPTION} crumbs={[{ label: "Apps", to: "/apps" }, { label: "Settings" }]} cards={3} />,
   component: AppSettingsPage,
@@ -53,6 +63,7 @@ function AppSettingsPage() {
   const data = Route.useLoaderData();
   const { appId } = Route.useParams();
   const { shell } = Route.useRouteContext();
+  const { tab = "general" } = Route.useSearch();
   const canWrite = useCan({ tenant: ["write"] });
   const crumbs: Crumb[] = [
     { label: "Apps", to: "/apps" },
@@ -66,13 +77,27 @@ function AppSettingsPage() {
   return (
     <>
       <PageHeader crumbs={crumbs} description={DESCRIPTION} badge={app.archivedAt ? <Badge variant="outline">Archived</Badge> : undefined} />
+      {/* One group at a time, so no page is a long run of cards. */}
+      <SearchTabs param="tab" tabs={standing ? [...TABS] : TABS.filter((t) => t.value !== "advanced")} />
       <FormPanel>
         {app.archivedAt ? <Note>This app is archived, so its settings can't change.</Note> : null}
-        <AppDetailsPanel appId={app.id} name={app.name} slug={app.slug} canWrite={editable} />
-        <AllowedWebsitesPanel appId={app.id} origins={origins} canWrite={editable} />
-        <DefaultSendersPanel appId={app.id} senders={senders} canWrite={editable} />
-        <AudiencePanel appId={app.id} hook={hook} canWrite={editable} bindWorkspaceId={shell.platformAdmin && !app.archivedAt ? (shell.active?.id ?? null) : null} />
-        {standing ? <AppLifecycleCard appId={app.id} appName={app.name} standing={standing} canWrite={canWrite} /> : null}
+        {tab === "general" ? (
+          <>
+            <AppDetailsPanel appId={app.id} name={app.name} slug={app.slug} canWrite={editable} />
+            <AllowedWebsitesPanel appId={app.id} origins={origins} canWrite={editable} />
+          </>
+        ) : null}
+        {tab === "senders" ? <DefaultSendersPanel appId={app.id} senders={senders} canWrite={editable} /> : null}
+        {tab === "audience" ? (
+          <AudiencePanel
+            appId={app.id}
+            appLabel={`${app.name} ${app.slug}`}
+            hook={hook}
+            canWrite={editable}
+            bindWorkspaceId={shell.platformAdmin && !app.archivedAt ? (shell.active?.id ?? null) : null}
+          />
+        ) : null}
+        {tab === "advanced" && standing ? <AppLifecycleCard appId={app.id} appName={app.name} standing={standing} canWrite={canWrite} /> : null}
       </FormPanel>
     </>
   );
@@ -255,11 +280,13 @@ type AudienceHook = Awaited<ReturnType<typeof fetchAudienceHook>>;
 
 function AudiencePanel({
   appId,
+  appLabel,
   hook,
   canWrite,
   bindWorkspaceId,
 }: {
   appId: string;
+  appLabel: string;
   hook: AudienceHook;
   canWrite: boolean;
   bindWorkspaceId: string | null;
@@ -307,6 +334,9 @@ function AudiencePanel({
     await confirmAction(() => setAudienceBindingFn({ data: { workspaceId: bindWorkspaceId, appId, binding } }), "App audience connected", () => router.invalidate());
   }
 
+  // Only the platform admin can connect a binding, and only the customer app this app belongs to is offered; an app that matches none is offered all.
+  const fits = AUDIENCE_BINDINGS.filter((b) => appLabel.toLowerCase().includes(AUDIENCE_BINDING_NAMES[b].toLowerCase()));
+  const offered = fits.length ? fits : AUDIENCE_BINDINGS;
   const editable = canWrite && hook && hook.kind !== "binding";
   // Nothing to offer must be undefined, or the card draws an empty footer for a reader.
   const extraActions =
@@ -331,7 +361,7 @@ function AudiencePanel({
           />
         ) : null}
         {bindWorkspaceId
-          ? AUDIENCE_BINDINGS.map((binding) => (
+          ? offered.map((binding) => (
               <ConfirmDialog
                 key={binding}
                 trigger={`Connect ${AUDIENCE_BINDING_NAMES[binding]}`}
