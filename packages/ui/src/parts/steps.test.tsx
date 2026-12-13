@@ -31,6 +31,17 @@ describe("Stepper", () => {
     await waitFor(() => expect(onStep).toHaveBeenCalledWith("b"));
   });
 
+  it("spins and cannot be pressed twice while the last step runs", async () => {
+    const onFinish = vi.fn(() => new Promise<void>(() => {}));
+    setup("c", { finish: { label: "Send now", onFinish } });
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Send now" });
+    expect(button.querySelector("[data-slot='spinner']")).toBeNull();
+    fireEvent.click(button);
+    await waitFor(() => expect(button.getAttribute("aria-busy")).toBe("true"));
+    expect(button.querySelector("[data-slot='spinner']")).toBeTruthy();
+    expect(button.disabled).toBe(true);
+  });
+
   it("shows why it is blocked and does not move", () => {
     const { onStep } = setup("a", {}, { a: "Add a subject line to continue." });
     expect(screen.getByText("Add a subject line to continue.")).toBeTruthy();

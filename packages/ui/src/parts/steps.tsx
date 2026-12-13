@@ -1,3 +1,4 @@
+import { Spinner } from "@foundry/ui/admin/spinner";
 import { Button } from "@foundry/ui/button";
 import { useState, type ReactNode } from "react";
 import { FormError, failureCopy } from "./error-state";
@@ -89,7 +90,8 @@ export function Stepper({ steps, step, onStep, onBefore, finish, actions }: Prop
             </Button>
           ) : null}
           {actions}
-          <Button className="ml-auto" disabled={Boolean(blocked) || state.pending} onClick={() => void go()}>
+          <Button className="ml-auto" aria-busy={state.pending} disabled={Boolean(blocked) || state.pending} onClick={() => void go()}>
+            {state.pending ? <Spinner size="sm" aria-hidden="true" /> : null}
             {last ? finish.label : "Continue"}
           </Button>
         </div>
