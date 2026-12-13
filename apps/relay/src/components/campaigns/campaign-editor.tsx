@@ -326,7 +326,7 @@ export function CampaignEditor({
               ) : null}
             </NoteContent>
           </Note>
-          <LetterPreview subject={subject} html={html} text={text} />
+          <LetterPreview subject={subject} {...withFooter({ html, text })} />
         </aside>
       </div>
 

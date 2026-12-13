@@ -9,16 +9,23 @@ const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
 const reason = (sender: string) => `You're receiving this because you subscribed to updates from ${sender}.`;
 const addressLine = (sender: string) => (sender ? `${sender} · {{postal_address}}` : "{{postal_address}}");
 
+// `{{footer}}` marks where the footer goes, so it takes that spot's font and colours. Unmarked, it goes at the end.
+const MARK = /\{\{\s*footer\s*\}\}/g;
+
 function footHtml(html: string, name: string): string {
   if (!html.trim()) return html;
   const sender = escapeHtml(name);
+  const marked = html.search(MARK) >= 0;
   const lines = [
     sender && !has(html, "unsubscribe_url") ? reason(sender) : "",
     has(html, "postal_address") ? "" : addressLine(sender),
-    has(html, "unsubscribe_url") ? "" : '<a href="{{unsubscribe_url}}" style="color:#6e6558;text-decoration:underline">Unsubscribe</a>',
-  ].filter(Boolean);
-  if (lines.length === 0) return html;
-  const block = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;border-top:1px solid #e5e5e5"><tr><td align="center" style="${STYLE}">${lines.join("<br/>")}</td></tr></table>`;
+    has(html, "unsubscribe_url") ? "" : `<a href="{{unsubscribe_url}}" style="color:${marked ? "inherit" : "#6e6558"};text-decoration:underline">Unsubscribe</a>`,
+  ]
+    .filter(Boolean)
+    .join("<br/>");
+  if (marked) return html.replace(MARK, () => lines);
+  if (!lines) return html;
+  const block = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;border-top:1px solid #e5e5e5"><tr><td align="center" style="${STYLE}">${lines}</td></tr></table>`;
   // A full document takes it inside <body>: after </html> some clients drop it.
   const end = html.toLowerCase().lastIndexOf("</body>");
   return end < 0 ? `${html}\n${block}` : `${html.slice(0, end)}${block}${html.slice(end)}`;
@@ -30,8 +37,11 @@ function footText(text: string, sender: string): string {
     sender && !has(text, "unsubscribe_url") ? reason(sender) : "",
     has(text, "postal_address") ? "" : addressLine(sender),
     has(text, "unsubscribe_url") ? "" : "Unsubscribe: {{unsubscribe_url}}",
-  ].filter(Boolean);
-  return lines.length === 0 ? text : `${text}\n\n--\n${lines.join("\n")}`;
+  ]
+    .filter(Boolean)
+    .join("\n");
+  if (text.search(MARK) >= 0) return text.replace(MARK, () => lines);
+  return lines ? `${text}\n\n--\n${lines}` : text;
 }
 
 export function withFooter(parts: { html: string; text: string }, sender?: string | null): { html: string; text: string } {

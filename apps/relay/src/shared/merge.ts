@@ -25,7 +25,8 @@ const HTML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "
 export function unknownMergeFields(template: string, opts?: { data?: boolean }): string[] {
   const unknown = new Set<string>();
   for (const [, name] of template.matchAll(TOKEN_RE)) {
-    if (name === UNSUBSCRIBE || (MERGE_FIELDS as readonly string[]).includes(name!)) continue;
+    // `footer` marks where a campaign's footer goes; scheduling replaces it.
+    if (name === UNSUBSCRIBE || name === "footer" || (MERGE_FIELDS as readonly string[]).includes(name!)) continue;
     if (opts?.data && DATA_KEY.test(name!)) continue;
     unknown.add(name!);
   }

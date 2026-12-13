@@ -126,8 +126,8 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-// Relay fills these two for every recipient, whatever merge fields the host offers.
-const FOOTER_SAMPLES: Record<string, string> = { postal_address: "Your postal address", unsubscribe_url: "#" };
+// Relay fills these for every campaign, whatever merge fields the host offers.
+const FOOTER_SAMPLES: Record<string, string> = { postal_address: "Your postal address", unsubscribe_url: "#", footer: "" };
 
 type Props = FormProps & {
   campaign?: Campaign;
@@ -254,7 +254,7 @@ export function CampaignEditor({ campaign, lists, onDone, audience, senders = []
           ) : null}
         </fieldset>
       ) : null}
-      <p className="text-xs text-muted-foreground">An unsubscribe link and your postal address are added at the end if the email has none.</p>
+      <p className="text-xs text-muted-foreground">An unsubscribe link and your postal address are added at the end if the email has none. Write {"{{footer}}"} where you want them instead.</p>
       <EmailPreview html={withFooter(values, footer?.names[values.fromEmail]).html} samples={shown} />
     </div>
   );

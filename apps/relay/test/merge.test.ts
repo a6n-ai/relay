@@ -31,7 +31,7 @@ describe("merge fields", () => {
   });
 
   it("reports only unknown fields", () => {
-    expect(unknownMergeFields("{{contact.phone}} {{unsubscribe_url}}")).toEqual(["contact.phone"]);
+    expect(unknownMergeFields("{{contact.phone}} {{unsubscribe_url}} {{footer}}")).toEqual(["contact.phone"]);
   });
 
   it("round-trips merge data and rejects bad json", () => {
