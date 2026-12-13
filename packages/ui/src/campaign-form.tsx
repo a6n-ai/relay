@@ -82,6 +82,8 @@ type FormProps = {
   audience?: AudienceProp;
   /** The app's verified senders, its default first. With any, From is picked from these and never typed. */
   senders?: string[];
+  /** What the added footer will say, so the preview shows it: the postal address and each sender's name. */
+  footer?: { address: string | null; names: Record<string, string> };
 };
 
 /** How the editor saves. A rejection's message is what the operator reads. */
@@ -142,7 +144,7 @@ type Props = FormProps & {
 };
 
 /** The campaign flow on a campaign the host already holds (none: a new one): Content, Audience, Review and Send. */
-export function CampaignEditor({ campaign, lists, onDone, audience, senders = [], writes, run, variables = CAMPAIGN_VARIABLES, samples = CAMPAIGN_VARIABLE_SAMPLES, step: stepProp, onStep }: Props) {
+export function CampaignEditor({ campaign, lists, onDone, audience, senders = [], footer, writes, run, variables = CAMPAIGN_VARIABLES, samples = CAMPAIGN_VARIABLE_SAMPLES, step: stepProp, onStep }: Props) {
   const [values, setValues] = useState<Values>(() => {
     const held = campaign ? valuesOf(campaign) : BLANK;
     // A draft holding some other address takes the default; a campaign already sent keeps what it was sent from.
@@ -202,7 +204,7 @@ export function CampaignEditor({ campaign, lists, onDone, audience, senders = []
   };
 
   const known = [...variables, ...Object.keys(FOOTER_SAMPLES)];
-  const shown = { ...FOOTER_SAMPLES, ...samples };
+  const shown = { ...FOOTER_SAMPLES, ...samples, ...(footer?.address ? { postal_address: footer.address } : {}) };
   const unknown = findUnknownVariables(`${values.subject}\n${values.html}`, known);
   const problems = unknown.map((k) => `The email uses {{${k}}}, which is not available.`);
   const names = values.listIds.map((id) => lists.find((l) => l.id === id)?.name ?? id);
@@ -253,7 +255,7 @@ export function CampaignEditor({ campaign, lists, onDone, audience, senders = []
         </fieldset>
       ) : null}
       <p className="text-xs text-muted-foreground">An unsubscribe link and your postal address are added at the end if the email has none.</p>
-      <EmailPreview html={withFooter(values).html} samples={shown} />
+      <EmailPreview html={withFooter(values, footer?.names[values.fromEmail]).html} samples={shown} />
     </div>
   );
 

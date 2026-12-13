@@ -629,6 +629,12 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     return templateOverrideRows(this.ctx.storage.sql, appId);
   }
+  // The From's display name, for the footer. A campaign still schedules without it.
+  private async senderName(workspaceId: string, from: string | null | undefined): Promise<string | null> {
+    if (!from) return null;
+    const limits = await this.limitsOrThrow(workspaceId, { forSender: from }).catch(() => null);
+    return limits?.senders[from]?.name ?? null;
+  }
   // Postal address is snapshotted here: a later Settings change does not alter a scheduled campaign.
   async scheduleCampaign(
     workspaceId: string,
@@ -637,13 +643,14 @@ export class ClientDO extends DurableObject<Env> {
     postalAddress: string | null,
   ): Promise<{ runSeq: number } | { problems: CampaignProblem[] }> {
     await this.ready(workspaceId);
+    const sender = await this.senderName(workspaceId, getCampaignRow(this.ctx.storage.sql, id)?.fromEmail);
     return this.ctx.storage.transactionSync((): { runSeq: number } | { problems: CampaignProblem[] } => {
       const row = getCampaignRow(this.ctx.storage.sql, id);
       if (!row) throw new RelayError("not found");
       if (row.status !== "draft") throw new RelayError("campaign not editable");
       const hookReady = this.ctx.storage.sql.exec("SELECT 1 FROM audience_hook WHERE app_id = ? AND enabled = 1", row.appId).toArray().length > 0;
       // Stored with its footer: the sent mail is rendered from this row.
-      const body = withFooter(row);
+      const body = withFooter(row, sender);
       const problems = campaignProblems({ ...row, ...body, hookReady }, postalAddress);
       if (problems.length > 0) return { problems };
       const runSeq = row.runSeq + 1;
@@ -805,7 +812,7 @@ export class ClientDO extends DurableObject<Env> {
     if (!c) throw new RelayError("not found");
     if (!c.fromEmail) throw new RelayError("sender_not_verified");
     const values = { ...MERGE_SAMPLES, "contact.email": to, postal_address: postalAddress ?? MERGE_SAMPLES.postal_address };
-    const body = withFooter(c);
+    const body = withFooter(c, await this.senderName(workspaceId, c.fromEmail));
     return this.send(workspaceId, {
       appId: c.appId,
       stream: "marketing",

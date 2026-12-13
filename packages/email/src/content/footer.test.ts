@@ -20,6 +20,12 @@ describe("withFooter", () => {
     expect(withFooter(own)).toEqual(own);
   });
 
+  it("says why the person got it and who sent it", () => {
+    const out = withFooter({ html: "<p>Hi</p>", text: "Hi" }, "Tom & Co");
+    expect(out.html).toContain("You're receiving this because you subscribed to updates from Tom &amp; Co.<br/>Tom &amp; Co · {{postal_address}}<br/><a ");
+    expect(out.text).toBe("Hi\n\n--\nYou're receiving this because you subscribed to updates from Tom & Co.\nTom & Co · {{postal_address}}\nUnsubscribe: {{unsubscribe_url}}");
+  });
+
   it("leaves an empty body empty, so it is still reported as missing", () => {
     expect(withFooter({ html: " ", text: "" })).toEqual({ html: " ", text: "" });
   });

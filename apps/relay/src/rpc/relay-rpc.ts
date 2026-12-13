@@ -5,6 +5,7 @@ import type { KeyPrincipal } from "../services/principal";
 import { logFailure } from "../core/log";
 import { deleteAudienceHook, getAudienceHook, setAudienceHook } from "../services/audience-hook";
 import {
+  campaignFooter,
   campaignSenders,
   campaignStats,
   cancelCampaign,
@@ -83,6 +84,10 @@ export class RelayRpc extends WorkerEntrypoint<Env> {
 
   async getMessage(apiKey: string, id: string) {
     return withPrincipal(this.env, apiKey, (p) => getMessage(this.env, p, id));
+  }
+
+  async campaignFooter(apiKey: string) {
+    return withPrincipal(this.env, apiKey, (p) => campaignFooter(this.env, p));
   }
 
   async campaignSenders(apiKey: string) {

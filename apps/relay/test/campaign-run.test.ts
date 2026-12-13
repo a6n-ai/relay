@@ -5,7 +5,7 @@ import { runCampaign, type CampaignStep } from "../src/jobs/campaign-workflow";
 import { ensureWorkspaceProfile } from "../src/core/workspace-profile";
 import type { ClientDO } from "../src/do/client-do";
 import { coreDb } from "../src/db/core/client";
-import { workspaceProfile } from "../src/db/core/schema";
+import { address, workspaceProfile } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
 import { workspace } from "../src/db/security/schema";
 import { applyMigrations, seedVerifiedSender } from "./migrate";
@@ -302,6 +302,17 @@ describe("campaign run", () => {
     const [row] = await rowsOf<{ html: string; text: string }>(stub, "SELECT html, text FROM campaign WHERE id = ?", c.id);
     expect(row.html).toContain('href="{{unsubscribe_url}}"');
     expect(row.text).toContain("{{postal_address}}");
+  });
+
+  it("names the sender in the footer it adds", async () => {
+    const { ws, stub } = await setup("footername");
+    await coreDb(env).update(address).set({ displayName: "Tiffin Grab" }).where(eq(address.email, "relay@a6n.ai"));
+    const list = await listWith(stub, ws, range(0, 3));
+    const c = ((await stub.createCampaign(ws, "app_1", "C")) as { id: string });
+    await stub.updateCampaign(ws, c.id, { subject: "Hi", html: "<p>Hello</p>", text: "Hello", fromEmail: "relay@a6n.ai", listIds: [list] });
+    await stub.scheduleCampaign(ws, c.id, Date.now() + 3_600_000, "1 Main St");
+    const [row] = await rowsOf<{ text: string }>(stub, "SELECT text FROM campaign WHERE id = ?", c.id);
+    expect(row.text).toContain("subscribed to updates from Tiffin Grab.");
   });
 
   it("sleeps until a future start time once", async () => {

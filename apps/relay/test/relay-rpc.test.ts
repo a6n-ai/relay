@@ -160,3 +160,13 @@ describe("RelayRpc send errors", () => {
     ).rejects.toThrow("unsubscribe link required");
   });
 });
+
+describe("RelayRpc.campaignFooter", () => {
+  it("gives the workspace postal address and the app's sender names", async () => {
+    const { rpc, key1, key2, ws, app1 } = await seed("rpc-footer");
+    await seedVerifiedSender(ws, app1, "rpc-footer.test");
+    await coreDb(env).update(address).set({ displayName: "Tiffin Grab" }).where(eq(address.email, "relay@rpc-footer.test"));
+    expect(await rpc.campaignFooter(key1)).toMatchObject({ names: { "relay@rpc-footer.test": "Tiffin Grab" } });
+    expect((await rpc.campaignFooter(key2)).names).toEqual({});
+  });
+});

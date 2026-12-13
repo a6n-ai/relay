@@ -357,6 +357,17 @@ describe("CampaignEditor and the fields Relay fills", () => {
   });
 });
 
+describe("CampaignEditor's footer preview", () => {
+  it("shows the sender's name and the real postal address", () => {
+    const writes = { create: vi.fn(), update: vi.fn() };
+    const footer = { address: "130 Westmore Drive", names: { "hello@shop.test": "Tiffin Grab" } };
+    render(<CampaignEditor campaign={existing()} lists={lists} writes={writes} onDone={vi.fn()} step="review" onStep={vi.fn()} footer={footer} />);
+    const preview = document.querySelector("iframe")!.getAttribute("srcdoc")!;
+    expect(preview).toContain("subscribed to updates from Tiffin Grab.");
+    expect(preview).toContain("130 Westmore Drive");
+  });
+});
+
 describe("CampaignEditor with the app's senders", () => {
   const writes = () => ({ create: vi.fn().mockResolvedValue({ id: "c9" }), update: vi.fn().mockResolvedValue(undefined) });
   const fill = () => {

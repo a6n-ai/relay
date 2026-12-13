@@ -4,10 +4,16 @@ const has = (body: string, field: string) => new RegExp(`\\{\\{\\s*${field}\\s*\
 
 const STYLE = "padding-top:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#6e6558";
 
-function footHtml(html: string): string {
+const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const reason = (sender: string) => `You're receiving this because you subscribed to updates from ${sender}.`;
+const addressLine = (sender: string) => (sender ? `${sender} · {{postal_address}}` : "{{postal_address}}");
+
+function footHtml(html: string, name: string): string {
   if (!html.trim()) return html;
+  const sender = escapeHtml(name);
   const lines = [
-    has(html, "postal_address") ? "" : "{{postal_address}}",
+    sender && !has(html, "unsubscribe_url") ? reason(sender) : "",
+    has(html, "postal_address") ? "" : addressLine(sender),
     has(html, "unsubscribe_url") ? "" : '<a href="{{unsubscribe_url}}" style="color:#6e6558;text-decoration:underline">Unsubscribe</a>',
   ].filter(Boolean);
   if (lines.length === 0) return html;
@@ -17,12 +23,16 @@ function footHtml(html: string): string {
   return end < 0 ? `${html}\n${block}` : `${html.slice(0, end)}${block}${html.slice(end)}`;
 }
 
-function footText(text: string): string {
+function footText(text: string, sender: string): string {
   if (!text.trim()) return text;
-  const lines = [has(text, "postal_address") ? "" : "{{postal_address}}", has(text, "unsubscribe_url") ? "" : "Unsubscribe: {{unsubscribe_url}}"].filter(Boolean);
+  const lines = [
+    sender && !has(text, "unsubscribe_url") ? reason(sender) : "",
+    has(text, "postal_address") ? "" : addressLine(sender),
+    has(text, "unsubscribe_url") ? "" : "Unsubscribe: {{unsubscribe_url}}",
+  ].filter(Boolean);
   return lines.length === 0 ? text : `${text}\n\n--\n${lines.join("\n")}`;
 }
 
-export function withFooter(parts: { html: string; text: string }): { html: string; text: string } {
-  return { html: footHtml(parts.html), text: footText(parts.text) };
+export function withFooter(parts: { html: string; text: string }, sender?: string | null): { html: string; text: string } {
+  return { html: footHtml(parts.html, sender ?? ""), text: footText(parts.text, sender ?? "") };
 }

@@ -1,3 +1,4 @@
+import { loadWorkspaceLimits } from "../core/limits";
 import { describeError } from "../core/log";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -95,6 +96,13 @@ export async function previewAudience(env: Env, p: Principal, id: string): Promi
 }
 
 /** The app's verified senders, its marketing default first: what a host's campaign screen offers as From. */
+/** What the footer of a campaign from this app will say: the workspace's postal address and each sender's name. */
+export async function campaignFooter(env: Env, p: KeyPrincipal): Promise<{ address: string | null; names: Record<string, string> }> {
+  const { postalAddress, senders } = await loadWorkspaceLimits(env, p.workspaceId);
+  const names = Object.fromEntries(Object.entries(senders).flatMap(([email, s]) => (s.appId === p.appId && s.name ? [[email, s.name]] : [])));
+  return { address: postalAddress ?? null, names };
+}
+
 export async function campaignSenders(env: Env, p: KeyPrincipal): Promise<string[]> {
   const [senders, preferred] = await Promise.all([
     verifiedSenders(env, p.workspaceId, p.appId),
