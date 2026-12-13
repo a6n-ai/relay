@@ -1,6 +1,7 @@
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
+import { withFooter } from "@relay/email/footer";
 import { htmlToText } from "@relay/email/text";
 import { CAMPAIGN_VARIABLES, CAMPAIGN_VARIABLE_SAMPLES, findUnknownVariables } from "@relay/email/variables";
 import type { Campaign, CampaignPatch, ListSummary } from "@relay/sdk";
@@ -246,7 +247,8 @@ export function CampaignEditor({ campaign, lists, onDone, audience, senders = []
           ) : null}
         </fieldset>
       ) : null}
-      <EmailPreview html={values.html} samples={samples} />
+      <p className="text-xs text-muted-foreground">An unsubscribe link and your postal address are added at the end if the email has none.</p>
+      <EmailPreview html={withFooter(values).html} samples={samples} />
     </div>
   );
 

@@ -4,6 +4,7 @@ import { ownedBy, ownedRaw, r2Keys } from "../core/r2-keys";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql, type SQLWrapper } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { brandDomain, IMPLIED_CONSENT_MS } from "../core/campaigns";
+import { withFooter } from "@relay/email/footer";
 import { campaignProblems, type CampaignProblem } from "../shared/campaign-problems";
 import { CHUNK_SIZE, ENQUEUE_BATCH } from "../core/campaign-run";
 import { contactValues, fillUnsubscribe, hasMergeToken, MERGE_SAMPLES, renderMerge, type MergeData } from "../shared/merge";
@@ -641,14 +642,18 @@ export class ClientDO extends DurableObject<Env> {
       if (!row) throw new RelayError("not found");
       if (row.status !== "draft") throw new RelayError("campaign not editable");
       const hookReady = this.ctx.storage.sql.exec("SELECT 1 FROM audience_hook WHERE app_id = ? AND enabled = 1", row.appId).toArray().length > 0;
-      const problems = campaignProblems({ ...row, hookReady }, postalAddress);
+      // Stored with its footer: the sent mail is rendered from this row.
+      const body = withFooter(row);
+      const problems = campaignProblems({ ...row, ...body, hookReady }, postalAddress);
       if (problems.length > 0) return { problems };
       const runSeq = row.runSeq + 1;
       this.ctx.storage.sql.exec(
-        "UPDATE campaign SET status = 'scheduled', scheduled_at = ?, run_seq = ?, postal_address = ?, cursor = NULL, recipients = 0, error = NULL, updated_at = ? WHERE id = ?",
+        "UPDATE campaign SET status = 'scheduled', scheduled_at = ?, run_seq = ?, postal_address = ?, html = ?, text = ?, cursor = NULL, recipients = 0, error = NULL, updated_at = ? WHERE id = ?",
         at,
         runSeq,
         postalAddress,
+        body.html,
+        body.text,
         Date.now(),
         id,
       );
@@ -800,14 +805,15 @@ export class ClientDO extends DurableObject<Env> {
     if (!c) throw new RelayError("not found");
     if (!c.fromEmail) throw new RelayError("sender_not_verified");
     const values = { ...MERGE_SAMPLES, "contact.email": to, postal_address: postalAddress ?? MERGE_SAMPLES.postal_address };
+    const body = withFooter(c);
     return this.send(workspaceId, {
       appId: c.appId,
       stream: "marketing",
       from: c.fromEmail,
       to,
       subject: `[Test] ${renderMerge(c.subject, values, "subject")}`,
-      html: renderMerge(c.html, values, "html"),
-      text: renderMerge(c.text, values, "text"),
+      html: renderMerge(body.html, values, "html"),
+      text: renderMerge(body.text, values, "text"),
     });
   }
   async previewAudience(

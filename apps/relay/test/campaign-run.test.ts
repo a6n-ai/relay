@@ -293,6 +293,17 @@ describe("campaign run", () => {
     expect(await stub.getCampaign(ws, c.id)).toMatchObject({ status: "draft" });
   });
 
+  it("schedules a campaign written without a footer, adding it to the stored email", async () => {
+    const { ws, stub } = await setup("footer");
+    const list = await listWith(stub, ws, range(0, 3));
+    const c = ((await stub.createCampaign(ws, "app_1", "C")) as { id: string });
+    await stub.updateCampaign(ws, c.id, { subject: "Hi", html: "<p>Hello</p>", text: "Hello", fromEmail: "relay@a6n.ai", listIds: [list] });
+    expect(await stub.scheduleCampaign(ws, c.id, Date.now() + 3_600_000, "1 Main St")).toHaveProperty("runSeq");
+    const [row] = await rowsOf<{ html: string; text: string }>(stub, "SELECT html, text FROM campaign WHERE id = ?", c.id);
+    expect(row.html).toContain('href="{{unsubscribe_url}}"');
+    expect(row.text).toContain("{{postal_address}}");
+  });
+
   it("sleeps until a future start time once", async () => {
     const { ws, stub } = await setup("future");
     const list = await listWith(stub, ws, range(0, 3));

@@ -12,6 +12,7 @@ import {
   testSendCampaignFn,
   updateCampaignFn,
 } from "../../console/campaigns.fns";
+import { withFooter } from "@relay/email/footer";
 import { campaignProblems } from "../../shared/campaign-problems";
 import { baselineFrom, isDirty } from "./campaign-dirty";
 import { DangerCard } from "../page/danger-card";
@@ -101,8 +102,8 @@ export function CampaignEditor({
     {
       fromEmail: campaign.fromEmail,
       subject: campaign.subject,
-      html: campaign.html,
-      text: campaign.text,
+      // Judged as it will be sent: scheduling adds the footer it lacks.
+      ...withFooter(campaign),
       listIds: campaign.listIds,
       audienceKind: campaign.audienceKind,
       hookReady,

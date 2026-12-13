@@ -336,6 +336,15 @@ describe("CampaignForm edit", () => {
   });
 });
 
+describe("CampaignEditor's review", () => {
+  it("previews the footer that will be added", () => {
+    const writes = { create: vi.fn(), update: vi.fn() };
+    render(<CampaignEditor campaign={existing()} lists={lists} writes={writes} onDone={vi.fn()} step="review" onStep={vi.fn()} />);
+    expect(document.querySelector("iframe")!.getAttribute("srcdoc")).toContain("Unsubscribe");
+    screen.getByText(/added at the end/);
+  });
+});
+
 describe("CampaignEditor with the app's senders", () => {
   const writes = () => ({ create: vi.fn().mockResolvedValue({ id: "c9" }), update: vi.fn().mockResolvedValue(undefined) });
   const fill = () => {

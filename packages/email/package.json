@@ -10,6 +10,7 @@
     "./sanitize": "./src/sanitize.ts",
     "./preheader": "./src/content/preheader.ts",
     "./text": "./src/content/text.ts",
+    "./footer": "./src/content/footer.ts",
     "./compat": "./src/content/compat.ts",
     "./variables": "./src/content/variables.ts"
   },
