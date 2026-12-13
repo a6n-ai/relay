@@ -11,6 +11,7 @@ import { useRelay } from "./provider";
 import { EmailEditor, bodyOf } from "./parts/email-editor";
 import { EmailPreview } from "./parts/email-preview";
 import { ErrorState, failureCopy } from "./parts/error-state";
+import { NativeSelect } from "./parts/native-select";
 import { Stepper } from "./parts/steps";
 
 export type AudienceSlot = {
@@ -74,7 +75,13 @@ function diff(next: Values, base: Values): CampaignPatch {
 
 type StepKey = "content" | "audience" | "review";
 
-type FormProps = { lists: ListSummary[]; onDone: (id: string) => void; audience?: AudienceProp };
+type FormProps = {
+  lists: ListSummary[];
+  onDone: (id: string) => void;
+  audience?: AudienceProp;
+  /** The app's verified senders, its default first. With any, From is picked from these and never typed. */
+  senders?: string[];
+};
 
 /** How the editor saves. A rejection's message is what the operator reads. */
 export type CampaignWrites = {
@@ -131,8 +138,13 @@ type Props = FormProps & {
 };
 
 /** The campaign flow on a campaign the host already holds (none: a new one): Content, Audience, Review and Send. */
-export function CampaignEditor({ campaign, lists, onDone, audience, writes, run, variables = CAMPAIGN_VARIABLES, samples = CAMPAIGN_VARIABLE_SAMPLES, step: stepProp, onStep }: Props) {
-  const [values, setValues] = useState<Values>(campaign ? valuesOf(campaign) : BLANK);
+export function CampaignEditor({ campaign, lists, onDone, audience, senders = [], writes, run, variables = CAMPAIGN_VARIABLES, samples = CAMPAIGN_VARIABLE_SAMPLES, step: stepProp, onStep }: Props) {
+  const [values, setValues] = useState<Values>(() => {
+    const held = campaign ? valuesOf(campaign) : BLANK;
+    // A draft holding some other address takes the default; a campaign already sent keeps what it was sent from.
+    const editable = !campaign || campaign.status === "draft";
+    return editable && senders.length > 0 && !senders.includes(held.fromEmail) ? { ...held, fromEmail: senders[0]! } : held;
+  });
   const [own, setOwn] = useState<StepKey>("content");
   const saved = useRef(campaign?.id);
   // Save draft and Continue can overlap; one save at a time, so the first never creates a second draft.
@@ -287,9 +299,26 @@ export function CampaignEditor({ campaign, lists, onDone, audience, writes, run,
                 <Field id="relay-cf-name" label="Name">
                   <Input id="relay-cf-name" value={values.name} disabled={readOnly} onChange={(e) => set("name", e.target.value)} />
                 </Field>
-                <Field id="relay-cf-from" label="From email">
-                  <Input id="relay-cf-from" type="email" value={values.fromEmail} disabled={readOnly} onChange={(e) => set("fromEmail", e.target.value)} />
-                </Field>
+                {readOnly || senders.length === 0 ? (
+                  <Field id="relay-cf-from" label="From email">
+                    <Input id="relay-cf-from" type="email" value={values.fromEmail} disabled={readOnly} onChange={(e) => set("fromEmail", e.target.value)} />
+                  </Field>
+                ) : senders.length === 1 ? (
+                  <div className="grid gap-1.5">
+                    <span className="text-sm font-medium">From</span>
+                    <p className="text-sm text-muted-foreground">{senders[0]}</p>
+                  </div>
+                ) : (
+                  <Field id="relay-cf-from" label="From email">
+                    <NativeSelect id="relay-cf-from" value={values.fromEmail} onChange={(e) => set("fromEmail", e.target.value)}>
+                      {senders.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </Field>
+                )}
                 <Field id="relay-cf-subject" label="Subject">
                   <Input id="relay-cf-subject" value={values.subject} disabled={readOnly} onChange={(e) => set("subject", e.target.value)} />
                 </Field>

@@ -13,7 +13,7 @@ import { RelayError } from "../shared/errors";
 import { type MessageStatus, type Stream } from "../shared/mail";
 
 // The default is an address id in relay-core; whether it can send is checked by the client DO like any explicit from.
-async function defaultSender(env: Env, p: KeyPrincipal, stream: Stream): Promise<string> {
+export async function defaultSender(env: Env, p: KeyPrincipal, stream: Stream): Promise<string> {
   const [row] = await securityDb(env)
     .select({ transactional: app.defaultTransactionalAddressId, marketing: app.defaultMarketingAddressId })
     .from(app)

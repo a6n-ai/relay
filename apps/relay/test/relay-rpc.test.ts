@@ -1,5 +1,6 @@
 import { createExecutionContext, env, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { coreDb } from "../src/db/core/client";
 import { address } from "../src/db/core/schema";
 import { clientFor } from "../src/do/client";
@@ -24,6 +25,22 @@ async function seed(slug: string) {
   const key2 = (await createApiKey(env, { workspaceId: ws.id, appId: app2.id, name: "k2" })).secret;
   return { rpc: new RelayRpc(createExecutionContext(), env), key1, key2, ws: ws.id, app1: app1.id, app2: app2.id };
 }
+
+describe("RelayRpc.campaignSenders", () => {
+  it("lists only the app's verified senders, the marketing default first", async () => {
+    const { rpc, key1, key2, ws, app1 } = await seed("rpc-senders");
+    await seedVerifiedSender(ws, app1, "rpc-senders.test");
+    const [info] = await coreDb(env)
+      .insert(address)
+      .values({ workspaceId: ws, appId: app1, email: "zed@rpc-senders.test", kind: "sender", canSend: true })
+      .returning();
+    await coreDb(env).insert(address).values({ workspaceId: ws, appId: app1, email: "me@rpc-senders.test", kind: "personal", canSend: true });
+    expect(await rpc.campaignSenders(key1)).toEqual(["relay@rpc-senders.test", "zed@rpc-senders.test"]);
+    await securityDb(env).update(app).set({ defaultMarketingAddressId: info.id }).where(eq(app.id, app1));
+    expect(await rpc.campaignSenders(key1)).toEqual(["zed@rpc-senders.test", "relay@rpc-senders.test"]);
+    expect(await rpc.campaignSenders(key2)).toEqual([]);
+  });
+});
 
 describe("RelayRpc scope", () => {
   it("shows a list only to the app that created it", async () => {

@@ -16,7 +16,8 @@ import { unknownMergeFields } from "../shared/merge";
 import { type AudiencePreview, type CampaignStats, type CampaignView, type ListView } from "../shared/views";
 import { startCampaignRun, stopRun, verifiedSenders } from "./campaign-run";
 import { refreshWorkspaceLimits } from "./limits";
-import { audit, owned, type Principal } from "./principal";
+import { defaultSender } from "./messages";
+import { audit, owned, type KeyPrincipal, type Principal } from "./principal";
 import { ownApp, ownWritableApp } from "./apps";
 import { campaignListInput, type campaignCreateInput } from "./schemas";
 
@@ -91,6 +92,18 @@ export async function previewAudience(env: Env, p: Principal, id: string): Promi
   const campaign = await getCampaign(env, p, id);
   if (campaign.audienceKind === "hook") return null;
   return clientFor(env, p.workspaceId).previewAudience(p.workspaceId, campaign.appId, campaign.listIds, campaign.fromEmail);
+}
+
+/** The app's verified senders, its marketing default first: what a host's campaign screen offers as From. */
+export async function campaignSenders(env: Env, p: KeyPrincipal): Promise<string[]> {
+  const [senders, preferred] = await Promise.all([
+    verifiedSenders(env, p.workspaceId, p.appId),
+    defaultSender(env, p, "marketing").catch((e: unknown) => {
+      if (e instanceof Error && e.message === "no_default_sender") return null;
+      throw e;
+    }),
+  ]);
+  return senders.sort((a, b) => Number(b === preferred) - Number(a === preferred) || a.localeCompare(b));
 }
 
 export async function campaignOptions(

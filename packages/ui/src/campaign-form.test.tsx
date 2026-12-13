@@ -336,6 +336,55 @@ describe("CampaignForm edit", () => {
   });
 });
 
+describe("CampaignEditor with the app's senders", () => {
+  const writes = () => ({ create: vi.fn().mockResolvedValue({ id: "c9" }), update: vi.fn().mockResolvedValue(undefined) });
+  const fill = () => {
+    type("Name", "Spring sale");
+    type("Subject", "Hi");
+    type("Email HTML", "<p>Hello</p>");
+  };
+  const save = () => fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+
+  it("shows the only sender instead of asking for one, and saves it", async () => {
+    const w = writes();
+    render(<CampaignEditor lists={lists} writes={w} onDone={vi.fn()} senders={["info@shop.test"]} />);
+    expect(screen.queryByRole("textbox", { name: "From email" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "From email" })).toBeNull();
+    screen.getByText("info@shop.test");
+    fill();
+    save();
+    await waitFor(() => expect(w.update).toHaveBeenCalledWith("c9", expect.objectContaining({ fromEmail: "info@shop.test" })));
+  });
+
+  it("offers a choice when there are several, the first chosen", async () => {
+    const w = writes();
+    render(<CampaignEditor lists={lists} writes={w} onDone={vi.fn()} senders={["info@shop.test", "hi@shop.test"]} />);
+    const from = screen.getByRole<HTMLSelectElement>("combobox", { name: "From email" });
+    expect(from.value).toBe("info@shop.test");
+    fireEvent.change(from, { target: { value: "hi@shop.test" } });
+    fill();
+    save();
+    await waitFor(() => expect(w.update).toHaveBeenCalledWith("c9", expect.objectContaining({ fromEmail: "hi@shop.test" })));
+  });
+
+  it("replaces a draft's address that is not one of them", async () => {
+    const w = writes();
+    render(<CampaignEditor campaign={{ ...existing(), fromEmail: "typed@elsewhere.test" }} lists={lists} writes={w} onDone={vi.fn()} senders={["info@shop.test"]} />);
+    save();
+    await waitFor(() => expect(w.update).toHaveBeenCalledWith("c1", { fromEmail: "info@shop.test" }));
+  });
+
+  it("keeps what a sent campaign was sent from", () => {
+    render(<CampaignEditor campaign={{ ...existing("sent"), fromEmail: "old@shop.test" }} lists={lists} writes={writes()} onDone={vi.fn()} senders={["info@shop.test"]} step="content" onStep={vi.fn()} />);
+    screen.getByDisplayValue("old@shop.test");
+  });
+
+  it("still asks when the host knows no sender", () => {
+    render(<CampaignEditor lists={lists} writes={writes()} onDone={vi.fn()} senders={[]} />);
+    screen.getByRole("textbox", { name: "From email" });
+  });
+});
+
 describe("CampaignEditor with the host's writes", () => {
   const writes = (over: Record<string, unknown> = {}) => ({ create: vi.fn().mockResolvedValue({ id: "c9" }), update: vi.fn().mockResolvedValue(undefined), ...over });
 
