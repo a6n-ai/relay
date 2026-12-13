@@ -192,17 +192,22 @@ describe("console app pages", { timeout: 60_000 }, () => {
     expect(overview.indexOf(">Create key<")).toBeLessThan(overview.indexOf(">API keys<"));
     expect(overview).not.toContain("Allowed websites");
 
-    const settings = await page("/settings");
-    for (const text of ["Allowed websites", "Default senders", "App audience"]) expect(settings).toContain(text);
+    // Settings are grouped in tabs, one group on screen at a time.
+    const tab = (name: string) => page(`/settings?tab=${name}`);
+    expect(await tab("general")).toContain("Allowed websites");
+    expect(await tab("senders")).toContain("Default senders");
+    expect(await tab("audience")).toContain("App audience");
+    expect(await tab("general")).not.toContain("Default senders");
 
     const member = await addMember(workspaceId, "apps-split-member@example.com", "member");
-    const read = await (await SELF.fetch(`${ORIGIN}/apps/${appId}/settings`, { headers: { cookie: member } })).text();
+    const read = await (await SELF.fetch(`${ORIGIN}/apps/${appId}/settings?tab=audience`, { headers: { cookie: member } })).text();
     expect(read).toContain("App audience");
     expect(read).not.toContain('data-slot="fieldset-footer-actions"');
 
     await archiveApp(env, actor, appId);
-    const archived = await page("/settings");
-    for (const text of ["Restore app", "Allowed websites", "Default senders", "App audience"]) expect(archived).toContain(text);
+    expect(await tab("advanced")).toContain("Restore app");
+    const archived = (await Promise.all(["general", "senders", "audience"].map(tab))).join("");
+    for (const text of ["Allowed websites", "Default senders", "App audience"]) expect(archived).toContain(text);
     for (const label of ["Save app", "Add website", "Save senders", "Save audience", "Rotate secret", "Remove audience"]) expect(archived).not.toContain(`>${label}<`);
     expect((archived.match(/<input[^>]*>/g) ?? []).filter((tag) => !tag.includes("disabled"))).toEqual([]);
   });
