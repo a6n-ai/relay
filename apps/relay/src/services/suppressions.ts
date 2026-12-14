@@ -10,7 +10,8 @@ export async function listSuppressions(env: Env, p: Principal, q: { prefix?: str
 }
 
 export async function addSuppression(env: Env, p: Principal, input: { email: string; stream?: Stream }): Promise<void> {
-  await clientFor(env, p.workspaceId).addSuppression(p.workspaceId, input.email, "manual", input.stream);
+  // "admin" marks it as the team's block, which the person cannot lift from an app that asks who set it.
+  await clientFor(env, p.workspaceId).addSuppression(p.workspaceId, input.email, "manual", input.stream, "admin");
   await audit(env, p, "suppression.add", maskEmails(input.email.trim().toLowerCase()), { stream: input.stream ?? null });
 }
 

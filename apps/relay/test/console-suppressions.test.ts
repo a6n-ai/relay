@@ -38,6 +38,16 @@ describe("suppressions console", () => {
     expect(page.nextCursor).toBeNull();
   });
 
+  it("marks a console block as staff's, on a new row and on one the person made", async () => {
+    const { owner, workspaceId } = await workspaceFor("sup-source@example.com", "Sup Source Co");
+    await stub(workspaceId).addSuppression(workspaceId, "own@x.test", "manual", "marketing");
+    await stub(workspaceId).addSuppression(workspaceId, "key@x.test", "manual");
+    await addSuppression(env, owner, { email: "own@x.test" });
+    await addSuppression(env, owner, { email: "new@x.test" });
+    const { rows } = await stub(workspaceId).listBlocks(workspaceId, { sort: "address", dir: "asc", limit: 50, offset: 0 });
+    expect(Object.fromEntries(rows.map((r) => [r.email, r.source]))).toEqual({ "own@x.test": "admin", "new@x.test": "admin", "key@x.test": null });
+  });
+
   it("keeps a bounce and a manual block side by side", async () => {
     const { owner, workspaceId } = await workspaceFor("sup-rank@example.com", "Sup Rank Co");
     await stub(workspaceId).addSuppression(workspaceId, "b@x.test", "bounce");

@@ -1171,12 +1171,12 @@ export class ClientDO extends DurableObject<Env> {
     });
   }
 
-  async addSuppression(workspaceId: string, email: string, reason: SuppressionReason, stream?: Stream): Promise<{ created: boolean }> {
+  async addSuppression(workspaceId: string, email: string, reason: SuppressionReason, stream?: Stream, source?: "admin"): Promise<{ created: boolean }> {
     await this.ready(workspaceId);
     return this.ctx.storage.transactionSync(() => {
       const key = email.trim().toLowerCase();
       const had = this.db.select({ email: schema.suppression.email }).from(schema.suppression).where(suppressionKey(key, reason)).get() !== undefined;
-      this.writeSuppression(key, reason, stream);
+      this.writeSuppression(key, reason, stream, source && { source });
       return { created: !had };
     });
   }
@@ -1378,7 +1378,7 @@ export class ClientDO extends DurableObject<Env> {
     email: string,
     reason: SuppressionReason,
     stream?: Stream,
-    meta?: Pick<BlockImportRow, "source" | "campaignRef" | "campaignName" | "createdAt">,
+    meta?: Partial<Pick<BlockImportRow, "source" | "campaignRef" | "campaignName" | "createdAt">>,
   ): void {
     // Widen on conflict: an all-streams row must never be narrowed by a later stream-scoped one.
     this.db
