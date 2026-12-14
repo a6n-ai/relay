@@ -1,5 +1,5 @@
 import { Checkbox } from "@foundry/ui/admin/checkbox";
-import { Label } from "@foundry/ui/admin/label";
+import { Label } from "@foundry/ui/label";
 import { canGrant, type Grants, PERMISSION_GRID, type Statements } from "../../shared/permissions";
 
 const toggle = (value: Statements, resource: string, action: string, on: boolean): Statements => {

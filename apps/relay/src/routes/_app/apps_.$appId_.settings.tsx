@@ -1,7 +1,7 @@
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { Input } from "@foundry/ui/admin/input";
-import { Label } from "@foundry/ui/admin/label";
+import { Label } from "@foundry/ui/label";
 import { Entity, EntityContent, EntityList } from "@foundry/ui/admin/entity";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { Note } from "@foundry/ui/admin/note";

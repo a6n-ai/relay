@@ -1,6 +1,6 @@
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
-import { Label } from "@foundry/ui/admin/label";
+import { Label } from "@foundry/ui/label";
 import { toast } from "@foundry/ui/admin/toast";
 import { type FormEvent, useEffect, useState } from "react";
 import { passwordStatusFn, setPasswordFn } from "../../console/password.fns";

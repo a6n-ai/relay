@@ -1,5 +1,5 @@
 import { Button } from "@foundry/ui/admin/button";
-import { Label } from "@foundry/ui/admin/label";
+import { Label } from "@foundry/ui/label";
 import { Switch } from "@foundry/ui/switch";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { createFileRoute, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
