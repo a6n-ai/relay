@@ -75,7 +75,7 @@ export function refreshThreadSummary(sql: SqlStorage, threadIds: string[]): void
 }
 
 export function rebuildThreadSummaries(sql: SqlStorage): void {
-  const ids = sql.exec<{ id: string }>("SELECT DISTINCT thread_id AS id FROM message WHERE thread_id IS NOT NULL").toArray().map((r) => r.id);
+  const ids = sql.exec<{ id: string }>("SELECT DISTINCT thread_id AS id FROM message WHERE thread_id IS NOT NULL AND (direction = 'in' OR written_by IS NOT NULL)").toArray().map((r) => r.id);
   for (let i = 0; i < ids.length; i += REBUILD_CHUNK) refreshThreadSummary(sql, ids.slice(i, i + REBUILD_CHUNK));
 }
 

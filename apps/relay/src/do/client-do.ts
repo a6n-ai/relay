@@ -350,7 +350,8 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     return this.ctx.storage.transactionSync(() => {
       const updated = backfillThreads(this.ctx.storage.sql);
-      if (updated > 0) rebuildThreadSummaries(this.ctx.storage.sql);
+      // It also links messages to their mailbox, so the rows can change even when no conversation did.
+      rebuildThreadSummaries(this.ctx.storage.sql);
       return updated;
     });
   }

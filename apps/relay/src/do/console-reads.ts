@@ -525,8 +525,15 @@ export type ThreadRow = {
 function readableAddresses(storage: DurableObjectStorage, access: MessageAccess): string[] {
   if (access.inbound !== "all") return access.inbound;
   const except = new Set(access.exceptInbound ?? []);
+  // Hops from one mailbox to the next through the index instead of reading every row.
   return storage.sql
-    .exec<{ a: string }>("SELECT DISTINCT address_id AS a FROM thread_summary")
+    .exec<{ a: string }>(
+      `WITH RECURSIVE hop(a) AS (
+         SELECT min(address_id) FROM thread_summary
+         UNION ALL
+         SELECT (SELECT min(address_id) FROM thread_summary WHERE address_id > hop.a) FROM hop WHERE hop.a IS NOT NULL
+       ) SELECT a FROM hop WHERE a IS NOT NULL`,
+    )
     .toArray()
     .map((r) => r.a)
     .filter((a) => !except.has(a));

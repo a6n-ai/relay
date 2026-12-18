@@ -273,12 +273,11 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
           .get();
         if (!existing) throw new Error("inbound insert conflict without a matching message");
         if (existing.rawKey !== job.rawKey) {
-          if (existing.contentHash === contentHash) {
-            alsoReceived(db, existing.id, job);
-            if (existing.threadId) refreshThreadSummary(storage.sql, [existing.threadId]);
-          }
+          if (existing.contentHash === contentHash) alsoReceived(db, existing.id, job);
           db.delete(schema.inboundFailure).where(eq(schema.inboundFailure.rawKey, job.rawKey)).run();
         }
+        // The thread lookup above may already have merged conversations, and the merge stays even though this letter is a duplicate.
+        refreshThreadSummary(storage.sql, [...(existing.threadId ? [existing.threadId] : []), ...mergedThreads]);
         return { duplicate: existing };
       }
 

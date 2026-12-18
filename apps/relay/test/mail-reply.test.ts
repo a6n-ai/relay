@@ -305,4 +305,44 @@ describe("thread summary write path", { timeout: 60_000 }, () => {
     expect(rows).toEqual([]);
     expect(drift).toEqual([]);
   });
+
+  it("takes the reply's row back when the send cannot be queued", async () => {
+    const t = await tenant("ts-fail");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Where is it?", at: 1000 });
+    const threadId = await firstThread(t);
+    vi.spyOn(env.SEND, "send").mockRejectedValue(new Error("queue down"));
+    await expect(replyToThread(env, t.owner, { threadId, text: "On its way", idempotencyKey: "ts-fail-1" })).rejects.toMatchObject({ code: "queue_failed" });
+    const { rows, drift } = await summary(t);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ has_sent: 0, last_direction: "in", message_count: 1 });
+    expect(drift).toEqual([]);
+  });
+
+  it("delivers the same letter to two mailboxes at once and keeps one row each", async () => {
+    const t = await tenant("ts-race");
+    const { id: second } = await createAddress(env, { workspaceId: t.workspaceId, appId: t.appId, email: "vip@ts-race.test", kind: "inbox" });
+    await Promise.all([
+      arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Where is it?", at: 1000 }),
+      arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Where is it?", at: 1000, addressId: second }),
+    ]);
+    const { rows, drift } = await summary(t);
+    expect(rows.map((r) => r.address_id).sort()).toEqual([second, t.addressId].sort());
+    expect(drift).toEqual([]);
+  });
+
+  it("rebuilds the rows after the thread backfill gives old mail a conversation", async () => {
+    const t = await tenant("ts-backfill");
+    await runInDurableObject(clientFor(env, t.workspaceId), (_i, state) => {
+      for (const [id, at] of [["msg_old000000001", 100], ["msg_old000000002", 200]] as const) {
+        state.storage.sql.exec(
+          "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, created_at, updated_at) VALUES (?, ?, 'in', 'transactional', 'sent', 'sam@example.com', 'a@x', 'Old', 'old', ?, ?, ?)",
+          id, t.appId, t.addressId, at, at,
+        );
+      }
+    });
+    await clientFor(env, t.workspaceId).backfillThreads(t.workspaceId);
+    const { rows, drift } = await summary(t);
+    expect(rows.map((r) => r.message_count)).toEqual([1, 1]);
+    expect(drift).toEqual([]);
+  });
 });

@@ -952,4 +952,21 @@ describe("thread summary reads", { timeout: 60_000 }, () => {
     expect((await listThreads(env, t.owner, { tab: "sent" })).rows.map((r) => r.threadId)).toEqual(["thr_sentB"]);
     expect((await listThreads(env, t.owner, { tab: "all" })).rows.map((r) => r.threadId)).toEqual(["thr_sentB", "thr_sentA"]);
   });
+
+  it("lists a conversation once under Unread, from the mailbox that still has unread mail", async () => {
+    const t = await tenant("sumr-unread");
+    const a = await inbox(t.workspaceId, t.appA, "a@sumr-unread.test");
+    const b = await inbox(t.workspaceId, t.appA, "b@sumr-unread.test");
+    const threadId = newId("thr");
+    await seed(t.workspaceId, { threadId, appId: t.appA, addressIds: [a, b], at: 1000, text: "first" });
+    await seed(t.workspaceId, { threadId, appId: t.appA, addressIds: [a], at: 2000, text: "second" });
+    await runInDurableObject(clientFor(env, t.workspaceId), (_i, state) => {
+      state.storage.sql.exec("INSERT INTO thread_read (thread_id, user_id, read_at) VALUES (?, ?, 1500)", threadId, t.owner.userId);
+    });
+    const unread = await listThreads(env, t.owner, { tab: "unread" });
+    expect(unread.rows.map((r) => r.threadId)).toEqual([threadId]);
+    expect(unread.rows[0].snippet).toContain("second");
+    expect(unread.unreadCount).toBe(1);
+    expect((await listThreads(env, t.owner, { tab: "unread", addressId: b })).rows).toEqual([]);
+  });
 });
