@@ -3,7 +3,7 @@ import { htmlToText } from "@relay/email/text";
 // What the text view shows: the text part, else the visible text of the sanitised HTML, else nothing.
 export function messageText(m: { text: string | null; htmlSafe: string | null }): string {
   if (m.text?.trim()) return m.text;
-  return m.htmlSafe ? htmlToText(m.htmlSafe) : "";
+  return m.htmlSafe ? htmlToText(m.htmlSafe, { layout: true }) : "";
 }
 
 const SINGLE_LINE_WROTE = /^On .+ wrote:\s*$/i;

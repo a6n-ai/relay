@@ -17,6 +17,15 @@ describe("messageText", () => {
     ).toBe("Hi & bye");
   });
 
+  it("keeps paragraphs, line breaks, list items and link targets from HTML", () => {
+    const htmlSafe =
+      '<div><p>Hello&nbsp;Sam,</p><p>Line one<br>Line two</p><ul><li>First</li><li>Second</li></ul>' +
+      '<p><a href="https://x.example/c?t=1">Confirm email</a> or <a href="https://y.example">https://y.example</a></p></div>';
+    expect(messageText({ text: null, htmlSafe })).toBe(
+      "Hello Sam,\n\nLine one\nLine two\n\n- First\n- Second\n\nConfirm email (https://x.example/c?t=1) or https://y.example",
+    );
+  });
+
   it("is empty when there is neither text nor HTML", () => {
     expect(messageText({ text: null, htmlSafe: null })).toBe("");
     expect(messageText({ text: "", htmlSafe: "" })).toBe("");
