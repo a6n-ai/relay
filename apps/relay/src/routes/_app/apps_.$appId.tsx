@@ -74,7 +74,7 @@ function AppPage() {
           <Description title="Short name" content={<TextWithCopyButton textToCopy={app.slug} textLabel="short name" className="font-mono" />} />
           <Description title="App ID" content={<TextWithCopyButton textToCopy={app.id} textLabel="app ID" className="font-mono" />} />
           <Description title="Status" content={<Badge variant={app.archivedAt ? "outline" : "secondary"}>{app.archivedAt ? "Archived" : "Active"}</Badge>} />
-          <Description title="Addresses" content={standing ? standing.addresses.length + standing.mailboxes : null} />
+          <Description title="Addresses" content={standing ? standing.addresses.length : null} />
         </DescriptionList>
         <EntitySection
           title="API keys"

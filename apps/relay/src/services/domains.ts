@@ -193,7 +193,8 @@ export async function listAddresses(env: Env, p: Principal) {
         canSend: address.canSend,
       })
       .from(address)
-      .where(eq(address.workspaceId, p.workspaceId))
+      // Personal mailboxes belong to a member and are managed on Members, so they are not addresses here.
+      .where(and(eq(address.workspaceId, p.workspaceId), ne(address.kind, "personal")))
       .orderBy(asc(address.createdAt)),
     securityDb(env).select({ id: app.id, name: app.name }).from(app).where(eq(app.workspaceId, p.workspaceId)),
   ]);

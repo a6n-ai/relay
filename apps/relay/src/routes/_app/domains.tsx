@@ -1,4 +1,3 @@
-import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, Link, useRouter, useSearch } from "@tanstack/react-router";
@@ -24,17 +23,13 @@ import { useUrlFilter } from "../../components/page/use-url-filter";
 import { PageHeader } from "../../components/shell/page-header";
 import {
   checkDomainFn,
-  closePersonalMailboxFn,
   fetchAddresses,
   fetchDomains,
-  fetchPersonalMailboxes,
   releaseDomainFn,
-  reopenPersonalMailboxFn,
   removeAddressFn,
   setDomainProtectedFn,
 } from "../../console/domains.fns";
 import { KIND_LABEL } from "../../components/lib/address-kinds";
-import { formatWhen } from "../../components/lib/format-date";
 import { oneOf, str } from "../../components/lib/route-search";
 import { type RowAction, RowMenu } from "../../components/page/row-menu";
 
@@ -45,9 +40,9 @@ export const Route = createFileRoute("/_app/domains")({
     status: oneOf(["verified", "pending", "failed"] as const, search.status),
   }),
   loader: async () => {
-    const [domains, addresses, personal] = await Promise.all([fetchDomains(), fetchAddresses(), fetchPersonalMailboxes()]);
+    const [domains, addresses] = await Promise.all([fetchDomains(), fetchAddresses()]);
     if (!domains || !addresses) return null;
-    return { domains, addresses, personal: personal ?? [] };
+    return { domains, addresses };
   },
   pendingComponent: () => <ListSkeleton entity columns={3} sections={["Domains", "Addresses"]} search filter action />,
   component: DomainsPage,
@@ -55,7 +50,7 @@ export const Route = createFileRoute("/_app/domains")({
 
 const STATUS_FACET = {
   key: "status",
-  label: "Status",
+  label: "Domain status",
   options: [
     { value: "verified", label: "Verified" },
     { value: "pending", label: "Pending" },
@@ -76,7 +71,6 @@ function DomainsPage() {
   const [releasing, setReleasing] = useState<{ id: string; domain: string } | null>(null);
   const [deleting, setDeleting] = useState<{ id: string; domain: string } | null>(null);
   const [removing, setRemoving] = useState<{ id: string; email: string } | null>(null);
-  const [closing, setClosing] = useState<{ id: string; email: string } | null>(null);
   if (!data) {
     return <PageDenied />;
   }
@@ -109,9 +103,6 @@ function DomainsPage() {
     runAction(() => setDomainProtectedFn({ data: { id, protected: protectedNow } }), protectedNow ? "Domain protected" : "Domain unprotected", () => router.invalidate(), "Could not change protection");
   const remove = (id: string) => confirmAction(() => removeAddressFn({ data: { id } }), "Address removed", () => router.invalidate());
 
-  const closeMailbox = (id: string) => confirmAction(() => closePersonalMailboxFn({ data: { id } }), "Mailbox closed", () => router.invalidate());
-  const reopenMailbox = (id: string) =>
-    runAction(() => reopenPersonalMailboxFn({ data: { id } }), "Mailbox reopened", () => router.invalidate(), "Could not reopen the mailbox");
 
   const domainMenu = (d: (typeof domains)[number]): RowAction[] => [
     { label: "Check now", hidden: !canWrite || d.status !== "verified", onSelect: () => void check(d.id) },
@@ -167,7 +158,7 @@ function DomainsPage() {
 
         <EntitySection
           title="Addresses"
-          description="The addresses on those domains."
+          description="Each address belongs to an app and sits on one of your domains. Search covers both lists."
           empty={needle ? "No addresses match your search." : "No addresses yet. Add one on a verified domain to send from it."}
         >
           {addresses.map((a) => (
@@ -192,45 +183,7 @@ function DomainsPage() {
             </Entity>
           ))}
         </EntitySection>
-        {canManageMail ? (
-          <EntitySection title="Personal mailboxes" description="One mailbox for each member who was invited with one." empty="No personal mailboxes yet.">
-            {data.personal.map((m) => (
-              <Entity
-                key={m.id}
-                right={
-                  <>
-                    <Badge variant={m.closed ? "neutral" : "success"}>{m.closed ? "Closed" : "Open"}</Badge>
-                    <RowMenu
-                      label={`${m.email} actions`}
-                      actions={[
-                        { label: "Open mail", hidden: !m.canRead, to: "/mail", search: { addressId: m.id } },
-                        { label: "Close", hidden: m.closed, destructive: true, onSelect: () => setClosing({ id: m.id, email: m.email }) },
-                        { label: "Reopen", hidden: !m.closed, onSelect: () => void reopenMailbox(m.id) },
-                      ]}
-                    />
-                  </>
-                }
-              >
-                <EntityContent
-                  fill
-                  title={<MiddleTruncate value={m.email} tail={12} className="font-mono" />}
-                  description={[m.ownerName, m.recoveryEmail && `Recovery ${m.recoveryEmail}`, `Created ${formatWhen(m.createdAt)}`].filter(Boolean).join(" · ")}
-                />
-              </Entity>
-            ))}
-          </EntitySection>
-        ) : null}
       </FormPanel>
-      <ConfirmDialog
-        open={closing !== null}
-        onOpenChange={(o) => !o && setClosing(null)}
-        title={`Close ${closing?.email ?? "this mailbox"}?`}
-        description="Mail to it stops being received and its owner can no longer send from it. You can reopen it while the owner is still a member."
-        confirmLabel="Close mailbox"
-        onConfirm={async () => {
-          if (closing) await closeMailbox(closing.id);
-        }}
-      />
 
       <ConfirmDialog
         open={releasing !== null}

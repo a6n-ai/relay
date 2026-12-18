@@ -244,7 +244,7 @@ function DefaultSendersPanel({ appId, senders, canWrite }: { appId: string; send
   return (
     <SettingsForm
       title="Default senders"
-      description="Used when a send leaves out From. Tracked mail uses the transactional sender."
+      description="Used when an app sends mail without choosing who it is from. Tracked mail uses the transactional sender."
       dirty={dirty}
       pending={pending}
       saveLabel="Save senders"

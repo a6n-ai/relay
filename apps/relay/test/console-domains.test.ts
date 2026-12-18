@@ -13,7 +13,7 @@ import {
   removeAddress,
   updateAddress,
 } from "../src/services/domains";
-import { createAddressGrant } from "../src/core/addresses";
+import { createAddressGrant, createPersonalAddress } from "../src/core/addresses";
 import { LIMITS_KEY, type WorkspaceLimits } from "../src/core/limits";
 import { refreshWorkspaceLimits } from "../src/services/limits";
 import { memorySesIdentity } from "../src/core/ses-identity";
@@ -184,6 +184,17 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
     await expect(listAddresses(env, actor)).resolves.toEqual([
       expect.objectContaining({ id, email: "hi@mail-send.test", appName: "Web", canSend: true }),
     ]);
+  });
+
+  it("keeps a member's personal mailbox out of the address list", async () => {
+    const a = await workspaceFor("addr-personal@example.com", "Addr Personal Co");
+    const actor = await requireActor(env, headersFor(a.cookie), WRITE);
+    const { id: appId } = await addApp(env, actor, { name: "Web", slug: "web" });
+    await addDomain(env, actor, { domain: "mail-personal.test" });
+    const { id } = await addAddress(env, actor, { appId, email: "hi@mail-personal.test", kind: "sender" });
+    await createPersonalAddress(env, { workspaceId: a.workspaceId, appId, email: "sam@mail-personal.test", ownerUserId: actor.userId!, displayName: "Sam" });
+
+    expect((await listAddresses(env, actor)).map((r) => r.id)).toEqual([id]);
   });
 
   it("refuses an address on a domain the workspace does not own", async () => {

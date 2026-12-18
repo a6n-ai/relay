@@ -126,7 +126,7 @@ function AddAddressPage() {
         </>
       }
     >
-      <FormSection title="Scope" description="The app this address belongs to.">
+      <FormSection title="App" description="The app this address belongs to.">
         <AppField apps={apps} scopedAppId={scopedAppId} value={appId} onChange={setAppId} id="address-app" autoFocus={needsAppChoice(apps, scopedAppId)} />
         <FormError message={appError} />
       </FormSection>

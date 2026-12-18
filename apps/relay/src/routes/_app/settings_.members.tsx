@@ -18,7 +18,8 @@ import { FormPanel } from "../../components/form/form-parts";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { StatusBadge } from "../../components/page/status-badge";
 import { ROLE_LABEL, isOrgRole } from "../../shared/roles";
-import { confirmAction } from "../../components/lib/run-action";
+import { confirmAction, runAction } from "../../components/lib/run-action";
+import { formatWhen } from "../../components/lib/format-date";
 import { EditAccessDialog } from "../../components/settings/edit-access-dialog";
 import { fetchRoles } from "../../console/roles.fns";
 import { canGrant } from "../../shared/permissions";
@@ -27,7 +28,7 @@ import { SuspendedNotice } from "../../components/settings/suspended-notice";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
 import { cancelInviteFn, fetchPeople, removeMemberFn } from "../../console/members.fns";
-import { fetchDomainChoices } from "../../console/domains.fns";
+import { closePersonalMailboxFn, fetchDomainChoices, fetchPersonalMailboxes, reopenPersonalMailboxFn } from "../../console/domains.fns";
 import { flag, str } from "../../components/lib/route-search";
 import { useNewParam } from "../../components/shell/scope";
 import { isSuspended } from "../../shared/limits";
@@ -40,8 +41,8 @@ export const Route = createFileRoute("/_app/settings_/members")({
     new: flag(search.new, 1, "1") && 1,
   }),
   loader: async () => {
-    const [people, domains, roles] = await Promise.all([fetchPeople(), fetchDomainChoices(), fetchRoles()]);
-    return { people, domains: domains ?? [], customRoles: (roles ?? []).filter((r) => !r.builtIn).map((r) => ({ name: r.name, statements: r.statements })) };
+    const [people, domains, roles, personal] = await Promise.all([fetchPeople(), fetchDomainChoices(), fetchRoles(), fetchPersonalMailboxes()]);
+    return { people, domains: domains ?? [], personal: personal ?? [], customRoles: (roles ?? []).filter((r) => !r.builtIn).map((r) => ({ name: r.name, statements: r.statements })) };
   },
   pendingComponent: () => <ListSkeleton entity columns={4} search action />,
   component: MembersPage,
@@ -53,7 +54,7 @@ type Row =
   | { kind: "invite"; id: string; name: string; email: string; role: string; status: "invited" | "expired" };
 
 function MembersPage() {
-  const { people, domains, customRoles: allCustom } = Route.useLoaderData();
+  const { people, domains, personal, customRoles: allCustom } = Route.useLoaderData();
   const [q, setQ] = useUrlFilter("q");
   const { shell } = Route.useRouteContext();
   const router = useRouter();
@@ -65,11 +66,13 @@ function MembersPage() {
   const customRoles = allCustom.filter((r) => canGrant(grants, r.statements)).map((r) => r.name);
   const canRemove = useCan({ member: ["delete"] });
   const canInvite = useCan({ invitation: ["create"] });
+  const canManageMail = useCan({ mailbox: ["manage"] });
   const canCancel = useCan({ invitation: ["cancel"] });
   const [open, setOpen] = useNewParam();
   const [removing, setRemoving] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [changing, setChanging] = useState<string | null>(null);
+  const [closing, setClosing] = useState<{ id: string; email: string } | null>(null);
   const confirm = (action: () => Promise<unknown>, success: string) => confirmAction(action, success, () => router.invalidate());
 
   if (!people) {
@@ -83,6 +86,10 @@ function MembersPage() {
   ];
   const needle = q.trim().toLowerCase();
   const rows = needle ? all.filter((r) => `${r.name} ${r.email}`.toLowerCase().includes(needle)) : all;
+
+  const mailboxes = canManageMail ? personal.filter((m) => !needle || `${m.ownerName} ${m.email}`.toLowerCase().includes(needle)) : [];
+  const reopenMailbox = (id: string) =>
+    runAction(() => reopenPersonalMailboxFn({ data: { id } }), "Mailbox reopened", () => router.invalidate(), "Could not reopen the mailbox");
 
   const menu = (r: Row) => {
     if (r.kind === "invite") return [{ label: "Cancel invite", destructive: true, hidden: !canCancel || r.status !== "invited", onSelect: () => setCancelling(r.id) }];
@@ -110,6 +117,8 @@ function MembersPage() {
       </Toolbar>
       <FormPanel className="max-w-none">
         <EntitySection
+          title={mailboxes.length > 0 ? "People" : undefined}
+          description="Members of this workspace and people you have invited."
           empty={
             <EmptyState
               icon={Users}
@@ -136,7 +145,47 @@ function MembersPage() {
             </Entity>
           ))}
         </EntitySection>
+        {mailboxes.length > 0 ? (
+          <EntitySection title="Personal mailboxes" description="Members invited with a mailbox each have one. Close it when its owner should stop sending and receiving." empty="">
+            {mailboxes.map((m) => (
+              <Entity
+                key={m.id}
+                left={<Avatar username={m.ownerName} aria-hidden />}
+                right={
+                  <>
+                    <Badge variant={m.closed ? "neutral" : "success"}>{m.closed ? "Closed" : "Open"}</Badge>
+                    <RowMenu
+                      label={`${m.email} actions`}
+                      actions={[
+                        { label: "Open mail", hidden: !m.canRead, to: "/mail", search: { addressId: m.id } },
+                        { label: "Close mailbox", hidden: m.closed, destructive: true, onSelect: () => setClosing({ id: m.id, email: m.email }) },
+                        { label: "Reopen mailbox", hidden: !m.closed, onSelect: () => void reopenMailbox(m.id) },
+                      ]}
+                    />
+                  </>
+                }
+              >
+                <EntityContent
+                  fill
+                  title={m.ownerName}
+                  description={[m.email, m.recoveryEmail && `Recovery ${m.recoveryEmail}`, `Created ${formatWhen(m.createdAt)}`].filter(Boolean).join(" · ")}
+                />
+              </Entity>
+            ))}
+          </EntitySection>
+        ) : null}
       </FormPanel>
+      <ConfirmDialog
+        open={closing !== null}
+        onOpenChange={(o) => !o && setClosing(null)}
+        title={`Close ${closing?.email ?? "this mailbox"}?`}
+        description="Mail to it stops being received and its owner can no longer send from it. You can reopen it while the owner is still a member."
+        confirmLabel="Close mailbox"
+        onConfirm={async () => {
+          const id = closing?.id;
+          if (id) await confirm(() => closePersonalMailboxFn({ data: { id } }), "Mailbox closed");
+        }}
+      />
       {changingMember ? (
         <EditAccessDialog
           key={changingMember.id}
