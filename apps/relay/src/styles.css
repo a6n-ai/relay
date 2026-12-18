@@ -114,6 +114,11 @@
   --info: #52a8ff;
 }
 
+@keyframes route-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

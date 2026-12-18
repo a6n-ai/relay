@@ -12,6 +12,8 @@ import { Toolbar } from "./toolbar";
 type Props = { crumbs?: Crumb[] };
 
 const WIDTHS = ["w-2/3", "w-1/2", "w-3/4", "w-1/2", "w-2/3"];
+// The real tables drop their secondary columns on a phone; two columns is the usual count left.
+const phoneColumn = (c: number) => (c >= 2 ? "hidden sm:table-cell" : undefined);
 
 function Frame({ columns, rows }: { columns: number; rows: number }) {
   return (
@@ -21,7 +23,7 @@ function Frame({ columns, rows }: { columns: number; rows: number }) {
           <TableRow>
             <TableHead className="w-10">#</TableHead>
             {Array.from({ length: columns }, (_, c) => (
-              <TableHead key={c}>
+              <TableHead key={c} className={phoneColumn(c)}>
                 <Skeleton className={`h-4 ${c === 0 ? "w-20" : "w-16"}`} />
               </TableHead>
             ))}
@@ -34,7 +36,7 @@ function Frame({ columns, rows }: { columns: number; rows: number }) {
                 <Skeleton className="h-4 w-4" />
               </TableCell>
               {Array.from({ length: columns }, (_, c) => (
-                <TableCell key={c}>
+                <TableCell key={c} className={phoneColumn(c)}>
                   <Skeleton className={`h-4 ${WIDTHS[c % WIDTHS.length]}`} />
                 </TableCell>
               ))}
