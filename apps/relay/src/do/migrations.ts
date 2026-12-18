@@ -1,7 +1,34 @@
 import { backfillThreads } from "./threads";
+import { rebuildThreadSummaries } from "./thread-summary";
 
 // Test seam: counts committed migration scripts and calls to migrate, so tests can prove each runs once and migrate runs once per DO.
 export const applied = { count: 0, calls: 0 };
+
+const THREAD_SUMMARY = `
+CREATE TABLE thread_summary (
+  address_id TEXT NOT NULL,
+  thread_id TEXT NOT NULL,
+  app_id TEXT NOT NULL,
+  subject TEXT,
+  last_at INTEGER NOT NULL,
+  last_in_at INTEGER,
+  message_count INTEGER NOT NULL,
+  last_message_id TEXT NOT NULL,
+  last_direction TEXT NOT NULL,
+  last_from_email TEXT,
+  last_from_name TEXT,
+  last_written_by TEXT,
+  last_text TEXT,
+  has_sent INTEGER NOT NULL,
+  cp_direction TEXT NOT NULL,
+  cp_from_email TEXT,
+  cp_from_name TEXT,
+  cp_to_email TEXT,
+  PRIMARY KEY (address_id, thread_id)
+);
+CREATE INDEX thread_summary_walk ON thread_summary (address_id, last_at DESC, thread_id DESC);
+CREATE INDEX thread_summary_thread ON thread_summary (thread_id);
+`;
 
 const MAIL_THREADS = `
 ALTER TABLE message ADD COLUMN thread_id TEXT;
@@ -291,6 +318,7 @@ ALTER TABLE marketing_optout ADD COLUMN campaign_ref TEXT;
 ALTER TABLE marketing_optout ADD COLUMN campaign_name TEXT;
 `,
 MAIL_THREADS,
+THREAD_SUMMARY,
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.
@@ -312,6 +340,9 @@ export function migrate(storage: DurableObjectStorage): number {
       storage.sql.exec(CLIENT_MIGRATIONS[version]);
       if (CLIENT_MIGRATIONS[version] === MAIL_THREADS) {
         backfillThreads(storage.sql);
+      }
+      if (CLIENT_MIGRATIONS[version] === THREAD_SUMMARY) {
+        rebuildThreadSummaries(storage.sql);
       }
       storage.kv.put("schema_version", next);
     });

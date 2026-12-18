@@ -11,6 +11,7 @@ import { securityDb } from "../src/db/security/client";
 import { app, member, user } from "../src/db/security/schema";
 import { clientFor } from "../src/do/client";
 import { CLIENT_MIGRATIONS, migrate } from "../src/do/migrations";
+import { rebuildThreadSummaries, summaryDrift } from "../src/do/thread-summary";
 import { listMessages } from "../src/services/inbox";
 import { getThread, listThreads, mailRail } from "../src/services/mail";
 import { newId } from "../src/shared/ids";
@@ -813,5 +814,65 @@ describe("mail rail", () => {
     const list = await listThreads(env, m.actor, { tab: "all", addressId: in2 });
     expect(list.rows).toEqual([]);
     expect(list.unreadCount).toBe(0);
+  });
+});
+
+describe("thread summary", () => {
+  type Row = { address_id: string; thread_id: string; message_count: number; last_at: number; last_in_at: number | null; has_sent: number };
+  const summary = (workspaceId: string) =>
+    runInDurableObject(clientFor(env, workspaceId), (_i, state) => ({
+      rows: state.storage.sql.exec<Row>("SELECT address_id, thread_id, message_count, last_at, last_in_at, has_sent FROM thread_summary ORDER BY address_id, thread_id").toArray(),
+      drift: summaryDrift(state.storage.sql),
+    }));
+
+  const rebuild = (workspaceId: string) => runInDurableObject(clientFor(env, workspaceId), (_i, state) => rebuildThreadSummaries(state.storage.sql));
+
+  it("holds one row per mailbox and conversation", async () => {
+    const t = await tenant("sum-basic");
+    const in1 = await inbox(t.workspaceId, t.appA, "hi@sum-basic.test");
+    await deliverInbound(t.workspaceId, { appId: t.appA, addressId: in1, to: "hi@sum-basic.test", from: "a@example.com", subject: "Hello", messageId: "sb1@x", text: "hello", receivedAt: 1000 });
+    await rebuild(t.workspaceId);
+    const { rows, drift } = await summary(t.workspaceId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ address_id: in1, message_count: 1, last_at: 1000, last_in_at: 1000, has_sent: 0 });
+    expect(drift).toEqual([]);
+  });
+
+  it("files a message that has no mailbox under the empty address", async () => {
+    const t = await tenant("sum-none");
+    const stub = clientFor(env, t.workspaceId);
+    await runInDurableObject(stub, (_i, state) => {
+      state.storage.sql.exec("INSERT INTO message (id, app_id, direction, stream, status, thread_id, created_at, updated_at) VALUES ('msg_none00000001', ?, 'in', 'transactional', 'sent', 'thr_none', 5, 5)", t.appA);
+      rebuildThreadSummaries(state.storage.sql);
+    });
+    const { rows, drift } = await summary(t.workspaceId);
+    expect(rows.map((r) => [r.address_id, r.thread_id])).toEqual([["", "thr_none"]]);
+    expect(drift).toEqual([]);
+  });
+
+  it("restores every row from the messages", async () => {
+    const t = await tenant("sum-rebuild");
+    const in1 = await inbox(t.workspaceId, t.appA, "hi@sum-rebuild.test");
+    await deliverInbound(t.workspaceId, { appId: t.appA, addressId: in1, to: "hi@sum-rebuild.test", from: "a@example.com", subject: "Hello", messageId: "sr1@x", text: "hello", receivedAt: 1000 });
+    await runInDurableObject(clientFor(env, t.workspaceId), (_i, state) => {
+      state.storage.sql.exec("DELETE FROM thread_summary");
+      expect(summaryDrift(state.storage.sql)).toHaveLength(1);
+      rebuildThreadSummaries(state.storage.sql);
+    });
+    const { rows, drift } = await summary(t.workspaceId);
+    expect(rows).toHaveLength(1);
+    expect(drift).toEqual([]);
+  });
+
+  it("names a row whose values no longer match its messages", async () => {
+    const t = await tenant("sum-drift");
+    const in1 = await inbox(t.workspaceId, t.appA, "hi@sum-drift.test");
+    await deliverInbound(t.workspaceId, { appId: t.appA, addressId: in1, to: "hi@sum-drift.test", from: "a@example.com", subject: "Hello", messageId: "sd1@x", text: "hello", receivedAt: 1000 });
+    await rebuild(t.workspaceId);
+    await runInDurableObject(clientFor(env, t.workspaceId), (_i, state) => {
+      state.storage.sql.exec("UPDATE thread_summary SET last_at = 9");
+    });
+    const { rows, drift } = await summary(t.workspaceId);
+    expect(drift).toEqual([`${in1}|${rows[0].thread_id}`]);
   });
 });

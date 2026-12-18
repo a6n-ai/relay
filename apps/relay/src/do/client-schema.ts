@@ -88,6 +88,35 @@ export const threadRead = sqliteTable(
   (t) => [primaryKey({ columns: [t.threadId, t.userId] })],
 );
 
+export const threadSummary = sqliteTable(
+  "thread_summary",
+  {
+    addressId: text("address_id").notNull(),
+    threadId: text("thread_id").notNull(),
+    appId: text("app_id").notNull(),
+    subject: text("subject"),
+    lastAt: integer("last_at").notNull(),
+    lastInAt: integer("last_in_at"),
+    messageCount: integer("message_count").notNull(),
+    lastMessageId: text("last_message_id").notNull(),
+    lastDirection: text("last_direction").notNull(),
+    lastFromEmail: text("last_from_email"),
+    lastFromName: text("last_from_name"),
+    lastWrittenBy: text("last_written_by"),
+    lastText: text("last_text"),
+    hasSent: integer("has_sent").notNull(),
+    cpDirection: text("cp_direction").notNull(),
+    cpFromEmail: text("cp_from_email"),
+    cpFromName: text("cp_from_name"),
+    cpToEmail: text("cp_to_email"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.addressId, t.threadId] }),
+    index("thread_summary_walk").on(t.addressId, sql`${t.lastAt} desc`, sql`${t.threadId} desc`),
+    index("thread_summary_thread").on(t.threadId),
+  ],
+);
+
 export const messageEvent = sqliteTable(
   "message_event",
   {

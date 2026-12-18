@@ -15,7 +15,7 @@ const tables = (sql: SqlStorage) =>
     .map((r) => r.name);
 
 const undoMail = (sql: SqlStorage) => {
-  for (const name of ["thread_read", "message_mailbox"]) sql.exec(`DROP TABLE IF EXISTS ${name}`);
+  for (const name of ["thread_summary", "thread_read", "message_mailbox"]) sql.exec(`DROP TABLE IF EXISTS ${name}`);
   for (const name of ["message_thread", "message_app_rfc"]) sql.exec(`DROP INDEX IF EXISTS ${name}`);
   for (const column of ["thread_id", "written_by", "content_hash"]) sql.exec(`ALTER TABLE message DROP COLUMN ${column}`);
 };
@@ -48,7 +48,7 @@ describe("ClientDO migrations", () => {
     const stub = env.CLIENT.get(env.CLIENT.idFromName("migrate-upgrade"));
     const result = await runInDurableObject(stub, (_instance, state) => {
       const { storage } = state;
-      for (const table of ["thread_read", "message_mailbox", "template", "automation_run", "automation", "audience_hook", "campaign", "marketing_optout", "contact_list_member", "contact_list", "inbound_failure", "webhook_delivery", "webhook", "attachment", "message_event", "message", "suppression", "audit_log"])
+      for (const table of ["thread_summary", "thread_read", "message_mailbox", "template", "automation_run", "automation", "audience_hook", "campaign", "marketing_optout", "contact_list_member", "contact_list", "inbound_failure", "webhook_delivery", "webhook", "attachment", "message_event", "message", "suppression", "audit_log"])
         storage.sql.exec(`DROP TABLE IF EXISTS ${table}`);
       storage.kv.delete("schema_version");
       storage.transactionSync(() => {
@@ -70,7 +70,7 @@ describe("ClientDO migrations", () => {
     const stub = env.CLIENT.get(env.CLIENT.idFromName("migrate-upgrade-v2"));
     const result = await runInDurableObject(stub, (_instance, state) => {
       const { storage } = state;
-      for (const table of ["thread_read", "message_mailbox", "template", "automation_run", "automation", "audience_hook", "campaign", "marketing_optout", "contact_list_member", "contact_list", "inbound_failure", "webhook_delivery", "webhook", "attachment", "message_event", "message", "suppression", "audit_log"])
+      for (const table of ["thread_summary", "thread_read", "message_mailbox", "template", "automation_run", "automation", "audience_hook", "campaign", "marketing_optout", "contact_list_member", "contact_list", "inbound_failure", "webhook_delivery", "webhook", "attachment", "message_event", "message", "suppression", "audit_log"])
         storage.sql.exec(`DROP TABLE IF EXISTS ${table}`);
       storage.kv.delete("schema_version");
       storage.transactionSync(() => {
@@ -183,7 +183,7 @@ describe("ClientDO migrations", () => {
 
 describe("ClientDO migration 6 (contact lists and campaigns)", () => {
   it("pins every script and creates the list, member, opt-out and campaign tables with the message columns", async () => {
-    expect(CLIENT_MIGRATIONS.length).toBe(11);
+    expect(CLIENT_MIGRATIONS.length).toBe(12);
     const stub = env.CLIENT.get(env.CLIENT.idFromName("migrate-six"));
     const result = await runInDurableObject(stub, (_instance, state) => ({
       version: state.storage.kv.get<number>("schema_version"),
@@ -201,7 +201,7 @@ describe("ClientDO migration 6 (contact lists and campaigns)", () => {
     const stub = env.CLIENT.get(env.CLIENT.idFromName("migrate-five"));
     const result = await runInDurableObject(stub, (_instance, state) => {
       const { storage } = state;
-      for (const table of ["thread_read", "message_mailbox", "template", "automation_run", "automation", "audience_hook", "campaign", "marketing_optout", "contact_list_member", "contact_list"]) storage.sql.exec(`DROP TABLE IF EXISTS ${table}`);
+      for (const table of ["thread_summary", "thread_read", "message_mailbox", "template", "automation_run", "automation", "audience_hook", "campaign", "marketing_optout", "contact_list_member", "contact_list"]) storage.sql.exec(`DROP TABLE IF EXISTS ${table}`);
       undoMail(storage.sql);
       storage.sql.exec("ALTER TABLE message DROP COLUMN unsubscribed_at");
       storage.sql.exec("ALTER TABLE message DROP COLUMN merge_data");
@@ -218,7 +218,7 @@ describe("ClientDO migration 6 (contact lists and campaigns)", () => {
       };
     });
     expect(result.version).toBe(CLIENT_MIGRATIONS.length);
-    expect(result.delta).toBe(6);
+    expect(result.delta).toBe(7);
     expect(result.kept).toEqual(["keep@x.test"]);
     expect(result.tables).toEqual(expect.arrayContaining(["contact_list", "contact_list_member", "campaign"]));
   });
@@ -232,7 +232,7 @@ describe("ClientDO migration 7", () => {
       tables: tables(state.storage.sql),
       campaignCols: state.storage.sql.exec<{ name: string }>("PRAGMA table_info('campaign')").toArray().map((r) => r.name),
     }));
-    expect(CLIENT_MIGRATIONS.length).toBe(11);
+    expect(CLIENT_MIGRATIONS.length).toBe(12);
     expect(result.version).toBe(CLIENT_MIGRATIONS.length);
     expect(result.tables).toEqual(expect.arrayContaining(["template", "automation", "automation_run", "audience_hook"]));
     expect(result.campaignCols).toContain("audience_kind");
@@ -296,7 +296,7 @@ describe("ClientDO migration 10", () => {
     const stub = env.CLIENT.get(env.CLIENT.idFromName("migrate-v9-upgrade"));
     const result = await runInDurableObject(stub, (_instance, state) => {
       const { storage } = state;
-      for (const table of ["thread_read", "message_mailbox", "template", "automation_run", "automation", "audience_hook", "campaign", "marketing_optout", "contact_list_member", "contact_list", "inbound_failure", "webhook_delivery", "webhook", "attachment", "message_event", "message", "suppression", "audit_log"])
+      for (const table of ["thread_summary", "thread_read", "message_mailbox", "template", "automation_run", "automation", "audience_hook", "campaign", "marketing_optout", "contact_list_member", "contact_list", "inbound_failure", "webhook_delivery", "webhook", "attachment", "message_event", "message", "suppression", "audit_log"])
         storage.sql.exec(`DROP TABLE IF EXISTS ${table}`);
       storage.transactionSync(() => {
         for (const script of CLIENT_MIGRATIONS.slice(0, 9)) storage.sql.exec(script);
