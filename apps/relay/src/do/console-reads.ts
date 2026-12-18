@@ -538,7 +538,7 @@ function visibleAddressSql(access: MessageAccess, alias = "m"): { sql: string; p
   };
 }
 
-// shortcut: one query per mailbox, fine for a reader with a few mailboxes; batch if someone has dozens
+// One pass over the visible messages, no window functions: the thread's last incoming time, then per mailbox the unread threads that have a visible message there. Same rules as listThreadRows (hasMail, hasAddr), so the sidebar counts match the list.
 export function unreadCounts(
   storage: DurableObjectStorage,
   userId: string | null,
@@ -546,8 +546,47 @@ export function unreadCounts(
   access: MessageAccess,
   appId?: string,
 ): { total: number; byAddress: Record<string, number> } {
-  const count = (addressId?: string) => listThreadRows(storage, userId, { tab: "unread", addressId, appId }, access).unreadCount;
-  return { total: count(), byAddress: Object.fromEntries(addressIds.map((id) => [id, count(id)])) };
+  const byAddress = Object.fromEntries(addressIds.map((id) => [id, 0]));
+  if (!userId) return { total: 0, byAddress };
+  const vis = visibleSql(access, "m");
+  const baseline = storage.kv.get<number>("mail_read_baseline") ?? null;
+  const unread =
+    baseline !== null ? "th.lastInAt IS NOT NULL AND th.lastInAt > COALESCE(tr.read_at, ?)" : "th.lastInAt IS NOT NULL AND (tr.read_at IS NULL OR th.lastInAt > tr.read_at)";
+  const params: (string | number)[] = [...vis.params];
+  if (appId) params.push(appId);
+  params.push(userId);
+  if (baseline !== null) params.push(baseline);
+  const rows = storage.sql
+    .exec<{ addr: string | null; n: number }>(
+      `WITH vis AS (
+         SELECT m.id, m.thread_id, m.direction, m.written_by, m.created_at, m.address_id
+         FROM message m
+         WHERE m.thread_id IS NOT NULL AND ${vis.sql}${appId ? " AND m.app_id = ?" : ""}
+       ),
+       th AS (
+         SELECT thread_id, MAX(CASE WHEN direction = 'in' THEN created_at END) AS lastInAt,
+                MAX(CASE WHEN direction = 'in' OR written_by IS NOT NULL THEN 1 ELSE 0 END) AS hasMail
+         FROM vis GROUP BY thread_id HAVING hasMail = 1
+       ),
+       unread AS (
+         SELECT th.thread_id FROM th LEFT JOIN thread_read tr ON tr.thread_id = th.thread_id AND tr.user_id = ? WHERE ${unread}
+       )
+       SELECT NULL AS addr, count(*) AS n FROM unread
+       UNION ALL
+       SELECT a.addr, count(DISTINCT a.thread_id) AS n FROM (
+         SELECT vis.thread_id, vis.address_id AS addr FROM vis WHERE vis.address_id IS NOT NULL AND vis.thread_id IN (SELECT thread_id FROM unread)
+         UNION
+         SELECT vis.thread_id, mm.address_id AS addr FROM vis JOIN message_mailbox mm ON mm.message_id = vis.id WHERE vis.thread_id IN (SELECT thread_id FROM unread)
+       ) a GROUP BY a.addr`,
+      ...params,
+    )
+    .toArray();
+  let total = 0;
+  for (const r of rows) {
+    if (r.addr === null) total = r.n;
+    else if (r.addr in byAddress) byAddress[r.addr] = r.n;
+  }
+  return { total, byAddress };
 }
 export function listThreadRows(
   storage: DurableObjectStorage,

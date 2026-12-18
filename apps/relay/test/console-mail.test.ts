@@ -785,6 +785,24 @@ describe("mail rail", () => {
     expect((await mailRail(env, t.owner)).unread).toBe(2);
   });
 
+  it("matches the list's own unread count for every mailbox and for all of them", async () => {
+    const t = await tenant("rail-match");
+    const ids = [await inbox(t.workspaceId, t.appA, "a@rail-match.test"), await inbox(t.workspaceId, t.appA, "b@rail-match.test"), await inbox(t.workspaceId, t.appB, "c@rail-match.test")];
+    for (let i = 0; i < 7; i++) {
+      const addressId = ids[i % 3];
+      await deliverInbound(t.workspaceId, { appId: i % 3 === 2 ? t.appB : t.appA, addressId, to: "x@rail-match.test", from: `s${i}@example.com`, subject: `S${i}`, messageId: `m${i}@x`, text: `t${i}`, receivedAt: 1000 + i });
+    }
+    const { rows } = await listThreads(env, t.owner, { tab: "all" });
+    await getThread(env, t.owner, rows[0].threadId);
+    await getThread(env, t.owner, rows[4].threadId);
+    const rail = await mailRail(env, t.owner);
+    expect(rail.unread).toBe((await listThreads(env, t.owner, { tab: "all" })).unreadCount);
+    for (const b of rail.mailboxes) {
+      expect(b.unread, b.email).toBe((await listThreads(env, t.owner, { tab: "all", addressId: b.id })).unreadCount);
+    }
+    expect(rail.unread).toBe(5);
+  });
+
   it("returns no rows and no count for an addressId the reader cannot read", async () => {
     const t = await tenant("rail-deny");
     const in1 = await inbox(t.workspaceId, t.appA, "open@rail-deny.test");

@@ -3,6 +3,16 @@ import { useEffect, useState } from "react";
 import { fetchMailRail } from "../../console/mail.fns";
 import type { MailRailView } from "../../shared/views";
 
+// The sidebar and the list header both ask for the rail; callers within one second share a single request.
+const recent = new Map<string, { at: number; pending: Promise<MailRailView | null> }>();
+function loadRail(appId?: string): Promise<MailRailView | null> {
+  const key = appId ?? "";
+  const hit = recent.get(key);
+  if (hit && Date.now() - hit.at < 1000) return hit.pending;
+  const pending = fetchMailRail({ data: { appId } }).catch(() => null);
+  recent.set(key, { at: Date.now(), pending });
+  return pending;
+}
 // Refetches after every completed navigation, so counts drop once a conversation is opened and the page's 30-second refresh keeps them current.
 export function useMailRail(enabled: boolean, appId?: string): MailRailView | null {
   const router = useRouter();
@@ -11,11 +21,9 @@ export function useMailRail(enabled: boolean, appId?: string): MailRailView | nu
     if (!enabled) return;
     let live = true;
     const load = () =>
-      void fetchMailRail({ data: { appId } })
-        .then((r) => {
-          if (live && r) setRail(r);
-        })
-        .catch(() => {});
+      void loadRail(appId).then((r) => {
+        if (live && r) setRail(r);
+      });
     load();
     const off = router.subscribe("onResolved", load);
     return () => {
