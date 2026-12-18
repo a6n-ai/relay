@@ -212,11 +212,12 @@ export async function getThread(
   };
 }
 
-export async function markThreadRead(env: Env, p: Principal, threadId: string): Promise<void> {
+export async function markThreadRead(env: Env, p: Principal, threadId: string, read = true): Promise<void> {
   requireMailboxRead(p);
   if (!p.userId) return;
   const access = await messageAccess(env, p);
-  const ok = await clientFor(env, p.workspaceId).markThreadRead(p.workspaceId, threadId, p.userId, access);
+  const client = clientFor(env, p.workspaceId);
+  const ok = read ? await client.markThreadRead(p.workspaceId, threadId, p.userId, access) : await client.markThreadUnread(p.workspaceId, threadId, p.userId, access);
   if (!ok) throw new RelayError("not found");
 }
 

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { orMissing, read, run } from "./guard";
 import { READ, WRITE } from "./needs";
 import { getMessage } from "../services/inbox";
-import { composeBoxes, composeMessage, getThread, listThreads, mailRail, replyToThread } from "../services/mail";
+import { composeBoxes, composeMessage, getThread, listThreads, mailRail, markThreadRead, replyToThread } from "../services/mail";
 import { appId, validate } from "./schemas";
 import { id } from "../services/schemas";
 import { MAIL_TABS } from "../shared/mail";
@@ -61,6 +61,9 @@ export const fetchMailMessageImages = createServerFn({ method: "GET" })
 export const replyFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ threadId: id, text: z.string().trim().min(1).max(20_000), html: z.string().max(200_000).optional(), attachments: attachmentsSchema.optional(), idempotencyKey: z.string().min(8).max(64) })))
   .handler(({ data }) => run(WRITE("mailbox", "send"), (p) => replyToThread(env, p, data)));
+export const setThreadReadFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ threadId: id, read: z.boolean() })))
+  .handler(({ data }) => run(MAIL_READ, (p) => markThreadRead(env, p, data.threadId, data.read)));
 export const fetchComposeBoxes = createServerFn({ method: "GET" }).handler(() => read(READ("mailbox", "send"), (p) => composeBoxes(env, p)));
 export const composeFn = createServerFn({ method: "POST" })
   .validator(

@@ -11,7 +11,7 @@ import { app, member, user } from "../src/db/security/schema";
 import { clientFor } from "../src/do/client";
 import { deleteHistoryRows } from "../src/do/domain-cleanup";
 import { summaryDrift } from "../src/do/thread-summary";
-import { composeBoxes, composeMessage, getThread, listThreads, replyToThread } from "../src/services/mail";
+import { composeBoxes, composeMessage, getThread, listThreads, markThreadRead, replyToThread } from "../src/services/mail";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -373,5 +373,22 @@ describe("writing a new message", { timeout: 60_000 }, () => {
     const t = await tenant("cm-inbox", "inbox");
     expect(await composeBoxes(env, t.owner)).toEqual([]);
     await expect(composeMessage(env, t.owner, { addressId: t.addressId, to: "sam@example.com", subject: "Hi", text: "Hello", idempotencyKey: "new-msg-in" })).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe("marking a conversation read or unread", { timeout: 60_000 }, () => {
+  it("turns an opened conversation back to unread and read again", async () => {
+    const t = await tenant("rd-toggle");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Hi", at: 1000 });
+    const threadId = await firstThread(t);
+    const unread = async () => (await listThreads(env, t.owner, { tab: "all" })).rows[0]!.unread;
+
+    await getThread(env, t.owner, threadId);
+    expect(await unread()).toBe(false);
+    await markThreadRead(env, t.owner, threadId, false);
+    expect(await unread()).toBe(true);
+    expect((await listThreads(env, t.owner, { tab: "unread" })).rows).toHaveLength(1);
+    await markThreadRead(env, t.owner, threadId, true);
+    expect(await unread()).toBe(false);
   });
 });

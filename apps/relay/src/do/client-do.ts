@@ -24,7 +24,7 @@ import { isPublicWebhookUrl, type WebhookInput, type WebhookPatch, type WebhookV
 import type { Env } from "../env";
 import type { InboundJob } from "../core/jobs";
 import { newId } from "../shared/ids";
-import { readReplyContext, type ReplyContext, attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, unreadCounts, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
+import { readReplyContext, type ReplyContext, attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, markThreadUnreadRow, unreadCounts, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
 import { backfillThreads } from "./threads";
 import { rebuildThreadSummaries, refreshThreadSummary } from "./thread-summary";
 import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult } from "./inbound";
@@ -344,6 +344,11 @@ export class ClientDO extends DurableObject<Env> {
   ): Promise<boolean> {
     await this.ready(workspaceId);
     return markThreadReadRow(this.ctx.storage, threadId, userId, access);
+  }
+
+  async markThreadUnread(workspaceId: string, threadId: string, userId: string, access: MessageAccess): Promise<boolean> {
+    await this.ready(workspaceId);
+    return markThreadUnreadRow(this.ctx.storage, threadId, userId, access);
   }
 
   // The one-off data fix after the thread_summary table is added: the migration only defines it.

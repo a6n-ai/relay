@@ -11,9 +11,12 @@ import type { MailTab } from "../../shared/mail";
 import type { MailRailView, ThreadSummaryView } from "../../shared/views";
 import { focusRingSoft } from "../lib/focus";
 import { useCan } from "../lib/use-can";
+import { setThreadReadFn } from "../../console/mail.fns";
+import { keepShellOnce } from "../lib/shell-cache";
 import { LoadMore } from "../page/load-more";
 import { formatListTime } from "./mail-dates";
 import { MailboxSwitcher } from "./mailbox-switcher";
+import { SwipeRow } from "./swipe-row";
 import type { MailSearch } from "./mail-search";
 
 export function ThreadList({
@@ -49,6 +52,11 @@ export function ThreadList({
     } finally {
       setReloading(false);
     }
+  };
+  const toggleRead = async (threadId: string, read: boolean) => {
+    await setThreadReadFn({ data: { threadId, read } });
+    keepShellOnce();
+    await router.invalidate();
   };
   const needle = query.trim().toLowerCase();
   const visible = needle
@@ -154,6 +162,7 @@ export function ThreadList({
               const snippet = item.lastIsMine ? `You: ${item.snippet}` : item.snippet;
               return (
                 <li key={item.threadId}>
+                  <SwipeRow label={item.unread ? "Mark read" : "Mark unread"} onSwipe={() => void toggleRead(item.threadId, item.unread)}>
                   <Link
                     to="/mail"
                     search={{
@@ -194,6 +203,7 @@ export function ThreadList({
                       <p className="truncate text-xs text-muted-foreground">{snippet || "—"}</p>
                     </div>
                   </Link>
+                  </SwipeRow>
                 </li>
               );
             })}

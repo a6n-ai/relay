@@ -859,6 +859,27 @@ export function readReplyContext(db: Db, threadId: string, access: MessageAccess
   };
 }
 
+// Puts a conversation back to unread: the read mark goes to just before its newest incoming mail.
+export function markThreadUnreadRow(storage: DurableObjectStorage, threadId: string, userId: string, access: MessageAccess): boolean {
+  const vis = visibleSql(access, "m");
+  const row = storage.sql
+    .exec<{ lastIn: number | null }>(
+      `SELECT MAX(CASE WHEN m.direction = 'in' THEN m.created_at END) AS lastIn FROM message m WHERE m.thread_id = ? AND ${vis.sql}`,
+      threadId,
+      ...vis.params,
+    )
+    .one();
+  if (row.lastIn === null) return false;
+  storage.sql.exec(
+    `INSERT INTO thread_read (thread_id, user_id, read_at) VALUES (?, ?, ?)
+     ON CONFLICT (thread_id, user_id) DO UPDATE SET read_at = excluded.read_at`,
+    threadId,
+    userId,
+    row.lastIn - 1,
+  );
+  return true;
+}
+
 export function markThreadReadRow(
   storage: DurableObjectStorage,
   threadId: string,
