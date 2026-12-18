@@ -5,7 +5,6 @@ import Ban from "lucide-react/icons/ban";
 import FileText from "lucide-react/icons/file-text";
 import KeyRound from "lucide-react/icons/key-round";
 import Inbox from "lucide-react/icons/inbox";
-import ScrollText from "lucide-react/icons/scroll-text";
 import Send from "lucide-react/icons/send";
 import SlidersHorizontal from "lucide-react/icons/sliders-horizontal";
 import TriangleAlert from "lucide-react/icons/triangle-alert";
@@ -64,9 +63,8 @@ const NAV: RawGroup[] = [
         icon: Send,
         children: [
           { id: "inbox", icon: Inbox, label: "Inbox", to: "/mail", need: { mailbox: ["read"] } },
-          { id: "sent", icon: Send, label: "Sent", to: "/mail", search: { tab: "sent" }, need: { mailbox: ["read"] } },
-          { id: "delivery", icon: ScrollText, label: "Delivery log", to: "/messages", search: { dir: "out" }, need: { log: ["read"] }, divider: true },
-          { id: "failures", icon: TriangleAlert, to: "/messages/failures", need: { mailbox: ["read"] } },
+          { id: "sent", icon: Send, label: "Sent", to: "/messages", search: { dir: "out" }, need: { log: ["read"] } },
+          { id: "failures", icon: TriangleAlert, to: "/messages/failures", need: { mailbox: ["read"] }, divider: true },
           { id: "suppressions", icon: Ban, to: "/messages/suppressions", need: { sending: ["read"] } },
         ],
       },

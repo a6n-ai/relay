@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ConversationView } from "../../components/mail/conversation-view";
 import { type MailSearch, mailListDeps, parseMailSearch } from "../../components/mail/mail-search";
 import { useMailView } from "../../components/mail/mail-view-pref";
+import { useMailRail } from "../../components/mail/use-mail-rail";
 import { ThreadList } from "../../components/mail/thread-list";
 import { useOpenThread } from "../../components/mail/use-open-thread";
 import { PageDenied } from "../../components/page/page-denied";
@@ -66,6 +67,7 @@ function MailPage() {
   const [query, setQuery] = useState("");
   const [mode, setMode] = useMailView();
   const opened = useOpenThread(search.thread, data);
+  const rail = useMailRail(true, search.appId);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -99,6 +101,8 @@ function MailPage() {
           loadedAt={list.loadedAt}
           search={search}
           query={query}
+          rail={rail}
+          onSent={() => void navigate({ to: "/messages", search: { dir: "out" } })}
           onQueryChange={setQuery}
           onTabChange={(tab) =>
             void navigate({

@@ -106,7 +106,11 @@ function Drill({ section, title, back }: { section: Section; title: string; back
           </SidebarMenuItem>
         </SidebarMenu>
         <SidebarSeparator className="mx-0 my-2 w-full" />
-        {rail ? <MailboxSwitcher rail={rail} addressId={search.addressId} /> : null}
+        {rail ? (
+          <div className="mb-2">
+            <MailboxSwitcher rail={rail} addressId={search.addressId} />
+          </div>
+        ) : null}
         <nav aria-label={`${title} sections`}>
           <SidebarMenu>
             {section.tabs.map((tab) => {

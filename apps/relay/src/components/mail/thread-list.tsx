@@ -6,10 +6,11 @@ import { cn } from "@foundry/ui/cn";
 import { Link } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
 import type { MailTab } from "../../shared/mail";
-import type { ThreadSummaryView } from "../../shared/views";
+import type { MailRailView, ThreadSummaryView } from "../../shared/views";
 import { focusRingSoft } from "../lib/focus";
 import { LoadMore } from "../page/load-more";
 import { formatListTime } from "./mail-dates";
+import { MailboxSwitcher } from "./mailbox-switcher";
 import type { MailSearch } from "./mail-search";
 
 export function ThreadList({
@@ -22,6 +23,8 @@ export function ThreadList({
   query,
   onQueryChange,
   onTabChange,
+  onSent,
+  rail,
 }: {
   rows: ThreadSummaryView[];
   nextCursor: string | null;
@@ -32,6 +35,8 @@ export function ThreadList({
   query: string;
   onQueryChange: (value: string) => void;
   onTabChange: (tab: MailTab) => void;
+  onSent: () => void;
+  rail: MailRailView | null;
 }) {
   const needle = query.trim().toLowerCase();
   const visible = needle
@@ -77,6 +82,18 @@ export function ThreadList({
     >
       <div className="grid gap-2.5 border-b border-border p-3">
         <h1 className="text-base font-semibold tracking-tight">{search.tab === "sent" ? "Sent" : "Inbox"}</h1>
+        <div className="grid gap-2.5 md:hidden">
+          {rail ? <MailboxSwitcher rail={rail} addressId={search.addressId} variant="page" /> : null}
+          <Switch
+            aria-label="Mail folder"
+            value="inbox"
+            onChange={(next) => (next === "sent" ? onSent() : onTabChange("all"))}
+            fullWidth
+          >
+            <SwitchControl value="inbox" label="Inbox" />
+            <SwitchControl value="sent" label="Sent" />
+          </Switch>
+        </div>
         <SearchInput value={query} onChange={onQueryChange} placeholder="Search loaded mail" />
         {search.tab === "sent" ? null : (
           <Switch aria-label="Mail view" value={search.tab} onChange={(next) => onTabChange(next as MailTab)} fullWidth>
