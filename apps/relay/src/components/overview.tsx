@@ -1,6 +1,7 @@
 import { Button } from "@foundry/ui/admin/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@foundry/ui/card";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import type { fetchOverview } from "../console/overview.fns";
 import { PageDenied } from "./page/page-denied";
 import { MeterBar } from "./page/meter-bar";
@@ -42,30 +43,26 @@ function GetStarted({ shell }: { shell: Shell }) {
 }
 
 const fmt = (n: number) => n.toLocaleString("en-CA");
+const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
+const CHART_DAYS = 14;
 
-export default function Overview({ overview, shell }: { overview: OverviewData | null; shell: Shell }) {
-  if (!overview) {
-    return <PageDenied />;
-  }
-
-  const { month, quota, sent, delivered, bounced, inbound, days } = overview;
-  const busiest = Math.max(1, ...days.map((d) => d.sent));
+function Usage({ usage, stats }: { usage: NonNullable<OverviewData["usage"]>; stats: boolean }) {
+  const { month, quota, sent, delivered, bounced, inbound, days } = usage;
+  const recent = days.slice(-CHART_DAYS);
+  const busiest = Math.max(1, ...recent.map((d) => d.sent));
   return (
     <>
-      <PageHeader />
-      <div className="grid gap-4 p-4">
-        {shell.apps.length === 0 ? (
-          <GetStarted shell={shell} />
-        ) : (
-          <StatStrip
-            stats={[
-              { label: "Sent", value: fmt(sent) },
-              { label: "Delivered", value: fmt(delivered), rate: rate(delivered, sent) },
-              { label: "Bounced", value: fmt(bounced), rate: rate(bounced, sent) },
-              { label: "Received", value: fmt(inbound) },
-            ]}
-          />
-        )}
+      {stats ? (
+        <StatStrip
+          stats={[
+            { label: "Sent", value: fmt(sent) },
+            { label: "Delivered", value: fmt(delivered), rate: rate(delivered, sent) },
+            { label: "Bounced", value: fmt(bounced), rate: rate(bounced, sent) },
+            { label: "Received", value: fmt(inbound) },
+          ]}
+        />
+      ) : null}
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>{`${monthName(month)} usage`}</CardTitle>
@@ -83,13 +80,14 @@ export default function Overview({ overview, shell }: { overview: OverviewData |
             )}
           </CardContent>
         </Card>
-        {days.length > 0 ? (
+        {recent.length > 0 ? (
           <Card>
             <CardHeader>
               <CardTitle>Sent per day</CardTitle>
+              <Hint>Last {CHART_DAYS} days with activity this month.</Hint>
             </CardHeader>
             <CardContent className="grid gap-2">
-              {days.map((d) => (
+              {recent.map((d) => (
                 <div key={d.day} className="flex items-center gap-3 text-xs">
                   <span className="w-14 shrink-0 tabular-nums text-muted-foreground">{dayName(d.day)}</span>
                   <MeterBar percent={(d.sent / busiest) * 100} />
@@ -99,6 +97,106 @@ export default function Overview({ overview, shell }: { overview: OverviewData |
             </CardContent>
           </Card>
         ) : null}
+      </div>
+    </>
+  );
+}
+
+// A small card: one number that matters, one line of context, and where to go next.
+function InfoCard({ title, value, hint, children }: { title: string; value: string; hint: string; children?: ReactNode }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        <div>
+          <p className="text-2xl font-semibold tabular-nums">{value}</p>
+          <Hint>{hint}</Hint>
+        </div>
+        {children ? <div className="flex flex-wrap gap-2">{children}</div> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function MailCard({ mail }: { mail: NonNullable<OverviewData["mail"]> }) {
+  return (
+    <InfoCard
+      title="Mail"
+      value={mail.unread === 0 ? "All read" : `${fmt(mail.unread)} unread`}
+      hint={mail.mailboxes === 0 ? "No mailboxes yet." : `Across ${plural(mail.mailboxes, "mailbox", "mailboxes")} you can read.`}
+    >
+      <Button variant="outline" render={<Link to="/mail" search={{ tab: "all" }} />}>
+        Open inbox
+      </Button>
+      {mail.canSend ? (
+        <Button variant="outline" render={<Link to="/mail/new" />}>
+          New message
+        </Button>
+      ) : null}
+    </InfoCard>
+  );
+}
+
+function AttentionCard({ attention }: { attention: NonNullable<OverviewData["attention"]> }) {
+  const items = [
+    attention.unverifiedDomains > 0 && { text: `${plural(attention.unverifiedDomains, "domain")} waiting for DNS records`, to: "/domains" as const },
+    attention.expiredInvites > 0 && { text: `${plural(attention.expiredInvites, "invite")} expired without being accepted`, to: "/settings/members" as const },
+  ].filter((i) => i !== false);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Needs attention</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        {items.length === 0 ? (
+          <div>
+            <p className="text-2xl font-semibold">All clear</p>
+            <Hint>Domains are verified and no invites are waiting.</Hint>
+          </div>
+        ) : (
+          <ul className="grid divide-y">
+            {items.map((i) => (
+              <li key={i.to} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0 text-sm">
+                <span>{i.text}</span>
+                <Button variant="outline" render={<Link to={i.to} />}>
+                  Review
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function PeopleCard({ people }: { people: NonNullable<OverviewData["people"]> }) {
+  const extras = [people.pendingInvites > 0 && `${plural(people.pendingInvites, "invite")} pending`, people.personalMailboxes > 0 && plural(people.personalMailboxes, "personal mailbox", "personal mailboxes")].filter(Boolean);
+  return (
+    <InfoCard title="People" value={plural(people.members, "member")} hint={extras.length > 0 ? extras.join(" · ") : "Everyone in this workspace."}>
+      <Button variant="outline" render={<Link to="/settings/members" />}>
+        Manage members
+      </Button>
+    </InfoCard>
+  );
+}
+
+export default function Overview({ overview, shell }: { overview: OverviewData | null; shell: Shell }) {
+  if (!overview) {
+    return <PageDenied />;
+  }
+  const { usage, mail, attention, people } = overview;
+  const cards = [mail && <MailCard key="mail" mail={mail} />, attention && <AttentionCard key="attention" attention={attention} />, people && <PeopleCard key="people" people={people} />].filter(Boolean);
+  return (
+    <>
+      <PageHeader />
+      <div className="grid gap-4 p-4">
+        {shell.apps.length === 0 ? <GetStarted shell={shell} /> : null}
+        {cards.length > 0 ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{cards}</div> : null}
+        {usage ? <Usage usage={usage} stats={shell.apps.length > 0} /> : null}
+        {cards.length === 0 && !usage ? <p className="p-4 text-sm text-muted-foreground">Nothing to show for your role yet.</p> : null}
       </div>
     </>
   );

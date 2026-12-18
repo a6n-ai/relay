@@ -4,7 +4,7 @@ import { requireActor } from "../src/console/actor";
 import { addApp } from "../src/services/apps";
 import { getOverview } from "../src/services/overview";
 import { coreDb } from "../src/db/core/client";
-import { usageDaily } from "../src/db/core/schema";
+import { sendingDomain, usageDaily } from "../src/db/core/schema";
 import { utcDay } from "../src/core/usage";
 import { addMember, cookieFor, createWorkspace, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
@@ -34,24 +34,31 @@ describe("workspace overview", { timeout: 60_000 }, () => {
       ]);
 
     const actor = await requireActor(env, headersFor(owner), USAGE);
-    const overview = await getOverview(env, actor, NOV_24);
-    expect(overview).toMatchObject({ month: "2026-11", sent: 5, delivered: 3, bounced: 0, inbound: 1, quota: 10000 });
-    expect(overview.days).toEqual([
+    const { usage } = await getOverview(env, actor, NOV_24);
+    expect(usage).toMatchObject({ month: "2026-11", sent: 5, delivered: 3, bounced: 0, inbound: 1, quota: 10000 });
+    expect(usage?.days).toEqual([
       { day: "2026-11-01", sent: 2, inbound: 1 },
       { day: "2026-11-24", sent: 3, inbound: 0 },
     ]);
   });
 
-  it("needs the usage permission: member refused, billing resolves", async () => {
+  it("gives each role only its own cards", async () => {
     const owner = await cookieFor("ov-perm-owner@example.com", "admin");
     const wsId = await createWorkspace(owner, "Overview Perm Co");
     await setActive(owner, wsId);
     const member = await addMember(wsId, "ov-member@example.com", "member");
     const billing = await addMember(wsId, "ov-billing@example.com", "billing");
+    await coreDb(env).insert(sendingDomain).values({ workspaceId: wsId, domain: "ov-unverified.test", sesRegion: "ap-south-1" });
 
-    await expect(requireActor(env, headersFor(member), USAGE)).rejects.toMatchObject({ status: 403 });
-    const actor = await requireActor(env, headersFor(billing), USAGE);
-    await expect(getOverview(env, actor, NOV_24)).resolves.toMatchObject({ month: "2026-11", quota: 10000 });
+    const asMember = await getOverview(env, await requireActor(env, headersFor(member)), NOV_24);
+    expect(asMember).toMatchObject({ usage: null, attention: null, people: null, mail: { unread: 0 } });
+
+    const asBilling = await getOverview(env, await requireActor(env, headersFor(billing)), NOV_24);
+    expect(asBilling).toMatchObject({ usage: { month: "2026-11", quota: 10000 }, mail: null, attention: null, people: null });
+
+    const asOwner = await getOverview(env, await requireActor(env, headersFor(owner)), NOV_24);
+    expect(asOwner.attention).toEqual({ unverifiedDomains: 1, expiredInvites: 0 });
+    expect(asOwner.people).toMatchObject({ members: 3, pendingInvites: 0, personalMailboxes: 0 });
   });
 
   it("renders the numbers on the overview for an owner", async () => {
@@ -96,6 +103,8 @@ describe("workspace overview", { timeout: 60_000 }, () => {
 
     const res = await SELF.fetch(`${ORIGIN}/`, { redirect: "manual", headers: { cookie: member } });
     expect(res.status).toBe(200);
-    expect(await res.text()).not.toContain("10,000");
+    const html = await res.text();
+    expect(html).not.toContain("10,000");
+    expect(html).toContain("All read");
   });
 });
