@@ -16,6 +16,9 @@ const POLL_MS = 30_000;
 export const Route = createFileRoute("/_app/mail")({
   staticData: { title: "Mail", copy: "Conversations with your contacts.", scoped: "all" },
   validateSearch: (raw: Record<string, unknown>): MailSearch => parseMailSearch(raw),
+  staleTime: 15_000,
+  // Changing a filter (Inbox, Sent, Unread) keeps the current list on screen until the new one arrives; only a slow load shows the skeleton.
+  pendingMs: 1200,
   loaderDeps: ({ search }) => mailListDeps(search),
   // The open conversation is read from the location, not the deps: choosing another one leaves this loader alone. The page fetches it (below); the first load and every refresh still bring it along.
   loader: async ({ deps, location }) => {

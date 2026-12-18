@@ -114,6 +114,9 @@
   --info: #52a8ff;
 }
 
+@keyframes route-progress-show {
+  to { opacity: 1; }
+}
 @keyframes route-progress {
   from { transform: translateX(-100%); }
   to { transform: translateX(300%); }

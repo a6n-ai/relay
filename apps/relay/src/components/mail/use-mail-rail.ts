@@ -13,16 +13,23 @@ function loadRail(appId?: string): Promise<MailRailView | null> {
   recent.set(key, { at: Date.now(), pending });
   return pending;
 }
+// The last rail per app is kept in the browser, so the mailbox menu opens at once and the fresh counts replace it a moment later.
+const last = new Map<string, MailRailView>();
+export function clearMailRail() {
+  last.clear();
+}
 // Refetches after every completed navigation, so counts drop once a conversation is opened and the page's 30-second refresh keeps them current.
 export function useMailRail(enabled: boolean, appId?: string): MailRailView | null {
   const router = useRouter();
-  const [rail, setRail] = useState<MailRailView | null>(null);
+  const [rail, setRail] = useState<MailRailView | null>(() => last.get(appId ?? "") ?? null);
   useEffect(() => {
     if (!enabled) return;
     let live = true;
     const load = () =>
       void loadRail(appId).then((r) => {
-        if (live && r) setRail(r);
+        if (!r) return;
+        last.set(appId ?? "", r);
+        if (live) setRail(r);
       });
     load();
     const off = router.subscribe("onResolved", load);

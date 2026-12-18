@@ -4,13 +4,14 @@ import { AppError } from "../components/page/denied-state";
 import { Landing } from "../components/landing/landing";
 import { getShell } from "../console/shell.fns";
 import { signInRedirect } from "../components/lib/sign-in-redirect";
+import { cachedShell } from "../components/lib/shell-cache";
 
 // Console code loads only for signed-in visitors, so the landing page ships none of it.
 const ConsoleLayout = lazy(() => import("../components/shell/console-layout"));
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ location, matches }) => {
-    const shell = await getShell();
+    const shell = await cachedShell(location.href, () => getShell());
     // `never` keeps child routes typed with a non-null shell.
     if (!shell && location.pathname === "/") return { shell: null as never, landing: true };
     if (!shell) throw signInRedirect(location);

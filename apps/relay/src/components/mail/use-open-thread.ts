@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { fetchThread } from "../../console/mail.fns";
+import { keepShellOnce } from "../lib/shell-cache";
 
 export type OpenThread = Awaited<ReturnType<typeof fetchThread>>;
 
@@ -21,6 +22,7 @@ export function useOpenThread(
       if (!live) return;
       setFetched({ id: threadId, detail });
       // Reading marks it read, so the list's unread count is refreshed in the background.
+      keepShellOnce();
       void router.invalidate();
     });
     return () => {
