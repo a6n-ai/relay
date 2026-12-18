@@ -109,7 +109,7 @@ export function ConversationView({
 
   return (
     <main aria-label="Conversation" className={cn("flex min-h-0 flex-col", !search.thread && "max-[699px]:hidden")}>
-      <header className="flex items-center gap-3 border-b border-border px-4 py-3">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3">
         <Button
           variant="tertiary"
           className="min-[700px]:hidden"
@@ -130,22 +130,24 @@ export function ConversationView({
           Back
         </Button>
         <Avatar size={32} username={counterpart} className="shrink-0" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-32">
           <h2 className="truncate text-sm font-semibold">{thread.subject || "(no subject)"}</h2>
           {metaParts.length > 0 ? (
             <p className="truncate text-xs text-muted-foreground">{metaParts.join(" · ")}</p>
           ) : null}
         </div>
-        <Switch aria-label="Message view" value={mode} onChange={(next) => onModeChange(next as MailViewMode)}>
-          <SwitchControl value="text" label="Text" />
-          <SwitchControl value="mail" label="Mail view" />
-        </Switch>
-        <Button
-          variant="secondary"
-          render={<Link to="/messages/$messageId" params={{ messageId: thread.latestMessageId }} />}
-        >
-          Details
-        </Button>
+        <div className="ml-auto flex items-center gap-2">
+          <Switch aria-label="Message view" value={mode} onChange={(next) => onModeChange(next as MailViewMode)}>
+            <SwitchControl value="text" label="Text" />
+            <SwitchControl value="mail" label="Mail view" />
+          </Switch>
+          <Button
+            variant="secondary"
+            render={<Link to="/messages/$messageId" params={{ messageId: thread.latestMessageId }} />}
+          >
+            Details
+          </Button>
+        </div>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto p-4 sm:p-5">

@@ -79,7 +79,7 @@ export function ThreadList({
       )}
     >
       <div className="grid gap-2.5 border-b border-border p-3">
-        <h1 className="text-base font-semibold tracking-tight">{search.tab === "sent" ? "Sent" : "Inbox"}</h1>
+        <h1 className="text-base font-semibold tracking-tight max-md:sr-only">{search.tab === "sent" ? "Sent" : "Inbox"}</h1>
         <div className="grid gap-2.5 md:hidden">
           {rail ? <MailboxSwitcher rail={rail} addressId={search.addressId} variant="page" /> : null}
           <Switch
