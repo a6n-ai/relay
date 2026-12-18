@@ -7,7 +7,7 @@ import { addApp, appStanding, archiveApp, createKey, deleteApp, deleteKey, getAp
 import { createList } from "../src/services/lists";
 import { createCampaign } from "../src/services/campaigns";
 import { createTemplate } from "../src/services/templates";
-import { addAddress } from "../src/services/domains";
+import { addAddress, addDomain } from "../src/services/domains";
 import { coreDb } from "../src/db/core/client";
 import { address, sendingDomain } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
@@ -44,6 +44,17 @@ describe("console apps and API keys", { timeout: 60_000 }, () => {
     expect(html.match(/data-slot="card"/g)).toHaveLength(1);
     const footer = html.split('data-slot="card-footer"')[1] ?? "";
     expect(footer).toContain(">Create app<");
+  });
+
+  it("counts an app's addresses without its members' personal mailboxes", async () => {
+    const { cookie, workspaceId } = await workspaceFor("apps-addr-count@example.com", "Apps Addr Count Co");
+    const actor = await requireActor(env, headersFor(cookie), WRITE);
+    const { id: appId } = await addApp(env, actor, { name: "Web", slug: "web" });
+    await addDomain(env, actor, { domain: "apps-count.test" });
+    await addAddress(env, actor, { appId, email: "hi@apps-count.test", kind: "sender" });
+    await createPersonalAddress(env, { workspaceId, appId, email: "sam@apps-count.test", ownerUserId: actor.userId!, displayName: "Sam" });
+
+    expect((await listApps(env, actor)).map((a) => a.addressCount)).toEqual([1]);
   });
 
   it("shows apps as a grid until the table is chosen", async () => {

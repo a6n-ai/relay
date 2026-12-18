@@ -19,7 +19,7 @@ import { SLUG_RE } from "../shared/schemas";
 // Archived apps are hidden unless asked for, so every app picker skips them without knowing about archiving.
 export async function listApps(env: Env, p: Principal, opts?: { includeArchived?: boolean }) {
   const db = securityDb(env);
-  const [apps, counts] = await Promise.all([
+  const [apps, counts, boxes] = await Promise.all([
     db
       .select({ id: app.id, name: app.name, slug: app.slug, archivedAt: app.archivedAt })
       .from(app)
@@ -30,9 +30,15 @@ export async function listApps(env: Env, p: Principal, opts?: { includeArchived?
       .from(apiKey)
       .where(and(eq(apiKey.referenceId, p.workspaceId), eq(apiKey.enabled, true)))
       .groupBy(sql`json_extract(${apiKey.metadata}, '$.appId')`),
+    coreDb(env)
+      .select({ appId: address.appId, n: count() })
+      .from(address)
+      .where(and(eq(address.workspaceId, p.workspaceId), ne(address.kind, "personal")))
+      .groupBy(address.appId),
   ]);
   const live = new Map(counts.map((c) => [c.appId, c.n]));
-  return apps.map((a) => ({ ...a, keyCount: live.get(a.id) ?? 0 }));
+  const addresses = new Map(boxes.map((c) => [c.appId, c.n]));
+  return apps.map((a) => ({ ...a, keyCount: live.get(a.id) ?? 0, addressCount: addresses.get(a.id) ?? 0 }));
 }
 
 export async function getApp(env: Env, p: { workspaceId: string }, appId: string) {

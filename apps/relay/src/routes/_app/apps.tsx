@@ -95,7 +95,11 @@ function AppsPage() {
           rowLabel={(a) => `Open ${a.name}`}
           menu={menu}
           card={(a) => (
-            <ResourceCard title={a.name} hints={[<span className="font-mono">{a.slug}</span>, a.archivedAt ? "Archived" : `${a.keyCount} live ${a.keyCount === 1 ? "key" : "keys"}`]} />
+            <ResourceCard title={a.name} hints={[
+              <span className="font-mono">{a.slug}</span>,
+              a.archivedAt ? "Archived" : `${a.addressCount} ${a.addressCount === 1 ? "address" : "addresses"} · ${a.keyCount} live ${a.keyCount === 1 ? "key" : "keys"}`,
+            ]}
+          />
           )}
           empty={empty}
         />
@@ -105,6 +109,7 @@ function AppsPage() {
             { header: "Name", kind: "name", cell: (a) => a.name },
             { header: "Short name", secondary: true, kind: "mono", cell: (a) => a.slug },
             ...(archived ? [{ header: "Status", cell: archivedBadge }] : []),
+            { header: "Addresses", secondary: true, numeric: true, cell: (a) => a.addressCount },
             { header: "Live keys", secondary: true, numeric: true, cell: (a) => a.keyCount },
           ]}
           rows={rows}
