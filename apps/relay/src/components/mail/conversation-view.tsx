@@ -112,9 +112,9 @@ export function ConversationView({
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3">
         <Button
           variant="tertiary"
+          size="icon"
           className="min-[700px]:hidden"
           aria-label="Back to Mail"
-          prefix={<ChevronLeftIcon className="size-4" aria-hidden />}
           render={
             <Link
               to="/mail"
@@ -127,7 +127,7 @@ export function ConversationView({
             />
           }
         >
-          Back
+          <ChevronLeftIcon className="size-4" aria-hidden />
         </Button>
         <Avatar size={32} username={counterpart} className="shrink-0" />
         <div className="min-w-0 flex-1 basis-32">

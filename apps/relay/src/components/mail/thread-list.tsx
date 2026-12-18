@@ -105,7 +105,7 @@ export function ThreadList({
           </Switch>
         </div>
         <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 pointer-coarse:[&_[data-slot=input-group]]:h-11">
             <SearchInput value={query} onChange={onQueryChange} placeholder="Search loaded mail" />
           </div>
           <Button type="button" variant="outline" size="icon" aria-label="Reload mail" disabled={reloading} onClick={() => void reload()}>
