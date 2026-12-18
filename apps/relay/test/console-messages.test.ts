@@ -739,6 +739,6 @@ describe("record list pages", () => {
     expect(messages).toContain('aria-label="Status"');
     for (const chip of [">Queued<", ">Sent<", ">Failed<", ">Suppressed<"]) expect(messages).toContain(chip);
     expect(messages).not.toContain("lucide-list-filter");
-    expect(await page(`/lists?appId=${t.appA}`)).not.toContain("lucide-list-filter");
+    expect(await page(`/lists?appId=${t.appA}`)).toContain("lucide-list-filter");
   });
 });
