@@ -15,7 +15,8 @@ export function MailboxSwitcher({ rail, addressId }: { rail: MailRailView; addre
   const tab: MailTab = search.tab === "unread" || search.tab === "sent" ? search.tab : "all";
   const { mailboxes } = rail;
   if (mailboxes.length === 0) return null;
-  if (mailboxes.length === 1) {
+  // A single mailbox gets a plain label, unless the URL filters to one the reader cannot pick: then the menu is the way back to all mail.
+  if (mailboxes.length === 1 && (!addressId || addressId === mailboxes[0].id)) {
     return (
       <div className="flex h-9 items-center gap-2 px-2 text-sm group-data-[collapsible=icon]:hidden">
         <Avatar size={24} username={mailboxes[0].email} className="shrink-0" />
@@ -31,7 +32,7 @@ export function MailboxSwitcher({ rail, addressId }: { rail: MailRailView; addre
         <DropdownMenu>
           <DropdownMenuTrigger render={<SidebarMenuButton aria-label="Choose mailbox" className="border border-border" />}>
             {chosen ? <Avatar size={20} username={chosen.email} className="shrink-0" /> : <MailIcon aria-hidden />}
-            <span className="min-w-0 flex-1 truncate">{chosen?.email ?? "All mailboxes"}</span>
+            <span className="min-w-0 flex-1 truncate">{chosen?.email ?? (addressId ? "Other mailbox" : "All mailboxes")}</span>
             <ChevronsUpDown className="ml-auto text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="min-w-56 transition-none">
@@ -39,7 +40,7 @@ export function MailboxSwitcher({ rail, addressId }: { rail: MailRailView; addre
               <MailIcon aria-hidden />
               <span className="truncate">All mailboxes</span>
               <Count n={rail.unread} />
-              {chosen ? null : <Check className="ml-2" />}
+              {addressId ? null : <Check className="ml-2" />}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             {mailboxes.map((m) => (

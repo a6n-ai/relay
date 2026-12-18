@@ -544,8 +544,9 @@ export function unreadCounts(
   userId: string | null,
   addressIds: string[],
   access: MessageAccess,
+  appId?: string,
 ): { total: number; byAddress: Record<string, number> } {
-  const count = (addressId?: string) => listThreadRows(storage, userId, { tab: "unread", addressId }, access).unreadCount;
+  const count = (addressId?: string) => listThreadRows(storage, userId, { tab: "unread", addressId, appId }, access).unreadCount;
   return { total: count(), byAddress: Object.fromEntries(addressIds.map((id) => [id, count(id)])) };
 }
 export function listThreadRows(

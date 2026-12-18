@@ -317,9 +317,10 @@ export class ClientDO extends DurableObject<Env> {
     userId: string | null,
     addressIds: string[],
     access: MessageAccess,
+    appId?: string,
   ): Promise<{ total: number; byAddress: Record<string, number> }> {
     await this.ready(workspaceId);
-    return unreadCounts(this.ctx.storage, userId, addressIds, access);
+    return unreadCounts(this.ctx.storage, userId, addressIds, access, appId);
   }
   async getThreadDetail(
     workspaceId: string,

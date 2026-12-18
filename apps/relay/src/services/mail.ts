@@ -116,7 +116,7 @@ export async function listThreads(
   };
 }
 
-export async function mailRail(env: Env, p: Principal): Promise<MailRailView> {
+export async function mailRail(env: Env, p: Principal, q: { appId?: string } = {}): Promise<MailRailView> {
   requireMailboxRead(p);
   const access = await messageAccess(env, p);
   const rows = await coreDb(env)
@@ -127,6 +127,7 @@ export async function mailRail(env: Env, p: Principal): Promise<MailRailView> {
         eq(address.workspaceId, p.workspaceId),
         inArray(address.kind, ["inbox", "both", "personal"]),
         isNull(address.closedAt),
+        q.appId ? eq(address.appId, q.appId) : undefined,
       ),
     )
     .orderBy(asc(address.email));
@@ -138,6 +139,7 @@ export async function mailRail(env: Env, p: Principal): Promise<MailRailView> {
     p.userId,
     readable.map((r) => r.id),
     access,
+    q.appId,
   );
   return { mailboxes: readable.map((r) => ({ ...r, unread: counts.byAddress[r.id] ?? 0 })), unread: counts.total };
 }

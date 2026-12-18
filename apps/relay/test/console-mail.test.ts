@@ -773,6 +773,16 @@ describe("mail rail", () => {
     expect((await mailRail(env, m.actor)).mailboxes.map((b) => b.id)).toEqual([personalId]);
   });
 
+  it("follows the app scope: only that app's mailboxes and unread mail", async () => {
+    const t = await tenant("rail-app");
+    const inA = await inbox(t.workspaceId, t.appA, "a@rail-app.test");
+    const inB = await inbox(t.workspaceId, t.appB, "b@rail-app.test");
+    await deliverInbound(t.workspaceId, { appId: t.appA, addressId: inA, to: "a@rail-app.test", from: "x@example.com", subject: "A", messageId: "pa@x", text: "a", receivedAt: 1000 });
+    await deliverInbound(t.workspaceId, { appId: t.appB, addressId: inB, to: "b@rail-app.test", from: "y@example.com", subject: "B", messageId: "pb@x", text: "b", receivedAt: 2000 });
+    expect(await mailRail(env, t.owner, { appId: t.appA })).toEqual({ mailboxes: [{ id: inA, email: "a@rail-app.test", unread: 1 }], unread: 1 });
+    expect((await mailRail(env, t.owner)).unread).toBe(2);
+  });
+
   it("returns no rows and no count for an addressId the reader cannot read", async () => {
     const t = await tenant("rail-deny");
     const in1 = await inbox(t.workspaceId, t.appA, "open@rail-deny.test");

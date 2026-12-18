@@ -90,7 +90,7 @@ function Drill({ section, title, back }: { section: Section; title: string; back
   const appId = useAppId();
   const pageOf = usePageOf();
   const search = useSearch({ strict: false }) as { addressId?: string };
-  const rail = useMailRail(section.id === "messages");
+  const rail = useMailRail(section.id === "messages", appId);
   return (
     <SidebarGroup>
       <SidebarGroupContent>

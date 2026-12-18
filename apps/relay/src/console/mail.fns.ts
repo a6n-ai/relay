@@ -34,7 +34,9 @@ export const fetchThreads = createServerFn({ method: "GET" })
     ),
   );
 
-export const fetchMailRail = createServerFn({ method: "GET" }).handler(() => read(MAIL_READ, (p) => mailRail(env, p)));
+export const fetchMailRail = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ appId: appId.optional() })))
+  .handler(({ data }) => read(MAIL_READ, (p) => mailRail(env, p, { appId: data.appId })));
 export const fetchThread = createServerFn({ method: "GET" })
   .validator(validate(z.object({ threadId: id })))
   .handler(({ data }) =>
