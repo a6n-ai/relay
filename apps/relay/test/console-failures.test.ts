@@ -7,6 +7,7 @@ import { addApp } from "../src/services/apps";
 import { addGrant } from "../src/services/grants";
 import { deleteFailure, listFailures, replayFailure } from "../src/services/failures";
 import { getMessage } from "../src/services/inbox";
+import { getOverview } from "../src/services/overview";
 import { createAddress, deleteAddress } from "../src/core/addresses";
 import { clientFor } from "../src/do/client";
 import { coreDb } from "../src/db/core/client";
@@ -96,6 +97,14 @@ describe("inbound failures console", () => {
     expect(await replayFailure(env, owner, before.id)).toEqual({ outcome: "failed", error: "Missing Message-ID" });
     const [after] = (await listFailures(env, owner)).rows;
     expect(after.attempts).toBe(2);
+  });
+
+  it("counts failures on the overview", async () => {
+    const { owner, workspaceId } = await workspaceFor("fail-overview@example.com", "Fail Overview Co");
+    const inbox = await inboxFor(owner, "failures-overview.test");
+    const job = await stage(workspaceId, inbox, letter({ messageId: false }));
+    await stub(workspaceId).recordInboundFailure(workspaceId, job, "Missing Message-ID");
+    expect((await getOverview(env, owner)).attention).toMatchObject({ failedInbound: 1, failedInboundMore: false });
   });
 
   it("replay of a fixed letter inserts the message, removes the failure and bumps inbound usage", async () => {

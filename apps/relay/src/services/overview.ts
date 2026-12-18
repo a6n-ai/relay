@@ -7,6 +7,7 @@ import { securityDb } from "../db/security/client";
 import { invitation, member } from "../db/security/schema";
 import type { Env } from "../env";
 import { allows, type Grants } from "../shared/permissions";
+import { listFailures } from "./failures";
 import { mailRail } from "./mail";
 import type { Principal } from "./principal";
 
@@ -24,7 +25,7 @@ export type Usage = {
 export type Overview = {
   usage: Usage | null;
   mail: { unread: number; mailboxes: number; canSend: boolean } | null;
-  attention: { unverifiedDomains: number; expiredInvites: number } | null;
+  attention: { unverifiedDomains: number; expiredInvites: number; failedInbound: number; failedInboundMore: boolean } | null;
   people: { members: number; pendingInvites: number; personalMailboxes: number } | null;
 };
 
@@ -33,7 +34,7 @@ export async function getOverview(env: Env, p: Principal, now = Date.now()): Pro
   const [usage, mail, attention, people] = await Promise.all([
     allows(grants, { workspace: ["usage"] }) ? getUsage(env, p, now) : null,
     allows(grants, { mailbox: ["read"] }) ? mailCard(env, p, allows(grants, { mailbox: ["send"] })) : null,
-    allows(grants, { sending: ["write"] }) || allows(grants, { member: ["create"] }) ? attentionCard(env, p, grants) : null,
+    allows(grants, { sending: ["write"] }) || allows(grants, { member: ["create"] }) || allows(grants, { mailbox: ["read"] }) ? attentionCard(env, p, grants) : null,
     allows(grants, { member: ["update"] }) ? peopleCard(env, p) : null,
   ]);
   return { usage, mail, attention, people };
@@ -45,7 +46,7 @@ async function mailCard(env: Env, p: Principal, canSend: boolean) {
 }
 
 async function attentionCard(env: Env, p: Principal, grants: Grants) {
-  const [domains, invites] = await Promise.all([
+  const [domains, invites, failures] = await Promise.all([
     allows(grants, { sending: ["write"] })
       ? coreDb(env)
           .select({ n: count() })
@@ -58,8 +59,10 @@ async function attentionCard(env: Env, p: Principal, grants: Grants) {
           .from(invitation)
           .where(and(eq(invitation.organizationId, p.workspaceId), eq(invitation.status, "pending"), lt(invitation.expiresAt, new Date())))
       : [{ n: 0 }],
+    // Mail that reached Relay but could not be filed; the list is paged, so a full page reads as "N or more".
+    allows(grants, { mailbox: ["read"] }) ? listFailures(env, p) : { rows: [], nextCursor: null },
   ]);
-  return { unverifiedDomains: domains[0].n, expiredInvites: invites[0].n };
+  return { unverifiedDomains: domains[0].n, expiredInvites: invites[0].n, failedInbound: failures.rows.length, failedInboundMore: failures.nextCursor !== null };
 }
 
 async function peopleCard(env: Env, p: Principal) {

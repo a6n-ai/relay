@@ -142,6 +142,10 @@ function MailCard({ mail }: { mail: NonNullable<OverviewData["mail"]> }) {
 function AttentionCard({ attention }: { attention: NonNullable<OverviewData["attention"]> }) {
   const items = [
     attention.unverifiedDomains > 0 && { text: `${plural(attention.unverifiedDomains, "domain")} waiting for DNS records`, to: "/domains" as const },
+    attention.failedInbound > 0 && {
+      text: `${attention.failedInbound}${attention.failedInboundMore ? "+" : ""} received ${attention.failedInbound === 1 && !attention.failedInboundMore ? "message" : "messages"} failed to arrive`,
+      to: "/messages/failures" as const,
+    },
     attention.expiredInvites > 0 && { text: `${plural(attention.expiredInvites, "invite")} expired without being accepted`, to: "/settings/members" as const },
   ].filter((i) => i !== false);
   return (
@@ -153,7 +157,7 @@ function AttentionCard({ attention }: { attention: NonNullable<OverviewData["att
         {items.length === 0 ? (
           <div>
             <p className="text-2xl font-semibold">All clear</p>
-            <Hint>Domains are verified and no invites are waiting.</Hint>
+            <Hint>Domains are verified, no invites are waiting and no mail failed to arrive.</Hint>
           </div>
         ) : (
           <ul className="grid divide-y">

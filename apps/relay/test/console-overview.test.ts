@@ -51,13 +51,13 @@ describe("workspace overview", { timeout: 60_000 }, () => {
     await coreDb(env).insert(sendingDomain).values({ workspaceId: wsId, domain: "ov-unverified.test", sesRegion: "ap-south-1" });
 
     const asMember = await getOverview(env, await requireActor(env, headersFor(member)), NOV_24);
-    expect(asMember).toMatchObject({ usage: null, attention: null, people: null, mail: { unread: 0 } });
+    expect(asMember).toMatchObject({ usage: null, people: null, mail: { unread: 0 }, attention: { unverifiedDomains: 0, expiredInvites: 0, failedInbound: 0 } });
 
     const asBilling = await getOverview(env, await requireActor(env, headersFor(billing)), NOV_24);
     expect(asBilling).toMatchObject({ usage: { month: "2026-11", quota: 10000 }, mail: null, attention: null, people: null });
 
     const asOwner = await getOverview(env, await requireActor(env, headersFor(owner)), NOV_24);
-    expect(asOwner.attention).toEqual({ unverifiedDomains: 1, expiredInvites: 0 });
+    expect(asOwner.attention).toEqual({ unverifiedDomains: 1, expiredInvites: 0, failedInbound: 0, failedInboundMore: false });
     expect(asOwner.people).toMatchObject({ members: 3, pendingInvites: 0, personalMailboxes: 0 });
   });
 
