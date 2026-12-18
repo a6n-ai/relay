@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import handler from "@tanstack/react-start/server-entry";
 import { DOCS_404_PATH, isDocsMiss } from "./docs-404";
+import { throughEdgeCache } from "./edge-cache";
 import { receiveEmail } from "./jobs/email-worker";
 import { handleQueue } from "./jobs/queues";
 import { sweepAll } from "./jobs/sweep-all";
@@ -39,7 +40,8 @@ async function withSecurityHeaders(...args: Parameters<typeof handler.fetch>): P
 }
 
 export default {
-  fetch: withSecurityHeaders,
+  // The handler still gets the worker's env and ctx after the request, as before the cache.
+  fetch: (request: Request, ...rest: [Env, ExecutionContext]) => throughEdgeCache(request, rest[1], (inner) => withSecurityHeaders(...([inner, ...rest] as unknown as Parameters<typeof handler.fetch>))),
   email: receiveEmail,
   async scheduled(_controller: ScheduledController, env: Env) {
     const result = await sweepAll(env);
