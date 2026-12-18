@@ -1,12 +1,13 @@
 import { Avatar } from "@foundry/ui/admin/avatar";
 import { Button } from "@foundry/ui/admin/button";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
 import { cn } from "@foundry/ui/cn";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon, MailOpenIcon, PaperclipIcon } from "lucide-react";
 import { Fragment, useState } from "react";
-import { shouldRenderAsBubble, splitQuotedText } from "../../shared/mail-display";
+import { messageText, splitQuotedText } from "../../shared/mail-display";
 import type { MailDeliveryStatus, ThreadDetailView, ThreadMessageView } from "../../shared/views";
 import { LetterFrame } from "../letter-view";
 import { LinkifiedText } from "../linkified-text";
@@ -14,6 +15,7 @@ import { previewHint } from "../messages/preview-hint";
 import { ReplyBox } from "./reply-box";
 import { dayKey, formatDaySeparator, formatMessageTime } from "./mail-dates";
 import type { MailSearch } from "./mail-search";
+import type { MailViewMode } from "./mail-view-pref";
 
 const kb = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
@@ -35,6 +37,8 @@ export function ConversationView({
   loadedAt,
   currentUserId,
   search,
+  mode,
+  onModeChange,
   onLoadImages,
 }: {
   thread: ThreadDetailView | null;
@@ -43,6 +47,8 @@ export function ConversationView({
   loadedAt: number;
   currentUserId: string;
   search: MailSearch;
+  mode: MailViewMode;
+  onModeChange: (mode: MailViewMode) => void;
   onLoadImages: (messageId: string) => Promise<ImageOverride | null>;
 }) {
   const [imageOverrides, setImageOverrides] = useState<Record<string, ImageOverride>>({});
@@ -130,6 +136,10 @@ export function ConversationView({
             <p className="truncate text-xs text-muted-foreground">{metaParts.join(" · ")}</p>
           ) : null}
         </div>
+        <Switch aria-label="Message view" value={mode} onChange={(next) => onModeChange(next as MailViewMode)}>
+          <SwitchControl value="text" label="Text" />
+          <SwitchControl value="mail" label="Mail view" />
+        </Switch>
         <Button
           variant="secondary"
           render={<Link to="/messages/$messageId" params={{ messageId: thread.latestMessageId }} />}
@@ -146,8 +156,8 @@ export function ConversationView({
           const htmlSafe = override ? override.htmlSafe : m.htmlSafe;
           const blockedRemote = override ? override.blockedRemote : m.blockedRemote;
           const imagesAllowed = Boolean(override);
-          const isBubble = shouldRenderAsBubble({ htmlSafe, text: m.text, blockedRemote });
-          const showOriginal = Boolean(originalOpen[m.id]);
+          const opened = Boolean(originalOpen[m.id]);
+          const renderCard = (mode === "mail" || opened) && htmlSafe !== null;
           const showQuoted = Boolean(quotedOpen[m.id]);
 
           return (
@@ -163,8 +173,9 @@ export function ConversationView({
                 blockedRemote={blockedRemote}
                 imagesAllowed={imagesAllowed}
                 loadingImages={Boolean(loadingImages[m.id])}
-                isBubble={isBubble}
-                showOriginal={showOriginal}
+                text={messageText({ text: m.text, htmlSafe })}
+                renderCard={renderCard}
+                showOriginal={opened && mode === "text"}
                 showQuoted={showQuoted}
                 currentUserId={currentUserId}
                 onToggleOriginal={() => setOriginalOpen((prev) => ({ ...prev, [m.id]: !prev[m.id] }))}
@@ -186,7 +197,8 @@ function MessageItem({
   blockedRemote,
   imagesAllowed,
   loadingImages,
-  isBubble,
+  text,
+  renderCard,
   showOriginal,
   showQuoted,
   currentUserId,
@@ -199,7 +211,8 @@ function MessageItem({
   blockedRemote: number;
   imagesAllowed: boolean;
   loadingImages: boolean;
-  isBubble: boolean;
+  text: string;
+  renderCard: boolean;
   showOriginal: boolean;
   showQuoted: boolean;
   currentUserId: string;
@@ -217,8 +230,7 @@ function MessageItem({
   const timeLabel = formatMessageTime(m.createdAt);
   const metaParts = isOut ? [senderLabel, timeLabel, DELIVERY_LABEL[m.deliveryStatus]] : [senderLabel, timeLabel];
 
-  const renderCard = !isBubble || showOriginal;
-  const { body, quoted } = m.text ? splitQuotedText(m.text) : { body: "", quoted: null };
+  const { body, quoted } = splitQuotedText(text);
   const linkClass = isOut ? "underline underline-offset-2 break-all" : "text-info underline underline-offset-2 break-all";
 
   return (
@@ -229,8 +241,7 @@ function MessageItem({
         isOut ? "items-end self-end" : "items-start self-start",
       )}
     >
-      {renderCard ? (
-        htmlSafe !== null ? (
+      {renderCard && htmlSafe !== null ? (
           <div className="w-full overflow-hidden rounded-xl border border-border bg-card">
             <LetterFrame htmlSafe={htmlSafe} images={imagesAllowed} embedded />
             {blockedRemote > 0 ? (
@@ -243,7 +254,7 @@ function MessageItem({
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-3 py-2 text-xs text-muted-foreground">
               <span>{metaParts.join(" · ")}</span>
               <div className="flex items-center gap-3">
-                {isBubble && showOriginal ? (
+                {showOriginal ? (
                   <button type="button" onClick={onToggleOriginal} className="underline hover:text-foreground">
                     Show text
                   </button>
@@ -254,16 +265,6 @@ function MessageItem({
               </div>
             </div>
           </div>
-        ) : (
-          <div
-            className={cn(
-              "rounded-xl px-3.5 py-2.5 text-sm",
-              isOut ? "bg-primary text-primary-foreground" : "bg-muted text-foreground",
-            )}
-          >
-            Content no longer available
-          </div>
-        )
       ) : (
         <div
           className={cn(
@@ -271,7 +272,7 @@ function MessageItem({
             isOut ? "bg-primary text-primary-foreground" : "bg-muted text-foreground",
           )}
         >
-          <LinkifiedText text={body} linkClassName={linkClass} />
+          <LinkifiedText text={body || "(no content)"} linkClassName={linkClass} />
           {quoted !== null ? (
             <div className="mt-1.5">
               <button

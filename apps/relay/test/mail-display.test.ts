@@ -1,55 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { linkifyText } from "../src/shared/linkify";
-import { shouldRenderAsBubble, snippetFromText, splitQuotedText } from "../src/shared/mail-display";
+import { parseMailView } from "../src/components/mail/mail-view-pref";
+import { messageText, snippetFromText, splitQuotedText } from "../src/shared/mail-display";
 
-describe("shouldRenderAsBubble", () => {
-  it("renders plain text mail as a bubble", () => {
-    expect(shouldRenderAsBubble({ htmlSafe: null, text: "Hello there" })).toBe(true);
+describe("messageText", () => {
+  it("prefers the text part", () => {
+    expect(messageText({ text: "Hello", htmlSafe: "<p>Other</p>" })).toBe("Hello");
   });
 
-  it("renders HTML without tables or images as a bubble", () => {
+  it("falls back to the visible text of the HTML, without script, style or tags", () => {
     expect(
-      shouldRenderAsBubble({
-        htmlSafe: "<p>Hi Sam,</p><p>Your order leaves today.</p>",
-        text: "Hi Sam,\nYour order leaves today.",
+      messageText({
+        text: "  ",
+        htmlSafe: '<style>p{}</style><p>Hi &amp; bye</p><script>x()</script><img src="https://t.example/p.gif">',
       }),
-    ).toBe(true);
+    ).toBe("Hi & bye");
   });
 
-  it("renders escaped table tags in text as a bubble", () => {
-    expect(
-      shouldRenderAsBubble({
-        htmlSafe: "<p>Use &lt;table&gt; for layout.</p>",
-        text: "Use <table> for layout.",
-      }),
-    ).toBe(true);
+  it("is empty when there is neither text nor HTML", () => {
+    expect(messageText({ text: null, htmlSafe: null })).toBe("");
+    expect(messageText({ text: "", htmlSafe: "" })).toBe("");
   });
+});
 
-  it("renders HTML with a table or image as a card", () => {
-    expect(
-      shouldRenderAsBubble({
-        htmlSafe: "<table><tr><td>Invoice</td></tr></table>",
-        text: "Invoice",
-      }),
-    ).toBe(false);
-    expect(
-      shouldRenderAsBubble({
-        htmlSafe: '<p>Receipt</p><img src="data:image/png;base64,AAA">',
-        text: "Receipt",
-      }),
-    ).toBe(false);
-    expect(
-      shouldRenderAsBubble({
-        htmlSafe: "<p>Receipt</p><img>",
-        text: "Receipt",
-        blockedRemote: 1,
-      }),
-    ).toBe(false);
-  });
-
-  it("falls back to a card when HTML has no text part", () => {
-    expect(shouldRenderAsBubble({ htmlSafe: "<p>Only HTML</p>", text: "" })).toBe(false);
-    expect(shouldRenderAsBubble({ htmlSafe: "<p>Only HTML</p>", text: null })).toBe(false);
+describe("parseMailView", () => {
+  it("is text unless the saved choice is mail", () => {
+    expect(parseMailView(null)).toBe("text");
+    expect(parseMailView("junk")).toBe("text");
+    expect(parseMailView("mail")).toBe("mail");
   });
 });
 

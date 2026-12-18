@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { useEffect, useState } from "react";
 import { ConversationView } from "../../components/mail/conversation-view";
 import { type MailSearch, mailListDeps, parseMailSearch } from "../../components/mail/mail-search";
+import { useMailView } from "../../components/mail/mail-view-pref";
 import { ThreadList } from "../../components/mail/thread-list";
 import { useOpenThread } from "../../components/mail/use-open-thread";
 import { PageDenied } from "../../components/page/page-denied";
@@ -63,6 +64,7 @@ function MailPage() {
   const navigate = useNavigate({ from: "/mail" });
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [mode, setMode] = useMailView();
   const opened = useOpenThread(search.thread, data);
 
   useEffect(() => {
@@ -113,6 +115,8 @@ function MailPage() {
           loadedAt={loadedAt}
           currentUserId={shell.user.id}
           search={search}
+          mode={mode}
+          onModeChange={setMode}
           onLoadImages={async (messageId) => {
             const res = await fetchMailMessageImages({ data: { id: messageId } });
             if (!res || "missing" in res) return null;

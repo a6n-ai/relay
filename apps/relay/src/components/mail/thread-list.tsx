@@ -1,11 +1,10 @@
 import { Avatar } from "@foundry/ui/admin/avatar";
-import { Button } from "@foundry/ui/admin/button";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { cn } from "@foundry/ui/cn";
 import { Link } from "@tanstack/react-router";
-import { MailIcon, XIcon } from "lucide-react";
+import { MailIcon } from "lucide-react";
 import type { MailTab } from "../../shared/mail";
 import type { ThreadSummaryView } from "../../shared/views";
 import { focusRingSoft } from "../lib/focus";
@@ -77,41 +76,21 @@ export function ThreadList({
       )}
     >
       <div className="grid gap-2.5 border-b border-border p-3">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-base font-semibold tracking-tight">Mail</h1>
-          {search.addressId ? (
-            <Button
-              variant="tertiary"
-              render={
-                <Link
-                  to="/mail"
-                  search={{ tab: search.tab, appId: search.appId, thread: search.thread }}
-                />
-              }
-            >
-              <XIcon className="size-3.5" aria-hidden />
-              Clear mailbox
-            </Button>
-          ) : null}
-        </div>
+        <h1 className="text-base font-semibold tracking-tight">{search.tab === "sent" ? "Sent" : "Inbox"}</h1>
         <SearchInput value={query} onChange={onQueryChange} placeholder="Search loaded mail" />
-        <Switch
-          aria-label="Mail view"
-          value={search.tab}
-          onChange={(next) => onTabChange(next as MailTab)}
-          fullWidth
-        >
-          <SwitchControl value="all" label="All" />
-          <SwitchControl value="unread">
-            <span className="truncate">Unread</span>
-            {unreadCount > 0 ? (
-              <span className="ml-1.5 rounded-full bg-muted-foreground/15 px-1.5 py-0.5 text-xs tabular-nums">
-                {unreadCount}
-              </span>
-            ) : null}
-          </SwitchControl>
-          <SwitchControl value="sent" label="Sent" />
-        </Switch>
+        {search.tab === "sent" ? null : (
+          <Switch aria-label="Mail view" value={search.tab} onChange={(next) => onTabChange(next as MailTab)} fullWidth>
+            <SwitchControl value="all" label="All" />
+            <SwitchControl value="unread">
+              <span className="truncate">Unread</span>
+              {unreadCount > 0 ? (
+                <span className="ml-1.5 rounded-full bg-muted-foreground/15 px-1.5 py-0.5 text-xs tabular-nums">
+                  {unreadCount}
+                </span>
+              ) : null}
+            </SwitchControl>
+          </Switch>
+        )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">

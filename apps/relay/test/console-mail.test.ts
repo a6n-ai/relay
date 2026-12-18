@@ -665,11 +665,11 @@ describe("Mail SSR and navigation", { timeout: 60_000 }, () => {
     expect(openHtml).toContain("Show quoted text");
     expect(openHtml).toContain("Show original");
     expect(openHtml).toContain('href="https://example.com/order"');
-    expect(openHtml).toContain("Show images (1 blocked)");
-    expect(openHtml).toContain('sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"');
-    expect(openHtml).not.toContain("allow-same-origin");
+    // Text first: the HTML card (and its sandboxed frame and image prompt) appears only in Mail view or after "Show original".
+    expect(openHtml).not.toContain("Show images");
+    expect(openHtml).not.toContain("allow-scripts");
+    expect(openHtml).toContain("Mail view");
     expect(openHtml).toContain("Details");
-    expect(openHtml).toContain("Open full message");
     // Phase 2 is read-only: no reply composer.
     expect(openHtml).not.toContain("Send reply");
 

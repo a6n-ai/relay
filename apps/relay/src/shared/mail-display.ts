@@ -1,18 +1,9 @@
-const RICH_HTML_RE = /<(?:table|img)\b/i;
+import { htmlToText } from "@relay/email/text";
 
-export function hasRichHtmlLayout(html: string): boolean {
-  return RICH_HTML_RE.test(html);
-}
-
-export function shouldRenderAsBubble(input: {
-  htmlSafe: string | null;
-  text: string | null;
-  blockedRemote?: number;
-}): boolean {
-  if (!input.text || !input.text.trim()) return false;
-  if (input.htmlSafe === null) return true;
-  if ((input.blockedRemote ?? 0) > 0) return false;
-  return !hasRichHtmlLayout(input.htmlSafe);
+// What the text view shows: the text part, else the visible text of the sanitised HTML, else nothing.
+export function messageText(m: { text: string | null; htmlSafe: string | null }): string {
+  if (m.text?.trim()) return m.text;
+  return m.htmlSafe ? htmlToText(m.htmlSafe) : "";
 }
 
 const SINGLE_LINE_WROTE = /^On .+ wrote:\s*$/i;
