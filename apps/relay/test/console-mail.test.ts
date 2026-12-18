@@ -664,6 +664,7 @@ describe("Mail SSR and navigation", { timeout: 60_000 }, () => {
     expect(listHtml).toContain('aria-label="Unread"');
     // Under the sidebar breakpoint the list header carries the folder switch itself.
     expect(listHtml).toContain('aria-label="Mail folder"');
+    expect(listHtml).toContain('href="/mail?tab=sent"');
 
     const { rows } = await listThreads(env, t.owner, { tab: "all" });
     const openRes = await SELF.fetch(`${ORIGIN}/mail?thread=${rows[0].threadId}`, { headers: { cookie: t.cookie } });

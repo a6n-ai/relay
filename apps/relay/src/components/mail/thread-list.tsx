@@ -23,7 +23,6 @@ export function ThreadList({
   query,
   onQueryChange,
   onTabChange,
-  onSent,
   rail,
 }: {
   rows: ThreadSummaryView[];
@@ -35,7 +34,6 @@ export function ThreadList({
   query: string;
   onQueryChange: (value: string) => void;
   onTabChange: (tab: MailTab) => void;
-  onSent: () => void;
   rail: MailRailView | null;
 }) {
   const needle = query.trim().toLowerCase();
@@ -86,8 +84,8 @@ export function ThreadList({
           {rail ? <MailboxSwitcher rail={rail} addressId={search.addressId} variant="page" /> : null}
           <Switch
             aria-label="Mail folder"
-            value="inbox"
-            onChange={(next) => (next === "sent" ? onSent() : onTabChange("all"))}
+            value={search.tab === "sent" ? "sent" : "inbox"}
+            onChange={(next) => onTabChange(next === "sent" ? "sent" : "all")}
             fullWidth
           >
             <SwitchControl value="inbox" label="Inbox" />

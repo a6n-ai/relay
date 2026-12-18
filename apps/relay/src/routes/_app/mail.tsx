@@ -102,7 +102,6 @@ function MailPage() {
           search={search}
           query={query}
           rail={rail}
-          onSent={() => void navigate({ to: "/messages", search: { dir: "out" } })}
           onQueryChange={setQuery}
           onTabChange={(tab) =>
             void navigate({
