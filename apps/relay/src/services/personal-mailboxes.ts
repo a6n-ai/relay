@@ -54,6 +54,7 @@ export async function listPersonalMailboxes(env: Env, p: Principal) {
       closed: a.closedAt !== null,
       createdAt: a.createdAt.getTime(),
       canRead: canRead || a.ownerUserId === p.userId,
+      removable: canRead,
     };
   });
 }
@@ -89,6 +90,8 @@ export async function renamePersonalMailbox(env: Env, p: Principal, id: string, 
 export async function removePersonalMailbox(env: Env, p: Principal, id: string): Promise<void> {
   requireManage(p);
   await personalRow(env, p, id);
+  // Who may read a member's mail is a list of the personal rows themselves, so deleting one would open its old mail to admins when the workspace keeps it private.
+  if (!(await getWorkspaceProfile(env, p.workspaceId)).adminsReadPersonal) throw new RelayError("personal mailbox", undefined, "This workspace keeps personal mailboxes private, so one cannot be removed. Close it instead.");
   await deleteAddress(env, p.workspaceId, id);
   await refreshWorkspaceLimits(env, p.workspaceId);
   await audit(env, p, "mailbox.remove", id);

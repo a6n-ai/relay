@@ -22,6 +22,7 @@ export type PersonalMailbox = {
   closed: boolean;
   createdAt: number;
   canRead: boolean;
+  removable: boolean;
 };
 
 type Target = { id: string; email: string; name: string };
@@ -57,7 +58,7 @@ export function PersonalMailboxes({ mailboxes, title = "Personal mailboxes", des
                       hidden: !m.closed,
                       onSelect: () => void runAction(() => reopenPersonalMailboxFn({ data: { id: m.id } }), "Mailbox reopened", refresh, "Could not reopen the mailbox"),
                     },
-                    { label: "Remove mailbox", destructive: true, onSelect: () => setRemoving(target(m)) },
+                    { label: "Remove mailbox", hidden: !m.removable, destructive: true, onSelect: () => setRemoving(target(m)) },
                   ]}
                 />
               </>

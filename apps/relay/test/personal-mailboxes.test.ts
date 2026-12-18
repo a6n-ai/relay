@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { requireActor } from "../src/console/actor";
 import domainsFns from "../src/console/domains.fns.ts?raw";
 import { createPersonalAddress, inboxForRecipient } from "../src/core/addresses";
+import { updateWorkspaceProfile } from "../src/core/workspace-profile";
 import { coreDb } from "../src/db/core/client";
 import { address } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
@@ -96,5 +97,12 @@ describe("Domains server functions", () => {
     const [still] = await securityDb(env).select({ id: member.id }).from(member).where(eq(member.userId, t.userId));
     expect(still).toBeDefined();
     expect(await inboxForRecipient(env, t.email)).toBeNull();
+  });
+
+  it("refuses to remove a mailbox while the workspace keeps personal mail private", async () => {
+    const t = await setup("pm-private");
+    await updateWorkspaceProfile(env, t.workspaceId, { adminsReadPersonal: false });
+    await expect(removePersonalMailbox(env, t.owner, t.id)).rejects.toMatchObject({ code: "personal mailbox" });
+    expect((await listPersonalMailboxes(env, t.owner))[0]).toMatchObject({ removable: false });
   });
 });
