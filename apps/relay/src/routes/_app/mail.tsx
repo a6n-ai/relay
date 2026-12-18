@@ -14,7 +14,7 @@ import { fetchMailMessageImages, fetchThread, fetchThreads } from "../../console
 const POLL_MS = 30_000;
 
 export const Route = createFileRoute("/_app/mail")({
-  staticData: { title: "Mail", copy: "Conversations with your contacts.", scoped: "all" },
+  staticData: { title: "Mail", copy: "Conversations with your contacts.", scoped: "all", wide: true },
   validateSearch: (raw: Record<string, unknown>): MailSearch => parseMailSearch(raw),
   staleTime: 15_000,
   // Changing a filter (Inbox, Sent, Unread) keeps the current list on screen until the new one arrives; only a slow load shows the skeleton.

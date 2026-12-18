@@ -177,7 +177,15 @@ export function AppShell({ shell, find, children }: { shell: Shell; find?: React
       </Sidebar>
       <SidebarInset>
         {isSuspended(shell.active?.status) ? <SuspendedBanner /> : null}
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,72rem)_minmax(0,1fr)] [&>:not(header)]:col-start-2 [&>:not(header)]:min-w-0 [&>header]:col-span-full">{children}</div>
+        <div
+          className={
+            pageOf(pathname)?.wide
+              ? "grid grid-cols-1 [&>*]:min-w-0"
+              : "grid grid-cols-[minmax(0,1fr)_minmax(0,72rem)_minmax(0,1fr)] [&>:not(header)]:col-start-2 [&>:not(header)]:min-w-0 [&>header]:col-span-full"
+          }
+        >
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

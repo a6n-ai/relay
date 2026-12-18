@@ -1,5 +1,5 @@
 import { useMatch } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { codeOf, isDenied, type ErrorCode } from "../../shared/errors";
 import { isSuspended } from "../../shared/limits";
 import type { Shell } from "../../shared/views";
@@ -49,7 +49,19 @@ export function DeniedState({ reason, label }: { reason: DeniedReason; label?: s
 }
 
 // Route error boundary for everything under _app. A child loader that fails renders the router default on the server, so this is also registered as defaultErrorComponent.
+const STALE_BUILD = /dynamically imported module|importing a module script|unable to preload|server function/i;
+
+// After a deploy an open tab still points at the old build's files and server-function ids, so the first navigation fails until the page is reloaded. Reload once on its own; the stamp stops a real fault from looping.
+function reloadOnStaleBuild(error: unknown) {
+  if (!(error instanceof Error) || !STALE_BUILD.test(error.message)) return;
+  const last = Number(sessionStorage.getItem("relay:stale-reload") ?? 0);
+  if (Date.now() - last < 30_000) return;
+  sessionStorage.setItem("relay:stale-reload", String(Date.now()));
+  location.reload();
+}
+
 export function AppError({ error }: { error: unknown }) {
+  useEffect(() => reloadOnStaleBuild(error), [error]);
   // Outside _app (sign-in, invite) there is no match, so the shell is undefined and only the generic copy can show.
   const shell = useMatch({ from: "/_app", shouldThrow: false, select: (m) => m.context.shell });
   const code = codeOf(error);

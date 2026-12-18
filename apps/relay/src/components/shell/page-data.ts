@@ -10,6 +10,8 @@ declare module "@tanstack/react-router" {
     scoped?: "all" | "first";
     // Reachable with no workspace: always, or only for the platform admin.
     allowsNoWorkspace?: true | "platform";
+    // Fills the whole content area instead of the centred column: for split panes such as Mail.
+    wide?: true;
   }
 }
 

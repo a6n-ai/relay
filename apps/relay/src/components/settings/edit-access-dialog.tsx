@@ -44,7 +44,9 @@ export function EditAccessDialog({
           <div className="grid gap-2">
             <span className="text-sm font-medium">Extra permissions</span>
             <p className="text-sm text-muted-foreground">Added on top of their role, for this member only.</p>
-            <PermissionGrid id="access-extras" value={extras} onChange={setExtras} grantable={grants} />
+            <div className="max-h-[45dvh] overflow-y-auto rounded-md">
+              <PermissionGrid id="access-extras" value={extras} onChange={setExtras} grantable={grants} />
+            </div>
           </div>
           <FormError message={error} />
           <FormActions cancel submitLabel="Save access" pending={pending} pendingLabel="Saving…" disabled={!dirty} disabledReason="Change the role or a permission to save." />

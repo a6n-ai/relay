@@ -27,8 +27,8 @@ export function PermissionGrid({
   return (
     <div className="divide-y rounded-md border" role="group" aria-label="Permissions">
       {PERMISSION_GRID.map(({ resource, label, actions }) => (
-        <div key={resource} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
-          <span className="w-28 shrink-0 text-sm font-medium">{label}</span>
+        <div key={resource} className="grid grid-cols-2 items-center gap-x-4 gap-y-2 px-3 py-2 sm:grid-cols-[7rem_repeat(4,minmax(0,1fr))]">
+          <span className="col-span-2 text-sm font-medium sm:col-span-1">{label}</span>
           {actions.map(({ action, label: actionLabel }) => {
             const held = canGrant(grantable, { [resource]: [action] });
             const checkId = `${id}-${resource}-${action}`;
