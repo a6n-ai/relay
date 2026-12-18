@@ -7,6 +7,7 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
@@ -18,6 +19,8 @@ import { Link, useLocation, useSearch } from "@tanstack/react-router";
 import ChevronLeft from "lucide-react/icons/chevron-left";
 import ChevronRight from "lucide-react/icons/chevron-right";
 import { Fragment, type ReactNode, useEffect } from "react";
+import { MailboxSwitcher } from "../mail/mailbox-switcher";
+import { useMailRail } from "../mail/use-mail-rail";
 import { activeNav, type NavGroup, type NavItem, sectionTabs, visibleNav } from "./nav";
 import { usePageOf } from "./page-data";
 import { navSearch } from "./scope";
@@ -86,6 +89,8 @@ type Section = NonNullable<ReturnType<typeof sectionTabs>>;
 function Drill({ section, title, back }: { section: Section; title: string; back: "/" | "/apps" }) {
   const appId = useAppId();
   const pageOf = usePageOf();
+  const search = useSearch({ strict: false }) as { addressId?: string };
+  const rail = useMailRail(section.id === "messages");
   return (
     <SidebarGroup>
       <SidebarGroupContent>
@@ -101,21 +106,27 @@ function Drill({ section, title, back }: { section: Section; title: string; back
           </SidebarMenuItem>
         </SidebarMenu>
         <SidebarSeparator className="mx-0 my-2 w-full" />
+        {rail ? <MailboxSwitcher rail={rail} addressId={search.addressId} /> : null}
         <nav aria-label={`${title} sections`}>
           <SidebarMenu>
             {section.tabs.map((tab) => {
               const current = tab.id === section.active;
+              const kept = tab.to === "/mail" && search.addressId ? { ...tab.search, addressId: search.addressId } : tab.search;
               return (
-                <SidebarMenuItem key={tab.id}>
-                  <SidebarMenuButton
-                    isActive={current}
-                    tooltip={tab.label}
-                    render={<Link to={tab.to} params={tab.params} search={navSearch(tab.to, tab.search, appId, pageOf)} aria-current={current ? "page" : undefined} />}
-                  >
-                    <tab.icon />
-                    <span>{tab.label}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+                <Fragment key={tab.id}>
+                  {tab.divider ? <SidebarSeparator className="mx-0 my-2 w-full" /> : null}
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      isActive={current}
+                      tooltip={tab.label}
+                      render={<Link to={tab.to} params={tab.params} search={navSearch(tab.to, kept, appId, pageOf)} aria-current={current ? "page" : undefined} />}
+                    >
+                      <tab.icon />
+                      <span>{tab.label}</span>
+                    </SidebarMenuButton>
+                    {tab.id === "inbox" && rail && rail.unread > 0 ? <SidebarMenuBadge>{rail.unread}</SidebarMenuBadge> : null}
+                  </SidebarMenuItem>
+                </Fragment>
               );
             })}
           </SidebarMenu>

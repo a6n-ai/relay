@@ -5,6 +5,7 @@ import Ban from "lucide-react/icons/ban";
 import FileText from "lucide-react/icons/file-text";
 import KeyRound from "lucide-react/icons/key-round";
 import Inbox from "lucide-react/icons/inbox";
+import ScrollText from "lucide-react/icons/scroll-text";
 import Send from "lucide-react/icons/send";
 import SlidersHorizontal from "lucide-react/icons/sliders-horizontal";
 import TriangleAlert from "lucide-react/icons/triangle-alert";
@@ -24,7 +25,7 @@ import { allows, type Grants, type Permission } from "../../shared/permissions";
 import type { PageOf } from "./page-data";
 import { trimSlash } from "../lib/path";
 
-// A nav entry's label is its route's `staticData.title`; `label` is set only where one route has several entries (Sent/Received) or the entry names the page differently (General).
+// A nav entry's label is its route's `staticData.title`; `label` is set only where one route has several entries (Inbox/Sent) or the entry names the page differently (General).
 type NavLeaf = {
   id: string;
   label?: string;
@@ -32,6 +33,7 @@ type NavLeaf = {
   to: FileRouteTypes["to"];
   search?: Record<string, string>;
   need?: Permission;
+  divider?: true;
 };
 
 type Leaf = Omit<NavLeaf, "label"> & { label: string };
@@ -61,8 +63,9 @@ const NAV: RawGroup[] = [
         to: "/messages",
         icon: Send,
         children: [
-          { id: "received", icon: Inbox, label: "Received", to: "/mail", need: { mailbox: ["read"] } },
-          { id: "sent", icon: Send, label: "Sent", to: "/messages", search: { dir: "out" }, need: { log: ["read"] } },
+          { id: "inbox", icon: Inbox, label: "Inbox", to: "/mail", need: { mailbox: ["read"] } },
+          { id: "sent", icon: Send, label: "Sent", to: "/mail", search: { tab: "sent" }, need: { mailbox: ["read"] } },
+          { id: "delivery", icon: ScrollText, label: "Delivery log", to: "/messages", search: { dir: "out" }, need: { log: ["read"] }, divider: true },
           { id: "failures", icon: TriangleAlert, to: "/messages/failures", need: { mailbox: ["read"] } },
           { id: "suppressions", icon: Ban, to: "/messages/suppressions", need: { sending: ["read"] } },
         ],
@@ -170,7 +173,7 @@ export function createItems(grants: Grants, suspended: boolean): CreateItem[] {
   return CREATE.filter((c) => allows(grants, c.need));
 }
 
-export type SectionTab = { id: string; label: string; icon: LucideIcon; to: FileRouteTypes["to"]; params?: Record<string, string>; search?: Record<string, string> };
+export type SectionTab = { id: string; label: string; icon: LucideIcon; to: FileRouteTypes["to"]; params?: Record<string, string>; search?: Record<string, string>; divider?: true };
 
 // On a section's own pages (the children of a nav item, or one app) the sidebar drills in and lists these.
 export function sectionTabs(
@@ -178,12 +181,13 @@ export function sectionTabs(
   pathname: string,
   search: Record<string, unknown>,
   pageOf: PageOf,
-): { title: string | null; tabs: SectionTab[]; active: string } | null {
+): { id: string | null; title: string | null; tabs: SectionTab[]; active: string } | null {
   const path = trimSlash(pathname);
   const appTabs = /^\/apps\/([^/]+)(?:\/(webhooks|settings))?$/.exec(path);
   if (appTabs && appTabs[1] !== "new") {
     const params = { appId: appTabs[1] };
     return {
+      id: null,
       title: null,
       tabs: [
         { id: "overview", label: "Overview", icon: LayoutDashboard, to: "/apps/$appId", params },
@@ -201,5 +205,5 @@ export function sectionTabs(
   if (tabs.length < 2) return null;
   const child = activeNav(path, search)?.child;
   const active = tabs.some((t) => t.id === child) ? (child as string) : (tabs.find((t) => t.to === path)?.id ?? tabs[0].id);
-  return { title: pageOf(item.to)?.title ?? item.id, tabs, active };
+  return { id: item.id, title: pageOf(item.to)?.title ?? item.id, tabs, active };
 }

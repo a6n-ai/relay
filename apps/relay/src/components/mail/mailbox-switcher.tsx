@@ -1,0 +1,58 @@
+import { Avatar } from "@foundry/ui/admin/avatar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@foundry/ui/sidebar";
+import { Link, useSearch } from "@tanstack/react-router";
+import Check from "lucide-react/icons/check";
+import ChevronsUpDown from "lucide-react/icons/chevrons-up-down";
+import MailIcon from "lucide-react/icons/mail";
+import type { MailTab } from "../../shared/mail";
+import type { MailRailView } from "../../shared/views";
+
+const Count = ({ n }: { n: number }) => (n > 0 ? <span className="ml-auto text-xs text-muted-foreground tabular-nums">{n}</span> : null);
+
+export function MailboxSwitcher({ rail, addressId }: { rail: MailRailView; addressId?: string }) {
+  const search = useSearch({ strict: false }) as { tab?: string; appId?: string };
+  const tab: MailTab = search.tab === "unread" || search.tab === "sent" ? search.tab : "all";
+  const { mailboxes } = rail;
+  if (mailboxes.length === 0) return null;
+  if (mailboxes.length === 1) {
+    return (
+      <div className="flex h-9 items-center gap-2 px-2 text-sm group-data-[collapsible=icon]:hidden">
+        <Avatar size={24} username={mailboxes[0].email} className="shrink-0" />
+        <span className="truncate">{mailboxes[0].email}</span>
+      </div>
+    );
+  }
+  const chosen = mailboxes.find((m) => m.id === addressId);
+  const to = (id?: string) => ({ tab, appId: search.appId, addressId: id });
+  return (
+    <SidebarMenu className="group-data-[collapsible=icon]:hidden">
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<SidebarMenuButton aria-label="Choose mailbox" className="border border-border" />}>
+            {chosen ? <Avatar size={20} username={chosen.email} className="shrink-0" /> : <MailIcon aria-hidden />}
+            <span className="min-w-0 flex-1 truncate">{chosen?.email ?? "All mailboxes"}</span>
+            <ChevronsUpDown className="ml-auto text-muted-foreground" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-56 transition-none">
+            <DropdownMenuItem render={<Link to="/mail" search={to(undefined)} />}>
+              <MailIcon aria-hidden />
+              <span className="truncate">All mailboxes</span>
+              <Count n={rail.unread} />
+              {chosen ? null : <Check className="ml-2" />}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {mailboxes.map((m) => (
+              <DropdownMenuItem key={m.id} render={<Link to="/mail" search={to(m.id)} />}>
+                <Avatar size={20} username={m.email} className="shrink-0" />
+                <span className="truncate">{m.email}</span>
+                <Count n={m.unread} />
+                {m.id === chosen?.id ? <Check className="ml-2" /> : null}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
