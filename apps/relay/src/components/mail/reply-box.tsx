@@ -85,8 +85,7 @@ export function ReplyBox({ threadId, reply }: { threadId: string; reply: ReplyVi
       ) : null}
       <input ref={picker} type="file" multiple hidden onChange={(e) => addFiles(e.target.files)} />
       <div className="flex items-center justify-between gap-2">
-        <Button type="button" variant="outline" disabled={busy || files.length >= 3} onClick={() => picker.current?.click()}>
-          <Paperclip className="size-4" aria-hidden />
+        <Button type="button" variant="outline" disabled={busy || files.length >= 3} prefix={<Paperclip className="size-4" aria-hidden />} onClick={() => picker.current?.click()}>
           Attach
         </Button>
         <Button type="submit" disabled={busy || value.empty}>

@@ -13,9 +13,8 @@ export function AddNewMenu() {
   if (items.length === 0) return null;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" />}>
+      <DropdownMenuTrigger render={<Button variant="outline" suffix={<ChevronDown aria-hidden />} />}>
         Add New
-        <ChevronDown aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44">
         {items.map((c) => (

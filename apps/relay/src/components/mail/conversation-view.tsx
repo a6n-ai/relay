@@ -114,6 +114,7 @@ export function ConversationView({
           variant="tertiary"
           className="min-[700px]:hidden"
           aria-label="Back to Mail"
+          prefix={<ChevronLeftIcon className="size-4" aria-hidden />}
           render={
             <Link
               to="/mail"
@@ -126,7 +127,6 @@ export function ConversationView({
             />
           }
         >
-          <ChevronLeftIcon className="size-4" aria-hidden />
           Back
         </Button>
         <Avatar size={32} username={counterpart} className="shrink-0" />

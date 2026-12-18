@@ -52,8 +52,7 @@ function AppsPage() {
   ];
   const filter = (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" />}>
-        <ListFilter />
+      <DropdownMenuTrigger render={<Button variant="outline" prefix={<ListFilter />} />}>
         Filter
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
