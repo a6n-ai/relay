@@ -36,10 +36,17 @@ function useAppId() {
   return (useSearch({ strict: false }) as { appId?: string }).appId;
 }
 
+// Going back to the menu changes the page behind the drawer, but the reader is still choosing, so the drawer stays open.
+let keepOpenAt: string | null = null;
 function CloseOnNavigate() {
   const { setOpenMobile } = useSidebar();
   const href = useLocation({ select: (l) => l.href });
-  useEffect(() => setOpenMobile(false), [href, setOpenMobile]);
+  const pathname = useLocation({ select: (l) => l.pathname });
+  useEffect(() => {
+    const keep = keepOpenAt === pathname;
+    keepOpenAt = null;
+    if (!keep) setOpenMobile(false);
+  }, [href, pathname, setOpenMobile]);
   return null;
 }
 
@@ -98,7 +105,7 @@ function Drill({ section, title, back }: { section: Section; title: string; back
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip="Back to menu"
-              render={<Link to={back} search={navSearch(back, undefined, appId, pageOf)} aria-label={`${title}, back to menu`} />}
+              render={<Link to={back} search={navSearch(back, undefined, appId, pageOf)} aria-label={`${title}, back to menu`} onClick={() => { keepOpenAt = back; }} />}
             >
               <ChevronLeft />
               <span className="truncate font-medium">{title}</span>

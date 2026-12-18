@@ -1,10 +1,11 @@
 import { canReadApps } from "../../components/lib/scoped-load";
 import { Button } from "@foundry/ui/admin/button";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ListIcon } from "lucide-react";
 import { CONSENT_SHORT } from "../../components/lists/consent-labels";
 import { ResourceTable } from "../../components/page/resource-table";
 import { Hint } from "../../components/form/text";
+import { FilterMenu } from "../../components/page/filter-menu";
 import { useCan } from "../../components/lib/use-can";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
@@ -17,13 +18,14 @@ import { str } from "../../components/lib/route-search";
 import { appName, liveApps } from "../../shared/scope";
 import { loaded, ScopedDenied } from "../../components/page/scoped-page";
 
-type ListsSearch = { appId?: string; q?: string };
+type ListsSearch = { appId?: string; q?: string; consent?: string };
 
 export const Route = createFileRoute("/_app/lists")({
   staticData: { title: "Lists", copy: "People you send campaigns to.", scoped: "all" },
   validateSearch: (search: Record<string, unknown>): ListsSearch => ({
     appId: str(search.appId),
     q: str(search.q),
+    consent: str(search.consent),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId }),
   loader: async ({ deps, context }) => {
@@ -39,7 +41,7 @@ export const Route = createFileRoute("/_app/lists")({
     const lists = results.flatMap((r) => (r && !("missing" in r) ? r : []));
     return { apps, appId: deps.appId, lists, failed: rejected.length };
   },
-  pendingComponent: () => <ListSkeleton columns={4} search action />,
+  pendingComponent: () => <ListSkeleton columns={4} search filter action />,
   component: ListsPage,
 });
 
@@ -47,11 +49,20 @@ function ListsPage() {
   const page = Route.useLoaderData();
   const canWrite = useCan({ list: ["write"] });
   const [query, setQuery] = useUrlFilter("q");
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/lists" });
   if (!loaded(page)) return <ScopedDenied page={page} />;
   const { apps, appId, lists, failed } = page;
   const canCreate = canWrite && liveApps(apps).length > 0;
   const q = query.trim().toLowerCase();
-  const shown = q ? lists.filter((l) => l.name.toLowerCase().includes(q)) : lists;
+  const shown = lists.filter((l) => (!q || l.name.toLowerCase().includes(q)) && (!search.consent || l.consentSource === search.consent));
+  const facets = [
+    {
+      key: "consent",
+      label: "Consent",
+      options: (Object.keys(CONSENT_SHORT) as (keyof typeof CONSENT_SHORT)[]).map((value) => ({ value, label: CONSENT_SHORT[value] })),
+    },
+  ];
   const empty = (
     <EmptyState
       icon={ListIcon}
@@ -72,6 +83,7 @@ function ListsPage() {
       <PageHeader />
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search lists" />}
+        filters={<FilterMenu facets={facets} value={search} onChange={(next) => navigate({ search: (prev) => ({ ...prev, consent: str(next.consent) }), replace: true })} />}
       >
         {canCreate ? <Button render={<Link to="/lists/new" search={{ appId }} />}>New list</Button> : null}
       </Toolbar>

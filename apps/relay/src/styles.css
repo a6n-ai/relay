@@ -120,6 +120,8 @@
   }
   html {
     @apply font-sans;
+    /* A second tap is never a zoom; pinch zoom still works. */
+    touch-action: manipulation;
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
