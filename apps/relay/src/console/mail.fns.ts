@@ -63,7 +63,7 @@ export const replyFn = createServerFn({ method: "POST" })
   .handler(({ data }) => run(WRITE("mailbox", "send"), (p) => replyToThread(env, p, data)));
 export const setThreadReadFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ threadId: id, read: z.boolean() })))
-  .handler(({ data }) => run(MAIL_READ, (p) => markThreadRead(env, p, data.threadId, data.read)));
+  .handler(({ data }) => run(WRITE("mailbox", "read"), (p) => markThreadRead(env, p, data.threadId, data.read)));
 export const fetchComposeBoxes = createServerFn({ method: "GET" }).handler(() => read(READ("mailbox", "send"), (p) => composeBoxes(env, p)));
 export const composeFn = createServerFn({ method: "POST" })
   .validator(
