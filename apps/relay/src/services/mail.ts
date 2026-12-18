@@ -12,6 +12,7 @@ import { clientFor } from "../do/client";
 import type { ThreadQuery } from "../do/console-reads";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
+import { newId } from "../shared/ids";
 import { snippetFromText } from "../shared/mail-display";
 import { allows } from "../shared/permissions";
 import type { MailRailView, ReplyView, ThreadDetailView, ThreadMessageView, ThreadSummaryView } from "../shared/views";
@@ -116,24 +117,28 @@ export async function listThreads(
   };
 }
 
-export async function mailRail(env: Env, p: Principal, q: { appId?: string } = {}): Promise<MailRailView> {
-  requireMailboxRead(p);
-  const access = await messageAccess(env, p);
+// The mailboxes this reader may open: inbox kinds the role grants, not closed.
+async function readableMailboxes(env: Env, p: Principal, access: Awaited<ReturnType<typeof messageAccess>>, appId?: string) {
   const rows = await coreDb(env)
-    .select({ id: address.id, email: address.email })
+    .select({ id: address.id, email: address.email, appId: address.appId, canSend: address.canSend })
     .from(address)
     .where(
       and(
         eq(address.workspaceId, p.workspaceId),
         inArray(address.kind, ["inbox", "both", "personal"]),
         isNull(address.closedAt),
-        q.appId ? eq(address.appId, q.appId) : undefined,
+        appId ? eq(address.appId, appId) : undefined,
       ),
     )
     .orderBy(asc(address.email));
   const allowed = new Set(Array.isArray(access.inbound) ? access.inbound : []);
   const except = new Set(access.exceptInbound ?? []);
-  const readable = rows.filter((r) => (access.inbound === "all" ? !except.has(r.id) : allowed.has(r.id)));
+  return rows.filter((r) => (access.inbound === "all" ? !except.has(r.id) : allowed.has(r.id)));
+}
+export async function mailRail(env: Env, p: Principal, q: { appId?: string } = {}): Promise<MailRailView> {
+  requireMailboxRead(p);
+  const access = await messageAccess(env, p);
+  const readable = await readableMailboxes(env, p, access, q.appId);
   const counts = await clientFor(env, p.workspaceId).unreadByAddress(
     p.workspaceId,
     p.userId,
@@ -141,7 +146,7 @@ export async function mailRail(env: Env, p: Principal, q: { appId?: string } = {
     access,
     q.appId,
   );
-  return { mailboxes: readable.map((r) => ({ ...r, unread: counts.byAddress[r.id] ?? 0 })), unread: counts.total };
+  return { mailboxes: readable.map((r) => ({ id: r.id, email: r.email, unread: counts.byAddress[r.id] ?? 0 })), unread: counts.total };
 }
 export async function getThread(
   env: Env,
@@ -241,4 +246,34 @@ export async function replyToThread(env: Env, p: Principal, input: { threadId: s
     { threadId: input.threadId, writtenBy: p.userId, addressId: ctx.addressId, inReplyTo: ctx.inReplyTo, rfcReferences: ctx.references.join(" ") || null },
   );
   return { messageId: sent.messageId, status: sent.status, duplicate: sent.duplicate };
+}
+
+// Where a new message can come from: a mailbox the reader may open and that is allowed to send.
+export async function composeBoxes(env: Env, p: Principal): Promise<{ id: string; email: string }[]> {
+  requireMailboxSend(p);
+  const boxes = await readableMailboxes(env, p, await messageAccess(env, p));
+  return boxes.filter((b) => b.canSend).map(({ id, email }) => ({ id, email }));
+}
+
+// A message that starts a conversation. It goes out the way a reply does, with a new thread, so it lands in Sent and replies join it.
+export async function composeMessage(
+  env: Env,
+  p: Principal,
+  input: { addressId: string; to: string; subject: string; text: string; html?: string; idempotencyKey: string },
+) {
+  requireMailboxSend(p);
+  if (!p.userId) throw new RelayError("forbidden");
+  const box = (await readableMailboxes(env, p, await messageAccess(env, p))).find((b) => b.id === input.addressId);
+  if (!box) throw new RelayError("not found");
+  if (!box.canSend) throw new RelayError("mailbox cannot send");
+  const text = input.text.trim();
+  const html = input.html === undefined ? htmlFromText(text) : sanitizeEmailHtml(input.html, { remoteImages: "allow" }).html;
+  if (!text || !htmlToText(html)) throw new RelayError("invalid input");
+  const threadId = newId("thr");
+  const sent = await clientFor(env, p.workspaceId).send(
+    p.workspaceId,
+    { appId: box.appId, stream: "transactional", from: box.email, to: input.to, subject: input.subject.trim(), text, html, idempotencyKey: input.idempotencyKey },
+    { threadId, writtenBy: p.userId, addressId: box.id, inReplyTo: null, rfcReferences: null },
+  );
+  return { threadId, messageId: sent.messageId, status: sent.status, duplicate: sent.duplicate };
 }

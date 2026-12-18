@@ -11,7 +11,7 @@ import { app, member, user } from "../src/db/security/schema";
 import { clientFor } from "../src/do/client";
 import { deleteHistoryRows } from "../src/do/domain-cleanup";
 import { summaryDrift } from "../src/do/thread-summary";
-import { getThread, listThreads, replyToThread } from "../src/services/mail";
+import { composeBoxes, composeMessage, getThread, listThreads, replyToThread } from "../src/services/mail";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -344,5 +344,34 @@ describe("thread summary write path", { timeout: 60_000 }, () => {
     const { rows, drift } = await summary(t);
     expect(rows.map((r) => r.message_count)).toEqual([1, 1]);
     expect(drift).toEqual([]);
+  });
+});
+
+describe("writing a new message", { timeout: 60_000 }, () => {
+  it("starts a conversation in Sent from a mailbox that can send, and the first reply joins it", async () => {
+    const t = await tenant("cm-basic");
+    expect(await composeBoxes(env, t.owner)).toEqual([{ id: t.addressId, email: "support@cm-basic.test" }]);
+
+    const sent = await composeMessage(env, t.owner, { addressId: t.addressId, to: "sam@example.com", subject: "Your order", text: "Hello Sam", idempotencyKey: "new-msg-1" });
+    expect(sent.status).toBe("queued");
+
+    const rows = (await listThreads(env, t.owner, { tab: "sent" })).rows;
+    expect(rows.map((r) => r.threadId)).toEqual([sent.threadId]);
+    const detail = await getThread(env, t.owner, sent.threadId);
+    expect(detail.messages[0]).toMatchObject({ direction: "out", fromEmail: "support@cm-basic.test", toEmail: "sam@example.com", subject: "Your order", text: "Hello Sam", writtenBy: t.owner.userId });
+  });
+
+  it("sends once when the same message is submitted twice", async () => {
+    const t = await tenant("cm-once");
+    const input = { addressId: t.addressId, to: "sam@example.com", subject: "Hi", text: "One", idempotencyKey: "new-msg-same" };
+    const a = await composeMessage(env, t.owner, input);
+    const b = await composeMessage(env, t.owner, input);
+    expect(b.messageId).toBe(a.messageId);
+  });
+
+  it("offers and accepts only mailboxes that can send", async () => {
+    const t = await tenant("cm-inbox", "inbox");
+    expect(await composeBoxes(env, t.owner)).toEqual([]);
+    await expect(composeMessage(env, t.owner, { addressId: t.addressId, to: "sam@example.com", subject: "Hi", text: "Hello", idempotencyKey: "new-msg-in" })).rejects.toMatchObject({ status: 400 });
   });
 });

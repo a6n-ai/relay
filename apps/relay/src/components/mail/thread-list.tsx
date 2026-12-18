@@ -5,11 +5,12 @@ import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { cn } from "@foundry/ui/cn";
 import { Link, useRouter } from "@tanstack/react-router";
-import { MailIcon, RefreshCwIcon } from "lucide-react";
+import { MailIcon, PencilIcon, RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 import type { MailTab } from "../../shared/mail";
 import type { MailRailView, ThreadSummaryView } from "../../shared/views";
 import { focusRingSoft } from "../lib/focus";
+import { useCan } from "../lib/use-can";
 import { LoadMore } from "../page/load-more";
 import { formatListTime } from "./mail-dates";
 import { MailboxSwitcher } from "./mailbox-switcher";
@@ -40,6 +41,7 @@ export function ThreadList({
 }) {
   const router = useRouter();
   const [reloading, setReloading] = useState(false);
+  const canCompose = useCan({ mailbox: ["send"] });
   const reload = async () => {
     setReloading(true);
     try {
@@ -111,6 +113,11 @@ export function ThreadList({
           <Button type="button" variant="outline" size="icon" aria-label="Reload mail" disabled={reloading} onClick={() => void reload()}>
             <RefreshCwIcon className={cn("size-4", reloading && "animate-spin")} aria-hidden />
           </Button>
+          {canCompose ? (
+            <Button variant="outline" size="icon" aria-label="New message" className="max-[699px]:hidden" render={<Link to="/mail/new" />}>
+              <PencilIcon className="size-4" aria-hidden />
+            </Button>
+          ) : null}
         </div>
         {search.tab === "sent" ? null : (
           <Switch aria-label="Mail view" value={search.tab} onChange={(next) => onTabChange(next as MailTab)} fullWidth>
@@ -127,6 +134,15 @@ export function ThreadList({
         )}
       </div>
 
+      {canCompose ? (
+        <Button
+          className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 shadow-lg min-[700px]:hidden"
+          prefix={<PencilIcon className="size-4" aria-hidden />}
+          render={<Link to="/mail/new" />}
+        >
+          Compose
+        </Button>
+      ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {visible.length === 0 ? (
           empty
