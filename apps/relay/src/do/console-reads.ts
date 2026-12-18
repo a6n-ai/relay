@@ -521,24 +521,27 @@ export type ThreadRow = {
   messageCount: number;
 };
 
-function visibleAddressSql(access: MessageAccess, alias = "m"): { sql: string; params: string[] } {
-  if (access.inbound === "all") {
-    if (!access.exceptInbound?.length) return { sql: `${alias}.address_id`, params: [] };
-    const excluded = JSON.stringify(access.exceptInbound);
-    return {
-      sql: `CASE WHEN ${alias}.address_id IS NULL OR ${alias}.address_id NOT IN (SELECT value FROM json_each(?)) THEN ${alias}.address_id ELSE (SELECT mm.address_id FROM message_mailbox mm WHERE mm.message_id = ${alias}.id AND mm.address_id NOT IN (SELECT value FROM json_each(?)) LIMIT 1) END`,
-      params: [excluded, excluded],
-    };
-  }
-  if (access.inbound.length === 0) return { sql: "NULL", params: [] };
-  const allowed = JSON.stringify(access.inbound);
-  return {
-    sql: `CASE WHEN ${alias}.address_id IN (SELECT value FROM json_each(?)) THEN ${alias}.address_id ELSE (SELECT mm.address_id FROM message_mailbox mm WHERE mm.message_id = ${alias}.id AND mm.address_id IN (SELECT value FROM json_each(?)) LIMIT 1) END`,
-    params: [allowed, allowed],
-  };
+// Mailboxes this reader may see conversations of; '' is mail that arrived with no mailbox, which only workspace-wide readers see.
+function readableAddresses(storage: DurableObjectStorage, access: MessageAccess): string[] {
+  if (access.inbound !== "all") return access.inbound;
+  const except = new Set(access.exceptInbound ?? []);
+  return storage.sql
+    .exec<{ a: string }>("SELECT DISTINCT address_id AS a FROM thread_summary")
+    .toArray()
+    .map((r) => r.a)
+    .filter((a) => !except.has(a));
 }
 
-// One pass over the visible messages, no window functions: the thread's last incoming time, then per mailbox the unread threads that have a visible message there. Same rules as listThreadRows (hasMail, hasAddr), so the sidebar counts match the list.
+function unreadSql(userId: string | null, baseline: number | null, s: string, tr: string): { sql: string; params: number[] } {
+  if (!userId) return { sql: "0", params: [] };
+  return baseline !== null
+    ? { sql: `(${s}.last_in_at IS NOT NULL AND ${s}.last_in_at > COALESCE(${tr}.read_at, ?))`, params: [baseline] }
+    : { sql: `(${s}.last_in_at IS NOT NULL AND (${tr}.read_at IS NULL OR ${s}.last_in_at > ${tr}.read_at))`, params: [] };
+}
+
+const readJoin = (s: string, tr: string) => `LEFT JOIN thread_read ${tr} ON ${tr}.thread_id = ${s}.thread_id AND ${tr}.user_id = ?`;
+
+// Unread counts straight from the summary rows: a conversation is unread for a reader when its newest incoming mail in a readable mailbox is newer than their read mark.
 export function unreadCounts(
   storage: DurableObjectStorage,
   userId: string | null,
@@ -548,169 +551,134 @@ export function unreadCounts(
 ): { total: number; byAddress: Record<string, number> } {
   const byAddress = Object.fromEntries(addressIds.map((id) => [id, 0]));
   if (!userId) return { total: 0, byAddress };
-  const vis = visibleSql(access, "m");
-  const baseline = storage.kv.get<number>("mail_read_baseline") ?? null;
-  const unread =
-    baseline !== null ? "th.lastInAt IS NOT NULL AND th.lastInAt > COALESCE(tr.read_at, ?)" : "th.lastInAt IS NOT NULL AND (tr.read_at IS NULL OR th.lastInAt > tr.read_at)";
-  const params: (string | number)[] = [...vis.params];
-  if (appId) params.push(appId);
-  params.push(userId);
-  if (baseline !== null) params.push(baseline);
-  const rows = storage.sql
-    .exec<{ addr: string | null; n: number }>(
-      `WITH vis AS (
-         SELECT m.id, m.thread_id, m.direction, m.written_by, m.created_at, m.address_id
-         FROM message m
-         WHERE m.thread_id IS NOT NULL AND ${vis.sql}${appId ? " AND m.app_id = ?" : ""}
-       ),
-       th AS (
-         SELECT thread_id, MAX(CASE WHEN direction = 'in' THEN created_at END) AS lastInAt,
-                MAX(CASE WHEN direction = 'in' OR written_by IS NOT NULL THEN 1 ELSE 0 END) AS hasMail
-         FROM vis GROUP BY thread_id HAVING hasMail = 1
-       ),
-       unread AS (
-         SELECT th.thread_id FROM th LEFT JOIN thread_read tr ON tr.thread_id = th.thread_id AND tr.user_id = ? WHERE ${unread}
-       )
-       SELECT NULL AS addr, count(*) AS n FROM unread
-       UNION ALL
-       SELECT a.addr, count(DISTINCT a.thread_id) AS n FROM (
-         SELECT vis.thread_id, vis.address_id AS addr FROM vis WHERE vis.address_id IS NOT NULL AND vis.thread_id IN (SELECT thread_id FROM unread)
-         UNION
-         SELECT vis.thread_id, mm.address_id AS addr FROM vis JOIN message_mailbox mm ON mm.message_id = vis.id WHERE vis.thread_id IN (SELECT thread_id FROM unread)
-       ) a GROUP BY a.addr`,
-      ...params,
-    )
-    .toArray();
-  let total = 0;
-  for (const r of rows) {
-    if (r.addr === null) total = r.n;
-    else if (r.addr in byAddress) byAddress[r.addr] = r.n;
+  const readable = readableAddresses(storage, access);
+  if (readable.length === 0) return { total: 0, byAddress };
+  const unread = unreadSql(userId, storage.kv.get<number>("mail_read_baseline") ?? null, "s", "tr");
+  const app = appId ? " AND s.app_id = ?" : "";
+  const base = `FROM thread_summary s ${readJoin("s", "tr")} WHERE s.address_id IN (SELECT value FROM json_each(?))${app} AND ${unread.sql}`;
+  const args = (list: string[]) => [userId, JSON.stringify(list), ...(appId ? [appId] : []), ...unread.params];
+  const total = storage.sql.exec<{ n: number }>(`SELECT count(DISTINCT s.thread_id) AS n ${base}`, ...args(readable)).one().n;
+  const wanted = addressIds.filter((id) => readable.includes(id));
+  if (wanted.length > 0) {
+    const rows = storage.sql.exec<{ a: string; n: number }>(`SELECT s.address_id AS a, count(*) AS n ${base} GROUP BY s.address_id`, ...args(wanted)).toArray();
+    for (const r of rows) byAddress[r.a] = r.n;
   }
   return { total, byAddress };
 }
+
+type SummaryRow = {
+  thread_id: string;
+  app_id: string;
+  address_id: string;
+  subject: string | null;
+  last_at: number;
+  message_count: number;
+  last_message_id: string;
+  last_direction: "in" | "out";
+  last_from_email: string | null;
+  last_from_name: string | null;
+  last_written_by: string | null;
+  last_text: string | null;
+  cp_direction: "in" | "out";
+  cp_from_email: string | null;
+  cp_from_name: string | null;
+  cp_to_email: string | null;
+};
+
+// Each readable mailbox walks its own index, then the walks are merged. A conversation held by several readable mailboxes is listed once, at the
+// newest of its rows that passes the filter, so a reader never gets a preview, time or count from a mailbox they cannot read.
 export function listThreadRows(
   storage: DurableObjectStorage,
   userId: string | null,
   q: ThreadQuery,
   access: MessageAccess,
 ): { rows: ThreadRow[]; nextCursor: string | null; unreadCount: number } {
-  const sqlApi = storage.sql;
   const cursor = parseCursor(q.cursor);
-  const vis = visibleSql(access, "m");
-  const visAddr = visibleAddressSql(access, "m");
-  const cteWhere: string[] = ["m.thread_id IS NOT NULL", vis.sql];
-  const cteParams: (string | number)[] = [...visAddr.params, ...vis.params];
-  if (q.appId) {
-    cteWhere.push("m.app_id = ?");
-    cteParams.push(q.appId);
-  }
-
-  const addrExpr = q.addressId
-    ? ", MAX(CASE WHEN address_id = ? OR EXISTS (SELECT 1 FROM message_mailbox mm WHERE mm.message_id = vis.id AND mm.address_id = ?) THEN 1 ELSE 0 END) AS hasAddr"
-    : "";
-  const addrParams: string[] = q.addressId ? [q.addressId, q.addressId] : [];
-  const havingClause = q.addressId ? "HAVING hasMail = 1 AND hasAddr = 1" : "HAVING hasMail = 1";
-
-  const cte = `WITH vis AS (
-      SELECT m.id, m.app_id, m.thread_id, m.direction, m.from_email, m.from_name, m.to_email,
-             m.subject, m.text, m.address_id, (${visAddr.sql}) AS visible_address_id, m.written_by, m.created_at,
-             ROW_NUMBER() OVER (PARTITION BY m.thread_id ORDER BY m.created_at DESC, m.id DESC) AS rn,
-             ROW_NUMBER() OVER (PARTITION BY m.thread_id ORDER BY CASE WHEN m.direction = 'in' THEN 0 ELSE 1 END, m.created_at DESC, m.id DESC) AS cp_rn
-      FROM message m
-      WHERE ${cteWhere.join(" AND ")}
-    ),
-    agg AS (
-      SELECT
-        thread_id AS threadId,
-        MAX(CASE WHEN direction = 'in' OR written_by IS NOT NULL THEN 1 ELSE 0 END) AS hasMail,
-        MAX(CASE WHEN direction = 'out' AND written_by IS NOT NULL THEN 1 ELSE 0 END) AS hasSent,
-        MAX(CASE WHEN direction = 'in' THEN created_at ELSE NULL END) AS lastInAt,
-        MAX(created_at) AS lastAt,
-        COUNT(*) AS messageCount,
-        MAX(CASE WHEN rn = 1 THEN app_id END) AS appId,
-        MAX(CASE WHEN rn = 1 THEN id END) AS lastMessageId,
-        MAX(CASE WHEN rn = 1 THEN direction END) AS lastDirection,
-        MAX(CASE WHEN rn = 1 THEN from_email END) AS lastFromEmail,
-        MAX(CASE WHEN rn = 1 THEN from_name END) AS lastFromName,
-        MAX(CASE WHEN rn = 1 THEN written_by END) AS lastWrittenBy,
-        COALESCE(NULLIF(MAX(CASE WHEN rn = 1 THEN subject END), ''), MAX(NULLIF(subject, ''))) AS subject,
-        MAX(CASE WHEN rn = 1 THEN text END) AS lastText,
-        MAX(CASE WHEN cp_rn = 1 THEN direction END) AS cpDirection,
-        MAX(CASE WHEN cp_rn = 1 THEN from_email END) AS cpFromEmail,
-        MAX(CASE WHEN cp_rn = 1 THEN from_name END) AS cpFromName,
-        MAX(CASE WHEN cp_rn = 1 THEN to_email END) AS cpToEmail,
-        MAX(CASE WHEN cp_rn = 1 THEN visible_address_id END) AS mailboxAddressId${addrExpr}
-      FROM vis
-      GROUP BY thread_id
-      ${havingClause}
-    )`;
-
+  let readable = readableAddresses(storage, access);
+  if (q.addressId) readable = readable.includes(q.addressId) ? [q.addressId] : [];
+  if (readable.length === 0) return { rows: [], nextCursor: null, unreadCount: 0 };
   const baseline = storage.kv.get<number>("mail_read_baseline") ?? null;
-  const unreadExpr = !userId
-    ? "0"
-    : baseline !== null
-      ? "agg.lastInAt IS NOT NULL AND agg.lastInAt > COALESCE(tr.read_at, ?)"
-      : "agg.lastInAt IS NOT NULL AND (tr.read_at IS NULL OR agg.lastInAt > tr.read_at)";
-  const unreadParams: (string | number)[] = userId && baseline !== null ? [baseline] : [];
-  const joinUser = userId ?? "";
-
-  const countRow = sqlApi
-    .exec<{ n: number }>(
-      `${cte} SELECT count(*) AS n FROM agg LEFT JOIN thread_read tr ON tr.thread_id = agg.threadId AND tr.user_id = ? WHERE ${unreadExpr}`,
-      ...cteParams,
-      ...addrParams,
-      joinUser,
-      ...unreadParams,
-    )
-    .one();
-
-  const tabWhere: string[] = [];
-  const tabParams: (string | number)[] = [];
-  if (q.tab === "unread") {
-    tabWhere.push(`(${unreadExpr})`);
-    tabParams.push(...unreadParams);
-  } else if (q.tab === "sent") {
-    tabWhere.push("agg.hasSent = 1");
+  const readerId = userId ?? "";
+  const readableJson = JSON.stringify(readable);
+  const appSql = (s: string) => (q.appId ? ` AND ${s}.app_id = ?` : "");
+  const appParams = q.appId ? [q.appId] : [];
+  const filter = (s: string, tr: string): { sql: string; params: (string | number)[] } => {
+    if (q.tab === "sent") return { sql: `${s}.has_sent = 1`, params: [] };
+    if (q.tab === "unread") {
+      const u = unreadSql(userId, baseline, s, tr);
+      return { sql: u.sql, params: u.params };
+    }
+    return { sql: "1", params: [] };
+  };
+  const fs = filter("s", "tr");
+  const fo = filter("o", "tro");
+  const newer =
+    readable.length > 1
+      ? ` AND NOT EXISTS (SELECT 1 FROM thread_summary o ${readJoin("o", "tro")} WHERE o.thread_id = s.thread_id AND o.address_id IN (SELECT value FROM json_each(?))${appSql("o")} AND ${fo.sql} AND (o.last_at > s.last_at OR (o.last_at = s.last_at AND o.address_id < s.address_id)))`
+      : "";
+  const newerParams = readable.length > 1 ? [readerId, readableJson, ...appParams, ...fo.params] : [];
+  const after = cursor ? " AND (s.last_at < ? OR (s.last_at = ? AND s.thread_id < ?))" : "";
+  const afterParams = cursor ? [cursor.createdAt, cursor.createdAt, cursor.id] : [];
+  const candidates: SummaryRow[] = [];
+  for (const address of readable) {
+    candidates.push(
+      ...storage.sql
+        .exec<SummaryRow>(
+          `SELECT s.* FROM thread_summary s ${readJoin("s", "tr")} WHERE s.address_id = ?${appSql("s")} AND ${fs.sql}${newer}${after}
+           ORDER BY s.last_at DESC, s.thread_id DESC LIMIT ?`,
+          readerId, address, ...appParams, ...fs.params, ...newerParams, ...afterParams, PAGE_SIZE + 1,
+        )
+        .toArray(),
+    );
   }
-  if (cursor) {
-    tabWhere.push("(agg.lastAt < ? OR (agg.lastAt = ? AND agg.threadId < ?))");
-    tabParams.push(cursor.createdAt, cursor.createdAt, cursor.id);
-  }
-  const whereSql = tabWhere.length ? `WHERE ${tabWhere.join(" AND ")}` : "";
-
-  type RawThreadRow = Omit<ThreadRow, "unread"> & { unread: number };
-  const raw = sqlApi
-    .exec<RawThreadRow>(
-      `${cte}
-       SELECT agg.threadId, agg.appId, agg.subject, agg.lastMessageId, agg.lastDirection,
-              agg.lastFromEmail, agg.lastFromName, agg.lastWrittenBy, agg.lastText, agg.lastAt,
-              agg.cpDirection, agg.cpFromEmail, agg.cpFromName, agg.cpToEmail, agg.mailboxAddressId,
-              agg.messageCount, CASE WHEN ${unreadExpr} THEN 1 ELSE 0 END AS unread
-       FROM agg
-       LEFT JOIN thread_read tr ON tr.thread_id = agg.threadId AND tr.user_id = ?
-       ${whereSql}
-       ORDER BY agg.lastAt DESC, agg.threadId DESC
-       LIMIT ?`,
-      ...cteParams,
-      ...addrParams,
-      ...unreadParams,
-      joinUser,
-      ...tabParams,
-      PAGE_SIZE + 1,
-    )
-    .toArray();
-
+  candidates.sort((a, b) => b.last_at - a.last_at || (a.thread_id < b.thread_id ? 1 : a.thread_id > b.thread_id ? -1 : 0));
   const { page, nextCursor } = keysetSlice(
-    raw.map((r) => ({ ...r, unread: r.unread === 1, createdAt: r.lastAt, id: r.threadId })),
+    candidates.slice(0, PAGE_SIZE + 1).map((r) => ({ ...r, createdAt: r.last_at, id: r.thread_id })),
     PAGE_SIZE,
   );
+  const unreadIds = new Set<string>();
+  if (userId && page.length > 0) {
+    const u = unreadSql(userId, baseline, "s", "tr");
+    for (const r of storage.sql
+      .exec<{ id: string }>(
+        `SELECT DISTINCT s.thread_id AS id FROM thread_summary s ${readJoin("s", "tr")} WHERE s.thread_id IN (SELECT value FROM json_each(?)) AND s.address_id IN (SELECT value FROM json_each(?)) AND ${u.sql}`,
+        userId, JSON.stringify(page.map((p) => p.thread_id)), readableJson, ...u.params,
+      )
+      .toArray()) unreadIds.add(r.id);
+  }
+  const u = unreadSql(userId, baseline, "s", "tr");
+  const unreadCount = userId
+    ? storage.sql
+        .exec<{ n: number }>(
+          `SELECT count(DISTINCT s.thread_id) AS n FROM thread_summary s ${readJoin("s", "tr")} WHERE s.address_id IN (SELECT value FROM json_each(?))${appSql("s")} AND ${u.sql}`,
+          userId, readableJson, ...appParams, ...u.params,
+        )
+        .one().n
+    : 0;
   return {
-    rows: page.map(({ createdAt: _c, id: _i, ...r }) => r),
+    rows: page.map((r) => ({
+      threadId: r.thread_id,
+      appId: r.app_id,
+      subject: r.subject,
+      lastMessageId: r.last_message_id,
+      lastDirection: r.last_direction,
+      lastFromEmail: r.last_from_email,
+      lastFromName: r.last_from_name,
+      lastWrittenBy: r.last_written_by,
+      lastText: r.last_text,
+      lastAt: r.last_at,
+      cpDirection: r.cp_direction,
+      cpFromEmail: r.cp_from_email,
+      cpFromName: r.cp_from_name,
+      cpToEmail: r.cp_to_email,
+      mailboxAddressId: r.address_id === "" ? null : r.address_id,
+      unread: unreadIds.has(r.thread_id),
+      messageCount: r.message_count,
+    })),
     nextCursor,
-    unreadCount: countRow.n,
+    unreadCount,
   };
 }
-
 export type ThreadMessageRaw = {
   id: string;
   direction: "in" | "out";

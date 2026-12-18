@@ -11,7 +11,8 @@ import { securityDb } from "../src/db/security/client";
 import { app, member, user } from "../src/db/security/schema";
 import { clientFor } from "../src/do/client";
 import { CLIENT_MIGRATIONS, migrate } from "../src/do/migrations";
-import { rebuildThreadSummaries, summaryDrift } from "../src/do/thread-summary";
+import { rebuildThreadSummaries, refreshThreadSummary, summaryDrift } from "../src/do/thread-summary";
+import { PAGE_SIZE } from "../src/shared/limits";
 import { listMessages } from "../src/services/inbox";
 import { getThread, listThreads, mailRail } from "../src/services/mail";
 import { newId } from "../src/shared/ids";
@@ -265,6 +266,7 @@ describe("thread grouping and backfill", () => {
 
     await runInDurableObject(stub, (_instance, state) => {
       const sql = state.storage.sql;
+      sql.exec("DROP TABLE IF EXISTS thread_summary");
       sql.exec("DROP TABLE IF EXISTS thread_read");
       sql.exec("DROP TABLE IF EXISTS message_mailbox");
       sql.exec("DROP INDEX IF EXISTS message_thread");
@@ -273,7 +275,7 @@ describe("thread grouping and backfill", () => {
       sql.exec("ALTER TABLE message DROP COLUMN written_by");
       sql.exec("ALTER TABLE message DROP COLUMN content_hash");
       state.storage.kv.delete("mail_read_baseline");
-      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 1);
+      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 2);
       const insert = (from: string, rfc: string, inReplyTo: string | null, refs: string | null, at: number, auth: string | null = null) =>
         sql.exec(
           "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at, auth_results) VALUES (?, ?, 'in', 'transactional', 'sent', ?, 'in@thr-bf-spoof.test', 'Topic', ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -301,6 +303,7 @@ describe("thread grouping and backfill", () => {
     // Roll this DO back to the previous schema, as a live workspace has it before the upgrade.
     await runInDurableObject(stub, (_instance, state) => {
       const sql = state.storage.sql;
+      sql.exec("DROP TABLE IF EXISTS thread_summary");
       sql.exec("DROP TABLE IF EXISTS thread_read");
       sql.exec("DROP TABLE IF EXISTS message_mailbox");
       sql.exec("DROP INDEX IF EXISTS message_thread");
@@ -309,7 +312,7 @@ describe("thread grouping and backfill", () => {
       sql.exec("ALTER TABLE message DROP COLUMN written_by");
       sql.exec("ALTER TABLE message DROP COLUMN content_hash");
       state.storage.kv.delete("mail_read_baseline");
-      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 1);
+      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 2);
 
       sql.exec(
         "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at) VALUES (?, ?, 'in', 'transactional', 'sent', 'c@x.com', 'in@thr-backfill.test', 'Pre', 'One', ?, 'pre1@x', NULL, NULL, 100, 100)",
@@ -496,6 +499,7 @@ describe("mailbox visibility and multi-mailbox delivery", () => {
         in1,
         t.owner.userId,
       );
+      rebuildThreadSummaries(state.storage.sql);
     });
 
     // API-only thread stays out of Mail; console-written thread shows in Sent and All for owner.
@@ -881,5 +885,70 @@ describe("thread summary", () => {
     const { rows, drift } = await summary(t.workspaceId);
     expect(rows).toEqual([]);
     expect(drift).toEqual([]);
+  });
+});
+
+describe("thread summary reads", { timeout: 60_000 }, () => {
+  type Seed = { threadId: string; appId: string; addressIds: string[]; at: number; text: string; direction?: "in" | "out"; writtenBy?: string };
+  const seed = (workspaceId: string, o: Seed) =>
+    runInDurableObject(clientFor(env, workspaceId), (_i, state) => {
+      const sql = state.storage.sql;
+      state.storage.transactionSync(() => {
+        const id = newId("msg");
+        const dir = o.direction ?? "in";
+        sql.exec(
+          "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, written_by, thread_id, created_at, updated_at) VALUES (?, ?, ?, 'transactional', 'sent', ?, ?, 'Subject', ?, ?, ?, ?, ?, ?)",
+          id, o.appId, dir, dir === "in" ? "sam@example.com" : "agent@example.com", dir === "in" ? "box@example.com" : "sam@example.com", o.text, o.addressIds[0], o.writtenBy ?? null, o.threadId, o.at, o.at,
+        );
+        for (const a of o.addressIds) sql.exec("INSERT INTO message_mailbox (message_id, address_id, created_at) VALUES (?, ?, ?)", id, a, o.at);
+        refreshThreadSummary(sql, [o.threadId]);
+      });
+    });
+
+  it("hides a reply written from a personal mailbox from a reader who only has the shared inbox", async () => {
+    const t = await tenant("sumr-priv");
+    const shared = await inbox(t.workspaceId, t.appA, "info@sumr-priv.test");
+    const m = await memberOf(t.workspaceId, "sumr-priv-m@example.com", "member");
+    const r = await memberOf(t.workspaceId, "sumr-priv-r@example.com", "member");
+    const personal = await createPersonalAddress(env, { workspaceId: t.workspaceId, appId: t.appA, email: "m@sumr-priv.test", ownerUserId: m.userId, displayName: "M" });
+    await createAddressGrant(env, { workspaceId: t.workspaceId, addressId: shared, memberId: r.memberId });
+    await deliverInbound(t.workspaceId, { appId: t.appA, addressId: shared, to: "info@sumr-priv.test", from: "sam@example.com", subject: "Order", messageId: "sp1@x", text: "Where is it?", receivedAt: 1000 });
+    const threadId = (await listThreads(env, t.owner, { tab: "all" })).rows[0].threadId;
+    await seed(t.workspaceId, { threadId, appId: t.appA, addressIds: [personal], at: 2000, text: "Private note to Sam", direction: "out", writtenBy: m.userId });
+
+    const [seen] = (await listThreads(env, r.actor, { tab: "all" })).rows;
+    expect(seen).toMatchObject({ threadId, lastAt: 1000, messageCount: 1 });
+    expect(seen.snippet).not.toContain("Private");
+    const [admin] = (await listThreads(env, t.owner, { tab: "all" })).rows;
+    expect(admin.snippet).toContain("Private");
+  });
+
+  it("lists a conversation held by two readable mailboxes once, across pages", async () => {
+    const t = await tenant("sumr-page");
+    const a = await inbox(t.workspaceId, t.appA, "a@sumr-page.test");
+    const b = await inbox(t.workspaceId, t.appA, "b@sumr-page.test");
+    const total = PAGE_SIZE + 5;
+    const ids = Array.from({ length: total }, () => newId("thr"));
+    for (let i = 0; i < total; i++) await seed(t.workspaceId, { threadId: ids[i], appId: t.appA, addressIds: i % 2 ? [a, b] : [b, a], at: 1000 + i, text: `Mail ${i}` });
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await listThreads(env, t.owner, { tab: "all", cursor });
+      seen.push(...page.rows.map((row) => row.threadId));
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor);
+    expect(seen).toHaveLength(total);
+    expect(new Set(seen).size).toBe(total);
+    expect(seen).toEqual([...ids].reverse());
+  });
+
+  it("shows only conversations with a console reply under the Sent filter", async () => {
+    const t = await tenant("sumr-sent");
+    const a = await inbox(t.workspaceId, t.appA, "a@sumr-sent.test");
+    await seed(t.workspaceId, { threadId: "thr_sentA", appId: t.appA, addressIds: [a], at: 1000, text: "one" });
+    await seed(t.workspaceId, { threadId: "thr_sentB", appId: t.appA, addressIds: [a], at: 2000, text: "two" });
+    await seed(t.workspaceId, { threadId: "thr_sentB", appId: t.appA, addressIds: [a], at: 3000, text: "answer", direction: "out", writtenBy: t.owner.userId ?? undefined });
+    expect((await listThreads(env, t.owner, { tab: "sent" })).rows.map((r) => r.threadId)).toEqual(["thr_sentB"]);
+    expect((await listThreads(env, t.owner, { tab: "all" })).rows.map((r) => r.threadId)).toEqual(["thr_sentB", "thr_sentA"]);
   });
 });
