@@ -1,4 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
+import { deleteAddress, updateAddress } from "../core/addresses";
 import { closeMailboxes } from "../auth/hooks/org";
 import { maskEmails } from "../core/mask-emails";
 import { getWorkspaceProfile } from "../core/workspace-profile";
@@ -45,7 +46,9 @@ export async function listPersonalMailboxes(env: Env, p: Principal) {
     const owner = a.ownerUserId ? byId.get(a.ownerUserId) : undefined;
     return {
       id: a.id,
+      appId: a.appId,
       email: a.email,
+      displayName: a.displayName ?? owner?.name ?? "",
       ownerName: owner?.name ?? "Former member",
       recoveryEmail: owner?.recoveryEmail ? maskEmails(owner.recoveryEmail) : null,
       closed: a.closedAt !== null,
@@ -73,4 +76,20 @@ export async function reopenPersonalMailbox(env: Env, p: Principal, id: string):
   await coreDb(env).update(address).set({ canSend: true, closedAt: null, updatedAt: new Date() }).where(eq(address.id, id));
   await refreshWorkspaceLimits(env, p.workspaceId);
   await audit(env, p, "mailbox.reopen", id);
+}
+
+export async function renamePersonalMailbox(env: Env, p: Principal, id: string, displayName: string): Promise<void> {
+  requireManage(p);
+  await personalRow(env, p, id);
+  await updateAddress(env, p.workspaceId, id, { displayName });
+  await audit(env, p, "mailbox.update", id);
+}
+
+// The owner stays a member; only the mailbox goes. Close it instead to keep it and stop it receiving.
+export async function removePersonalMailbox(env: Env, p: Principal, id: string): Promise<void> {
+  requireManage(p);
+  await personalRow(env, p, id);
+  await deleteAddress(env, p.workspaceId, id);
+  await refreshWorkspaceLimits(env, p.workspaceId);
+  await audit(env, p, "mailbox.remove", id);
 }

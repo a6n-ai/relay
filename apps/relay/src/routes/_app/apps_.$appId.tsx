@@ -17,6 +17,7 @@ import { useCan } from "../../components/lib/use-can";
 import { useSubmit } from "../../components/lib/use-submit";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { EntitySection } from "../../components/page/entity-section";
+import { PersonalMailboxes } from "../../components/mailboxes/personal-mailboxes";
 import { PageDenied } from "../../components/page/page-denied";
 import { FormSkeleton } from "../../components/page/page-skeleton";
 import { CellWhen } from "../../components/page/resource-table";
@@ -45,7 +46,7 @@ function AppPage() {
   if (!data) {
     return <PageDenied crumbs={[{ label: "Apps", to: "/apps" }, { label: "App" }]} />;
   }
-  const { app, keys, standing } = data;
+  const { app, keys, standing, mailboxes } = data;
   const editable = canWrite && !app.archivedAt;
   const revoking = keys.find((k) => k.id === revokeId);
   const renaming = keys.find((k) => k.id === renameId);
@@ -114,6 +115,7 @@ function AppPage() {
             </Entity>
           ))}
         </EntitySection>
+        <PersonalMailboxes mailboxes={mailboxes} title="Personal mailboxes" description="Members who were given a mailbox on this app. Rename, close or remove them here." />
       </FormPanel>
       <CreateDialog
         title="Rename key"

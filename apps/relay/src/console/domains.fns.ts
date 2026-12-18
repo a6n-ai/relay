@@ -18,8 +18,8 @@ import {
   setDomainProtected,
   updateAddress,
 } from "../services/domains";
-import { closePersonalMailbox, listPersonalMailboxes, reopenPersonalMailbox } from "../services/personal-mailboxes";
-import { displayName, replyTo, validate } from "./schemas";
+import { closePersonalMailbox, listPersonalMailboxes, removePersonalMailbox, renamePersonalMailbox, reopenPersonalMailbox } from "../services/personal-mailboxes";
+import { displayName, replyTo, requiredName, validate } from "./schemas";
 import { id } from "../services/schemas";
 
 // Members never see Domains: reading it takes the same permission as editing it.
@@ -101,3 +101,11 @@ export const closePersonalMailboxFn = createServerFn({ method: "POST" })
 export const reopenPersonalMailboxFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id })))
   .handler(({ data }) => run(MANAGE, (p) => reopenPersonalMailbox(env, p, data.id)));
+
+export const renamePersonalMailboxFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id, displayName: requiredName })))
+  .handler(({ data }) => run(MANAGE, (p) => renamePersonalMailbox(env, p, data.id, data.displayName)));
+
+export const removePersonalMailboxFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id })))
+  .handler(({ data }) => run(MANAGE, (p) => removePersonalMailbox(env, p, data.id)));

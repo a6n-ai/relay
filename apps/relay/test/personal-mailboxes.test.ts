@@ -8,7 +8,7 @@ import { coreDb } from "../src/db/core/client";
 import { address } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
 import { app, member, user } from "../src/db/security/schema";
-import { closePersonalMailbox, listPersonalMailboxes, reopenPersonalMailbox } from "../src/services/personal-mailboxes";
+import { closePersonalMailbox, listPersonalMailboxes, removePersonalMailbox, renamePersonalMailbox, reopenPersonalMailbox } from "../src/services/personal-mailboxes";
 import { addMember, cookieFor, createWorkspace, headersFor, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -83,5 +83,18 @@ describe("Domains server functions", () => {
     await expect(
       requireActor(env, headersFor(await addMember(t.workspaceId, "pm-fns-m2@example.com", "member")), { permission: { sending: ["write"] } }),
     ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("rename changes the sender name and remove deletes the mailbox but keeps the member", async () => {
+    const t = await setup("pm-edit");
+    await renamePersonalMailbox(env, t.owner, t.id, "Ravi Kumar");
+    expect((await listPersonalMailboxes(env, t.owner))[0]).toMatchObject({ displayName: "Ravi Kumar", appId: expect.any(String) });
+    await expect(renamePersonalMailbox(env, t.memberActor, t.id, "X")).rejects.toMatchObject({ status: 403 });
+
+    await removePersonalMailbox(env, t.owner, t.id);
+    expect(await listPersonalMailboxes(env, t.owner)).toEqual([]);
+    const [still] = await securityDb(env).select({ id: member.id }).from(member).where(eq(member.userId, t.userId));
+    expect(still).toBeDefined();
+    expect(await inboxForRecipient(env, t.email)).toBeNull();
   });
 });

@@ -25,6 +25,7 @@ export const validate =
 export const slug = slugSchema;
 export const appId = idSchema;
 export const displayName = z.string().trim().max(NAME_MAX).optional();
+export const requiredName = z.string().trim().min(1).max(NAME_MAX);
 export const replyTo = emailSchema.nullable().optional();
 // A built-in role or a custom role name; Better Auth refuses a custom name that does not exist.
 export const role = z.union([z.enum(ORG_ROLES), z.lazy(() => roleName)]);
