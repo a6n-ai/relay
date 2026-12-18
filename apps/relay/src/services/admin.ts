@@ -119,6 +119,13 @@ export async function setWorkspacePersonalRead(env: Env, admin: PlatformAdmin, w
   await writeAudit(env, { action: "workspace.personal_read", actorUserId: admin.userId, workspaceId, target: workspaceId, data: { allowed } });
 }
 
+// Recomputes the mailbox list rows from stored mail. Run it once per workspace after an update that changes how the list is stored.
+export async function rebuildMailList(env: Env, admin: PlatformAdmin, workspaceId: string): Promise<{ conversations: number }> {
+  await requireWorkspace(env, workspaceId);
+  const conversations = await clientFor(env, workspaceId).rebuildMailSummaries(workspaceId);
+  await writeAudit(env, { action: "workspace.mail_list_rebuild", actorUserId: admin.userId, workspaceId, target: workspaceId, data: { conversations } });
+  return { conversations };
+}
 // The region new sending domains in this workspace use. Existing domains keep the region they were added with.
 export async function setWorkspaceRegion(env: Env, admin: PlatformAdmin, workspaceId: string, region: string): Promise<void> {
   if (!isSesRegion(region)) throw new RelayError("unknown region");

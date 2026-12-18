@@ -287,6 +287,7 @@ describe("thread grouping and backfill", () => {
       insert("evil@example.net", "e1@x", "s1@x", "s1@x j1@x", 400);
       insert("sam@example.com", "s3@x", "s1@x", null, 500, "mx; dmarc=none");
       migrate(state.storage);
+      rebuildThreadSummaries(state.storage.sql);
     });
 
     const list = await listThreads(env, t.owner, { tab: "all" });
@@ -339,6 +340,7 @@ describe("thread grouping and backfill", () => {
       );
 
       migrate(state.storage);
+      rebuildThreadSummaries(state.storage.sql);
     });
 
     const preList = await listThreads(env, t.owner, { tab: "all" });

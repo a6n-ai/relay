@@ -1,3 +1,4 @@
+import { Button } from "@foundry/ui/admin/button";
 import { Switch } from "@foundry/ui/switch";
 import { toast } from "@foundry/ui/admin/toast";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@foundry/ui/sheet";
@@ -21,7 +22,7 @@ import { ListSkeleton } from "../../components/page/page-skeleton";
 import { ResourceTable } from "../../components/page/resource-table";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { PageHeader } from "../../components/shell/page-header";
-import { fetchWorkspaces, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
+import { fetchWorkspaces, rebuildMailListFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
 import { SES_REGIONS } from "../../shared/regions";
 import { formatDate } from "../../components/lib/format-date";
 import { Hint } from "../../components/form/text";
@@ -173,6 +174,11 @@ function ManageSheet({ w, run, confirm, refresh }: { w: Workspace; run: Run; con
           />
         </div>
       </SettingsCard>
+      <SettingsCard
+        title="Mail list"
+        description="Rebuilds the list of conversations from stored mail. Run it once after an update that changes how the list is stored."
+        action={<Button variant="outline" onClick={() => run(() => rebuildMailListFn({ data: { workspaceId: w.id } }), "Mail list rebuilt")}>Rebuild mail list</Button>}
+      />
       <SettingsCard
         title="Suspension"
         description={

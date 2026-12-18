@@ -346,6 +346,15 @@ export class ClientDO extends DurableObject<Env> {
     return markThreadReadRow(this.ctx.storage, threadId, userId, access);
   }
 
+  // The one-off data fix after the thread_summary table is added: the migration only defines it.
+  async rebuildMailSummaries(workspaceId: string): Promise<number> {
+    await this.ready(workspaceId);
+    return this.ctx.storage.transactionSync(() => {
+      rebuildThreadSummaries(this.ctx.storage.sql);
+      return this.ctx.storage.sql.exec<{ n: number }>("SELECT count(*) AS n FROM thread_summary").one().n;
+    });
+  }
+
   async backfillThreads(workspaceId: string): Promise<number> {
     await this.ready(workspaceId);
     return this.ctx.storage.transactionSync(() => {

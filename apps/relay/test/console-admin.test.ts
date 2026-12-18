@@ -1,8 +1,9 @@
-import { env, SELF } from "cloudflare:test";
+import { env, runInDurableObject, SELF } from "cloudflare:test";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { requireActor, requirePlatformAdmin } from "../src/console/actor";
-import { listWorkspaces, setAudienceBinding, setWorkspaceInviteCap, setWorkspacePersonalRead, setWorkspaceQuota, setWorkspaceRegion, setWorkspaceStatus } from "../src/services/admin";
+import { clientFor } from "../src/do/client";
+import { listWorkspaces, rebuildMailList, setAudienceBinding, setWorkspaceInviteCap, setWorkspacePersonalRead, setWorkspaceQuota, setWorkspaceRegion, setWorkspaceStatus } from "../src/services/admin";
 import { addApp, createKey } from "../src/services/apps";
 import { addAddress, addDomain, checkDomain } from "../src/services/domains";
 import { inviteMember } from "../src/services/members";
@@ -274,5 +275,25 @@ describe("admin limits form", { timeout: 60_000 }, () => {
     const html = await res.text();
     expect(html).toContain("Workspace name");
     expect(html).not.toContain("New password");
+  });
+});
+
+describe("mail list rebuild (super admin)", () => {
+  it("rebuilds the list rows from stored mail and writes the audit row", async () => {
+    const a = await workspaceFor("adm-rebuild@example.com", "adm-rebuild-co");
+    const stub = clientFor(env, a.workspaceId);
+    await stub.ping(a.workspaceId);
+    await runInDurableObject(stub, (_i, state) => {
+      state.storage.sql.exec(
+        "INSERT INTO message (id, app_id, direction, stream, status, subject, text, address_id, thread_id, created_at, updated_at) VALUES ('msg_rebuild00001', 'app_x', 'in', 'transactional', 'sent', 'Hi', 'hi', 'adr_x', 'thr_rebuild1', 5, 5)",
+      );
+      expect(state.storage.sql.exec("SELECT count(*) AS n FROM thread_summary").one().n).toBe(0);
+    });
+    expect(await rebuildMailList(env, OPS, a.workspaceId)).toEqual({ conversations: 1 });
+    const [audit] = await securityDb(env)
+      .select({ id: securityAudit.id })
+      .from(securityAudit)
+      .where(and(eq(securityAudit.action, "workspace.mail_list_rebuild"), eq(securityAudit.workspaceId, a.workspaceId)));
+    expect(audit).toBeDefined();
   });
 });

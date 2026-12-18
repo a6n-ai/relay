@@ -1,5 +1,4 @@
 import { backfillThreads } from "./threads";
-import { rebuildThreadSummaries } from "./thread-summary";
 
 // Test seam: counts committed migration scripts and calls to migrate, so tests can prove each runs once and migrate runs once per DO.
 export const applied = { count: 0, calls: 0 };
@@ -340,9 +339,6 @@ export function migrate(storage: DurableObjectStorage): number {
       storage.sql.exec(CLIENT_MIGRATIONS[version]);
       if (CLIENT_MIGRATIONS[version] === MAIL_THREADS) {
         backfillThreads(storage.sql);
-      }
-      if (CLIENT_MIGRATIONS[version] === THREAD_SUMMARY) {
-        rebuildThreadSummaries(storage.sql);
       }
       storage.kv.put("schema_version", next);
     });

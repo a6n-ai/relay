@@ -4,6 +4,7 @@ import { z } from "zod";
 import { runAdmin } from "./guard";
 import {
   listWorkspaces,
+  rebuildMailList,
   setAudienceBinding,
   setWorkspaceInviteCap,
   setWorkspacePersonalRead,
@@ -37,6 +38,9 @@ export const setWorkspacePersonalReadFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ workspaceId: z.string().min(1), allowed: z.boolean() })))
   .handler(({ data }) => runAdmin((admin) => setWorkspacePersonalRead(env, admin, data.workspaceId, data.allowed)));
 
+export const rebuildMailListFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ workspaceId: z.string().min(1) })))
+  .handler(({ data }) => runAdmin((admin) => rebuildMailList(env, admin, data.workspaceId)));
 export const setAudienceBindingFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ workspaceId: z.string().min(1), appId: z.string().min(1), binding: z.enum(AUDIENCE_BINDINGS) })))
   .handler(({ data }) => runAdmin((admin) => setAudienceBinding(env, admin, data.workspaceId, data.appId, data.binding)));
