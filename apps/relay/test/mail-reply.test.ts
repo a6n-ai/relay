@@ -1,4 +1,4 @@
-import { env, SELF } from "cloudflare:test";
+import { env, runInDurableObject, SELF } from "cloudflare:test";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { requireActor } from "../src/console/actor";
@@ -9,6 +9,8 @@ import { sendingDomain } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
 import { app, member, user } from "../src/db/security/schema";
 import { clientFor } from "../src/do/client";
+import { deleteHistoryRows } from "../src/do/domain-cleanup";
+import { summaryDrift } from "../src/do/thread-summary";
 import { getThread, listThreads, replyToThread } from "../src/services/mail";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
@@ -239,5 +241,68 @@ describe("replying to a conversation", { timeout: 60_000 }, () => {
     ).rejects.toMatchObject({ status: 400 });
     const big = { filename: "big.bin", contentType: "application/octet-stream", content: "A".repeat(8 * 1024 * 1024) };
     await expect(replyToThread(env, t.owner, { threadId, text: "Too big", attachments: [big], idempotencyKey: "files-3" })).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe("thread summary write path", { timeout: 60_000 }, () => {
+  type Row = { address_id: string; thread_id: string; message_count: number; has_sent: number; last_direction: string; last_written_by: string | null };
+  const summary = (t: T) =>
+    runInDurableObject(clientFor(env, t.workspaceId), (_i, state) => ({
+      rows: state.storage.sql.exec<Row>("SELECT address_id, thread_id, message_count, has_sent, last_direction, last_written_by FROM thread_summary ORDER BY address_id, thread_id").toArray(),
+      drift: summaryDrift(state.storage.sql),
+    }));
+
+  it("counts a later message of the same conversation", async () => {
+    const t = await tenant("ts-more");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Where is it?", at: 1000 });
+    await arrive(t, { subject: "Re: Order 1", messageId: "m2@x", inReplyTo: "m1@x", text: "Hello?", at: 2000 });
+    const { rows, drift } = await summary(t);
+    expect(rows.map((r) => [r.address_id, r.message_count])).toEqual([[t.addressId, 2]]);
+    expect(drift).toEqual([]);
+  });
+
+  it("keeps one row for the survivor when a late message merges two conversations", async () => {
+    const t = await tenant("ts-merge");
+    await arrive(t, { subject: "Re: Order 1", messageId: "m2@x", inReplyTo: "m0@x", text: "Two", at: 2000 });
+    await arrive(t, { subject: "Re: Order 1", messageId: "m3@x", inReplyTo: "m0@x", text: "Three", at: 3000 });
+    expect((await summary(t)).rows).toHaveLength(2);
+    await arrive(t, { subject: "Order 1", messageId: "m0@x", text: "One", at: 1000 });
+    const { rows, drift } = await summary(t);
+    expect(rows.map((r) => r.message_count)).toEqual([3]);
+    expect(drift).toEqual([]);
+  });
+
+  it("adds the second mailbox's row when the same letter reaches it too", async () => {
+    const t = await tenant("ts-dup");
+    const { id: second } = await createAddress(env, { workspaceId: t.workspaceId, appId: t.appId, email: "vip@ts-dup.test", kind: "inbox" });
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Where is it?", at: 1000 });
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Where is it?", at: 1000, addressId: second });
+    const { rows, drift } = await summary(t);
+    expect(rows.map((r) => r.address_id).sort()).toEqual([second, t.addressId].sort());
+    expect(rows[0]!.thread_id).toBe(rows[1]!.thread_id);
+    expect(drift).toEqual([]);
+  });
+
+  it("marks the conversation as sent and shows the reply as the last message", async () => {
+    const t = await tenant("ts-reply");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Where is it?", at: 1000 });
+    const threadId = await firstThread(t);
+    await replyToThread(env, t.owner, { threadId, text: "On its way", idempotencyKey: "ts-1" });
+    const { rows, drift } = await summary(t);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ has_sent: 1, last_direction: "out", last_written_by: t.owner.userId, message_count: 2 });
+    expect(drift).toEqual([]);
+  });
+
+  it("drops the rows of a conversation whose history is deleted", async () => {
+    const t = await tenant("ts-del");
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Where is it?", at: 1000 });
+    await runInDurableObject(clientFor(env, t.workspaceId), (_i, state) => {
+      const ids = state.storage.sql.exec<{ id: string }>("SELECT id FROM message").toArray().map((r) => r.id);
+      state.storage.transactionSync(() => deleteHistoryRows(state.storage.sql, ids));
+    });
+    const { rows, drift } = await summary(t);
+    expect(rows).toEqual([]);
+    expect(drift).toEqual([]);
   });
 });

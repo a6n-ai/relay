@@ -26,6 +26,7 @@ import type { InboundJob } from "../core/jobs";
 import { newId } from "../shared/ids";
 import { readReplyContext, type ReplyContext, attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, unreadCounts, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
 import { backfillThreads } from "./threads";
+import { rebuildThreadSummaries, refreshThreadSummary } from "./thread-summary";
 import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult } from "./inbound";
 import * as schema from "./client-schema";
 import { blockSummaryRows, listBlockRows } from "./blocks";
@@ -214,6 +215,7 @@ export class ClientDO extends DurableObject<Env> {
           .run();
         if (reply) {
           this.db.insert(schema.messageMailbox).values({ messageId: id, addressId: reply.addressId, createdAt: now }).onConflictDoNothing().run();
+          refreshThreadSummary(this.ctx.storage.sql, [reply.threadId]);
           this.ctx.storage.sql.exec(
             `INSERT INTO thread_read (thread_id, user_id, read_at) VALUES (?, ?, ?)
              ON CONFLICT (thread_id, user_id) DO UPDATE SET read_at = max(thread_read.read_at, excluded.read_at)`,
@@ -244,6 +246,7 @@ export class ClientDO extends DurableObject<Env> {
       this.ctx.storage.transactionSync(() => {
         this.db.delete(schema.message).where(eq(schema.message.id, id)).run();
         this.db.delete(schema.attachment).where(eq(schema.attachment.messageId, id)).run();
+        if (reply) refreshThreadSummary(this.ctx.storage.sql, [reply.threadId]);
       });
       await this.dropObjects([htmlKey, ...fileKeys]);
       throw new RelayError("queue_failed", undefined, undefined, { cause: err });
@@ -345,7 +348,11 @@ export class ClientDO extends DurableObject<Env> {
 
   async backfillThreads(workspaceId: string): Promise<number> {
     await this.ready(workspaceId);
-    return this.ctx.storage.transactionSync(() => backfillThreads(this.ctx.storage.sql));
+    return this.ctx.storage.transactionSync(() => {
+      const updated = backfillThreads(this.ctx.storage.sql);
+      if (updated > 0) rebuildThreadSummaries(this.ctx.storage.sql);
+      return updated;
+    });
   }
 
   // The letter is already in R2 under job.rawKey. Idempotent on the raw key and on the app's Message-ID.

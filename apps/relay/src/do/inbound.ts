@@ -9,6 +9,7 @@ import type { InboundJob } from "../core/jobs";
 import { newId } from "../shared/ids";
 import * as schema from "./client-schema";
 import { resolveThreadOnInsert } from "./threads";
+import { refreshThreadSummary } from "./thread-summary";
 import { listWebhookRows, toWebhookView } from "./webhooks";
 import { describeError } from "../core/log";
 import { RelayError } from "../shared/errors";
@@ -136,7 +137,7 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
 
   const contentHash = await hashLetter(parsed);
   const sameMessage = db
-    .select({ id: schema.message.id, rawKey: schema.message.rawKey, contentHash: schema.message.contentHash })
+    .select({ id: schema.message.id, rawKey: schema.message.rawKey, contentHash: schema.message.contentHash, threadId: schema.message.threadId })
     .from(schema.message)
     .where(
       and(
@@ -150,7 +151,10 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
     if (sameMessage.rawKey === job.rawKey) return { outcome: "duplicate", messageId: sameMessage.id };
     storage.transactionSync(() => {
       // The Message-ID is the sender's to choose, so only an identical letter lets another mailbox read the stored one.
-      if (sameMessage.contentHash === contentHash) alsoReceived(db, sameMessage.id, job);
+      if (sameMessage.contentHash === contentHash) {
+        alsoReceived(db, sameMessage.id, job);
+        if (sameMessage.threadId) refreshThreadSummary(storage.sql, [sameMessage.threadId]);
+      }
       db.delete(schema.inboundFailure).where(eq(schema.inboundFailure.rawKey, job.rawKey)).run();
     });
     await env.MAIL.delete(job.rawKey);
@@ -213,6 +217,7 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
     stored = storage.transactionSync((): Stored => {
       const inReplyTo = bareIds(parsed.inReplyTo);
       const rfcReferences = bareIds(parsed.references);
+      const mergedThreads: string[] = [];
       const threadId = resolveThreadOnInsert(storage.sql, {
         appId: job.appId,
         fromEmail: parsed.fromEmail,
@@ -220,7 +225,7 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
         rfcMessageId: parsed.rfcMessageId,
         inReplyTo,
         rfcReferences,
-      });
+      }, mergedThreads);
       const inserted = db
         .insert(schema.message)
         .values({
@@ -253,7 +258,7 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
         .all();
       if (inserted.length === 0) {
         const existing = db
-          .select({ id: schema.message.id, rawKey: schema.message.rawKey, contentHash: schema.message.contentHash })
+          .select({ id: schema.message.id, rawKey: schema.message.rawKey, contentHash: schema.message.contentHash, threadId: schema.message.threadId })
           .from(schema.message)
           .where(
             or(
@@ -268,13 +273,17 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
           .get();
         if (!existing) throw new Error("inbound insert conflict without a matching message");
         if (existing.rawKey !== job.rawKey) {
-          if (existing.contentHash === contentHash) alsoReceived(db, existing.id, job);
+          if (existing.contentHash === contentHash) {
+            alsoReceived(db, existing.id, job);
+            if (existing.threadId) refreshThreadSummary(storage.sql, [existing.threadId]);
+          }
           db.delete(schema.inboundFailure).where(eq(schema.inboundFailure.rawKey, job.rawKey)).run();
         }
         return { duplicate: existing };
       }
 
       alsoReceived(db, messageId, job);
+      refreshThreadSummary(storage.sql, [threadId, ...mergedThreads]);
       // One row per statement: a multi-row VALUES list can exceed the DO SQLite limit of 100 bound parameters.
       for (const row of attachments) db.insert(schema.attachment).values(row).run();
       const now = Date.now();

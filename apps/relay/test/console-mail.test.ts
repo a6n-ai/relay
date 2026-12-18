@@ -825,13 +825,10 @@ describe("thread summary", () => {
       drift: summaryDrift(state.storage.sql),
     }));
 
-  const rebuild = (workspaceId: string) => runInDurableObject(clientFor(env, workspaceId), (_i, state) => rebuildThreadSummaries(state.storage.sql));
-
   it("holds one row per mailbox and conversation", async () => {
     const t = await tenant("sum-basic");
     const in1 = await inbox(t.workspaceId, t.appA, "hi@sum-basic.test");
     await deliverInbound(t.workspaceId, { appId: t.appA, addressId: in1, to: "hi@sum-basic.test", from: "a@example.com", subject: "Hello", messageId: "sb1@x", text: "hello", receivedAt: 1000 });
-    await rebuild(t.workspaceId);
     const { rows, drift } = await summary(t.workspaceId);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ address_id: in1, message_count: 1, last_at: 1000, last_in_at: 1000, has_sent: 0 });
@@ -868,11 +865,21 @@ describe("thread summary", () => {
     const t = await tenant("sum-drift");
     const in1 = await inbox(t.workspaceId, t.appA, "hi@sum-drift.test");
     await deliverInbound(t.workspaceId, { appId: t.appA, addressId: in1, to: "hi@sum-drift.test", from: "a@example.com", subject: "Hello", messageId: "sd1@x", text: "hello", receivedAt: 1000 });
-    await rebuild(t.workspaceId);
     await runInDurableObject(clientFor(env, t.workspaceId), (_i, state) => {
       state.storage.sql.exec("UPDATE thread_summary SET last_at = 9");
     });
     const { rows, drift } = await summary(t.workspaceId);
     expect(drift).toEqual([`${in1}|${rows[0].thread_id}`]);
+  });
+
+  it("leaves out mail that no person wrote and nobody received", async () => {
+    const t = await tenant("sum-api");
+    await runInDurableObject(clientFor(env, t.workspaceId), (_i, state) => {
+      state.storage.sql.exec("INSERT INTO message (id, app_id, direction, stream, status, thread_id, created_at, updated_at) VALUES ('msg_api000000001', ?, 'out', 'transactional', 'sent', 'thr_api', 5, 5)", t.appA);
+      rebuildThreadSummaries(state.storage.sql);
+    });
+    const { rows, drift } = await summary(t.workspaceId);
+    expect(rows).toEqual([]);
+    expect(drift).toEqual([]);
   });
 });

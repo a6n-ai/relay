@@ -33,6 +33,7 @@ function mergeThreadReads(sql: SqlStorage, targetThreadId: string, oldThreadIds:
 export function resolveThreadOnInsert(
   sql: SqlStorage,
   msg: { appId: string; fromEmail: string | null; authResults: string | null; rfcMessageId: string | null; inReplyTo: string | null; rfcReferences: string | null },
+  merged: string[] = [],
 ): string {
   const sender = msg.fromEmail?.trim().toLowerCase();
   if (!sender || !senderAuthenticated(msg.authResults, msg.fromEmail)) return newId("thr");
@@ -73,6 +74,7 @@ export function resolveThreadOnInsert(
   if (rest.length > 0) {
     sql.exec("UPDATE message SET thread_id = ? WHERE thread_id IN (SELECT value FROM json_each(?))", chosen, JSON.stringify(rest));
     mergeThreadReads(sql, chosen, rest);
+    merged.push(...rest);
   }
   const missingIds = matches.filter((m) => m.threadId === null).map((m) => m.id);
   if (missingIds.length > 0) {

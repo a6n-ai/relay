@@ -1,4 +1,5 @@
 import { endsWithSql } from "../core/sending-domain";
+import { refreshThreadSummary } from "./thread-summary";
 // Per-workspace DO work for deleting a sending domain. Domains are validated, lower-case hostnames.
 // Mail history for a domain: what it sent, plus what arrived at its own addresses. Inbound mail merely sent FROM the domain
 // to someone else's address is not the domain's history.
@@ -62,11 +63,13 @@ export function historyBatch(sql: SqlStorage, domain: string): { ids: string[]; 
 // Call inside transactionSync with at most HISTORY_BATCH ids, so one statement stays under the 100-parameter limit.
 export function deleteHistoryRows(sql: SqlStorage, ids: string[]): void {
   const marks = ids.map(() => "?").join(", ");
+  const threads = sql.exec<{ id: string }>(`SELECT DISTINCT thread_id AS id FROM message WHERE thread_id IS NOT NULL AND id IN (${marks})`, ...ids).toArray().map((r) => r.id);
   sql.exec(`DELETE FROM attachment WHERE message_id IN (${marks})`, ...ids);
   sql.exec(`DELETE FROM message_event WHERE message_id IN (${marks})`, ...ids);
   sql.exec(`DELETE FROM webhook_delivery WHERE message_id IN (${marks})`, ...ids);
   sql.exec(`DELETE FROM message_mailbox WHERE message_id IN (${marks})`, ...ids);
   sql.exec(`DELETE FROM message WHERE id IN (${marks})`, ...ids);
+  refreshThreadSummary(sql, threads);
 }
 
 // Failed inbound letters addressed to the domain: the row and its raw letter go with the history.
