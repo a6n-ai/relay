@@ -1,10 +1,12 @@
 import { Avatar } from "@foundry/ui/admin/avatar";
+import { Button } from "@foundry/ui/admin/button";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { cn } from "@foundry/ui/cn";
-import { Link } from "@tanstack/react-router";
-import { MailIcon } from "lucide-react";
+import { Link, useRouter } from "@tanstack/react-router";
+import { MailIcon, RefreshCwIcon } from "lucide-react";
+import { useState } from "react";
 import type { MailTab } from "../../shared/mail";
 import type { MailRailView, ThreadSummaryView } from "../../shared/views";
 import { focusRingSoft } from "../lib/focus";
@@ -36,6 +38,16 @@ export function ThreadList({
   onTabChange: (tab: MailTab) => void;
   rail: MailRailView | null;
 }) {
+  const router = useRouter();
+  const [reloading, setReloading] = useState(false);
+  const reload = async () => {
+    setReloading(true);
+    try {
+      await router.invalidate();
+    } finally {
+      setReloading(false);
+    }
+  };
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? rows.filter((r) =>
@@ -92,7 +104,14 @@ export function ThreadList({
             <SwitchControl value="sent" label="Sent" />
           </Switch>
         </div>
-        <SearchInput value={query} onChange={onQueryChange} placeholder="Search loaded mail" />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <SearchInput value={query} onChange={onQueryChange} placeholder="Search loaded mail" />
+          </div>
+          <Button type="button" variant="outline" size="icon" aria-label="Reload mail" disabled={reloading} onClick={() => void reload()}>
+            <RefreshCwIcon className={cn("size-4", reloading && "animate-spin")} aria-hidden />
+          </Button>
+        </div>
         {search.tab === "sent" ? null : (
           <Switch aria-label="Mail view" value={search.tab} onChange={(next) => onTabChange(next as MailTab)} fullWidth>
             <SwitchControl value="all" label="All" />
