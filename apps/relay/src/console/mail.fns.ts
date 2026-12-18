@@ -4,7 +4,7 @@ import { z } from "zod";
 import { orMissing, read, run } from "./guard";
 import { READ, WRITE } from "./needs";
 import { getMessage } from "../services/inbox";
-import { getThread, listThreads, replyToThread } from "../services/mail";
+import { getThread, listThreads, mailRail, replyToThread } from "../services/mail";
 import { appId, validate } from "./schemas";
 import { id } from "../services/schemas";
 import { MAIL_TABS } from "../shared/mail";
@@ -34,6 +34,7 @@ export const fetchThreads = createServerFn({ method: "GET" })
     ),
   );
 
+export const fetchMailRail = createServerFn({ method: "GET" }).handler(() => read(MAIL_READ, (p) => mailRail(env, p)));
 export const fetchThread = createServerFn({ method: "GET" })
   .validator(validate(z.object({ threadId: id })))
   .handler(({ data }) =>

@@ -538,6 +538,16 @@ function visibleAddressSql(access: MessageAccess, alias = "m"): { sql: string; p
   };
 }
 
+// shortcut: one query per mailbox, fine for a reader with a few mailboxes; batch if someone has dozens
+export function unreadCounts(
+  storage: DurableObjectStorage,
+  userId: string | null,
+  addressIds: string[],
+  access: MessageAccess,
+): { total: number; byAddress: Record<string, number> } {
+  const count = (addressId?: string) => listThreadRows(storage, userId, { tab: "unread", addressId }, access).unreadCount;
+  return { total: count(), byAddress: Object.fromEntries(addressIds.map((id) => [id, count(id)])) };
+}
 export function listThreadRows(
   storage: DurableObjectStorage,
   userId: string | null,

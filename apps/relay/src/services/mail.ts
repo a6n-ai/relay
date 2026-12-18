@@ -2,7 +2,7 @@ import { sanitizeEmailHtml } from "@relay/email/sanitize";
 import type { z } from "zod";
 import { attachmentsSchema } from "../shared/schemas";
 import { htmlToText } from "@relay/email/text";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { decodeCursor } from "../core/cursor";
 import { coreDb } from "../db/core/client";
 import { address } from "../db/core/schema";
@@ -14,7 +14,7 @@ import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
 import { snippetFromText } from "../shared/mail-display";
 import { allows } from "../shared/permissions";
-import type { ReplyView, ThreadDetailView, ThreadMessageView, ThreadSummaryView } from "../shared/views";
+import type { MailRailView, ReplyView, ThreadDetailView, ThreadMessageView, ThreadSummaryView } from "../shared/views";
 import { heldCidImages, messageAccess } from "./inbox";
 import type { Principal } from "./principal";
 
@@ -116,6 +116,31 @@ export async function listThreads(
   };
 }
 
+export async function mailRail(env: Env, p: Principal): Promise<MailRailView> {
+  requireMailboxRead(p);
+  const access = await messageAccess(env, p);
+  const rows = await coreDb(env)
+    .select({ id: address.id, email: address.email })
+    .from(address)
+    .where(
+      and(
+        eq(address.workspaceId, p.workspaceId),
+        inArray(address.kind, ["inbox", "both", "personal"]),
+        isNull(address.closedAt),
+      ),
+    )
+    .orderBy(asc(address.email));
+  const allowed = new Set(Array.isArray(access.inbound) ? access.inbound : []);
+  const except = new Set(access.exceptInbound ?? []);
+  const readable = rows.filter((r) => (access.inbound === "all" ? !except.has(r.id) : allowed.has(r.id)));
+  const counts = await clientFor(env, p.workspaceId).unreadByAddress(
+    p.workspaceId,
+    p.userId,
+    readable.map((r) => r.id),
+    access,
+  );
+  return { mailboxes: readable.map((r) => ({ ...r, unread: counts.byAddress[r.id] ?? 0 })), unread: counts.total };
+}
 export async function getThread(
   env: Env,
   p: Principal,

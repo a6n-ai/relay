@@ -12,7 +12,7 @@ import { app, member, user } from "../src/db/security/schema";
 import { clientFor } from "../src/do/client";
 import { CLIENT_MIGRATIONS, migrate } from "../src/do/migrations";
 import { listMessages } from "../src/services/inbox";
-import { getThread, listThreads } from "../src/services/mail";
+import { getThread, listThreads, mailRail } from "../src/services/mail";
 import { newId } from "../src/shared/ids";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
@@ -736,5 +736,52 @@ describe("parseMailSearch", () => {
       addressId: undefined,
       cursor: undefined,
     });
+  });
+});
+
+describe("mail rail", () => {
+  it("lists only the mailboxes a member is granted, with unread counts", async () => {
+    const t = await tenant("rail-grant");
+    const in1 = await inbox(t.workspaceId, t.appA, "support@rail-grant.test");
+    const in2 = await inbox(t.workspaceId, t.appA, "vip@rail-grant.test");
+    const m = await memberOf(t.workspaceId, "rail-member@example.com", "member");
+    await createAddressGrant(env, { workspaceId: t.workspaceId, addressId: in1, memberId: m.memberId });
+    await deliverInbound(t.workspaceId, { appId: t.appA, addressId: in1, to: "support@rail-grant.test", from: "a@example.com", subject: "One", messageId: "r1@x", text: "one", receivedAt: 1000 });
+    await deliverInbound(t.workspaceId, { appId: t.appA, addressId: in2, to: "vip@rail-grant.test", from: "b@example.com", subject: "Two", messageId: "r2@x", text: "two", receivedAt: 2000 });
+
+    expect(await mailRail(env, m.actor)).toEqual({ mailboxes: [{ id: in1, email: "support@rail-grant.test", unread: 1 }], unread: 1 });
+    const owner = await mailRail(env, t.owner);
+    expect(owner.unread).toBe(2);
+    expect(owner.mailboxes.map((b) => b.email)).toEqual(["support@rail-grant.test", "vip@rail-grant.test"]);
+  });
+
+  it("shows a mailbox with no unread mail as unread 0", async () => {
+    const t = await tenant("rail-zero");
+    const in1 = await inbox(t.workspaceId, t.appA, "hi@rail-zero.test");
+    await deliverInbound(t.workspaceId, { appId: t.appA, addressId: in1, to: "hi@rail-zero.test", from: "a@example.com", subject: "Hello", messageId: "z1@x", text: "hello", receivedAt: 1000 });
+    const [row] = (await listThreads(env, t.owner, { tab: "all" })).rows;
+    await getThread(env, t.owner, row.threadId);
+    expect(await mailRail(env, t.owner)).toEqual({ mailboxes: [{ id: in1, email: "hi@rail-zero.test", unread: 0 }], unread: 0 });
+  });
+
+  it("leaves another member's personal mailbox out for an admin who cannot read personal mail", async () => {
+    const t = await tenant("rail-pers");
+    const m = await memberOf(t.workspaceId, "rail-pers-m@example.com", "member");
+    const personalId = await createPersonalAddress(env, { workspaceId: t.workspaceId, appId: t.appA, email: "m@rail-pers.test", ownerUserId: m.userId, displayName: "Member" });
+    await coreDb(env).update(workspaceProfile).set({ adminsReadPersonal: false }).where(eq(workspaceProfile.workspaceId, t.workspaceId));
+    expect((await mailRail(env, t.owner)).mailboxes).toEqual([]);
+    expect((await mailRail(env, m.actor)).mailboxes.map((b) => b.id)).toEqual([personalId]);
+  });
+
+  it("returns no rows and no count for an addressId the reader cannot read", async () => {
+    const t = await tenant("rail-deny");
+    const in1 = await inbox(t.workspaceId, t.appA, "open@rail-deny.test");
+    const in2 = await inbox(t.workspaceId, t.appA, "secret@rail-deny.test");
+    const m = await memberOf(t.workspaceId, "rail-deny-m@example.com", "member");
+    await createAddressGrant(env, { workspaceId: t.workspaceId, addressId: in1, memberId: m.memberId });
+    await deliverInbound(t.workspaceId, { appId: t.appA, addressId: in2, to: "secret@rail-deny.test", from: "x@example.com", subject: "Secret", messageId: "d1@x", text: "secret", receivedAt: 1000 });
+    const list = await listThreads(env, m.actor, { tab: "all", addressId: in2 });
+    expect(list.rows).toEqual([]);
+    expect(list.unreadCount).toBe(0);
   });
 });

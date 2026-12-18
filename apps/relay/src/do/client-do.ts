@@ -24,7 +24,7 @@ import { isPublicWebhookUrl, type WebhookInput, type WebhookPatch, type WebhookV
 import type { Env } from "../env";
 import type { InboundJob } from "../core/jobs";
 import { newId } from "../shared/ids";
-import { readReplyContext, type ReplyContext, attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
+import { readReplyContext, type ReplyContext, attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, unreadCounts, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
 import { backfillThreads } from "./threads";
 import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult } from "./inbound";
 import * as schema from "./client-schema";
@@ -312,6 +312,15 @@ export class ClientDO extends DurableObject<Env> {
     return listThreadRows(this.ctx.storage, userId, q, access);
   }
 
+  async unreadByAddress(
+    workspaceId: string,
+    userId: string | null,
+    addressIds: string[],
+    access: MessageAccess,
+  ): Promise<{ total: number; byAddress: Record<string, number> }> {
+    await this.ready(workspaceId);
+    return unreadCounts(this.ctx.storage, userId, addressIds, access);
+  }
   async getThreadDetail(
     workspaceId: string,
     threadId: string,
