@@ -19,6 +19,11 @@ export async function cachedShell(href: string, load: () => Promise<Shell | null
   return shell;
 }
 
+// The first page came from the server with its shell, so the first click needs no second lookup.
+export function seedShell(href: string, shell: Shell) {
+  if (typeof window !== "undefined" && !entry) entry = { at: Date.now(), href, shell };
+}
+
 /** The next same-page refresh keeps the cached shell (opening a conversation refreshes only mail). */
 export function keepShellOnce() {
   hold = true;

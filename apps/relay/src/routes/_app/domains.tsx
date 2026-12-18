@@ -10,11 +10,10 @@ import { errorText } from "../../components/lib/error-text";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { useCan } from "../../components/lib/use-can";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { Entity, EntityContent } from "@foundry/ui/admin/entity";
-import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { FormPanel } from "../../components/form/form-parts";
 import { EntitySection } from "../../components/page/entity-section";
+import { AddressRow } from "../../components/domains/address-row";
 import { DomainRow } from "../../components/domains/domain-row";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
@@ -29,9 +28,8 @@ import {
   removeAddressFn,
   setDomainProtectedFn,
 } from "../../console/domains.fns";
-import { KIND_LABEL } from "../../components/lib/address-kinds";
 import { oneOf, str } from "../../components/lib/route-search";
-import { type RowAction, RowMenu } from "../../components/page/row-menu";
+import type { RowAction } from "../../components/page/row-menu";
 
 export const Route = createFileRoute("/_app/domains")({
   staticData: { title: "Domains", copy: "Domains you send from and receive on, and the addresses on them." },
@@ -44,7 +42,7 @@ export const Route = createFileRoute("/_app/domains")({
     if (!domains || !addresses) return null;
     return { domains, addresses };
   },
-  pendingComponent: () => <ListSkeleton entity columns={3} sections={["Domains", "Addresses"]} search filter action />,
+  pendingComponent: () => <ListSkeleton entity nested columns={3} rows={3} sections={["Domains"]} search filter action />,
   component: DomainsPage,
 });
 
@@ -75,18 +73,21 @@ function DomainsPage() {
     return <PageDenied />;
   }
   const needle = q.trim().toLowerCase();
-  const domains = data.domains.filter(
-    (d) => (!needle || d.domain.toLowerCase().includes(needle)) && (!search.status || d.status === search.status),
-  );
-  const addressCount = new Map<string, number>();
-  for (const a of data.addresses) {
-    const d = a.email.slice(a.email.lastIndexOf("@") + 1);
-    addressCount.set(d, (addressCount.get(d) ?? 0) + 1);
-  }
-  const addresses = needle
-    ? data.addresses.filter((a) => [a.email, a.appName, a.displayName ?? ""].some((v) => v.toLowerCase().includes(needle)))
-    : data.addresses;
-
+  const domainOf = (email: string) => email.slice(email.lastIndexOf("@") + 1);
+  const matchesAddress = (a: (typeof data.addresses)[number]) => [a.email, a.appName, a.displayName ?? ""].some((v) => v.toLowerCase().includes(needle));
+  const addressesByDomain = new Map<string, typeof data.addresses>();
+  for (const a of data.addresses) addressesByDomain.set(domainOf(a.email), [...(addressesByDomain.get(domainOf(a.email)) ?? []), a]);
+  // A search that names the domain keeps all its addresses; one that names an address keeps its domain and that address.
+  const shown = data.domains
+    .filter((d) => !search.status || d.status === search.status)
+    .flatMap((d) => {
+      const all = addressesByDomain.get(d.domain) ?? [];
+      if (!needle || d.domain.toLowerCase().includes(needle)) return [{ domain: d, addresses: all, total: all.length }];
+      const hits = all.filter(matchesAddress);
+      return hits.length ? [{ domain: d, addresses: hits, total: all.length }] : [];
+    });
+  const known = new Set(data.domains.map((d) => d.domain));
+  const orphans = data.addresses.filter((a) => !known.has(domainOf(a.email)) && (!needle || matchesAddress(a)));
   async function check(id: string) {
     try {
       const { status } = await checkDomainFn({ data: { id } });
@@ -101,10 +102,22 @@ function DomainsPage() {
   const release = (id: string) => confirmAction(() => releaseDomainFn({ data: { id } }), "Domain released", () => router.invalidate());
   const setProtected = (id: string, protectedNow: boolean) =>
     runAction(() => setDomainProtectedFn({ data: { id, protected: protectedNow } }), protectedNow ? "Domain protected" : "Domain unprotected", () => router.invalidate(), "Could not change protection");
+  const addressRow = (a: (typeof data.addresses)[number]) => (
+    <AddressRow
+      key={a.id}
+      address={a}
+      link={canWrite || canManageMail ? <Link to="/domains/addresses/$addressId" params={{ addressId: a.id }} aria-label={`Open ${a.email}`} /> : undefined}
+      actions={[
+        { label: "Edit", hidden: !(canWrite || canManageMail), to: "/domains/addresses/$addressId", params: { addressId: a.id } },
+        { label: "Remove", hidden: !canWrite, destructive: true, onSelect: () => setRemoving({ id: a.id, email: a.email }) },
+      ]}
+    />
+  );
   const remove = (id: string) => confirmAction(() => removeAddressFn({ data: { id } }), "Address removed", () => router.invalidate());
 
 
-  const domainMenu = (d: (typeof domains)[number]): RowAction[] => [
+  const domainMenu = (d: (typeof data.domains)[number]): RowAction[] => [
+    { label: "Add address", hidden: !canWrite, to: "/domains/addresses/new", search: { appId: scopeParam } },
     { label: "Check now", hidden: !canWrite || d.status !== "verified", onSelect: () => void check(d.id) },
     { label: d.protected ? "Unprotect" : "Protect", hidden: !shell.platformAdmin, onSelect: () => void setProtected(d.id, !d.protected) },
     { label: "Release", hidden: !(shell.platformAdmin && d.releasable), onSelect: () => setReleasing({ id: d.id, domain: d.domain }) },
@@ -136,7 +149,7 @@ function DomainsPage() {
         filters={<FilterMenu facets={[STATUS_FACET]} value={search} onChange={(next) => void navigate({ to: ".", search: (prev) => ({ ...prev, status: oneOf(["verified", "pending", "failed"] as const, next.status) }) })} />}
       >
         {canWrite ? (
-          <Button variant="outline" render={<Link to="/domains/addresses/new" search={{ appId: scopeParam }} />}>
+          <Button variant="outline" className="max-sm:hidden" render={<Link to="/domains/addresses/new" search={{ appId: scopeParam }} />}>
             Add address
           </Button>
         ) : null}
@@ -144,45 +157,24 @@ function DomainsPage() {
       </Toolbar>
 
       <FormPanel className="max-w-none">
-        <EntitySection title="Domains" description="Domains you send from and receive on." empty={domainsEmpty}>
-          {domains.map((d) => (
+        <EntitySection title="Domains" description="Each domain with the addresses on it. Apps send from these addresses, and mail sent to them shows up in Mail." empty={domainsEmpty}>
+          {shown.map(({ domain: d, addresses, total }) => (
             <DomainRow
               key={d.id}
               domain={d}
-              addresses={addressCount.get(d.domain) ?? 0}
+              addresses={total}
               actions={domainMenu(d)}
               onCheck={canWrite && d.status !== "verified" ? () => void check(d.id) : undefined}
-            />
-          ))}
-        </EntitySection>
-
-        <EntitySection
-          title="Addresses"
-          description="Each address belongs to an app and sits on one of your domains. Search covers both lists."
-          empty={needle ? "No addresses match your search." : "No addresses yet. Add one on a verified domain to send from it."}
-        >
-          {addresses.map((a) => (
-            <Entity
-              key={a.id}
-              link={canWrite || canManageMail ? <Link to="/domains/addresses/$addressId" params={{ addressId: a.id }} aria-label={`Open ${a.email}`} /> : undefined}
-              right={
-                <RowMenu
-                  label={`${a.email} actions`}
-                  actions={[
-                    { label: "Edit", hidden: !(canWrite || canManageMail), to: "/domains/addresses/$addressId", params: { addressId: a.id } },
-                    { label: "Remove", hidden: !canWrite, destructive: true, onSelect: () => setRemoving({ id: a.id, email: a.email }) },
-                  ]}
-                />
-              }
             >
-              <EntityContent
-                fill
-                title={<MiddleTruncate value={a.email} tail={12} className="font-mono" />}
-                description={[a.appName, KIND_LABEL[a.kind], a.displayName, a.replyTo && `Reply-To ${a.replyTo}`].filter(Boolean).join(" · ")}
-              />
-            </Entity>
+              {addresses.length > 0 ? addresses.map(addressRow) : null}
+            </DomainRow>
           ))}
         </EntitySection>
+        {orphans.length > 0 ? (
+          <EntitySection title="Other addresses" description="These are not on any of your domains." empty="">
+            {orphans.map(addressRow)}
+          </EntitySection>
+        ) : null}
       </FormPanel>
 
       <ConfirmDialog

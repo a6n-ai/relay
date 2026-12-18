@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_app/apps")({
   }),
   loaderDeps: ({ search }) => ({ archived: search.archived }),
   loader: ({ deps }) => fetchApps({ data: { includeArchived: !!deps.archived } }),
-  pendingComponent: () => <ListSkeleton columns={3} search filter view action />,
+  pendingComponent: () => <ListSkeleton columns={3} grid={viewPref.read(Route.fullPath, "grid") === "grid"} search filter view action />,
   component: AppsPage,
 });
 

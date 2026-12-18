@@ -1,10 +1,10 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
+import { createFileRoute, redirect, useLocation } from "@tanstack/react-router";
+import { lazy, Suspense, useEffect } from "react";
 import { AppError } from "../components/page/denied-state";
 import { Landing } from "../components/landing/landing";
 import { getShell } from "../console/shell.fns";
 import { signInRedirect } from "../components/lib/sign-in-redirect";
-import { cachedShell } from "../components/lib/shell-cache";
+import { cachedShell, seedShell } from "../components/lib/shell-cache";
 
 // Console code loads only for signed-in visitors, so the landing page ships none of it.
 const ConsoleLayout = lazy(() => import("../components/shell/console-layout"));
@@ -29,6 +29,10 @@ export const Route = createFileRoute("/_app")({
 
 function AppLayout() {
   const { shell, landing } = Route.useRouteContext();
+  const href = useLocation({ select: (l) => l.href });
+  useEffect(() => {
+    if (shell && !landing) seedShell(href, shell);
+  }, []); // only the first load seeds; later loads fill the cache themselves
   if (!shell || landing) return <Landing />;
   return (
     <Suspense fallback={null}>

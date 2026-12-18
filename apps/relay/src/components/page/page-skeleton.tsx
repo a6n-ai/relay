@@ -21,7 +21,6 @@ function Frame({ columns, rows }: { columns: number; rows: number }) {
       <Table role="status" aria-label="Loading">
         <TableHeader>
           <TableRow>
-            <TableHead className="w-10">#</TableHead>
             {Array.from({ length: columns }, (_, c) => (
               <TableHead key={c} className={phoneColumn(c)}>
                 <Skeleton className={`h-4 ${c === 0 ? "w-20" : "w-16"}`} />
@@ -32,9 +31,6 @@ function Frame({ columns, rows }: { columns: number; rows: number }) {
         <TableBody>
           {Array.from({ length: rows }, (_, r) => (
             <TableRow key={r}>
-              <TableCell className="w-10">
-                <Skeleton className="h-4 w-4" />
-              </TableCell>
               {Array.from({ length: columns }, (_, c) => (
                 <TableCell key={c} className={phoneColumn(c)}>
                   <Skeleton className={`h-4 ${WIDTHS[c % WIDTHS.length]}`} />
@@ -80,16 +76,53 @@ function CardSkeleton({ body = 1 }: { body?: number }) {
   );
 }
 
-function Rows({ rows }: { rows: number }) {
+function RowLine() {
+  return <EntityContent fill title={<Skeleton className="h-4 w-40" />} description={<Skeleton className="h-4 w-24" />} />;
+}
+// `nested` rows hold a short list of their own, like a domain with its addresses.
+function Rows({ rows, nested }: { rows: number; nested?: boolean }) {
   return (
     <div role="status" aria-label="Loading" className="px-4 pb-4">
       <EntityList>
-        {Array.from({ length: rows }, (_, i) => (
-          <Entity key={i}>
-            <EntityContent fill title={<Skeleton className="h-4 w-40" />} description={<Skeleton className="h-4 w-24" />} />
-          </Entity>
-        ))}
+        {Array.from({ length: rows }, (_, i) =>
+          nested ? (
+            <li key={i}>
+              <Entity as="div">
+                <RowLine />
+              </Entity>
+              <div className="px-4 pb-3">
+                <EntityList>
+                  {Array.from({ length: 2 }, (_, n) => (
+                    <Entity key={n}>
+                      <RowLine />
+                    </Entity>
+                  ))}
+                </EntityList>
+              </div>
+            </li>
+          ) : (
+            <Entity key={i}>
+              <RowLine />
+            </Entity>
+          ),
+        )}
       </EntityList>
+    </div>
+  );
+}
+// The card grid a ResourceGrid page opens on.
+function GridCards({ count }: { count: number }) {
+  return (
+    <div role="status" aria-label="Loading" className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: count }, (_, i) => (
+        <Card key={i}>
+          <div className="grid gap-2 px-(--card-spacing)">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-3 w-24" />
+          </div>
+        </Card>
+      ))}
     </div>
   );
 }
@@ -102,9 +135,11 @@ export function ListSkeleton({
   sections,
   card,
   entity,
+  nested,
+  grid,
   description,
   ...toolbar
-}: Props & { columns: number; rows?: number; sections?: string[]; card?: boolean; entity?: boolean; description?: string; search?: boolean; filter?: boolean; view?: boolean; action?: boolean }) {
+}: Props & { columns: number; rows?: number; sections?: string[]; card?: boolean; entity?: boolean; nested?: boolean; grid?: boolean; description?: string; search?: boolean; filter?: boolean; view?: boolean; action?: boolean }) {
   return (
     <>
       <PageHeader crumbs={crumbs} description={description} />
@@ -114,10 +149,11 @@ export function ListSkeleton({
           <CardSkeleton />
         </div>
       ) : null}
-      {(sections ?? [null]).map((title, i) => (
+      {grid ? <GridCards count={6} /> : null}
+      {(grid ? [] : (sections ?? [null])).map((title, i) => (
         <Fragment key={title ?? i}>
           {title ? <h2 className={`px-4 pb-2 text-sm font-medium ${i > 0 ? "pt-6" : ""}`}>{title}</h2> : null}
-          {entity ? <Rows rows={title ? 2 : Math.min(rows, 4)} /> : <Frame columns={columns} rows={title ? Math.min(rows, 3) : rows} />}
+          {entity ? <Rows rows={title ? Math.min(rows, 3) : Math.min(rows, 4)} nested={nested} /> : <Frame columns={columns} rows={title ? Math.min(rows, 3) : rows} />}
         </Fragment>
       ))}
     </>
