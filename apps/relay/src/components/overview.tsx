@@ -1,5 +1,6 @@
 import { Button } from "@foundry/ui/admin/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@foundry/ui/card";
+import { cn } from "@foundry/ui/cn";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { fetchOverview } from "../console/overview.fns";
@@ -10,7 +11,8 @@ import { createItems } from "./shell/nav";
 import { PageHeader } from "./shell/page-header";
 import { StatStrip } from "./page/stat-tile";
 import { rate } from "./campaigns/rate";
-import { dayName, monthName } from "./lib/format-date";
+import { monthName } from "./lib/format-date";
+import { BarChart, lastDays } from "./page/bar-chart";
 import { type Shell } from "../shared/views";
 import { isSuspended } from "../shared/limits";
 
@@ -46,59 +48,40 @@ const fmt = (n: number) => n.toLocaleString("en-CA");
 const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
 const CHART_DAYS = 14;
 
-function Usage({ usage, stats }: { usage: NonNullable<OverviewData["usage"]>; stats: boolean }) {
-  const { month, quota, sent, delivered, bounced, inbound, days } = usage;
-  const recent = days.slice(-CHART_DAYS);
-  const busiest = Math.max(1, ...recent.map((d) => d.sent));
+function Stats({ usage }: { usage: NonNullable<OverviewData["usage"]> }) {
+  const { sent, delivered, bounced, inbound } = usage;
   return (
-    <>
-      {stats ? (
-        <StatStrip
-          stats={[
-            { label: "Sent", value: fmt(sent) },
-            { label: "Delivered", value: fmt(delivered), rate: rate(delivered, sent) },
-            { label: "Bounced", value: fmt(bounced), rate: rate(bounced, sent) },
-            { label: "Received", value: fmt(inbound) },
-          ]}
-        />
-      ) : null}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>{`${monthName(month)} usage`}</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-2">
-            {quota === 0 ? (
-              <p className="text-sm tabular-nums">{fmt(sent)} sent, unlimited</p>
-            ) : (
-              <div className="flex items-center gap-3">
-                <MeterBar percent={(sent / quota) * 100} />
-                <p className="text-sm tabular-nums">
-                  {fmt(sent)} of {fmt(quota)}
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-        {recent.length > 0 ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Sent per day</CardTitle>
-              <Hint>Last {CHART_DAYS} days with activity this month.</Hint>
-            </CardHeader>
-            <CardContent className="grid gap-2">
-              {recent.map((d) => (
-                <div key={d.day} className="flex items-center gap-3 text-xs">
-                  <span className="w-14 shrink-0 tabular-nums text-muted-foreground">{dayName(d.day)}</span>
-                  <MeterBar percent={(d.sent / busiest) * 100} />
-                  <span className="w-12 text-right tabular-nums">{fmt(d.sent)}</span>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        ) : null}
-      </div>
-    </>
+    <StatStrip
+      stats={[
+        { label: "Sent", value: fmt(sent) },
+        { label: "Delivered", value: fmt(delivered), rate: rate(delivered, sent) },
+        { label: "Bounced", value: fmt(bounced), rate: rate(bounced, sent) },
+        { label: "Received", value: fmt(inbound) },
+      ]}
+    />
+  );
+}
+
+function Activity({ usage }: { usage: NonNullable<OverviewData["usage"]> }) {
+  const { month, quota, sent, days } = usage;
+  const bars = lastDays(days.map((d) => ({ day: d.day, value: d.sent })), CHART_DAYS);
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Sent per day</CardTitle>
+        <Hint>{bars.length > 0 ? `Last ${CHART_DAYS} days of ${monthName(month)}.` : `Nothing sent in ${monthName(month)} yet.`}</Hint>
+      </CardHeader>
+      <CardContent className="grid flex-1 grid-rows-[1fr_auto] gap-6">
+        {bars.length > 0 ? <BarChart bars={bars} label="Messages sent per day" /> : null}
+        <div className="grid gap-2">
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="text-muted-foreground">{`${monthName(month)} usage`}</span>
+            <span className="tabular-nums">{quota === 0 ? `${fmt(sent)} sent, unlimited` : `${fmt(sent)} of ${fmt(quota)}`}</span>
+          </div>
+          {quota === 0 ? null : <MeterBar percent={(sent / quota) * 100} />}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -198,8 +181,17 @@ export default function Overview({ overview, shell }: { overview: OverviewData |
       <PageHeader />
       <div className="grid gap-4 p-4">
         {shell.apps.length === 0 ? <GetStarted shell={shell} /> : null}
-        {cards.length > 0 ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{cards}</div> : null}
-        {usage ? <Usage usage={usage} stats={shell.apps.length > 0} /> : null}
+        {usage && shell.apps.length > 0 ? <Stats usage={usage} /> : null}
+        {usage || cards.length > 0 ? (
+          <div className="grid gap-4 lg:grid-cols-3">
+            {usage ? (
+              <div className="lg:col-span-2">
+                <Activity usage={usage} />
+              </div>
+            ) : null}
+            {cards.length > 0 ? <div className={cn("grid content-start gap-4", usage ? null : "md:grid-cols-2 lg:col-span-3 lg:grid-cols-3")}>{cards}</div> : null}
+          </div>
+        ) : null}
         {cards.length === 0 && !usage ? <p className="p-4 text-sm text-muted-foreground">Nothing to show for your role yet.</p> : null}
       </div>
     </>

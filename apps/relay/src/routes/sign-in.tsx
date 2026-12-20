@@ -53,6 +53,7 @@ function SignIn() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(signInErrorText(errorCode));
   const [pending, setPending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [wait, setWait] = useState(0);
 
   useEffect(() => {
@@ -102,17 +103,25 @@ function SignIn() {
     setPending(true);
     setError(null);
     const res = await authFetch("/sign-in/email", { email, password });
-    setPending(false);
-    if (!res.ok) return setError(res.error ?? "Wrong email or password.");
+    if (!res.ok) {
+      setPending(false);
+      return setError(res.error ?? "Wrong email or password.");
+    }
     await router.navigate({ href: safeRedirect(redirect) });
   }
 
   async function verify(code: string) {
+    if (pending) return;
     setPending(true);
+    setVerifying(true);
     setError(null);
     const res = await authFetch("/sign-in/email-otp", { email, otp: code }, TOO_MANY_CODES);
-    setPending(false);
-    if (!res.ok) return setError(res.error ?? "That code is not right. Try again.");
+    if (!res.ok) {
+      setPending(false);
+      setVerifying(false);
+      setOtp("");
+      return setError(res.error ?? "That code is not right. Try again.");
+    }
     await router.navigate({ href: safeRedirect(redirect) });
   }
 
@@ -152,7 +161,7 @@ function SignIn() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)} />
               <AuthButton type="submit" disabled={pending}>
-                Continue with password
+                {pending ? "Signing in…" : "Continue with password"}
               </AuthButton>
               <AuthLink to="/forgot-password">
                 Forgot password?
@@ -160,7 +169,7 @@ function SignIn() {
             </>
           ) : (
             <AuthButton type="submit" disabled={pending}>
-              Continue with email
+              {pending ? "Sending code…" : "Continue with email"}
             </AuthButton>
           )}
           <button
@@ -185,7 +194,7 @@ function SignIn() {
           <AuthText>
             Check your email for a code. For a mailbox account, the code goes to your recovery email. Enter the 6-digit code.
           </AuthText>
-          <InputOTP autoFocus maxLength={6} pattern="digits" value={otp} onChange={setOtp} onComplete={verify} aria-label="Sign-in code">
+          <InputOTP autoFocus disabled={pending} maxLength={6} pattern="digits" value={otp} onChange={setOtp} onComplete={verify} aria-label="Sign-in code">
             <InputOTPGroup className="w-full">
               {[0, 1, 2, 3, 4, 5].map((i) => (
                 <InputOTPSlot key={i} index={i} className="h-11 flex-1 bg-background text-base" />
@@ -193,10 +202,10 @@ function SignIn() {
             </InputOTPGroup>
           </InputOTP>
           <AuthButton type="submit" disabled={pending || otp.length !== 6}>
-            Sign in
+            {verifying ? "Signing in…" : "Sign in"}
           </AuthButton>
           <AuthButton type="button" variant="outline" disabled={pending || wait > 0} onClick={() => void requestCode()}>
-            {wait > 0 ? `Resend code in ${wait}s` : "Resend code"}
+            {pending && !verifying ? "Sending code…" : wait > 0 ? `Resend code in ${wait}s` : "Resend code"}
           </AuthButton>
           <AuthButton
             type="button"
