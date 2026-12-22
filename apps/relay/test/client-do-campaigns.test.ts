@@ -276,6 +276,19 @@ describe("campaign live counters", () => {
     expect(id).toBeTruthy();
   });
 
+  it("adds up several small old live campaigns that are each under the sample minimum", async () => {
+    const { ws, stub, id, setCounters } = await sentPair("health-small");
+    const old = Date.now() - 30 * DAY;
+    await setCounters(`sent = 150, complained = 1, status = 'paused', created_at = ${old}, started_at = ${old}, finished_at = ${old}`);
+    await runInDurableObject(stub, (_i, state) => {
+      state.storage.sql.exec(
+        `INSERT INTO campaign (id, app_id, name, status, sent, complained, created_at, started_at, updated_at) VALUES ('cmp_smalllive002', 'app_1', 'B', 'paused', 150, 1, ${old}, ${old}, ${old})`,
+      );
+    });
+    expect(await stub.healthSummary(ws)).toMatchObject({ reason: "complaint_rate_high" });
+    expect(id).toBeTruthy();
+  });
+
   it("pauses when bounces pass 5%, and keeps sending at exactly 5%", async () => {
     const { ws, stub, id, ev, setCounters } = await sentPair("health-bounce");
     await setCounters("sent = 1000, bounced = 49");
