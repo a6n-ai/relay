@@ -40,7 +40,7 @@ export function setup(opts: { outboxTenantColumn?: string; clock?: { t: number }
     db.exec("DROP TABLE relay_outbox");
     db.exec(migration("0002_outbox.sql").replace("tenant TEXT NOT NULL DEFAULT ''", `${tenantColumn} TEXT NOT NULL`));
   }
-  db.exec("CREATE TABLE customers (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, email TEXT)");
+  db.exec("CREATE TABLE customers (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, email TEXT, user_id TEXT)");
 
   const clock = opts.clock ?? { t: 1_000_000 };
   const sends: EmailMessage[] = [];
@@ -59,7 +59,7 @@ export function setup(opts: { outboxTenantColumn?: string; clock?: { t: number }
         : {
             email: {
               ...(tenantColumn ? { tenantColumn } : {}),
-              recipients: { table: "customers", idColumn: "id", emailColumn: "email", tenantColumn: "organization_id" },
+              recipients: { table: "customers", idColumn: "id", emailColumn: "email", tenantColumn: "organization_id", subjectColumn: "user_id" },
               render: async (row) => ({ subject: `s ${row.event}`, html: "<p>x</p>", text: "x" }),
               transport: {
                 // Relay answers a repeated key with the first send, as the real one does.

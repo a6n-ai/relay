@@ -1,7 +1,7 @@
 import { archive, listFeed, markRead, prune, tenantOf } from "./feed";
 import { flushOutbox, outboxSetup, queueEmailSql } from "./outbox";
 import { resolveChannels } from "./policy";
-import { checkSchema, INBOX_TABLE, STATE_TABLE } from "./schema-check";
+import { checkSchema, ident, INBOX_TABLE, STATE_TABLE } from "./schema-check";
 import type { AnnounceInput, Channel, EngineConfig, Fragment, NotificationEngine, NotifyInput, PlannedSend, SchemaCheckResult } from "./types";
 
 /** A failed check is looked at again after this, so an app that has just run its migration recovers without a restart. */
@@ -41,52 +41,76 @@ export function createEngine<TEvent extends string, TStmt>(config: EngineConfig<
     return resolveChannels(wanted, extra.prefs ?? [], { kind, suppressed: extra.suppressed }).filter((c) => (c === "in_app" ? !!config.channels.in_app : !!config.channels.email));
   }
 
-  const insertInApp = (o: { id: string; tenant: string; subject: string | null; event: string | null; title: string; body: string; link: string | null; key: string; at: number; expiresAt: number | null; guard?: Fragment }): Fragment => {
+  const insertInApp = (o: { id: string; tenant: string; subject: string | null; event: string | null; title: string; body: string; link: string | null; key: string; at: number; expiresAt: number | null; guard?: Fragment; lookup?: { recipientId: string } }): Fragment => {
     const guard = o.guard ?? { sql: "1 = 1", params: [] };
+    const cols = "id, tenant, subject, event, title, body, link, idempotency_key, created_at, expires_at";
+    const r = config.channels.email?.recipients;
+    if (o.lookup && r?.subjectColumn) {
+      const [table, idCol, subjCol] = [ident(r.table), ident(r.idColumn), ident(r.subjectColumn)];
+      const scope = r.tenantColumn ? ` AND r.${ident(r.tenantColumn)} = ?` : "";
+      return {
+        sql: `INSERT INTO inbox_notification (${cols}) SELECT ?, ?, r.${subjCol}, ?, ?, ?, ?, ?, ?, ? FROM ${table} r WHERE r.${idCol} = ?${scope} AND r.${subjCol} IS NOT NULL AND ${guard.sql} ON CONFLICT DO NOTHING`,
+        params: [o.id, o.tenant, o.event, o.title, o.body, o.link, o.key, o.at, o.expiresAt, o.lookup.recipientId, ...(r.tenantColumn ? [o.tenant] : []), ...guard.params],
+      };
+    }
     return {
-      sql: `INSERT INTO inbox_notification (id, tenant, subject, event, title, body, link, idempotency_key, created_at, expires_at)
-        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${guard.sql} ON CONFLICT DO NOTHING`,
+      sql: `INSERT INTO inbox_notification (${cols}) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${guard.sql} ON CONFLICT DO NOTHING`,
       params: [o.id, o.tenant, o.subject, o.event, o.title, o.body, o.link, o.key, o.at, o.expiresAt, ...guard.params],
     };
   };
 
-  const finish = (statements: Fragment[], publish: { subject: string; tenant: string } | null, inAppIncluded: boolean, emailIncluded: boolean): PlannedSend<TStmt> => ({
+  const finish = (statements: Fragment[], publish: { subject: string | null; tenant: string; recipientId?: string } | null, inAppIncluded: boolean, emailIncluded: boolean): PlannedSend<TStmt> => ({
     statements: statements.map((s) => storage.prepare(s.sql, s.params)),
     inAppIncluded,
     emailIncluded,
     async afterCommit() {
       if (!publish || !config.realtime) return;
-      await config.realtime.publish(publish.subject, publish.tenant).catch(() => undefined);
+      try {
+        let subject = publish.subject;
+        const r = config.channels.email?.recipients;
+        if (!subject && publish.recipientId && r?.subjectColumn) {
+          const [row] = await storage.all<{ s: string | null }>(`SELECT ${ident(r.subjectColumn)} AS s FROM ${ident(r.table)} WHERE ${ident(r.idColumn)} = ?`, [publish.recipientId]);
+          subject = row?.s ?? null;
+        }
+        if (subject) await config.realtime.publish(subject, publish.tenant);
+      } catch {
+        // A lost ping must not fail the write; the bell is right on its next fetch.
+      }
     },
   });
 
+  function build(input: NotifyInput<TEvent>, ok: { inApp: boolean; email: boolean }): PlannedSend<TStmt> {
+    const at = now();
+    const tenant = tenantOf(input.tenant);
+    const def = config.events[input.event];
+    const channels = channelsFor(input.channels ?? def.channels, input, def.kind);
+    const statements: Fragment[] = [];
+    let inApp = false;
+    let email = false;
+
+    if (channels.includes("in_app") && ok.inApp) {
+      const copy = config.channels.in_app?.render({ event: input.event, vars: input.vars, tenant });
+      const lookup = !input.subject && input.emailTo ? { recipientId: input.emailTo.id } : undefined;
+      if (copy && (input.subject || lookup)) {
+        statements.push(insertInApp({ id: newId(), tenant, subject: input.subject ?? null, event: input.event, ...copy, link: copy.link ?? null, key: input.idempotencyKey, at, expiresAt: copy.expiresAt ?? null, guard: input.guard, lookup }));
+        inApp = true;
+      }
+    }
+    if (channels.includes("email") && ok.email && outbox && input.emailTo) {
+      const q = queueEmailSql(loose, outbox, { id: randomId("rob"), now: at, tenant, event: input.event, idempotencyKey: input.idempotencyKey, payload: input.vars, to: input.emailTo, guard: input.guard });
+      if (q) {
+        statements.push(q);
+        email = true;
+      }
+    }
+    return finish(statements, inApp ? { subject: input.subject ?? null, tenant, recipientId: input.emailTo?.id } : null, inApp, email);
+  }
+
   return {
     async notify(input) {
-      const at = now();
-      const tenant = tenantOf(input.tenant);
-      const def = config.events[input.event];
-      const channels = channelsFor(input.channels ?? def.channels, input, def.kind);
-      const ok = await usable();
-      const statements: Fragment[] = [];
-      let inApp = false;
-      let email = false;
-
-      if (channels.includes("in_app") && ok.inApp) {
-        const copy = config.channels.in_app?.render({ event: input.event, vars: input.vars, tenant });
-        if (copy) {
-          statements.push(insertInApp({ id: newId(), tenant, subject: input.subject, event: input.event, ...copy, link: copy.link ?? null, key: input.idempotencyKey, at, expiresAt: copy.expiresAt ?? null, guard: input.guard }));
-          inApp = true;
-        }
-      }
-      if (channels.includes("email") && ok.email && outbox && input.emailTo) {
-        const q = queueEmailSql(loose, outbox, { id: randomId("rob"), now: at, tenant, event: input.event, idempotencyKey: input.idempotencyKey, payload: input.vars, to: input.emailTo, guard: input.guard });
-        if (q) {
-          statements.push(q);
-          email = true;
-        }
-      }
-      return finish(statements, inApp ? { subject: input.subject, tenant } : null, inApp, email);
+      return build(input, await usable());
     },
+    plan: (input) => build(input, { inApp: true, email: true }),
 
     async announce(input: AnnounceInput<TEvent>) {
       const at = now();

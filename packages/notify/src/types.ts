@@ -74,6 +74,8 @@ export interface RecipientTable {
   emailColumn: string;
   /** Set when the table is scoped by tenant; the lookup then also requires the tenant to match. */
   tenantColumn?: string;
+  /** The signed-in user the bell belongs to. With this set, `notify` needs no `subject`: the bell row is written for that person, or not at all when the column is empty. */
+  subjectColumn?: string;
 }
 
 export type EngineReport =
@@ -107,8 +109,8 @@ export interface EngineConfig<TEvent extends string, TStmt = unknown> {
 export interface NotifyInput<TEvent extends string> {
   /** null or "" for an app with no tenants. */
   tenant: string | null;
-  /** The signed-in user the bell belongs to. */
-  subject: string;
+  /** The signed-in user the bell belongs to. Leave out to use the recipient row's `subjectColumn`. */
+  subject?: string;
   event: TEvent;
   idempotencyKey: string;
   vars: Record<string, unknown>;
@@ -173,6 +175,8 @@ export interface SchemaCheckResult {
 
 export interface NotificationEngine<TEvent extends string, TStmt = unknown> {
   notify(input: NotifyInput<TEvent>): Promise<PlannedSend<TStmt>>;
+  /** `notify` without the schema check, for a caller that builds its batch without awaiting. Run `checkSchema` in CI to cover what the check would catch. */
+  plan(input: NotifyInput<TEvent>): PlannedSend<TStmt>;
   announce(input: AnnounceInput<TEvent>): Promise<PlannedSend<TStmt>>;
   flushOutbox(opts?: { limit?: number }): Promise<{ claimed: number; sent: number; failed: number; nextDueAt: number | null }>;
   prune(opts?: { retentionMs?: number; batchSize?: number }): Promise<{ deletedNotifications: number }>;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { count, setup } from "./harness";
 
 async function queue(t: ReturnType<typeof setup>, tenantKey = "organization_id") {
-  t.db.exec(`INSERT INTO customers VALUES ('c1', 'org_a', 'a@x.test')`);
+  t.db.exec(`INSERT INTO customers (id, organization_id, email) VALUES ('c1', 'org_a', 'a@x.test')`);
   t.commit((await t.engine.notify({ tenant: "org_a", subject: "u1", event: "order_created", vars: {}, idempotencyKey: "k1", emailTo: { id: "c1" } })).statements);
   return t.db.prepare(`SELECT status, attempts, next_attempt_at n, last_error e, ${tenantKey} t FROM relay_outbox`).get() as { status: string; attempts: number; n: number; e: string | null; t: string };
 }
@@ -73,7 +73,7 @@ describe("outbox", () => {
 
   it("an announcement mails each person once under their own key", async () => {
     const t = setup();
-    t.db.exec("INSERT INTO customers VALUES ('c1', 'org_a', 'a@x.test'), ('c2', 'org_a', 'b@x.test')");
+    t.db.exec("INSERT INTO customers (id, organization_id, email) VALUES ('c1', 'org_a', 'a@x.test'), ('c2', 'org_a', 'b@x.test')");
     for (let i = 0; i < 2; i++) {
       t.commit((await t.engine.announce({ tenant: "org_a", event: "promo", idempotencyKey: "a1", title: "Sale", body: "b", emailRecipients: [{ id: "c1" }, { id: "c2" }] })).statements);
     }
