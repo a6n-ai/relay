@@ -62,7 +62,7 @@ ALTER TABLE campaign ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';
 // A customer is an email address, not a record, so labels live in their own table keyed by it. IF NOT EXISTS keeps a rewound DO able to rerun this.
 const CUSTOMER_LABELS = `
 CREATE TABLE IF NOT EXISTS customer_label (
-  email TEXT PRIMARY KEY,
+  email TEXT NOT NULL PRIMARY KEY,
   section TEXT,
   tags TEXT NOT NULL DEFAULT '[]',
   updated_at INTEGER NOT NULL
