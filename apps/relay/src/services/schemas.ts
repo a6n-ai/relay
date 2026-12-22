@@ -26,6 +26,10 @@ export const campaignPatch = z.object({
   section: z.string().trim().max(LABEL_MAX).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(LABEL_MAX)).max(TAGS_MAX).optional(),
 });
+export const customerLabelsInput = z.object({
+  section: z.string().trim().max(LABEL_MAX).nullable(),
+  tags: z.array(z.string().trim().min(1).max(LABEL_MAX)).max(TAGS_MAX),
+});
 export const templateInput = z.object({
   name: z.string().trim().min(1).max(TEMPLATE_NAME_MAX),
   event: z.string().trim().min(1).max(NAME_MAX).nullable().optional(),

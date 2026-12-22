@@ -14,7 +14,7 @@ import { CLIENT_MIGRATIONS, migrate } from "../src/do/migrations";
 import { rebuildThreadSummaries, refreshThreadSummary, summaryDrift } from "../src/do/thread-summary";
 import { PAGE_SIZE } from "../src/shared/limits";
 import { listMessages } from "../src/services/inbox";
-import { getCustomer, listCustomers } from "../src/services/customers";
+import { getCustomer, listCustomers, setCustomerLabels } from "../src/services/customers";
 import { getThread, listThreads, mailRail } from "../src/services/mail";
 import { newId } from "../src/shared/ids";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
@@ -266,6 +266,16 @@ describe("thread grouping and backfill", () => {
     expect(sam.entries[0]).toMatchObject({ campaignName: "Holiday notice", section: "Notices", tags: ["holiday"], text: null });
     expect((await listCustomers(env, t.owner, { q: "jo@" })).rows).toHaveLength(1);
     await expect(getCustomer(env, t.owner, "nobody@example.com")).rejects.toThrow("not found");
+
+    await setCustomerLabels(env, t.owner, "Sam@example.com", { section: " Regulars ", tags: ["VIP", "vip", "Pune"] });
+    expect(await getCustomer(env, t.owner, "sam@example.com")).toMatchObject({ section: "Regulars", tags: ["vip", "pune"] });
+    const filed = await listCustomers(env, t.owner, { tag: "vip" });
+    expect(filed.rows.map((r) => [r.email, r.section, r.tags])).toEqual([["sam@example.com", "Regulars", ["vip", "pune"]]]);
+    expect(filed.labels).toEqual({ sections: ["Regulars"], tags: ["pune", "vip"] });
+    expect((await listCustomers(env, t.owner, { section: "Nope" })).rows).toEqual([]);
+    await setCustomerLabels(env, t.owner, "sam@example.com", { section: null, tags: [] });
+    expect((await listCustomers(env, t.owner, {})).labels).toEqual({ sections: [], tags: [] });
+    await expect(setCustomerLabels(env, t.owner, "nobody@example.com", { section: "X", tags: [] })).rejects.toThrow("not found");
   });
 
   it("does not let a stranger's mail join or merge other people's threads", async () => {
@@ -330,7 +340,7 @@ describe("thread grouping and backfill", () => {
       sql.exec("ALTER TABLE message DROP COLUMN content_hash");
       for (const column of ["section", "tags"]) sql.exec(`ALTER TABLE campaign DROP COLUMN ${column}`);
       state.storage.kv.delete("mail_read_baseline");
-      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 3);
+      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 4);
       const insert = (from: string, rfc: string, inReplyTo: string | null, refs: string | null, at: number, auth: string | null = null) =>
         sql.exec(
           "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at, auth_results) VALUES (?, ?, 'in', 'transactional', 'sent', ?, 'in@thr-bf-spoof.test', 'Topic', ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -369,7 +379,7 @@ describe("thread grouping and backfill", () => {
       sql.exec("ALTER TABLE message DROP COLUMN content_hash");
       for (const column of ["section", "tags"]) sql.exec(`ALTER TABLE campaign DROP COLUMN ${column}`);
       state.storage.kv.delete("mail_read_baseline");
-      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 3);
+      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 4);
 
       sql.exec(
         "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at) VALUES (?, ?, 'in', 'transactional', 'sent', 'c@x.com', 'in@thr-backfill.test', 'Pre', 'One', ?, 'pre1@x', NULL, NULL, 100, 100)",

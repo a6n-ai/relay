@@ -183,7 +183,7 @@ describe("ClientDO migrations", () => {
 
 describe("ClientDO migration 6 (contact lists and campaigns)", () => {
   it("pins every script and creates the list, member, opt-out and campaign tables with the message columns", async () => {
-    expect(CLIENT_MIGRATIONS.length).toBe(13);
+    expect(CLIENT_MIGRATIONS.length).toBe(14);
     const stub = env.CLIENT.get(env.CLIENT.idFromName("migrate-six"));
     const result = await runInDurableObject(stub, (_instance, state) => ({
       version: state.storage.kv.get<number>("schema_version"),
@@ -218,7 +218,7 @@ describe("ClientDO migration 6 (contact lists and campaigns)", () => {
       };
     });
     expect(result.version).toBe(CLIENT_MIGRATIONS.length);
-    expect(result.delta).toBe(8);
+    expect(result.delta).toBe(9);
     expect(result.kept).toEqual(["keep@x.test"]);
     expect(result.tables).toEqual(expect.arrayContaining(["contact_list", "contact_list_member", "campaign"]));
   });
@@ -232,7 +232,7 @@ describe("ClientDO migration 7", () => {
       tables: tables(state.storage.sql),
       campaignCols: state.storage.sql.exec<{ name: string }>("PRAGMA table_info('campaign')").toArray().map((r) => r.name),
     }));
-    expect(CLIENT_MIGRATIONS.length).toBe(13);
+    expect(CLIENT_MIGRATIONS.length).toBe(14);
     expect(result.version).toBe(CLIENT_MIGRATIONS.length);
     expect(result.tables).toEqual(expect.arrayContaining(["template", "automation", "automation_run", "audience_hook"]));
     expect(result.campaignCols).toContain("audience_kind");

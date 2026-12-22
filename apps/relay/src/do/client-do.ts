@@ -26,7 +26,7 @@ import type { InboundJob } from "../core/jobs";
 import { newId } from "../shared/ids";
 import { readReplyContext, type ReplyContext, attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, markThreadUnreadRow, unreadCounts, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
 import { backfillThreads } from "./threads";
-import { customerTimelineRows, listCustomerRows } from "./customers";
+import { customerTimelineRows, listCustomerRows, setCustomerLabelRow } from "./customers";
 import type { CustomerEntryView, CustomerRowView } from "../shared/views";
 import { rebuildThreadSummaries, refreshThreadSummary } from "./thread-summary";
 import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult } from "./inbound";
@@ -319,9 +319,9 @@ export class ClientDO extends DurableObject<Env> {
 
   async listCustomers(
     workspaceId: string,
-    q: { q?: string; cursor?: string },
+    q: { q?: string; cursor?: string; section?: string; tag?: string },
     exceptInbound: string[],
-  ): Promise<{ rows: CustomerRowView[]; nextCursor: string | null }> {
+  ): Promise<{ rows: CustomerRowView[]; nextCursor: string | null; labels: { sections: string[]; tags: string[] } }> {
     await this.ready(workspaceId);
     return listCustomerRows(this.ctx.storage.sql, q, exceptInbound);
   }
@@ -330,9 +330,14 @@ export class ClientDO extends DurableObject<Env> {
     workspaceId: string,
     email: string,
     exceptInbound: string[],
-  ): Promise<{ entries: CustomerEntryView[]; name: string | null }> {
+  ): Promise<{ entries: CustomerEntryView[]; name: string | null; section: string | null; tags: string[] }> {
     await this.ready(workspaceId);
     return customerTimelineRows(this.ctx.storage.sql, email, exceptInbound);
+  }
+
+  async setCustomerLabels(workspaceId: string, email: string, input: { section: string | null; tags: string[] }): Promise<{ section: string | null; tags: string[] }> {
+    await this.ready(workspaceId);
+    return setCustomerLabelRow(this.ctx.storage.sql, email, input, Date.now());
   }
 
   async unreadByAddress(

@@ -213,6 +213,8 @@ export type CustomerRowView = {
   lastDirection: "in" | "out";
   messageCount: number;
   campaignCount: number;
+  section: string | null;
+  tags: string[];
 };
 
 export type CustomerEntryView = {

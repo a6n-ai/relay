@@ -22,8 +22,8 @@ function parse<T extends { listIds: string; tags: string }>(r: T): Omit<T, "list
 }
 
 // Tags are lower-case and unique so "Offer" and "offer" are one tag; a blank section clears it.
-const cleanTags = (tags: string[]): string[] => [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))];
-const cleanSection = (s: string | null): string | null => s?.trim() || null;
+export const cleanTags = (tags: string[]): string[] => [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))];
+export const cleanSection = (s: string | null): string | null => s?.trim() || null;
 
 // Distinct subscribed emails across the lists. A purchase-sourced row older than the implied-consent window does not count.
 export function recipientQuery(): string {

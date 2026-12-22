@@ -413,3 +413,10 @@ export const audienceHook = sqliteTable(
   },
   (t) => [check("audience_hook_kind", sql`${t.kind} IN ('https', 'binding')`)],
 );
+
+export const customerLabel = sqliteTable("customer_label", {
+  email: text("email").primaryKey(),
+  section: text("section"),
+  tags: text("tags").notNull().default("[]"),
+  updatedAt: integer("updated_at").notNull(),
+});

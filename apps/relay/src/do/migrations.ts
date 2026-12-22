@@ -59,6 +59,16 @@ ALTER TABLE campaign ADD COLUMN section TEXT;
 ALTER TABLE campaign ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';
 `;
 
+// A customer is an email address, not a record, so labels live in their own table keyed by it. IF NOT EXISTS keeps a rewound DO able to rerun this.
+const CUSTOMER_LABELS = `
+CREATE TABLE IF NOT EXISTS customer_label (
+  email TEXT PRIMARY KEY,
+  section TEXT,
+  tags TEXT NOT NULL DEFAULT '[]',
+  updated_at INTEGER NOT NULL
+);
+`;
+
 export const CLIENT_MIGRATIONS: readonly string[] = [
   `
 CREATE TABLE message (
@@ -325,6 +335,7 @@ ALTER TABLE marketing_optout ADD COLUMN campaign_name TEXT;
 MAIL_THREADS,
 THREAD_SUMMARY,
 CAMPAIGN_LABELS,
+CUSTOMER_LABELS,
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.

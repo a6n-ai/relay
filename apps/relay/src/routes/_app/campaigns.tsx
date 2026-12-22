@@ -16,7 +16,7 @@ import { ResourceTable } from "../../components/page/resource-table";
 import { PageHeader } from "../../components/shell/page-header";
 import { StatusBadge } from "../../components/page/status-badge";
 import { useCan } from "../../components/lib/use-can";
-import { fetchCampaigns } from "../../console/campaigns.fns";
+import { fetchCampaigns, updateCampaignFn } from "../../console/campaigns.fns";
 import { formatWhen } from "../../components/lib/format-date";
 import { appName } from "../../shared/scope";
 import { str } from "../../components/lib/route-search";
@@ -135,7 +135,7 @@ function CampaignsPage() {
         resetTo={search.cursor ? "/campaigns" : undefined}
         resetSearch={{ appId: search.appId, q: search.q, status: search.status, section: search.section, tag: search.tag }}
       />
-      {labellingCampaign ? <EditLabelsDialog key={labellingCampaign.id} campaign={labellingCampaign} sections={sections} onOpenChange={(o) => !o && setLabelling(null)} /> : null}
+      {labellingCampaign ? <EditLabelsDialog key={labellingCampaign.id} name={labellingCampaign.name} section={labellingCampaign.section} tags={labellingCampaign.tags} sections={sections} save={(labels) => updateCampaignFn({ data: { id: labellingCampaign.id, patch: labels } })} onOpenChange={(o) => !o && setLabelling(null)} /> : null}
     </>
   );
 }

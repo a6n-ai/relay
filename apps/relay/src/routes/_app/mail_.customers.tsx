@@ -2,28 +2,30 @@ import { Avatar } from "@foundry/ui/admin/avatar";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { cn } from "@foundry/ui/cn";
+import { Badge } from "@foundry/ui/admin/badge";
 import { Skeleton } from "@foundry/ui/skeleton";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CustomerConversation } from "../../components/mail/customer-conversation";
 import { focusRingSoft } from "../../components/lib/focus";
 import { str, trimmed } from "../../components/lib/route-search";
 import { formatListTime } from "../../components/mail/mail-dates";
+import { FilterMenu } from "../../components/page/filter-menu";
 import { LoadMore } from "../../components/page/load-more";
 import { PageDenied } from "../../components/page/page-denied";
 import { PageHeader } from "../../components/shell/page-header";
 import { fetchCustomer, fetchCustomers } from "../../console/customers.fns";
 
-type CustomersSearch = { q?: string; cursor?: string; c?: string };
+type CustomersSearch = { q?: string; cursor?: string; c?: string; section?: string; tag?: string };
 
 export const Route = createFileRoute("/_app/mail_/customers")({
   staticData: { title: "Customers", copy: "One conversation per person.", scoped: "all", wide: true },
-  validateSearch: (raw: Record<string, unknown>): CustomersSearch => ({ q: trimmed(raw.q), cursor: str(raw.cursor), c: str(raw.c) }),
+  validateSearch: (raw: Record<string, unknown>): CustomersSearch => ({ q: trimmed(raw.q), cursor: str(raw.cursor), c: str(raw.c), section: str(raw.section), tag: str(raw.tag) }),
   staleTime: 15_000,
   pendingMs: 1200,
-  loaderDeps: ({ search }) => ({ q: search.q, cursor: search.cursor }),
-  loader: ({ deps }) => fetchCustomers({ data: { q: deps.q, cursor: deps.cursor } }),
+  loaderDeps: ({ search }) => ({ q: search.q, cursor: search.cursor, section: search.section, tag: search.tag }),
+  loader: ({ deps }) => fetchCustomers({ data: { q: deps.q, cursor: deps.cursor, section: deps.section, tag: deps.tag } }),
   pendingComponent: CustomersSkeleton,
   component: CustomersPage,
 });
@@ -48,9 +50,11 @@ function CustomersPage() {
   const list = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/mail/customers" });
+  const router = useRouter();
   const [query, setQuery] = useState(search.q ?? "");
   const [detail, setDetail] = useState<{ email: string; data: Detail | null } | null>(null);
   const open = search.c;
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -59,7 +63,7 @@ function CustomersPage() {
     return () => {
       live = false;
     };
-  }, [open]);
+  }, [open, version]);
 
   useEffect(() => {
     if (query.trim() === (search.q ?? "")) return;
@@ -69,6 +73,10 @@ function CustomersPage() {
 
   if (!list) return <PageDenied crumbs={[{ label: "Mail", to: "/mail" }, { label: "Customers" }]} />;
 
+  const facets = [
+    ...(list.labels.sections.length > 0 ? [{ key: "section", label: "Section", options: list.labels.sections.map((x) => ({ value: x, label: x })) }] : []),
+    ...(list.labels.tags.length > 0 ? [{ key: "tag", label: "Tag", options: list.labels.tags.map((x) => ({ value: x, label: x })) }] : []),
+  ];
   const current = open && detail?.email === open ? detail.data : null;
   return (
     <>
@@ -77,7 +85,18 @@ function CustomersPage() {
         <aside aria-label="Customers" className={cn("flex min-h-0 flex-col border-border min-[700px]:border-r", open ? "max-[699px]:hidden" : "flex")}>
           <div className="grid gap-2.5 border-b border-border p-3">
             <h1 className="text-base font-semibold tracking-tight max-md:sr-only">Customers</h1>
-            <SearchInput value={query} onChange={setQuery} placeholder="Search by email" />
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <SearchInput value={query} onChange={setQuery} placeholder="Search by email" />
+              </div>
+              {facets.length > 0 ? (
+                <FilterMenu
+                  facets={facets}
+                  value={search}
+                  onChange={(next) => void navigate({ search: (prev) => ({ ...prev, section: str(next.section), tag: str(next.tag) }), replace: true })}
+                />
+              ) : null}
+            </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {list.restricted ? (
@@ -85,8 +104,8 @@ function CustomersPage() {
             ) : list.rows.length === 0 ? (
               <EmptyState
                 icon={UsersIcon}
-                title={search.q ? "No customers match" : "No customers yet"}
-                description={search.q ? "Try another email." : "People you send to or hear from show up here."}
+                title={search.q || search.section || search.tag ? "No customers match" : "No customers yet"}
+                description={search.q || search.section || search.tag ? "Try another search or filter." : "People you send to or hear from show up here."}
               />
             ) : (
               <ul className="divide-y divide-border">
@@ -94,7 +113,7 @@ function CustomersPage() {
                   <li key={row.email}>
                     <Link
                       to="/mail/customers"
-                      search={{ q: search.q, cursor: search.cursor, c: row.email }}
+                      search={{ ...search, c: row.email }}
                       aria-current={open === row.email ? "true" : undefined}
                       className={cn(focusRingSoft, "flex items-start gap-2.5 px-3 py-3 text-left hover:bg-muted/50", open === row.email && "bg-muted")}
                     >
@@ -110,6 +129,14 @@ function CustomersPage() {
                         <p className="truncate text-xs text-muted-foreground tabular-nums">
                           {row.campaignCount} {row.campaignCount === 1 ? "campaign" : "campaigns"} · {row.messageCount} {row.messageCount === 1 ? "message" : "messages"}
                         </p>
+                        {row.section || row.tags.length > 0 ? (
+                          <div className="mt-1 flex flex-wrap gap-1.5">
+                            {row.section ? <Badge variant="outline">{row.section}</Badge> : null}
+                            {row.tags.map((tag) => (
+                              <Badge key={tag} variant="outline">{tag}</Badge>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
                     </Link>
                   </li>
@@ -119,13 +146,13 @@ function CustomersPage() {
             <LoadMore
               hasMore={Boolean(list.nextCursor)}
               to="/mail/customers"
-              search={{ q: search.q, cursor: list.nextCursor ?? undefined }}
+              search={{ q: search.q, section: search.section, tag: search.tag, cursor: list.nextCursor ?? undefined }}
               resetTo={search.cursor ? "/mail/customers" : undefined}
-              resetSearch={{ q: search.q }}
+              resetSearch={{ q: search.q, section: search.section, tag: search.tag }}
             />
           </div>
         </aside>
-        <CustomerConversation customer={current} loading={Boolean(open) && detail?.email !== open} openEmail={open} backSearch={{ q: search.q, cursor: search.cursor }} loadedAt={list.loadedAt} />
+        <CustomerConversation customer={current} loading={Boolean(open) && detail?.email !== open} openEmail={open} backSearch={{ q: search.q, cursor: search.cursor, section: search.section, tag: search.tag }} sections={list.labels.sections} onSaved={() => { setVersion((v) => v + 1); void router.invalidate(); }} loadedAt={list.loadedAt} />
       </div>
     </>
   );

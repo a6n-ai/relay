@@ -5,12 +5,16 @@ import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { cn } from "@foundry/ui/cn";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon, MegaphoneIcon, UsersIcon } from "lucide-react";
+import { ArrowLeftIcon, MegaphoneIcon, TagIcon, UsersIcon } from "lucide-react";
+import { useState } from "react";
+import { updateCustomerLabelsFn } from "../../console/customers.fns";
 import type { CustomerEntryView } from "../../shared/views";
+import { EditLabelsDialog } from "../campaigns/edit-labels-dialog";
 import { focusRingSoft } from "../lib/focus";
+import { useCan } from "../lib/use-can";
 import { formatListTime } from "./mail-dates";
 
-type Customer = { email: string; name: string | null; entries: CustomerEntryView[] };
+type Customer = { email: string; name: string | null; section: string | null; tags: string[]; entries: CustomerEntryView[] };
 
 const preview = (text: string | null) => {
   const clean = (text ?? "").trim();
@@ -86,13 +90,19 @@ export function CustomerConversation({
   openEmail,
   backSearch,
   loadedAt,
+  sections,
+  onSaved,
 }: {
   customer: Customer | null;
   loading: boolean;
   openEmail: string | undefined;
-  backSearch: { q?: string; cursor?: string };
+  backSearch: { q?: string; cursor?: string; section?: string; tag?: string };
   loadedAt: number;
+  sections: string[];
+  onSaved: () => void;
 }) {
+  const canLabel = useCan({ mailbox: ["send"] });
+  const [labelling, setLabelling] = useState(false);
   if (!openEmail) {
     return (
       <section className="hidden min-[700px]:grid min-[700px]:place-items-center">
@@ -111,7 +121,34 @@ export function CustomerConversation({
           <p className="truncate text-sm font-medium">{customer?.name || openEmail}</p>
           {customer?.name ? <p className="truncate text-xs text-muted-foreground">{openEmail}</p> : null}
         </div>
+        {customer && canLabel ? (
+          <Button variant="outline" className="ml-auto" prefix={<TagIcon className="size-4" aria-hidden />} onClick={() => setLabelling(true)}>
+            Edit labels
+          </Button>
+        ) : null}
       </div>
+      {customer && (customer.section || customer.tags.length > 0) ? (
+        <div className="flex flex-wrap gap-1.5 border-b border-border px-3 py-2">
+          {customer.section ? <Badge variant="outline">{customer.section}</Badge> : null}
+          {customer.tags.map((tag) => (
+            <Badge key={tag} variant="outline">{tag}</Badge>
+          ))}
+        </div>
+      ) : null}
+      {customer && labelling ? (
+        <EditLabelsDialog
+          key={customer.email}
+          name={customer.name || customer.email}
+          section={customer.section}
+          tags={customer.tags}
+          sections={sections}
+          save={async (labels) => {
+            await updateCustomerLabelsFn({ data: { email: customer.email, labels } });
+            onSaved();
+          }}
+          onOpenChange={setLabelling}
+        />
+      ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {loading ? (
           <div role="status" aria-label="Loading" className="grid gap-3">
