@@ -5,7 +5,7 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql, t
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { brandDomain } from "../core/campaigns";
 import { consentPolicy } from "../shared/countries";
-import { unhealthyReason } from "../core/reputation";
+import { type PauseReason, unhealthyReason } from "../core/reputation";
 import { withFooter } from "@relay/email/footer";
 import { campaignProblems, type CampaignProblem } from "../shared/campaign-problems";
 import { CHUNK_SIZE, ENQUEUE_BATCH } from "../core/campaign-run";
@@ -1846,13 +1846,17 @@ export class ClientDO extends DurableObject<Env> {
     return head !== undefined && head.status === "sending" && head.runSeq === runSeq;
   }
 
+  private healthReason(campaignId: string): PauseReason | null {
+    const c = this.ctx.storage.sql
+      .exec<{ sent: number; bounced: number; complained: number }>("SELECT sent, bounced, complained FROM campaign WHERE id = ?", campaignId)
+      .toArray()[0];
+    return c ? unhealthyReason(c) : null;
+  }
+
   // Messages already queued still go out; this stops the run from enqueuing more. Must run inside transactionSync.
   private pauseIfUnhealthy(campaignId: string | null): void {
-    if (!campaignId) return;
-    const sql = this.ctx.storage.sql;
-    const c = sql.exec<{ sent: number; bounced: number; complained: number }>("SELECT sent, bounced, complained FROM campaign WHERE id = ? AND status = 'sending'", campaignId).toArray()[0];
-    const reason = c && unhealthyReason(c);
-    if (reason) sql.exec("UPDATE campaign SET status = 'paused', error = ?, updated_at = ? WHERE id = ? AND status = 'sending'", reason, Date.now(), campaignId);
+    const reason = campaignId ? this.healthReason(campaignId) : null;
+    if (reason) this.ctx.storage.sql.exec("UPDATE campaign SET status = 'paused', error = ?, updated_at = ? WHERE id = ? AND status = 'sending'", reason, Date.now(), campaignId);
   }
 
   // Pauses only the run that is still sending: a newer run or a manual pause stays as it is.
@@ -1873,6 +1877,12 @@ export class ClientDO extends DurableObject<Env> {
     const limits = await this.limitsOrThrow(workspaceId, { forSender: campaign.fromEmail ?? undefined });
     if (isSuspended(limits.status)) {
       this.pauseRun(id, runSeq, "workspace_suspended", now);
+      return null;
+    }
+    // A resumed campaign that is still over the limit stops at its first chunk, not at the next bounce.
+    const unhealthy = this.healthReason(id);
+    if (unhealthy) {
+      this.pauseRun(id, runSeq, unhealthy, now);
       return null;
     }
     const sender = limits.senders[campaign.fromEmail ?? ""];

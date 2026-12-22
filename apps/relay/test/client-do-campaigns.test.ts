@@ -200,7 +200,7 @@ describe("campaign live counters", () => {
     await stub.campaignChunk(ws, c.id, scheduled.runSeq);
     const page = await stub.listMessages(ws, { direction: "out" }, { out: true, inbound: "all" });
     const msgs = page.rows.map((r) => ({ id: r.id, email: r.toEmail! })).sort((a, b) => a.email.localeCompare(b.email));
-    return { ws, stub, id: c.id, msgs };
+    return { ws, stub, id: c.id, msgs, runSeq: scheduled.runSeq };
   }
 
   async function sentPair(name: string) {
@@ -231,6 +231,13 @@ describe("campaign live counters", () => {
     expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "sending" });
     await setCounters("sent = 1000");
     await stub.applySesEvents(ws, [ev(1, "Complaint", "k1")]);
+    expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "paused", error: "complaint_rate_high" });
+  });
+
+  it("stops a resumed campaign that is still over the limit at its next chunk", async () => {
+    const { ws, stub, id, runSeq, setCounters } = await sentPair("health-resume");
+    await setCounters("sent = 1000, complained = 5");
+    expect(await stub.campaignChunk(ws, id, runSeq)).toMatchObject({ state: "stopped" });
     expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "paused", error: "complaint_rate_high" });
   });
 
