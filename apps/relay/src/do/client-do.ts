@@ -1123,7 +1123,7 @@ export class ClientDO extends DurableObject<Env> {
         this.failMessage(messageId, isSuspended(limits.status) ? "workspace_suspended" : "sender_not_verified", now, { htmlKey: null });
         return { kind: "refused", htmlKey: row.htmlKey };
       }
-      const held = row.campaignId ? this.healthBlock(row.campaignId, now) : null;
+      const held = row.stream === "marketing" ? this.healthBlock(row.campaignId, now) : null;
       if (held) {
         this.failMessage(messageId, held, now, { htmlKey: null });
         return { kind: "refused", htmlKey: row.htmlKey };
@@ -1862,7 +1862,7 @@ export class ClientDO extends DurableObject<Env> {
       : null;
     const recent = sql
       .exec<{ sent: number; bounced: number; complained: number }>(
-        "SELECT COALESCE(SUM(sent), 0) AS sent, COALESCE(SUM(bounced), 0) AS bounced, COALESCE(SUM(complained), 0) AS complained FROM campaign WHERE COALESCE(finished_at, started_at, created_at) >= ?",
+        "SELECT COALESCE(SUM(sent), 0) AS sent, COALESCE(SUM(bounced), 0) AS bounced, COALESCE(SUM(complained), 0) AS complained FROM campaign WHERE status IN ('sending', 'paused') OR COALESCE(finished_at, started_at, created_at) >= ?",
         now - HEALTH_WINDOW_MS,
       )
       .one();
