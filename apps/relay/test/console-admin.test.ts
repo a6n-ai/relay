@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { requireActor, requirePlatformAdmin } from "../src/console/actor";
 import { clientFor } from "../src/do/client";
-import { listWorkspaces, rebuildMailList, setAudienceBinding, setWorkspaceInviteCap, setWorkspacePersonalRead, setWorkspaceQuota, setWorkspaceRegion, setWorkspaceStatus } from "../src/services/admin";
+import { listWorkspaces, rebuildMailList, setHealthOverride, workspaceHealth, setAudienceBinding, setWorkspaceInviteCap, setWorkspacePersonalRead, setWorkspaceQuota, setWorkspaceRegion, setWorkspaceStatus } from "../src/services/admin";
 import { addApp, createKey } from "../src/services/apps";
 import { addAddress, addDomain, checkDomain } from "../src/services/domains";
 import { inviteMember } from "../src/services/members";
@@ -295,5 +295,24 @@ describe("mail list rebuild (super admin)", () => {
       .from(securityAudit)
       .where(and(eq(securityAudit.action, "workspace.mail_list_rebuild"), eq(securityAudit.workspaceId, a.workspaceId)));
     expect(audit).toBeDefined();
+  });
+});
+
+describe("sending health hold", () => {
+  it("reports the recent rates, lifts the hold for a day and records who did it", async () => {
+    const { workspaceId } = await workspaceFor("health-admin@example.com", "Health Co");
+    expect(await workspaceHealth(env, workspaceId)).toEqual({ sent: 0, bounced: 0, complained: 0, reason: null, overrideUntil: null });
+
+    const until = await setHealthOverride(env, OPS, workspaceId, true);
+    expect(until).toBeGreaterThan(Date.now());
+    expect(await workspaceHealth(env, workspaceId)).toMatchObject({ overrideUntil: until });
+    expect(await setHealthOverride(env, OPS, workspaceId, false)).toBeNull();
+
+    const rows = await securityDb(env).select({ data: securityAudit.data }).from(securityAudit).where(and(eq(securityAudit.action, "workspace.health_override"), eq(securityAudit.workspaceId, workspaceId)));
+    expect(rows.map((r) => JSON.parse(r.data ?? "{}").on)).toEqual([true, false]);
+  });
+
+  it("refuses an unknown workspace", async () => {
+    await expect(workspaceHealth(env, "wsp_missing")).rejects.toThrow();
   });
 });

@@ -239,6 +239,31 @@ describe("campaign live counters", () => {
     await setCounters("sent = 1000, complained = 5");
     expect(await stub.campaignChunk(ws, id, runSeq)).toMatchObject({ state: "stopped" });
     expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "paused", error: "complaint_rate_high" });
+    expect(await refused(stub.resumeCampaign(ws, id))).toBe("complaint_rate_high");
+  });
+
+  it("holds new campaigns while recent campaigns are over the limit, until a super admin's override", async () => {
+    const { ws, stub, setCounters } = await sentPair("health-ws");
+    await setCounters("sent = 1000, complained = 5, status = 'sent'");
+    const other = (await stub.createCampaign(ws, "app_1", "Split")) as { id: string };
+    expect(await refused(stub.scheduleCampaign(ws, other.id, 0, "1 Main St"))).toBe("complaint_rate_high");
+    expect(await stub.healthSummary(ws)).toMatchObject({ sent: 1000, complained: 5, reason: "complaint_rate_high", overrideUntil: null });
+
+    const until = await stub.setHealthOverride(ws, true);
+    expect(until).toBeGreaterThan(Date.now());
+    expect(await stub.healthSummary(ws)).toMatchObject({ overrideUntil: until });
+    expect(await refused(stub.scheduleCampaign(ws, other.id, 0, "1 Main St"))).toBe("resolved");
+
+    await stub.setHealthOverride(ws, false);
+    expect(await refused(stub.scheduleCampaign(ws, other.id, 0, "1 Main St"))).toBe("complaint_rate_high");
+  });
+
+  it("fails queued campaign mail at claim time while the hold is on, and sends it again under the override", async () => {
+    const { ws, stub, msgs, setCounters } = await sentPair("health-claim");
+    await setCounters("sent = 1000, complained = 5");
+    expect(await stub.claimSend(ws, msgs[2].id)).toEqual({ kind: "skip", reason: "failed" });
+    await stub.setHealthOverride(ws, true);
+    expect(await stub.claimSend(ws, msgs[3].id)).toMatchObject({ kind: "send" });
   });
 
   it("pauses when bounces pass 5%, and keeps sending at exactly 5%", async () => {

@@ -12,3 +12,9 @@ export function unhealthyReason(c: { sent: number; bounced: number; complained: 
   if (c.bounced / c.sent > BOUNCE_RATE_LIMIT) return "bounce_rate_high";
   return null;
 }
+
+// Recent campaigns are summed across the workspace, so splitting a list over several campaigns does not dodge the limit.
+export const HEALTH_WINDOW_MS = 7 * 86_400_000;
+// A super admin can clear a hold for this long after checking the list; the limits then apply again.
+export const HEALTH_OVERRIDE_MS = 24 * 3_600_000;
+export const HEALTH_OVERRIDE_KEY = "health:override";

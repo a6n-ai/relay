@@ -5,7 +5,7 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql, t
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { brandDomain } from "../core/campaigns";
 import { consentPolicy } from "../shared/countries";
-import { type PauseReason, unhealthyReason } from "../core/reputation";
+import { HEALTH_OVERRIDE_KEY, HEALTH_OVERRIDE_MS, HEALTH_WINDOW_MS, type PauseReason, unhealthyReason } from "../core/reputation";
 import { withFooter } from "@relay/email/footer";
 import { campaignProblems, type CampaignProblem } from "../shared/campaign-problems";
 import { CHUNK_SIZE, ENQUEUE_BATCH } from "../core/campaign-run";
@@ -712,6 +712,8 @@ export class ClientDO extends DurableObject<Env> {
       const row = getCampaignRow(this.ctx.storage.sql, id);
       if (!row) throw new RelayError("not found");
       if (row.status !== "draft") throw new RelayError("campaign not editable");
+      const held = this.healthBlock(null);
+      if (held) throw new RelayError(held);
       const hookReady = this.ctx.storage.sql.exec("SELECT 1 FROM audience_hook WHERE app_id = ? AND enabled = 1", row.appId).toArray().length > 0;
       // Stored with its footer: the sent mail is rendered from this row.
       const body = withFooter(row, sender);
@@ -840,6 +842,8 @@ export class ClientDO extends DurableObject<Env> {
       const head = this.campaignHead(id);
       if (!head) throw new RelayError("not found");
       if (head.status !== "paused") throw new RelayError("campaign not paused");
+      const held = this.healthBlock(id);
+      if (held) throw new RelayError(held);
       const runSeq = head.runSeq + 1;
       this.ctx.storage.sql.exec("UPDATE campaign SET status = 'sending', run_seq = ?, error = NULL, updated_at = ? WHERE id = ?", runSeq, Date.now(), id);
       return { runSeq };
@@ -1117,6 +1121,11 @@ export class ClientDO extends DurableObject<Env> {
       // A suspension or a revoked sender can land while the row waits in the queue; the message fails, it is not held.
       if (isSuspended(limits.status) || limits.senders[row.fromEmail ?? ""]?.appId !== row.appId) {
         this.failMessage(messageId, isSuspended(limits.status) ? "workspace_suspended" : "sender_not_verified", now, { htmlKey: null });
+        return { kind: "refused", htmlKey: row.htmlKey };
+      }
+      const held = row.campaignId ? this.healthBlock(row.campaignId, now) : null;
+      if (held) {
+        this.failMessage(messageId, held, now, { htmlKey: null });
         return { kind: "refused", htmlKey: row.htmlKey };
       }
       let body: MessageBody | null = null;
@@ -1846,17 +1855,52 @@ export class ClientDO extends DurableObject<Env> {
     return head !== undefined && head.status === "sending" && head.runSeq === runSeq;
   }
 
-  private healthReason(campaignId: string): PauseReason | null {
-    const c = this.ctx.storage.sql
-      .exec<{ sent: number; bounced: number; complained: number }>("SELECT sent, bounced, complained FROM campaign WHERE id = ?", campaignId)
-      .toArray()[0];
-    return c ? unhealthyReason(c) : null;
+  private healthTotals(campaignId: string | null, now: number): { own: { sent: number; bounced: number; complained: number } | null; recent: { sent: number; bounced: number; complained: number } } {
+    const sql = this.ctx.storage.sql;
+    const own = campaignId
+      ? (sql.exec<{ sent: number; bounced: number; complained: number }>("SELECT sent, bounced, complained FROM campaign WHERE id = ?", campaignId).toArray()[0] ?? null)
+      : null;
+    const recent = sql
+      .exec<{ sent: number; bounced: number; complained: number }>(
+        "SELECT COALESCE(SUM(sent), 0) AS sent, COALESCE(SUM(bounced), 0) AS bounced, COALESCE(SUM(complained), 0) AS complained FROM campaign WHERE COALESCE(finished_at, started_at, created_at) >= ?",
+        now - HEALTH_WINDOW_MS,
+      )
+      .one();
+    return { own, recent };
   }
 
-  // Messages already queued still go out; this stops the run from enqueuing more. Must run inside transactionSync.
+  // Why marketing sends are held, or null. The campaign's own rate and the workspace's recent rate both count; a super admin's override ends the hold for a day.
+  private healthBlock(campaignId: string | null, now = Date.now()): PauseReason | null {
+    const until = this.ctx.storage.kv.get<number>(HEALTH_OVERRIDE_KEY);
+    if (until && until > now) return null;
+    const { own, recent } = this.healthTotals(campaignId, now);
+    return (own && unhealthyReason(own)) ?? unhealthyReason(recent);
+  }
+
+  async healthSummary(workspaceId: string, now = Date.now()) {
+    await this.ready(workspaceId);
+    const { recent } = this.healthTotals(null, now);
+    const until = this.ctx.storage.kv.get<number>(HEALTH_OVERRIDE_KEY);
+    const overrideUntil = until && until > now ? until : null;
+    return { ...recent, reason: unhealthyReason(recent), overrideUntil };
+  }
+
+  async setHealthOverride(workspaceId: string, on: boolean, now = Date.now()): Promise<number | null> {
+    await this.ready(workspaceId);
+    if (!on) {
+      this.ctx.storage.kv.delete(HEALTH_OVERRIDE_KEY);
+      return null;
+    }
+    const until = now + HEALTH_OVERRIDE_MS;
+    this.ctx.storage.kv.put(HEALTH_OVERRIDE_KEY, until);
+    return until;
+  }
+
+  // Messages already queued are held at claim time; this stops the run from enqueuing more. Must run inside transactionSync.
   private pauseIfUnhealthy(campaignId: string | null): void {
-    const reason = campaignId ? this.healthReason(campaignId) : null;
-    if (reason) this.ctx.storage.sql.exec("UPDATE campaign SET status = 'paused', error = ?, updated_at = ? WHERE id = ? AND status = 'sending'", reason, Date.now(), campaignId);
+    const reason = this.healthBlock(campaignId);
+    if (reason && campaignId) console.warn(`ClientDO: campaign ${campaignId} auto-paused: ${reason}`);
+    if (reason && campaignId) this.ctx.storage.sql.exec("UPDATE campaign SET status = 'paused', error = ?, updated_at = ? WHERE id = ? AND status = 'sending'", reason, Date.now(), campaignId);
   }
 
   // Pauses only the run that is still sending: a newer run or a manual pause stays as it is.
@@ -1880,7 +1924,7 @@ export class ClientDO extends DurableObject<Env> {
       return null;
     }
     // A resumed campaign that is still over the limit stops at its first chunk, not at the next bounce.
-    const unhealthy = this.healthReason(id);
+    const unhealthy = this.healthBlock(id, now);
     if (unhealthy) {
       this.pauseRun(id, runSeq, unhealthy, now);
       return null;

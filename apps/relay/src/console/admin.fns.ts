@@ -6,11 +6,13 @@ import {
   listWorkspaces,
   rebuildMailList,
   setAudienceBinding,
+  setHealthOverride,
   setWorkspaceInviteCap,
   setWorkspacePersonalRead,
   setWorkspaceQuota,
   setWorkspaceRegion,
   setWorkspaceStatus,
+  workspaceHealth,
 } from "../services/admin";
 import { AUDIENCE_BINDINGS } from "../shared/audience";
 import { MAX_INVITES_PER_DAY, MAX_MONTHLY_QUOTA, WORKSPACE_STATUSES } from "../shared/limits";
@@ -44,3 +46,10 @@ export const rebuildMailListFn = createServerFn({ method: "POST" })
 export const setAudienceBindingFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ workspaceId: z.string().min(1), appId: z.string().min(1), binding: z.enum(AUDIENCE_BINDINGS) })))
   .handler(({ data }) => runAdmin((admin) => setAudienceBinding(env, admin, data.workspaceId, data.appId, data.binding)));
+
+export const fetchWorkspaceHealth = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ workspaceId: z.string().min(1) })))
+  .handler(({ data }) => runAdmin(() => workspaceHealth(env, data.workspaceId), { write: false }));
+export const setHealthOverrideFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ workspaceId: z.string().min(1), on: z.boolean() })))
+  .handler(({ data }) => runAdmin((admin) => setHealthOverride(env, admin, data.workspaceId, data.on)));

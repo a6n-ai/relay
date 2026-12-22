@@ -6,6 +6,7 @@ import { createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/rea
 import { BuildingIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
+import { useLoad } from "../../components/lib/use-load";
 import { isNotFound } from "../../components/lib/scoped-load";
 import { TextField } from "../../components/form/text-field";
 import { ChoiceField } from "../../components/form/choice-field";
@@ -22,7 +23,7 @@ import { ListSkeleton } from "../../components/page/page-skeleton";
 import { ResourceTable } from "../../components/page/resource-table";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { PageHeader } from "../../components/shell/page-header";
-import { fetchWorkspaces, rebuildMailListFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
+import { fetchWorkspaceHealth, fetchWorkspaces, rebuildMailListFn, setHealthOverrideFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
 import { SES_REGIONS } from "../../shared/regions";
 import { formatDate } from "../../components/lib/format-date";
 import { Hint } from "../../components/form/text";
@@ -156,6 +157,42 @@ function LimitsCard({ w, refresh }: { w: Workspace; refresh: () => Promise<void>
   );
 }
 
+type Confirm = (action: () => Promise<unknown>, success: string) => Promise<void>;
+
+const percent = (n: number, of: number) => (of === 0 ? "0%" : `${((n / of) * 100).toFixed(2)}%`);
+
+function SendingHealthCard({ w, confirm }: { w: Workspace; confirm: Confirm }) {
+  const [health, setHealth] = useState<Awaited<ReturnType<typeof fetchWorkspaceHealth>> | null>(null);
+  const [version, setVersion] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  useLoad(() => fetchWorkspaceHealth({ data: { workspaceId: w.id } }), [w.id, version], { onData: setHealth, onError: setError, fallback: "Could not load sending health." });
+  const held = health?.reason != null && health.overrideUntil === null;
+  const lifted = health?.overrideUntil != null;
+  return (
+    <SettingsCard
+      title="Sending health"
+      description={
+        health
+          ? `Last 7 days of campaigns: ${health.sent.toLocaleString("en-US")} sent, ${percent(health.complained, health.sent)} complaints, ${percent(health.bounced, health.sent)} bounces.`
+          : (error ?? "Loading.")
+      }
+      footer={held ? "Campaigns are on hold: over the complaint or bounce limit." : lifted ? `Hold lifted until ${formatDate(health.overrideUntil!)}.` : "Within the limits."}
+      action={
+        held || lifted ? (
+          <ConfirmDialog
+            trigger={lifted ? "Restore hold" : "Lift hold for 24 hours"}
+            title={lifted ? "Restore the hold?" : `Lift the hold for ${w.name}?`}
+            description={lifted ? "Campaigns are held again while the rates stay over the limit." : "Campaigns can send for 24 hours. Check who is on its lists first: complaints put every workspace's sending at risk."}
+            confirmLabel={lifted ? "Restore hold" : "Lift hold"}
+            destructive={!lifted}
+            onConfirm={() => confirm(() => setHealthOverrideFn({ data: { workspaceId: w.id, on: !lifted } }).then(() => setVersion((v) => v + 1)), lifted ? "Hold restored" : "Hold lifted for 24 hours")}
+          />
+        ) : undefined
+      }
+    />
+  );
+}
+
 type Run = (action: () => Promise<unknown>, success: string) => void;
 
 function ManageSheet({ w, run, confirm, refresh }: { w: Workspace; run: Run; confirm: (action: () => Promise<unknown>, success: string) => Promise<void>; refresh: () => Promise<void> }) {
@@ -164,6 +201,7 @@ function ManageSheet({ w, run, confirm, refresh }: { w: Workspace; run: Run; con
     <div className="grid min-h-0 flex-1 auto-rows-max gap-4 overflow-y-auto px-4 pb-4">
       <StatusCell w={w} />
       <LimitsCard w={w} refresh={refresh} />
+      <SendingHealthCard w={w} confirm={confirm} />
       <SettingsCard title="Personal mailboxes">
         <div className="flex items-center justify-between gap-3">
           <label htmlFor={`personal-${w.id}`} className="text-sm">Owners and admins can read personal mailboxes</label>

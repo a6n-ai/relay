@@ -143,6 +143,20 @@ export async function setWorkspaceQuota(env: Env, admin: PlatformAdmin, workspac
   await refreshWorkspaceLimits(env, workspaceId);
 }
 
+export async function workspaceHealth(env: Env, workspaceId: string) {
+  await requireWorkspace(env, workspaceId);
+  const { sent, bounced, complained, reason, overrideUntil } = await clientFor(env, workspaceId).healthSummary(workspaceId);
+  return { sent, bounced, complained, reason, overrideUntil };
+}
+
+// A day's override after the super admin has looked at the lists. It is audited because it lifts the one guard that protects every client's sending reputation.
+export async function setHealthOverride(env: Env, admin: PlatformAdmin, workspaceId: string, on: boolean): Promise<number | null> {
+  await requireWorkspace(env, workspaceId);
+  const until = await clientFor(env, workspaceId).setHealthOverride(workspaceId, on);
+  await writeAudit(env, { action: "workspace.health_override", actorUserId: admin.userId, workspaceId, target: workspaceId, data: { on, until } });
+  return until;
+}
+
 // Super admin only: a binding names a Worker on this deployment, which a tenant must never choose.
 export async function setAudienceBinding(
   env: Env,
