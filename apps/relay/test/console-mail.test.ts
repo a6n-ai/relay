@@ -219,9 +219,11 @@ describe("thread grouping and backfill", () => {
     const t = await tenant("sent-camp");
     await runInDurableObject(clientFor(env, t.workspaceId), (_instance, state) => {
       state.storage.sql.exec(
-        `INSERT INTO campaign (id, app_id, name, status, subject, section, tags, recipients, finished_at, created_at, updated_at)
-         VALUES ('cmp_sentone0001', ?, 'Holiday notice', 'sent', 'We are closed', 'Notices', '["holiday"]', 120, 5000, 1, 1),
-                ('cmp_draftone0001', ?, 'Not yet', 'draft', 'Soon', NULL, '[]', 0, NULL, 2, 2)`,
+        `INSERT INTO campaign (id, app_id, name, status, subject, section, tags, recipients, delivered, opened, clicked, bounced, finished_at, created_at, updated_at)
+         VALUES ('cmp_sentone0001', ?, 'Holiday notice', 'sent', 'We are closed', 'Notices', '["holiday"]', 120, 110, 40, 9, 4, 5000, 1, 1),
+                ('cmp_draftone0001', ?, 'Not yet', 'draft', 'Soon', NULL, '[]', 0, 0, 0, 0, 0, NULL, 2, 2),
+                ('cmp_emptyone0001', ?, 'Empty test', 'sent', 'Nobody', NULL, '[]', 0, 0, 0, 0, 0, 6000, 3, 3)`,
+        t.appA,
         t.appA,
         t.appA,
       );

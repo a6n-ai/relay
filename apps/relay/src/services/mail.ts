@@ -111,8 +111,8 @@ export async function listThreads(
   });
   // Campaign mail has no thread, so Sent lists each sent campaign as one entry on the first page.
   const showCampaigns = q.tab === "sent" && q.cursor === undefined && allows(p.grants ?? [], { campaign: ["read"] });
-  let sentCampaigns = showCampaigns
-    ? (await clientFor(env, p.workspaceId).listCampaigns(p.workspaceId, undefined, q.appId, { status: "sent" })).rows
+  let sentCampaigns: (SentCampaignView & { fromEmail: string | null })[] = showCampaigns
+    ? await clientFor(env, p.workspaceId).listSentCampaigns(p.workspaceId, q.appId)
     : [];
   // A mailbox's Sent holds only what went out from its address; a campaign with no sender of its own belongs to no single mailbox.
   if (q.addressId && sentCampaigns.length > 0) {
@@ -125,16 +125,7 @@ export async function listThreads(
     unreadCount,
     restricted: Array.isArray(access.inbound),
     loadedAt: Date.now(),
-    campaigns: sentCampaigns.map((c) => ({
-      id: c.id,
-      appId: c.appId,
-      name: c.name,
-      subject: c.subject,
-      section: c.section,
-      tags: c.tags,
-      recipients: c.recipients,
-      sentAt: c.finishedAt ?? c.startedAt ?? c.createdAt,
-    })),
+    campaigns: sentCampaigns.map(({ fromEmail: _from, ...c }) => c),
   };
 }
 

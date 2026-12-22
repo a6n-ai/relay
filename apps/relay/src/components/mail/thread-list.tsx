@@ -194,7 +194,7 @@ export function ThreadList({
                         <p className="truncate text-sm text-foreground/90">{campaign.subject || "(no subject)"}</p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <span className="text-xs text-muted-foreground tabular-nums">
-                            Campaign · {campaign.recipients.toLocaleString()} {campaign.recipients === 1 ? "recipient" : "recipients"}
+                            Campaign · sent to {campaign.recipients.toLocaleString()} {campaign.recipients === 1 ? "person" : "people"}
                           </span>
                           {campaign.section ? <Badge variant="outline">{campaign.section}</Badge> : null}
                           {campaign.tags.map((tag) => (

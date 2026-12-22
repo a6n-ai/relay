@@ -2,7 +2,7 @@ import { brandDomain, IMPLIED_CONSENT_MS } from "../core/campaigns";
 import { newId } from "../shared/ids";
 import { keysetBefore, keysetSlice, parseCursor } from "../core/cursor";
 import { getTemplateRow } from "./templates";
-import { type CampaignView, type AudiencePreview, type CampaignStats } from "../shared/views";
+import { type CampaignView, type AudiencePreview, type CampaignStats, type SentCampaignView } from "../shared/views";
 import { PAGE_SIZE } from "../shared/limits";
 import { RelayError } from "../shared/errors";
 
@@ -140,6 +140,23 @@ export function listCampaignRows(
     .toArray();
   const { page, nextCursor } = keysetSlice(fetched, PAGE_SIZE);
   return { rows: page.map((r) => parse(r) as CampaignSummary), nextCursor };
+}
+
+export type SentCampaignRow = Omit<SentCampaignView, "tags"> & { fromEmail: string | null; tags: string };
+
+// What the Mail Sent list shows for each campaign that actually went out to someone; a run with no recipients sent nothing.
+export function listSentCampaignRows(sql: SqlStorage, appId?: string): (Omit<SentCampaignRow, "tags"> & { tags: string[] })[] {
+  return sql
+    .exec<SentCampaignRow>(
+      `SELECT id, app_id AS appId, name, subject, from_email AS fromEmail, section, tags, recipients,
+              COALESCE(finished_at, started_at, created_at) AS sentAt
+       FROM campaign WHERE status = 'sent' AND recipients > 0 ${appId !== undefined ? "AND app_id = ?" : ""}
+       ORDER BY sentAt DESC, id DESC LIMIT ?`,
+      ...(appId !== undefined ? [appId] : []),
+      PAGE_SIZE,
+    )
+    .toArray()
+    .map((r) => ({ ...r, tags: JSON.parse(r.tags) as string[] }));
 }
 
 export function updateCampaignRow(sql: SqlStorage, id: string, patch: CampaignPatch): CampaignView {

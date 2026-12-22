@@ -35,7 +35,7 @@ import { blockSummaryRows, listBlockRows } from "./blocks";
 import { senderUses } from "./sender-uses";
 import { appHistory, deleteAppData, type AppHistory } from "./app-history";
 import { describeError } from "../core/log";
-import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, previewAudienceRows, recipientQuery, updateCampaignRow, type CampaignListFilter, type CampaignPatch, type CampaignSummary } from "./campaigns";
+import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, listSentCampaignRows, previewAudienceRows, recipientQuery, updateCampaignRow, type CampaignListFilter, type CampaignPatch, type CampaignSummary } from "./campaigns";
 import { CLIENT_MIGRATIONS, migrate } from "./migrations";
 import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, updateMemberRow, updateListRow, type ImportResult, type ListInput } from "./lists";
 import { maskEmails } from "../core/mask-emails";
@@ -305,6 +305,11 @@ export class ClientDO extends DurableObject<Env> {
   ): Promise<MessageFile> {
     await this.ready(workspaceId);
     return readMessageFile(this.db, id, part, access) ?? fail("not found");
+  }
+
+  async listSentCampaigns(workspaceId: string, appId?: string): Promise<ReturnType<typeof listSentCampaignRows>> {
+    await this.ready(workspaceId);
+    return listSentCampaignRows(this.ctx.storage.sql, appId);
   }
 
   async listThreads(

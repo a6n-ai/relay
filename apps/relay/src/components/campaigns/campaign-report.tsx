@@ -1,7 +1,8 @@
+import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
-import { cancelCampaignFn, pauseCampaignFn, previewAudienceFn, resumeCampaignFn, unscheduleCampaignFn } from "../../console/campaigns.fns";
+import { cancelCampaignFn, pauseCampaignFn, previewAudienceFn, resumeCampaignFn, unscheduleCampaignFn, updateCampaignFn } from "../../console/campaigns.fns";
 import { copyOf } from "../../shared/errors";
 import { errorText } from "../lib/error-text";
 
@@ -13,6 +14,7 @@ import { confirmAction, runAction } from "../lib/run-action";
 import { StatTile } from "../page/stat-tile";
 import { Description, DescriptionList } from "@foundry/ui/admin/description";
 import { type Crumb, PageHeader } from "../shell/page-header";
+import { EditLabelsDialog } from "./edit-labels-dialog";
 import { LetterPreview } from "./letter-preview";
 import { rate } from "./rate";
 import { useCan } from "../lib/use-can";
@@ -40,6 +42,8 @@ export function CampaignReport({
 }) {
   const router = useRouter();
   const canSend = useCan({ campaign: ["send"] });
+  const canWrite = useCan({ campaign: ["write"] });
+  const [labelling, setLabelling] = useState(false);
   const { id, status } = campaign;
   // The audience is counted once for the meter; the polled loader would re-run the whole audience count every tick.
   const [audience, setAudience] = useState<AudiencePreview | null>(null);
@@ -125,28 +129,46 @@ export function CampaignReport({
         crumbs={crumbs}
         badge={badge}
         actions={
-          canAct ? (
+          canAct || canWrite ? (
             <>
-              {status === "scheduled" && (
+              {canWrite && (
+                <Button variant="outline" onClick={() => setLabelling(true)}>
+                  Edit labels
+                </Button>
+              )}
+              {canAct && status === "scheduled" && (
                 <Button variant="outline" onClick={() => void act(() => unscheduleCampaignFn({ data: { id } }), "Schedule removed")}>
                   Unschedule campaign
                 </Button>
               )}
-              {status === "sending" && (
+              {canAct && status === "sending" && (
                 <Button variant="outline" onClick={() => void act(() => pauseCampaignFn({ data: { id } }), "Campaign paused")}>
                   Pause campaign
                 </Button>
               )}
-              {status === "paused" && (
+              {canAct && status === "paused" && (
                 <Button variant="outline" onClick={() => void act(() => resumeCampaignFn({ data: { id } }), "Campaign resumed")}>
                   Resume campaign
                 </Button>
               )}
-              {cancel}
+              {canAct && cancel}
             </>
           ) : undefined
         }
       />
+      {labelling && (
+        <EditLabelsDialog
+          name={campaign.name}
+          section={campaign.section}
+          tags={campaign.tags}
+          sections={[]}
+          save={async (labels) => {
+            await updateCampaignFn({ data: { id, patch: labels } });
+            await router.invalidate();
+          }}
+          onOpenChange={setLabelling}
+        />
+      )}
       <div className="grid gap-4 px-4 pb-4">
         {times.length > 0 && <Hint>{times.join(" · ")}</Hint>}
         <FormError message={loadError ?? (status === "paused" ? reasonText(campaign.error) : null)} />
@@ -173,6 +195,21 @@ export function CampaignReport({
             <Description title="Subject" content={campaign.subject || "(no subject)"} />
             <Description title="Sent from" content={campaign.fromEmail ?? "—"} />
             <Description title="Audience" content={sentTo} />
+            <Description title="Section" content={campaign.section ?? "—"} />
+            <Description
+              title="Tags"
+              content={
+                campaign.tags.length > 0 ? (
+                  <span className="flex flex-wrap gap-1.5">
+                    {campaign.tags.map((tag) => (
+                      <Badge key={tag} variant="outline">{tag}</Badge>
+                    ))}
+                  </span>
+                ) : (
+                  "—"
+                )
+              }
+            />
           </DescriptionList>
           <LetterPreview subject={campaign.subject} html={campaign.html} text={campaign.text} />
         </div>
