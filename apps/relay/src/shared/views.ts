@@ -204,3 +204,29 @@ export type ThreadDetailView = {
   messages: ThreadMessageView[];
   reply: ReplyView;
 };
+
+export type CustomerRowView = {
+  email: string;
+  name: string | null;
+  lastAt: number;
+  lastSubject: string | null;
+  lastDirection: "in" | "out";
+  messageCount: number;
+  campaignCount: number;
+};
+
+export type CustomerEntryView = {
+  id: string;
+  kind: "campaign" | "received" | "reply" | "app";
+  appId: string;
+  subject: string | null;
+  text: string | null;
+  at: number;
+  opens: number;
+  clicks: number;
+  threadId: string | null;
+  campaignId: string | null;
+  campaignName: string | null;
+  section: string | null;
+  tags: string[];
+};

@@ -64,6 +64,7 @@ const NAV: RawGroup[] = [
         children: [
           { id: "inbox", icon: Inbox, label: "Inbox", to: "/mail", need: { mailbox: ["read"] } },
           { id: "sent", icon: Send, label: "Sent", to: "/mail", search: { tab: "sent" }, need: { mailbox: ["read"] } },
+          { id: "customers", icon: Users, label: "Customers", to: "/mail/customers", need: { mailbox: ["read"] } },
           { id: "failures", icon: TriangleAlert, to: "/messages/failures", need: { mailbox: ["read"] }, divider: true },
           { id: "suppressions", icon: Ban, to: "/messages/suppressions", need: { sending: ["read"] } },
           { id: "campaigns", icon: Megaphone, to: "/campaigns", need: { campaign: ["read"] }, divider: true },

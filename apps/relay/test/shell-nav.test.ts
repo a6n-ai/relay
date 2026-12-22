@@ -77,8 +77,8 @@ describe("sectionTabs", () => {
   it("lists the Mail tabs", () => {
     expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)).toMatchObject({ id: "messages", title: "Mail", active: "sent" });
     const tabs = sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)?.tabs ?? [];
-    expect(tabs.map((t) => t.id)).toEqual(["inbox", "sent", "failures", "suppressions", "campaigns"]);
-    expect(tabs.map((t) => t.label)).toEqual(["Inbox", "Sent", "Failed", "Suppressed", "Campaigns"]);
+    expect(tabs.map((t) => t.id)).toEqual(["inbox", "sent", "customers", "failures", "suppressions", "campaigns"]);
+    expect(tabs.map((t) => t.label)).toEqual(["Inbox", "Sent", "Customers", "Failed", "Suppressed", "Campaigns"]);
     expect(tabs.filter((t) => t.divider).map((t) => t.id)).toEqual(["failures", "campaigns"]);
   });
 

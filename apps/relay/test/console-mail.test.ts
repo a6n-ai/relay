@@ -14,6 +14,7 @@ import { CLIENT_MIGRATIONS, migrate } from "../src/do/migrations";
 import { rebuildThreadSummaries, refreshThreadSummary, summaryDrift } from "../src/do/thread-summary";
 import { PAGE_SIZE } from "../src/shared/limits";
 import { listMessages } from "../src/services/inbox";
+import { getCustomer, listCustomers } from "../src/services/customers";
 import { getThread, listThreads, mailRail } from "../src/services/mail";
 import { newId } from "../src/shared/ids";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
@@ -231,6 +232,40 @@ describe("thread grouping and backfill", () => {
     ]);
     expect((await listThreads(env, t.owner, { tab: "all" })).campaigns).toEqual([]);
     expect((await listThreads(env, t.owner, { tab: "sent", appId: t.appB })).campaigns).toEqual([]);
+  });
+
+  it("gathers one customer's campaigns, app mail, replies and our replies into one conversation", async () => {
+    const t = await tenant("cust-conv");
+    await runInDurableObject(clientFor(env, t.workspaceId), (_instance, state) => {
+      state.storage.sql.exec(
+        `INSERT INTO campaign (id, app_id, name, status, subject, section, tags, created_at, updated_at)
+         VALUES ('cmp_custone00001', ?, 'Holiday notice', 'sent', 'We are closed', 'Notices', '["holiday"]', 1, 1)`,
+        t.appA,
+      );
+      const m = (id: string, direction: string, from: string | null, to: string | null, subject: string, at: number, extra = "NULL, NULL") =>
+        state.storage.sql.exec(
+          `INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, created_at, updated_at, campaign_id, written_by)
+           VALUES (?, ?, ?, 'tracked', ?, ?, ?, ?, ?, ?, ${extra})`,
+          id, t.appA, direction, direction === "out" ? "sent" : "sent", from, to, subject, at, at,
+        );
+      m("msg_custcamp0001", "out", "info@x.test", "Sam@Example.com", "We are closed", 1000, "'cmp_custone00001', NULL");
+      m("msg_custapp00001", "out", "info@x.test", "sam@example.com", "Order 7", 2000);
+      m("msg_custin000001", "in", "sam@example.com", "info@x.test", "Re: We are closed", 3000);
+      m("msg_custreply001", "out", "info@x.test", "sam@example.com", "Re: We are closed", 4000, "NULL, 'usr_someone'");
+      m("msg_custother001", "out", "info@x.test", "jo@example.com", "We are closed", 1500, "'cmp_custone00001', NULL");
+      m("msg_custfailed01", "out", "info@x.test", "lee@example.com", "We are closed", 1600, "'cmp_custone00001', NULL");
+      state.storage.sql.exec("UPDATE message SET status = 'failed' WHERE id = 'msg_custfailed01'");
+    });
+    const list = await listCustomers(env, t.owner, {});
+    expect(list.rows.map((r) => [r.email, r.messageCount, r.campaignCount])).toEqual([
+      ["sam@example.com", 4, 1],
+      ["jo@example.com", 1, 1],
+    ]);
+    const sam = await getCustomer(env, t.owner, "SAM@example.com");
+    expect(sam.entries.map((e) => e.kind)).toEqual(["campaign", "app", "received", "reply"]);
+    expect(sam.entries[0]).toMatchObject({ campaignName: "Holiday notice", section: "Notices", tags: ["holiday"], text: null });
+    expect((await listCustomers(env, t.owner, { q: "jo@" })).rows).toHaveLength(1);
+    await expect(getCustomer(env, t.owner, "nobody@example.com")).rejects.toThrow("not found");
   });
 
   it("does not let a stranger's mail join or merge other people's threads", async () => {

@@ -35,6 +35,7 @@ import { Route as AppCampaignsTemplatesRouteImport } from './routes/_app/campaig
 import { Route as AppDomainsNewRouteImport } from './routes/_app/domains_.new'
 import { Route as AppListsListIdRouteImport } from './routes/_app/lists_.$listId'
 import { Route as AppListsNewRouteImport } from './routes/_app/lists_.new'
+import { Route as AppMailCustomersRouteImport } from './routes/_app/mail_.customers'
 import { Route as AppMailNewRouteImport } from './routes/_app/mail_.new'
 import { Route as AppMessagesMessageIdRouteImport } from './routes/_app/messages_.$messageId'
 import { Route as AppMessagesFailuresRouteImport } from './routes/_app/messages_.failures'
@@ -213,6 +214,11 @@ const AppListsListIdRoute = AppListsListIdRouteImport.update({
 const AppListsNewRoute = AppListsNewRouteImport.update({
   id: '/lists_/new',
   path: '/lists/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMailCustomersRoute = AppMailCustomersRouteImport.update({
+  id: '/mail_/customers',
+  path: '/mail/customers',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMailNewRoute = AppMailNewRouteImport.update({
@@ -501,6 +507,7 @@ export interface FileRoutesByFullPath {
   '/domains/new': typeof AppDomainsNewRoute
   '/lists/$listId': typeof AppListsListIdRoute
   '/lists/new': typeof AppListsNewRoute
+  '/mail/customers': typeof AppMailCustomersRoute
   '/mail/new': typeof AppMailNewRoute
   '/messages/$messageId': typeof AppMessagesMessageIdRoute
   '/messages/failures': typeof AppMessagesFailuresRoute
@@ -578,6 +585,7 @@ export interface FileRoutesByTo {
   '/domains/new': typeof AppDomainsNewRoute
   '/lists/$listId': typeof AppListsListIdRoute
   '/lists/new': typeof AppListsNewRoute
+  '/mail/customers': typeof AppMailCustomersRoute
   '/mail/new': typeof AppMailNewRoute
   '/messages/$messageId': typeof AppMessagesMessageIdRoute
   '/messages/failures': typeof AppMessagesFailuresRoute
@@ -657,6 +665,7 @@ export interface FileRoutesById {
   '/_app/domains_/new': typeof AppDomainsNewRoute
   '/_app/lists_/$listId': typeof AppListsListIdRoute
   '/_app/lists_/new': typeof AppListsNewRoute
+  '/_app/mail_/customers': typeof AppMailCustomersRoute
   '/_app/mail_/new': typeof AppMailNewRoute
   '/_app/messages_/$messageId': typeof AppMessagesMessageIdRoute
   '/_app/messages_/failures': typeof AppMessagesFailuresRoute
@@ -736,6 +745,7 @@ export interface FileRouteTypes {
     | '/domains/new'
     | '/lists/$listId'
     | '/lists/new'
+    | '/mail/customers'
     | '/mail/new'
     | '/messages/$messageId'
     | '/messages/failures'
@@ -813,6 +823,7 @@ export interface FileRouteTypes {
     | '/domains/new'
     | '/lists/$listId'
     | '/lists/new'
+    | '/mail/customers'
     | '/mail/new'
     | '/messages/$messageId'
     | '/messages/failures'
@@ -891,6 +902,7 @@ export interface FileRouteTypes {
     | '/_app/domains_/new'
     | '/_app/lists_/$listId'
     | '/_app/lists_/new'
+    | '/_app/mail_/customers'
     | '/_app/mail_/new'
     | '/_app/messages_/$messageId'
     | '/_app/messages_/failures'
@@ -1152,6 +1164,13 @@ declare module '@tanstack/react-router' {
       path: '/lists/new'
       fullPath: '/lists/new'
       preLoaderRoute: typeof AppListsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mail_/customers': {
+      id: '/_app/mail_/customers'
+      path: '/mail/customers'
+      fullPath: '/mail/customers'
+      preLoaderRoute: typeof AppMailCustomersRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/mail_/new': {
@@ -1526,6 +1545,7 @@ interface AppRouteChildren {
   AppDomainsNewRoute: typeof AppDomainsNewRoute
   AppListsListIdRoute: typeof AppListsListIdRoute
   AppListsNewRoute: typeof AppListsNewRoute
+  AppMailCustomersRoute: typeof AppMailCustomersRoute
   AppMailNewRoute: typeof AppMailNewRoute
   AppMessagesMessageIdRoute: typeof AppMessagesMessageIdRoute
   AppMessagesFailuresRoute: typeof AppMessagesFailuresRoute
@@ -1566,6 +1586,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDomainsNewRoute: AppDomainsNewRoute,
   AppListsListIdRoute: AppListsListIdRoute,
   AppListsNewRoute: AppListsNewRoute,
+  AppMailCustomersRoute: AppMailCustomersRoute,
   AppMailNewRoute: AppMailNewRoute,
   AppMessagesMessageIdRoute: AppMessagesMessageIdRoute,
   AppMessagesFailuresRoute: AppMessagesFailuresRoute,

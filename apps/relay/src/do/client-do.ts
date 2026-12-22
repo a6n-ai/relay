@@ -26,6 +26,8 @@ import type { InboundJob } from "../core/jobs";
 import { newId } from "../shared/ids";
 import { readReplyContext, type ReplyContext, attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, markThreadUnreadRow, unreadCounts, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
 import { backfillThreads } from "./threads";
+import { customerTimelineRows, listCustomerRows } from "./customers";
+import type { CustomerEntryView, CustomerRowView } from "../shared/views";
 import { rebuildThreadSummaries, refreshThreadSummary } from "./thread-summary";
 import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult } from "./inbound";
 import * as schema from "./client-schema";
@@ -313,6 +315,24 @@ export class ClientDO extends DurableObject<Env> {
   ): Promise<{ rows: ThreadRow[]; nextCursor: string | null; unreadCount: number }> {
     await this.ready(workspaceId);
     return listThreadRows(this.ctx.storage, userId, q, access);
+  }
+
+  async listCustomers(
+    workspaceId: string,
+    q: { q?: string; cursor?: string },
+    exceptInbound: string[],
+  ): Promise<{ rows: CustomerRowView[]; nextCursor: string | null }> {
+    await this.ready(workspaceId);
+    return listCustomerRows(this.ctx.storage.sql, q, exceptInbound);
+  }
+
+  async customerTimeline(
+    workspaceId: string,
+    email: string,
+    exceptInbound: string[],
+  ): Promise<{ entries: CustomerEntryView[]; name: string | null }> {
+    await this.ready(workspaceId);
+    return customerTimelineRows(this.ctx.storage.sql, email, exceptInbound);
   }
 
   async unreadByAddress(
