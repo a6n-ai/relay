@@ -66,6 +66,7 @@ const NAV: RawGroup[] = [
           { id: "sent", icon: Send, label: "Sent", to: "/mail", search: { tab: "sent" }, need: { mailbox: ["read"] } },
           { id: "failures", icon: TriangleAlert, to: "/messages/failures", need: { mailbox: ["read"] }, divider: true },
           { id: "suppressions", icon: Ban, to: "/messages/suppressions", need: { sending: ["read"] } },
+          { id: "campaigns", icon: Megaphone, to: "/campaigns", need: { campaign: ["read"] }, divider: true },
         ],
       },
       {
@@ -197,7 +198,7 @@ export function sectionTabs(
   }
   const items = NAV.flatMap((g) => g.items);
   // A message page belongs to Messages, so the sidebar stays on that section while you read one.
-  const item = items.find((i) => i.children?.some((c) => c.to === path)) ?? (/^\/messages(\/[^/]+)?$/.test(path) ? items.find((i) => i.id === "messages") : undefined);
+  const item = items.find((i) => matchesPath(path, i.to) && i.children?.some((c) => c.to === path)) ?? items.find((i) => i.children?.some((c) => c.to === path)) ?? (/^\/messages(\/[^/]+)?$/.test(path) ? items.find((i) => i.id === "messages") : undefined);
   if (!item) return null;
   const tabs = visibleNav(grants, true, true, pageOf).flatMap((g) => g.items).find((i) => i.id === item.id)?.children ?? [];
   if (tabs.length < 2) return null;

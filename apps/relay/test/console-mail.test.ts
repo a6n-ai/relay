@@ -214,6 +214,25 @@ describe("thread grouping and backfill", () => {
     expect(detail.messages.map((m) => m.text)).toEqual(["First", "Second", "Third"]);
   });
 
+  it("lists each sent campaign once on the first page of Sent, and nowhere else", async () => {
+    const t = await tenant("sent-camp");
+    await runInDurableObject(clientFor(env, t.workspaceId), (_instance, state) => {
+      state.storage.sql.exec(
+        `INSERT INTO campaign (id, app_id, name, status, subject, section, tags, recipients, finished_at, created_at, updated_at)
+         VALUES ('cmp_sentone0001', ?, 'Holiday notice', 'sent', 'We are closed', 'Notices', '["holiday"]', 120, 5000, 1, 1),
+                ('cmp_draftone0001', ?, 'Not yet', 'draft', 'Soon', NULL, '[]', 0, NULL, 2, 2)`,
+        t.appA,
+        t.appA,
+      );
+    });
+    const sent = await listThreads(env, t.owner, { tab: "sent" });
+    expect(sent.campaigns).toEqual([
+      { id: "cmp_sentone0001", appId: t.appA, name: "Holiday notice", subject: "We are closed", section: "Notices", tags: ["holiday"], recipients: 120, sentAt: 5000 },
+    ]);
+    expect((await listThreads(env, t.owner, { tab: "all" })).campaigns).toEqual([]);
+    expect((await listThreads(env, t.owner, { tab: "sent", appId: t.appB })).campaigns).toEqual([]);
+  });
+
   it("does not let a stranger's mail join or merge other people's threads", async () => {
     const t = await tenant("thr-spoof");
     const addr = await inbox(t.workspaceId, t.appA, "a@thr-spoof.test");

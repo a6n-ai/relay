@@ -15,7 +15,7 @@ import { RelayError } from "../shared/errors";
 import { newId } from "../shared/ids";
 import { snippetFromText } from "../shared/mail-display";
 import { allows } from "../shared/permissions";
-import type { MailRailView, ReplyView, ThreadDetailView, ThreadMessageView, ThreadSummaryView } from "../shared/views";
+import type { MailRailView, ReplyView, SentCampaignView, ThreadDetailView, ThreadMessageView, ThreadSummaryView } from "../shared/views";
 import { heldCidImages, messageAccess } from "./inbox";
 import type { Principal } from "./principal";
 
@@ -74,6 +74,7 @@ export async function listThreads(
   unreadCount: number;
   restricted: boolean;
   loadedAt: number;
+  campaigns: SentCampaignView[];
 }> {
   requireMailboxRead(p);
   if (q.cursor !== undefined && !decodeCursor(q.cursor)) throw new RelayError("invalid cursor");
@@ -108,12 +109,27 @@ export async function listThreads(
       messageCount: r.messageCount,
     };
   });
+  // Campaign mail has no thread, so Sent lists each sent campaign as one entry on the first page.
+  const showCampaigns = q.tab === "sent" && q.cursor === undefined && allows(p.grants ?? [], { campaign: ["read"] });
+  const sentCampaigns = showCampaigns
+    ? (await clientFor(env, p.workspaceId).listCampaigns(p.workspaceId, undefined, q.appId, { status: "sent" })).rows
+    : [];
   return {
     rows: views,
     nextCursor,
     unreadCount,
     restricted: Array.isArray(access.inbound),
     loadedAt: Date.now(),
+    campaigns: sentCampaigns.map((c) => ({
+      id: c.id,
+      appId: c.appId,
+      name: c.name,
+      subject: c.subject,
+      section: c.section,
+      tags: c.tags,
+      recipients: c.recipients,
+      sentAt: c.finishedAt ?? c.startedAt ?? c.createdAt,
+    })),
   };
 }
 

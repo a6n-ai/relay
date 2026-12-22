@@ -1,14 +1,15 @@
 import { Avatar } from "@foundry/ui/admin/avatar";
 import { Button } from "@foundry/ui/admin/button";
+import { Badge } from "@foundry/ui/admin/badge";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { cn } from "@foundry/ui/cn";
 import { Link, useRouter } from "@tanstack/react-router";
-import { MailIcon, PencilIcon, RefreshCwIcon } from "lucide-react";
+import { MailIcon, MegaphoneIcon, PencilIcon, RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 import type { MailTab } from "../../shared/mail";
-import type { MailRailView, ThreadSummaryView } from "../../shared/views";
+import type { MailRailView, SentCampaignView, ThreadSummaryView } from "../../shared/views";
 import { focusRingSoft } from "../lib/focus";
 import { useCan } from "../lib/use-can";
 import { setThreadReadFn } from "../../console/mail.fns";
@@ -21,6 +22,7 @@ import type { MailSearch } from "./mail-search";
 
 export function ThreadList({
   rows,
+  campaigns,
   nextCursor,
   unreadCount,
   restricted,
@@ -32,6 +34,7 @@ export function ThreadList({
   rail,
 }: {
   rows: ThreadSummaryView[];
+  campaigns: SentCampaignView[];
   nextCursor: string | null;
   unreadCount: number;
   restricted: boolean;
@@ -66,6 +69,10 @@ export function ThreadList({
         ),
       )
     : rows;
+  const oldestLoaded = nextCursor ? (rows.at(-1)?.lastAt ?? 0) : 0;
+  const campaignRows = campaigns.filter(
+    (c) => c.sentAt >= oldestLoaded && (!needle || [c.name, c.subject, c.section ?? "", ...c.tags].some((v) => v.toLowerCase().includes(needle))),
+  );
 
   const empty =
     restricted && search.tab === "all" && !needle && rows.length === 0 ? (
@@ -85,8 +92,8 @@ export function ThreadList({
     ) : search.tab === "sent" ? (
       <EmptyState
         icon={MailIcon}
-        title="No sent conversations yet"
-        description="Conversations with mail written in the console show up here."
+        title="Nothing sent yet"
+        description="Replies you write and campaigns you send show up here."
       />
     ) : (
       <EmptyState icon={MailIcon} title="No mail yet" description="Messages received at your addresses show up here." />
@@ -152,11 +159,54 @@ export function ThreadList({
         </Button>
       ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {visible.length === 0 ? (
+        {visible.length + campaignRows.length === 0 ? (
           empty
         ) : (
           <ul className="divide-y divide-border">
-            {visible.map((item) => {
+            {[
+              ...visible.map((item) => ({ at: item.lastAt, item, campaign: null })),
+              ...campaignRows.map((campaign) => ({ at: campaign.sentAt, item: null, campaign })),
+            ]
+              .sort((a, b) => b.at - a.at)
+              .map(({ item, campaign }) => {
+              if (campaign) {
+                return (
+                  <li key={`campaign-${campaign.id}`}>
+                    <Link
+                      to="/campaigns/$campaignId"
+                      params={{ campaignId: campaign.id }}
+                      search={{ appId: campaign.appId }}
+                      className={cn(focusRingSoft, "flex items-start gap-2.5 px-3 py-3 text-left hover:bg-muted/50")}
+                    >
+                      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+                        <MegaphoneIcon className="size-4" aria-hidden />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="min-w-0 flex-1 truncate text-sm font-medium">{campaign.name}</span>
+                          <time
+                            dateTime={new Date(campaign.sentAt).toISOString()}
+                            className="shrink-0 text-xs text-muted-foreground tabular-nums"
+                          >
+                            {formatListTime(campaign.sentAt, loadedAt)}
+                          </time>
+                        </div>
+                        <p className="truncate text-sm text-foreground/90">{campaign.subject || "(no subject)"}</p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            Campaign · {campaign.recipients.toLocaleString()} {campaign.recipients === 1 ? "recipient" : "recipients"}
+                          </span>
+                          {campaign.section ? <Badge variant="outline">{campaign.section}</Badge> : null}
+                          {campaign.tags.map((tag) => (
+                            <Badge key={tag} variant="outline">{tag}</Badge>
+                          ))}
+                        </div>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              }
+              if (!item) return null;
               const selected = search.thread === item.threadId;
               const senderLabel = item.counterpartName || item.counterpartEmail || "Unknown";
               const snippet = item.lastIsMine ? `You: ${item.snippet}` : item.snippet;

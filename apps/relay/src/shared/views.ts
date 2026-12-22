@@ -147,6 +147,17 @@ export type ThreadAttachmentView = {
 export type MailboxView = { id: string; email: string; unread: number };
 export type MailRailView = { mailboxes: MailboxView[]; unread: number };
 
+export type SentCampaignView = {
+  id: string;
+  appId: string;
+  name: string;
+  subject: string;
+  section: string | null;
+  tags: string[];
+  recipients: number;
+  sentAt: number;
+};
+
 export type ThreadSummaryView = {
   threadId: string;
   appId: string;

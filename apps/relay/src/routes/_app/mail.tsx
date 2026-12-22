@@ -98,6 +98,7 @@ function MailPage() {
       <div className="grid h-[calc(100dvh-3.6rem)] min-h-[28rem] grid-cols-1 overflow-hidden md:h-[calc(100dvh-4.6rem)] min-[700px]:grid-cols-[21rem_minmax(0,1fr)]">
         <ThreadList
           rows={list.rows}
+          campaigns={list.campaigns}
           nextCursor={list.nextCursor}
           unreadCount={list.unreadCount}
           restricted={list.restricted}
