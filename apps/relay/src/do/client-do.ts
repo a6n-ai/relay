@@ -108,6 +108,8 @@ function claimGate<R extends { status: string; sesMessageId: string | null; clai
 
 const suppressionKey = (email: string, reason: SuppressionReason) => and(eq(schema.suppression.email, email), eq(schema.suppression.reason, reason));
 
+type Totals = { sent: number; bounced: number; complained: number };
+
 export class ClientDO extends DurableObject<Env> {
   readonly db: DrizzleSqliteDODatabase<typeof schema>;
   // Public so tests can force the failure path; a failed migration must never serve data.
@@ -1855,34 +1857,34 @@ export class ClientDO extends DurableObject<Env> {
     return head !== undefined && head.status === "sending" && head.runSeq === runSeq;
   }
 
-  private healthTotals(campaignId: string | null, now: number): { own: { sent: number; bounced: number; complained: number } | null; recent: { sent: number; bounced: number; complained: number } } {
+  private healthTotals(campaignId: string | null, now: number): { own: Totals | null; recent: Totals; live: Totals[] } {
     const sql = this.ctx.storage.sql;
-    const own = campaignId
-      ? (sql.exec<{ sent: number; bounced: number; complained: number }>("SELECT sent, bounced, complained FROM campaign WHERE id = ?", campaignId).toArray()[0] ?? null)
-      : null;
+    const own = campaignId ? (sql.exec<Totals>("SELECT sent, bounced, complained FROM campaign WHERE id = ?", campaignId).toArray()[0] ?? null) : null;
     const recent = sql
-      .exec<{ sent: number; bounced: number; complained: number }>(
-        "SELECT COALESCE(SUM(sent), 0) AS sent, COALESCE(SUM(bounced), 0) AS bounced, COALESCE(SUM(complained), 0) AS complained FROM campaign WHERE status IN ('sending', 'paused') OR COALESCE(finished_at, started_at, created_at) >= ?",
+      .exec<Totals>(
+        "SELECT COALESCE(SUM(sent), 0) AS sent, COALESCE(SUM(bounced), 0) AS bounced, COALESCE(SUM(complained), 0) AS complained FROM campaign WHERE COALESCE(finished_at, started_at, created_at) >= ?",
         now - HEALTH_WINDOW_MS,
       )
       .one();
-    return { own, recent };
+    // Judged one by one, never added to the window: old healthy volume must not dilute a bad rate, so these can only add a hold.
+    const live = sql.exec<Totals>("SELECT sent, bounced, complained FROM campaign WHERE status IN ('sending', 'paused')").toArray();
+    return { own, recent, live };
   }
 
-  // Why marketing sends are held, or null. The campaign's own rate and the workspace's recent rate both count; a super admin's override ends the hold for a day.
+  // Why marketing sends are held, or null. The campaign's own rate, the workspace's recent rate and any live campaign's rate all count; a super admin's override ends the hold for a day.
   private healthBlock(campaignId: string | null, now = Date.now()): PauseReason | null {
     const until = this.ctx.storage.kv.get<number>(HEALTH_OVERRIDE_KEY);
     if (until && until > now) return null;
-    const { own, recent } = this.healthTotals(campaignId, now);
-    return (own && unhealthyReason(own)) ?? unhealthyReason(recent);
+    const { own, recent, live } = this.healthTotals(campaignId, now);
+    return (own && unhealthyReason(own)) ?? unhealthyReason(recent) ?? live.map(unhealthyReason).find((r) => r !== null) ?? null;
   }
 
   async healthSummary(workspaceId: string, now = Date.now()) {
     await this.ready(workspaceId);
-    const { recent } = this.healthTotals(null, now);
+    const { recent, live } = this.healthTotals(null, now);
     const until = this.ctx.storage.kv.get<number>(HEALTH_OVERRIDE_KEY);
     const overrideUntil = until && until > now ? until : null;
-    return { ...recent, reason: unhealthyReason(recent), overrideUntil };
+    return { ...recent, reason: unhealthyReason(recent) ?? live.map(unhealthyReason).find((r) => r !== null) ?? null, overrideUntil };
   }
 
   async setHealthOverride(workspaceId: string, on: boolean, now = Date.now()): Promise<number | null> {

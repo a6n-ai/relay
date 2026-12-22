@@ -266,13 +266,13 @@ describe("campaign live counters", () => {
     expect(await stub.claimSend(ws, msgs[3].id)).toMatchObject({ kind: "send" });
   });
 
-  it("keeps counting a campaign that is still sending or paused after the window has passed", async () => {
+  it("judges a campaign that is still sending or paused on its own, without letting it dilute the window", async () => {
     const { ws, stub, id, setCounters } = await sentPair("health-old");
     const old = Date.now() - 30 * DAY;
     await setCounters(`sent = 1000, complained = 5, status = 'sent', created_at = ${old}, started_at = ${old}, finished_at = ${old}`);
     expect(await stub.healthSummary(ws)).toMatchObject({ sent: 0, reason: null });
     await setCounters("status = 'paused'");
-    expect(await stub.healthSummary(ws)).toMatchObject({ sent: 1000, reason: "complaint_rate_high" });
+    expect(await stub.healthSummary(ws)).toMatchObject({ sent: 0, reason: "complaint_rate_high" });
     expect(id).toBeTruthy();
   });
 
