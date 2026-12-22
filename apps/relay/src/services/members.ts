@@ -164,6 +164,23 @@ export async function inviteMember(env: Env, p: Principal, headers: Headers, inp
   return { id };
 }
 
+// An expired invite is replaced, not revived: the old row is cancelled and a fresh one goes out with the same role, mailbox and app.
+export async function reinviteMember(env: Env, p: Principal, headers: Headers, id: string): Promise<{ id: string }> {
+  const [row] = await securityDb(env)
+    .select({ email: invitation.email, role: invitation.role, status: invitation.status, expiresAt: invitation.expiresAt, recoveryEmail: invitation.recoveryEmail, mailboxName: invitation.mailboxName, appId: invitation.appId })
+    .from(invitation)
+    .where(and(eq(invitation.id, id), eq(invitation.organizationId, p.workspaceId)));
+  if (!row) throw new RelayError("not found");
+  if (effectiveStatus(row) !== "expired") throw new RelayError("invalid input");
+  const role = row.role ?? "member";
+  const input: InviteInput =
+    row.recoveryEmail && row.mailboxName && row.appId
+      ? { kind: "mailbox", name: row.mailboxName, recoveryEmail: row.recoveryEmail, mailbox: row.email, appId: row.appId, role }
+      : { email: row.email, role };
+  await cancelInvite(env, p, headers, id);
+  return inviteMember(env, p, headers, input);
+}
+
 // Only the owner of a domain's workspace may ask which names are free on it; any other domain would let a caller probe arbitrary emails.
 export async function suggestMailboxFor(env: Env, p: Principal, name: string, domain: string): Promise<string | null> {
   if (!(await verifiedDomain(env, p.workspaceId, domain))) throw new RelayError("invalid input");

@@ -18,7 +18,7 @@ import { FormPanel } from "../../components/form/form-parts";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { StatusBadge } from "../../components/page/status-badge";
 import { ROLE_LABEL, isOrgRole } from "../../shared/roles";
-import { confirmAction } from "../../components/lib/run-action";
+import { confirmAction, runAction } from "../../components/lib/run-action";
 import { EditAccessDialog } from "../../components/settings/edit-access-dialog";
 import { fetchRoles } from "../../console/roles.fns";
 import { canGrant } from "../../shared/permissions";
@@ -27,7 +27,7 @@ import { SuspendedNotice } from "../../components/settings/suspended-notice";
 import { PersonalMailboxes } from "../../components/mailboxes/personal-mailboxes";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
-import { cancelInviteFn, fetchPeople, removeMemberFn } from "../../console/members.fns";
+import { cancelInviteFn, fetchPeople, reinviteMemberFn, removeMemberFn } from "../../console/members.fns";
 import { fetchDomainChoices, fetchPersonalMailboxes } from "../../console/domains.fns";
 import { flag, str } from "../../components/lib/route-search";
 import { useNewParam } from "../../components/shell/scope";
@@ -89,7 +89,11 @@ function MembersPage() {
   const mailboxes = canManageMail ? personal.filter((m) => !needle || `${m.ownerName} ${m.email}`.toLowerCase().includes(needle)) : [];
 
   const menu = (r: Row) => {
-    if (r.kind === "invite") return [{ label: "Cancel invite", destructive: true, hidden: !canCancel || r.status !== "invited", onSelect: () => setCancelling(r.id) }];
+    if (r.kind === "invite")
+      return [
+        { label: "Invite again", hidden: !canInvite || suspended || r.status !== "expired", onSelect: () => void runAction(() => reinviteMemberFn({ data: { id: r.id } }), "Invite sent", () => router.invalidate()) },
+        { label: "Cancel invite", destructive: true, hidden: !canCancel || r.status !== "invited", onSelect: () => setCancelling(r.id) },
+      ];
     const member = people.members.find((m) => m.id === r.id);
     return [
       { label: "Edit access", hidden: !canManage || !member?.canEdit || (!ownerActor && member?.roles.includes("owner")), onSelect: () => setChanging(r.id) },

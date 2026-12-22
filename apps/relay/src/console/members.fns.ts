@@ -12,6 +12,7 @@ import {
   getInvite,
   inviteMember,
   listPeople,
+  reinviteMember,
   removeMember,
   renameTeam,
   setMemberAccess,
@@ -27,6 +28,10 @@ export const fetchPeople = createServerFn({ method: "GET" }).handler(() => read(
 export const inviteMemberFn = createServerFn({ method: "POST" })
   .validator(validate(inviteInput))
   .handler(({ data }) => run(WRITE("invitation", "create"), (p) => inviteMember(env, p, getRequestHeaders(), data)));
+
+export const reinviteMemberFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id })))
+  .handler(({ data }) => run(WRITE("invitation", "create"), (p) => reinviteMember(env, p, getRequestHeaders(), data.id)));
 
 export const suggestMailboxFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ name, domain: z.string().trim().toLowerCase().min(1).max(253) })))

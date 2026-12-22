@@ -1,6 +1,6 @@
 import { env, runInDurableObject, SELF } from "cloudflare:test";
 import { and, eq } from "drizzle-orm";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { requireActor, requireUser } from "../src/console/actor";
 import {
   acceptInvite,
@@ -10,6 +10,7 @@ import {
   getInvite,
   inviteMember,
   listPeople,
+  reinviteMember,
   removeMember,
   renameTeam,
   setTeamMember,
@@ -164,6 +165,24 @@ describe("console members, teams and invites", { timeout: 60_000 }, () => {
 
     const [still] = await db.select().from(invitation).where(eq(invitation.id, id));
     expect(still.status).toBe("pending");
+  });
+
+  it("re-invites an expired invite as a fresh one and refuses one that is still open or another workspace's", async () => {
+    const owner = await workspaceFor("mem-reinv-owner@example.com", "Mem Reinvite Co");
+    const other = await workspaceFor("mem-reinv-other@example.com", "Mem Reinvite Other");
+    const actor = await requireActor(env, headersFor(owner.cookie), INVITE);
+    const { id } = await inviteMember(env, actor, headersFor(owner.cookie), { email: "late@x.test", role: "admin" });
+
+    await expect(reinviteMember(env, actor, headersFor(owner.cookie), id)).rejects.toMatchObject({ status: 400 });
+    await db.update(invitation).set({ expiresAt: new Date(Date.now() - 60_000) }).where(eq(invitation.id, id));
+    const otherActor = await requireActor(env, headersFor(other.cookie), INVITE);
+    await expect(reinviteMember(env, otherActor, headersFor(other.cookie), id)).rejects.toMatchObject({ status: 404 });
+
+    const fresh = await reinviteMember(env, actor, headersFor(owner.cookie), id);
+    expect(fresh.id).not.toBe(id);
+    await vi.waitFor(() => expect(memoryInviteMailer.lastInvite("late@x.test")?.id).toBe(fresh.id));
+    const people = await listPeople(env, actor);
+    expect(people.invites.filter((i) => i.email === "late@x.test" && i.status !== "canceled")).toEqual([expect.objectContaining({ id: fresh.id, status: "pending", role: "admin" })]);
   });
 
   it("refuses to accept an invite signed in as another email", async () => {
