@@ -274,8 +274,9 @@ describe("thread grouping and backfill", () => {
       sql.exec("ALTER TABLE message DROP COLUMN thread_id");
       sql.exec("ALTER TABLE message DROP COLUMN written_by");
       sql.exec("ALTER TABLE message DROP COLUMN content_hash");
+      for (const column of ["section", "tags"]) sql.exec(`ALTER TABLE campaign DROP COLUMN ${column}`);
       state.storage.kv.delete("mail_read_baseline");
-      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 2);
+      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 3);
       const insert = (from: string, rfc: string, inReplyTo: string | null, refs: string | null, at: number, auth: string | null = null) =>
         sql.exec(
           "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at, auth_results) VALUES (?, ?, 'in', 'transactional', 'sent', ?, 'in@thr-bf-spoof.test', 'Topic', ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -312,8 +313,9 @@ describe("thread grouping and backfill", () => {
       sql.exec("ALTER TABLE message DROP COLUMN thread_id");
       sql.exec("ALTER TABLE message DROP COLUMN written_by");
       sql.exec("ALTER TABLE message DROP COLUMN content_hash");
+      for (const column of ["section", "tags"]) sql.exec(`ALTER TABLE campaign DROP COLUMN ${column}`);
       state.storage.kv.delete("mail_read_baseline");
-      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 2);
+      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 3);
 
       sql.exec(
         "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at) VALUES (?, ?, 'in', 'transactional', 'sent', 'c@x.com', 'in@thr-backfill.test', 'Pre', 'One', ?, 'pre1@x', NULL, NULL, 100, 100)",
