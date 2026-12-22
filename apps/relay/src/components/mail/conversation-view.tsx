@@ -68,7 +68,7 @@ export function ConversationView({
 
   if (missing) {
     return (
-      <main className={cn("flex min-h-0 flex-col items-center justify-center p-6", !search.thread && "max-[699px]:hidden")}>
+      <main className={cn("flex min-h-0 flex-col items-center justify-center p-6", !search.thread && "max-[699px]:hidden group-data-[layout=full]/mail:hidden")}>
         <EmptyState
           icon={MailOpenIcon}
           title="Conversation not found"
@@ -80,7 +80,7 @@ export function ConversationView({
 
   if (loading) {
     return (
-      <main aria-label="Conversation" aria-busy className={cn("grid min-h-0 content-start gap-4 p-5", !search.thread && "max-[699px]:hidden")}>
+      <main aria-label="Conversation" aria-busy className={cn("grid min-h-0 content-start gap-4 p-5", !search.thread && "max-[699px]:hidden group-data-[layout=full]/mail:hidden")}>
         <Skeleton className="h-10 w-2/3" />
         <Skeleton className="h-24 w-3/4" />
         <Skeleton className="ml-auto h-20 w-2/3" />
@@ -90,7 +90,7 @@ export function ConversationView({
 
   if (!thread) {
     return (
-      <main className={cn("flex min-h-0 flex-col items-center justify-center p-6", !search.thread && "max-[699px]:hidden")}>
+      <main className={cn("flex min-h-0 flex-col items-center justify-center p-6", !search.thread && "max-[699px]:hidden group-data-[layout=full]/mail:hidden")}>
         <EmptyState
           icon={MailOpenIcon}
           title="Select a conversation"
@@ -108,12 +108,12 @@ export function ConversationView({
   ].filter(Boolean);
 
   return (
-    <main aria-label="Conversation" className={cn("flex min-h-0 flex-col", !search.thread && "max-[699px]:hidden")}>
+    <main aria-label="Conversation" className={cn("flex min-h-0 flex-col", !search.thread && "max-[699px]:hidden group-data-[layout=full]/mail:hidden")}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3">
         <Button
           variant="tertiary"
           size="icon"
-          className="min-[700px]:hidden"
+          className="group-data-[layout=split]/mail:min-[700px]:hidden"
           aria-label="Back to Mail"
           render={
             <Link

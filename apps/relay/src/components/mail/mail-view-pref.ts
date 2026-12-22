@@ -22,3 +22,24 @@ export function useMailView(): [MailViewMode, (mode: MailViewMode) => void] {
   };
   return [mode, choose];
 }
+
+export type MailLayout = "split" | "full";
+
+const LAYOUT_KEY = "relay-mail-layout";
+
+// Split keeps the open conversation beside the list; full gives the list the whole page and opens a conversation on a page of its own, as small screens already do.
+export function useMailLayout(): [MailLayout, (layout: MailLayout) => void] {
+  const [layout, setLayout] = useState<MailLayout>("split");
+  useEffect(() => {
+    try {
+      setLayout(localStorage.getItem(LAYOUT_KEY) === "full" ? "full" : "split");
+    } catch {}
+  }, []);
+  const choose = (next: MailLayout) => {
+    setLayout(next);
+    try {
+      localStorage.setItem(LAYOUT_KEY, next);
+    } catch {}
+  };
+  return [layout, choose];
+}

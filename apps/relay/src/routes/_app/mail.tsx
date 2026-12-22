@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { useEffect, useState } from "react";
 import { ConversationView } from "../../components/mail/conversation-view";
 import { type MailSearch, mailListDeps, parseMailSearch } from "../../components/mail/mail-search";
-import { useMailView } from "../../components/mail/mail-view-pref";
+import { useMailLayout, useMailView } from "../../components/mail/mail-view-pref";
 import { useMailRail } from "../../components/mail/use-mail-rail";
 import { ThreadList } from "../../components/mail/thread-list";
 import { useOpenThread } from "../../components/mail/use-open-thread";
@@ -69,6 +69,7 @@ function MailPage() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [mode, setMode] = useMailView();
+  const [layout, setLayout] = useMailLayout();
   const opened = useOpenThread(search.thread, data);
   const rail = useMailRail(true, search.appId);
 
@@ -95,8 +96,13 @@ function MailPage() {
   return (
     <>
       <PageHeader showTitle={false} />
-      <div className="grid h-[calc(100dvh-3.6rem)] min-h-[28rem] grid-cols-1 overflow-hidden md:h-[calc(100dvh-4.6rem)] min-[700px]:grid-cols-[21rem_minmax(0,1fr)]">
+      <div
+        data-layout={layout}
+        className="group/mail grid h-[calc(100dvh-3.6rem)] min-h-[28rem] grid-cols-1 overflow-hidden md:h-[calc(100dvh-4.6rem)] min-[700px]:grid-cols-[21rem_minmax(0,1fr)] data-[layout=full]:min-[700px]:grid-cols-1"
+      >
         <ThreadList
+          layout={layout}
+          onLayoutChange={setLayout}
           rows={list.rows}
           campaigns={list.campaigns}
           nextCursor={list.nextCursor}

@@ -6,7 +6,7 @@ import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { cn } from "@foundry/ui/cn";
 import { Link, useRouter } from "@tanstack/react-router";
-import { MailIcon, MegaphoneIcon, PencilIcon, RefreshCwIcon } from "lucide-react";
+import { Columns2Icon, MailIcon, Maximize2Icon, MegaphoneIcon, PencilIcon, RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 import type { MailTab } from "../../shared/mail";
 import type { MailRailView, SentCampaignView, ThreadSummaryView } from "../../shared/views";
@@ -19,6 +19,7 @@ import { formatListTime } from "./mail-dates";
 import { MailboxSwitcher } from "./mailbox-switcher";
 import { SwipeRow } from "./swipe-row";
 import type { MailSearch } from "./mail-search";
+import type { MailLayout } from "./mail-view-pref";
 
 export function ThreadList({
   rows,
@@ -32,6 +33,8 @@ export function ThreadList({
   onQueryChange,
   onTabChange,
   rail,
+  layout,
+  onLayoutChange,
 }: {
   rows: ThreadSummaryView[];
   campaigns: SentCampaignView[];
@@ -44,6 +47,8 @@ export function ThreadList({
   onQueryChange: (value: string) => void;
   onTabChange: (tab: MailTab) => void;
   rail: MailRailView | null;
+  layout: MailLayout;
+  onLayoutChange: (layout: MailLayout) => void;
 }) {
   const router = useRouter();
   const [reloading, setReloading] = useState(false);
@@ -61,6 +66,7 @@ export function ThreadList({
     keepShellOnce();
     await router.invalidate();
   };
+  const LayoutIcon = layout === "full" ? Columns2Icon : Maximize2Icon;
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? rows.filter((r) =>
@@ -103,13 +109,13 @@ export function ThreadList({
     <aside
       aria-label="Conversations"
       className={cn(
-        "flex min-h-0 flex-col border-border min-[700px]:border-r",
-        search.thread ? "max-[699px]:hidden" : "flex",
+        "flex min-h-0 flex-col border-border min-[700px]:border-r group-data-[layout=full]/mail:border-r-0",
+        search.thread ? "max-[699px]:hidden group-data-[layout=full]/mail:hidden" : "flex",
       )}
     >
       <div className="grid gap-2.5 border-b border-border p-3">
         <h1 className="text-base font-semibold tracking-tight max-md:sr-only">{search.tab === "sent" ? "Sent" : "Inbox"}</h1>
-        <div className="grid gap-2.5 md:hidden">
+        <div className="grid gap-2.5 md:group-data-[layout=split]/mail:hidden">
           {rail ? <MailboxSwitcher rail={rail} addressId={search.addressId} variant="page" /> : null}
           <Switch
             aria-label="Mail folder"
@@ -127,6 +133,16 @@ export function ThreadList({
           </div>
           <Button type="button" variant="outline" size="icon" aria-label="Reload mail" disabled={reloading} onClick={() => void reload()}>
             <RefreshCwIcon className={cn("size-4", reloading && "animate-spin")} aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={layout === "full" ? "Show the open mail beside the list" : "Open the list on a full page"}
+            className="max-[699px]:hidden"
+            onClick={() => onLayoutChange(layout === "full" ? "split" : "full")}
+          >
+            <LayoutIcon className="size-4" aria-hidden />
           </Button>
           {canCompose ? (
             <Button variant="outline" size="icon" aria-label="New message" className="max-[699px]:hidden" render={<Link to="/mail/new" />}>
