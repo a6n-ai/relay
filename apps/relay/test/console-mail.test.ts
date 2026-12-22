@@ -232,6 +232,15 @@ describe("thread grouping and backfill", () => {
     ]);
     expect((await listThreads(env, t.owner, { tab: "all" })).campaigns).toEqual([]);
     expect((await listThreads(env, t.owner, { tab: "sent", appId: t.appB })).campaigns).toEqual([]);
+
+    const info = await inbox(t.workspaceId, t.appA, "info@sent-camp.test");
+    const other = await inbox(t.workspaceId, t.appA, "other@sent-camp.test");
+    await runInDurableObject(clientFor(env, t.workspaceId), (_instance, state) => {
+      state.storage.sql.exec("UPDATE campaign SET from_email = 'Info@sent-camp.test' WHERE id = 'cmp_sentone0001'");
+    });
+    expect((await listThreads(env, t.owner, { tab: "sent", addressId: info })).campaigns.map((c) => c.id)).toEqual(["cmp_sentone0001"]);
+    expect((await listThreads(env, t.owner, { tab: "sent", addressId: other })).campaigns).toEqual([]);
+    expect((await listThreads(env, t.owner, { tab: "sent" })).campaigns).toHaveLength(1);
   });
 
   it("gathers one customer's campaigns, app mail, replies and our replies into one conversation", async () => {

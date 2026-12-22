@@ -111,9 +111,14 @@ export async function listThreads(
   });
   // Campaign mail has no thread, so Sent lists each sent campaign as one entry on the first page.
   const showCampaigns = q.tab === "sent" && q.cursor === undefined && allows(p.grants ?? [], { campaign: ["read"] });
-  const sentCampaigns = showCampaigns
+  let sentCampaigns = showCampaigns
     ? (await clientFor(env, p.workspaceId).listCampaigns(p.workspaceId, undefined, q.appId, { status: "sent" })).rows
     : [];
+  // A mailbox's Sent holds only what went out from its address; a campaign with no sender of its own belongs to no single mailbox.
+  if (q.addressId && sentCampaigns.length > 0) {
+    const mailbox = (await resolveAddressEmails(env, p.workspaceId, [q.addressId])).get(q.addressId)?.toLowerCase();
+    sentCampaigns = sentCampaigns.filter((c) => mailbox !== undefined && c.fromEmail?.toLowerCase() === mailbox);
+  }
   return {
     rows: views,
     nextCursor,
