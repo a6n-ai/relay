@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { ConversationView } from "../../components/mail/conversation-view";
 import { type MailSearch, mailListDeps, parseMailSearch } from "../../components/mail/mail-search";
 import { useMailLayout, useMailView } from "../../components/mail/mail-view-pref";
+import { CampaignMail } from "../../components/mail/campaign-mail";
+import { LayoutToggle } from "../../components/mail/layout-toggle";
 import { useMailRail } from "../../components/mail/use-mail-rail";
 import { ThreadList } from "../../components/mail/thread-list";
 import { useOpenThread } from "../../components/mail/use-open-thread";
@@ -95,14 +97,12 @@ function MailPage() {
 
   return (
     <>
-      <PageHeader showTitle={false} />
+      <PageHeader showTitle={false} actions={<LayoutToggle layout={layout} onChange={setLayout} />} />
       <div
         data-layout={layout}
         className="group/mail grid h-[calc(100dvh-3.6rem)] min-h-[28rem] grid-cols-1 overflow-hidden md:h-[calc(100dvh-4.6rem)] min-[700px]:grid-cols-[21rem_minmax(0,1fr)] data-[layout=full]:min-[700px]:grid-cols-1"
       >
         <ThreadList
-          layout={layout}
-          onLayoutChange={setLayout}
           rows={list.rows}
           campaigns={list.campaigns}
           nextCursor={list.nextCursor}
@@ -120,6 +120,9 @@ function MailPage() {
             })
           }
         />
+        {search.tab === "campaigns" ? (
+          <CampaignMail search={search} />
+        ) : (
         <ConversationView
           key={thread?.threadId ?? (loading ? `loading-${search.thread}` : missing ? "missing" : "empty")}
           thread={thread}
@@ -136,6 +139,7 @@ function MailPage() {
             return res;
           }}
         />
+        )}
       </div>
     </>
   );

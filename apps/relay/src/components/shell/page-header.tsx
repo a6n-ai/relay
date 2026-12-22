@@ -54,7 +54,10 @@ export function PageHeader({ crumbs, badge, actions, description, showTitle = tr
               ) : null}
             </Breadcrumb>
           </div>
-          <AddNewMenu />
+          <div className="flex items-center gap-1">
+            {showTitle ? null : actions}
+            <AddNewMenu />
+          </div>
         </div>
       </header>
       {showTitle && title ? <PageTitle title={title} description={description ?? page?.copy} badge={badge} actions={actions} /> : null}

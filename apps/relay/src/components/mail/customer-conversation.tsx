@@ -105,7 +105,7 @@ export function CustomerConversation({
   const [labelling, setLabelling] = useState(false);
   if (!openEmail) {
     return (
-      <section className="hidden min-[700px]:grid min-[700px]:place-items-center">
+      <section className="hidden min-[700px]:grid min-[700px]:place-items-center group-data-[layout=full]/mail:hidden">
         <EmptyState icon={UsersIcon} title="Select a customer" description="Choose a customer to see everything sent to and received from them." />
       </section>
     );
@@ -113,7 +113,7 @@ export function CustomerConversation({
   return (
     <section className="flex min-h-0 flex-col" aria-label="Customer conversation">
       <div className="flex items-center gap-2.5 border-b border-border p-3">
-        <Button variant="ghost" size="icon" aria-label="Back to customers" className="min-[700px]:hidden" render={<Link to="/mail/customers" search={backSearch} />}>
+        <Button variant="ghost" size="icon" aria-label="Back to customers" className="group-data-[layout=split]/mail:min-[700px]:hidden" render={<Link to="/mail/customers" search={backSearch} />}>
           <ArrowLeftIcon className="size-4" aria-hidden />
         </Button>
         <Avatar size={32} username={customer?.name || openEmail} className="shrink-0" />

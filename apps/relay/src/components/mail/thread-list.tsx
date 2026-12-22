@@ -6,7 +6,7 @@ import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { cn } from "@foundry/ui/cn";
 import { Link, useRouter } from "@tanstack/react-router";
-import { Columns2Icon, MailIcon, Maximize2Icon, MegaphoneIcon, PencilIcon, RefreshCwIcon } from "lucide-react";
+import { MailIcon, MegaphoneIcon, PencilIcon, RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 import type { MailTab } from "../../shared/mail";
 import type { MailRailView, SentCampaignView, ThreadSummaryView } from "../../shared/views";
@@ -19,7 +19,6 @@ import { formatListTime } from "./mail-dates";
 import { MailboxSwitcher } from "./mailbox-switcher";
 import { SwipeRow } from "./swipe-row";
 import type { MailSearch } from "./mail-search";
-import type { MailLayout } from "./mail-view-pref";
 
 export function ThreadList({
   rows,
@@ -33,8 +32,6 @@ export function ThreadList({
   onQueryChange,
   onTabChange,
   rail,
-  layout,
-  onLayoutChange,
 }: {
   rows: ThreadSummaryView[];
   campaigns: SentCampaignView[];
@@ -47,8 +44,6 @@ export function ThreadList({
   onQueryChange: (value: string) => void;
   onTabChange: (tab: MailTab) => void;
   rail: MailRailView | null;
-  layout: MailLayout;
-  onLayoutChange: (layout: MailLayout) => void;
 }) {
   const router = useRouter();
   const [reloading, setReloading] = useState(false);
@@ -66,7 +61,6 @@ export function ThreadList({
     keepShellOnce();
     await router.invalidate();
   };
-  const LayoutIcon = layout === "full" ? Columns2Icon : Maximize2Icon;
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? rows.filter((r) =>
@@ -95,6 +89,8 @@ export function ThreadList({
       />
     ) : search.tab === "unread" ? (
       <EmptyState icon={MailIcon} title="All caught up" description="No unread conversations." />
+    ) : search.tab === "campaigns" ? (
+      <EmptyState icon={MegaphoneIcon} title="No campaigns sent yet" description="Each campaign you send shows up here as one email." />
     ) : search.tab === "sent" ? (
       <EmptyState
         icon={MailIcon}
@@ -110,21 +106,22 @@ export function ThreadList({
       aria-label="Conversations"
       className={cn(
         "flex min-h-0 flex-col border-border min-[700px]:border-r group-data-[layout=full]/mail:border-r-0",
-        search.thread ? "max-[699px]:hidden group-data-[layout=full]/mail:hidden" : "flex",
+        search.thread || search.campaign ? "max-[699px]:hidden group-data-[layout=full]/mail:hidden" : "flex",
       )}
     >
       <div className="grid gap-2.5 border-b border-border p-3">
-        <h1 className="text-base font-semibold tracking-tight max-md:sr-only">{search.tab === "sent" ? "Sent" : "Inbox"}</h1>
-        <div className="grid gap-2.5 md:group-data-[layout=split]/mail:hidden">
+        <h1 className="text-base font-semibold tracking-tight max-md:sr-only">{search.tab === "sent" ? "Sent" : search.tab === "campaigns" ? "Campaigns" : "Inbox"}</h1>
+        <div className="grid gap-2.5 md:hidden">
           {rail ? <MailboxSwitcher rail={rail} addressId={search.addressId} variant="page" /> : null}
           <Switch
             aria-label="Mail folder"
-            value={search.tab === "sent" ? "sent" : "inbox"}
-            onChange={(next) => onTabChange(next === "sent" ? "sent" : "all")}
+            value={search.tab === "sent" ? "sent" : search.tab === "campaigns" ? "campaigns" : "inbox"}
+            onChange={(next) => onTabChange(next === "sent" ? "sent" : next === "campaigns" ? "campaigns" : "all")}
             fullWidth
           >
             <SwitchControl value="inbox" label="Inbox" />
             <SwitchControl value="sent" label="Sent" />
+            <SwitchControl value="campaigns" label="Campaigns" />
           </Switch>
         </div>
         <div className="flex items-center gap-2">
@@ -134,23 +131,13 @@ export function ThreadList({
           <Button type="button" variant="outline" size="icon" aria-label="Reload mail" disabled={reloading} onClick={() => void reload()}>
             <RefreshCwIcon className={cn("size-4", reloading && "animate-spin")} aria-hidden />
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label={layout === "full" ? "Show the open mail beside the list" : "Open the list on a full page"}
-            className="max-[699px]:hidden"
-            onClick={() => onLayoutChange(layout === "full" ? "split" : "full")}
-          >
-            <LayoutIcon className="size-4" aria-hidden />
-          </Button>
           {canCompose ? (
             <Button variant="outline" size="icon" aria-label="New message" className="max-[699px]:hidden" render={<Link to="/mail/new" />}>
               <PencilIcon className="size-4" aria-hidden />
             </Button>
           ) : null}
         </div>
-        {search.tab === "sent" ? null : (
+        {search.tab === "sent" || search.tab === "campaigns" ? null : (
           <Switch aria-label="Mail view" value={search.tab} onChange={(next) => onTabChange(next as MailTab)} fullWidth>
             <SwitchControl value="all" label="All" />
             <SwitchControl value="unread">
@@ -189,10 +176,11 @@ export function ThreadList({
                 return (
                   <li key={`campaign-${campaign.id}`}>
                     <Link
-                      to="/campaigns/$campaignId"
-                      params={{ campaignId: campaign.id }}
-                      search={{ appId: campaign.appId }}
-                      className={cn(focusRingSoft, "flex items-start gap-2.5 px-3 py-3 text-left hover:bg-muted/50")}
+                      {...(search.tab === "campaigns"
+                        ? { to: "/mail" as const, search: { tab: "campaigns" as const, appId: search.appId, addressId: search.addressId, campaign: campaign.id } }
+                        : { to: "/campaigns/$campaignId" as const, params: { campaignId: campaign.id }, search: { appId: campaign.appId } })}
+                      aria-current={search.campaign === campaign.id ? "true" : undefined}
+                      className={cn(focusRingSoft, "flex items-start gap-2.5 px-3 py-3 text-left hover:bg-muted/50", search.campaign === campaign.id && "bg-muted")}
                     >
                       <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
                         <MegaphoneIcon className="size-4" aria-hidden />

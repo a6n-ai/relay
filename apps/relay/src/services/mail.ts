@@ -79,12 +79,11 @@ export async function listThreads(
   requireMailboxRead(p);
   if (q.cursor !== undefined && !decodeCursor(q.cursor)) throw new RelayError("invalid cursor");
   const access = await messageAccess(env, p);
-  const { rows, nextCursor, unreadCount } = await clientFor(env, p.workspaceId).listThreads(
-    p.workspaceId,
-    p.userId,
-    q,
-    access,
-  );
+  // The Campaigns tab lists campaign emails only; there are no conversations to read for it.
+  const found = q.tab === "campaigns" ? null : await clientFor(env, p.workspaceId).listThreads(p.workspaceId, p.userId, q, access);
+  const rows = found?.rows ?? [];
+  const nextCursor = found?.nextCursor ?? null;
+  const unreadCount = found?.unreadCount ?? 0;
   const addresses = await resolveAddressEmails(
     env,
     p.workspaceId,
@@ -110,7 +109,7 @@ export async function listThreads(
     };
   });
   // Campaign mail has no thread, so Sent lists each sent campaign as one entry on the first page.
-  const showCampaigns = q.tab === "sent" && q.cursor === undefined && allows(p.grants ?? [], { campaign: ["read"] });
+  const showCampaigns = (q.tab === "sent" || q.tab === "campaigns") && q.cursor === undefined && allows(p.grants ?? [], { campaign: ["read"] });
   let sentCampaigns: (SentCampaignView & { fromEmail: string | null })[] = showCampaigns
     ? await clientFor(env, p.workspaceId).listSentCampaigns(p.workspaceId, q.appId)
     : [];

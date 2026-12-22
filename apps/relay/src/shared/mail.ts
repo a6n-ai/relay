@@ -11,5 +11,5 @@ export const MAILBOX_RECEIVED = "mailbox.received";
 export const WEBHOOK_EVENTS = [MAILBOX_RECEIVED] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
 
-export const MAIL_TABS = ["all", "unread", "sent"] as const;
+export const MAIL_TABS = ["all", "unread", "sent", "campaigns"] as const;
 export type MailTab = (typeof MAIL_TABS)[number];

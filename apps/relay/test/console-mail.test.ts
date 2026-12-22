@@ -243,6 +243,12 @@ describe("thread grouping and backfill", () => {
     expect((await listThreads(env, t.owner, { tab: "sent", addressId: info })).campaigns.map((c) => c.id)).toEqual(["cmp_sentone0001"]);
     expect((await listThreads(env, t.owner, { tab: "sent", addressId: other })).campaigns).toEqual([]);
     expect((await listThreads(env, t.owner, { tab: "sent" })).campaigns).toHaveLength(1);
+
+    const tab = await listThreads(env, t.owner, { tab: "campaigns" });
+    expect(tab.rows).toEqual([]);
+    expect(tab.nextCursor).toBeNull();
+    expect(tab.campaigns.map((c) => c.id)).toEqual(["cmp_sentone0001"]);
+    expect((await listThreads(env, t.owner, { tab: "campaigns", addressId: other })).campaigns).toEqual([]);
   });
 
   it("gathers one customer's campaigns, app mail, replies and our replies into one conversation", async () => {

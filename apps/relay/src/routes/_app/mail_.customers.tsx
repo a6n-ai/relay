@@ -11,6 +11,8 @@ import { CustomerConversation } from "../../components/mail/customer-conversatio
 import { focusRingSoft } from "../../components/lib/focus";
 import { str, trimmed } from "../../components/lib/route-search";
 import { formatListTime } from "../../components/mail/mail-dates";
+import { LayoutToggle } from "../../components/mail/layout-toggle";
+import { useMailLayout } from "../../components/mail/mail-view-pref";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { LoadMore } from "../../components/page/load-more";
 import { PageDenied } from "../../components/page/page-denied";
@@ -55,6 +57,7 @@ function CustomersPage() {
   const [detail, setDetail] = useState<{ email: string; data: Detail | null } | null>(null);
   const open = search.c;
   const [version, setVersion] = useState(0);
+  const [layout, setLayout] = useMailLayout();
 
   useEffect(() => {
     if (!open) return;
@@ -80,9 +83,18 @@ function CustomersPage() {
   const current = open && detail?.email === open ? detail.data : null;
   return (
     <>
-      <PageHeader showTitle={false} />
-      <div className="grid h-[calc(100dvh-3.6rem)] min-h-[28rem] grid-cols-1 overflow-hidden md:h-[calc(100dvh-4.6rem)] min-[700px]:grid-cols-[21rem_minmax(0,1fr)]">
-        <aside aria-label="Customers" className={cn("flex min-h-0 flex-col border-border min-[700px]:border-r", open ? "max-[699px]:hidden" : "flex")}>
+      <PageHeader showTitle={false} actions={<LayoutToggle layout={layout} onChange={setLayout} />} />
+      <div
+        data-layout={layout}
+        className="group/mail grid h-[calc(100dvh-3.6rem)] min-h-[28rem] grid-cols-1 overflow-hidden md:h-[calc(100dvh-4.6rem)] min-[700px]:grid-cols-[21rem_minmax(0,1fr)] data-[layout=full]:min-[700px]:grid-cols-1"
+      >
+        <aside
+          aria-label="Customers"
+          className={cn(
+            "flex min-h-0 flex-col border-border min-[700px]:border-r group-data-[layout=full]/mail:border-r-0",
+            open ? "max-[699px]:hidden group-data-[layout=full]/mail:hidden" : "flex",
+          )}
+        >
           <div className="grid gap-2.5 border-b border-border p-3">
             <h1 className="text-base font-semibold tracking-tight max-md:sr-only">Customers</h1>
             <div className="flex items-center gap-2">
