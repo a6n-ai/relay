@@ -70,8 +70,7 @@ describe("workspace overview", { timeout: 60_000 }, () => {
     const res = await SELF.fetch(`${ORIGIN}/`, { redirect: "manual", headers: { cookie: owner } });
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain("10,000");
-    expect(html).toMatch(/>5</);
+    expect(html).toContain("5 of 10,000");
   });
 
   it("names the month and days, and shows delivery and bounce rates", async () => {
