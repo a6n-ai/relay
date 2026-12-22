@@ -30,4 +30,21 @@ export function profileFor(country: string | null | undefined): CountryProfile {
   return isCountry(code) ? PROFILES[code] : PROFILES.OTHER;
 }
 
+const DAY_MS = 86_400_000;
+const EXPRESS_SOURCES = ["express_optin", "event_signup"];
+const ALL_SOURCES = [...EXPRESS_SOURCES, "purchase", "import_other"];
+// Compared with consent_at: a purchase-sourced contact older than this is not mailed. Beyond any real timestamp means never valid.
+const NEVER_VALID = Number.MAX_SAFE_INTEGER;
+
+export type ConsentPolicy = { sources: string[]; purchaseCutoff: number };
+
+// Which list consent sources may receive marketing, and how far back a purchase still counts. Opt-out countries (US) mail everyone
+// until they unsubscribe; Canada keeps the 2-year implied-consent window; the rest accept only a recorded yes.
+export function consentPolicy(country: string | null | undefined, now: number): ConsentPolicy {
+  const p = profileFor(country);
+  if (p.marketing === "opt-out") return { sources: ALL_SOURCES, purchaseCutoff: 0 };
+  if (p.impliedConsentDays != null) return { sources: ALL_SOURCES, purchaseCutoff: now - p.impliedConsentDays * DAY_MS };
+  return { sources: EXPRESS_SOURCES, purchaseCutoff: NEVER_VALID };
+}
+
 export const countryOptions = COUNTRIES.map((c) => ({ value: c, label: PROFILES[c].name }));

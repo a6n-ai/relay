@@ -1,5 +1,5 @@
 import { campaignProblems, type CampaignProblem } from "../shared/campaign-problems";
-import { IMPLIED_CONSENT_MS } from "../core/campaigns";
+import { consentPolicy } from "../shared/countries";
 import { contactValues } from "../shared/merge";
 import type { ResolvedSendInput } from "../shared/schemas";
 import { newId } from "../shared/ids";
@@ -22,6 +22,7 @@ type AutomationDeps = {
   senderRetried: Set<string>;
   unknownFailures: Map<string, number>;
   postalAddress: string | null;
+  country?: string;
 };
 
 const HOUR_MS = 3_600_000;
@@ -263,6 +264,7 @@ export async function runDueAutomationRows(
   let sent = 0;
   let skipped = 0;
   let blocked = false;
+  const policy = consentPolicy(deps.country, now);
   for (const run of due) {
     // Checked before any send: a removed or lapsed contact is skipped, never mailed.
     const member = sql
@@ -273,7 +275,7 @@ export async function runDueAutomationRows(
         run.email,
       )
       .toArray()[0];
-    const reason = !member ? "left_list" : member.consentSource === "purchase" && member.consentAt < now - IMPLIED_CONSENT_MS ? "consent_lapsed" : null;
+    const reason = !member ? "left_list" : !policy.sources.includes(member.consentSource) || (member.consentSource === "purchase" && member.consentAt < policy.purchaseCutoff) ? "consent_lapsed" : null;
     if (!member || reason) {
       markRun(sql, run, "skipped", { error: reason ?? "left_list" });
       skipped += 1;

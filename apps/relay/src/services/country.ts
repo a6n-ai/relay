@@ -2,6 +2,7 @@ import { getWorkspaceProfile, updateWorkspaceProfile } from "../core/workspace-p
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
 import { isCountry, profileFor, type CountryProfile } from "../shared/countries";
+import { refreshWorkspaceLimits } from "./limits";
 import { audit, type Principal } from "./principal";
 
 export async function getCountry(env: Env, p: Principal): Promise<CountryProfile> {
@@ -14,6 +15,7 @@ export async function setMailingCountry(env: Env, p: Principal, code: string): P
   const before = (await getWorkspaceProfile(env, p.workspaceId)).mailingCountry;
   if (before !== code) {
     await updateWorkspaceProfile(env, p.workspaceId, { mailingCountry: code });
+    await refreshWorkspaceLimits(env, p.workspaceId);
     await audit(env, p, "workspace.country", p.workspaceId, { from: before, to: code });
   }
   return profileFor(code);

@@ -290,7 +290,7 @@ export function CampaignEditor({
                   ))}
                   {audience ? (
                     <p className="text-sm text-muted-foreground tabular-nums">
-                      {audience.sendable} will receive this ({audience.suppressed} suppressed, {audience.lapsed} lapsed)
+                      {audience.sendable} will receive this ({audience.suppressed} suppressed, {audience.lapsed} without current consent)
                     </p>
                   ) : null}
                 </>

@@ -3,7 +3,8 @@ import { DurableObject } from "cloudflare:workers";
 import { ownedBy, ownedRaw, r2Keys } from "../core/r2-keys";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql, type SQLWrapper } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
-import { brandDomain, IMPLIED_CONSENT_MS } from "../core/campaigns";
+import { brandDomain } from "../core/campaigns";
+import { consentPolicy } from "../shared/countries";
 import { withFooter } from "@relay/email/footer";
 import { campaignProblems, type CampaignProblem } from "../shared/campaign-problems";
 import { CHUNK_SIZE, ENQUEUE_BATCH } from "../core/campaign-run";
@@ -35,7 +36,7 @@ import { blockSummaryRows, listBlockRows } from "./blocks";
 import { senderUses } from "./sender-uses";
 import { appHistory, deleteAppData, type AppHistory } from "./app-history";
 import { describeError } from "../core/log";
-import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, listSentCampaignRows, previewAudienceRows, recipientQuery, updateCampaignRow, type CampaignListFilter, type CampaignPatch, type CampaignSummary } from "./campaigns";
+import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, listSentCampaignRows, previewAudienceRows, recipientQuery, consentParams, updateCampaignRow, type CampaignListFilter, type CampaignPatch, type CampaignSummary } from "./campaigns";
 import { CLIENT_MIGRATIONS, migrate } from "./migrations";
 import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, updateMemberRow, updateListRow, type ImportResult, type ListInput } from "./lists";
 import { maskEmails } from "../core/mask-emails";
@@ -778,6 +779,7 @@ export class ClientDO extends DurableObject<Env> {
     const gate = await this.runGate(workspaceId, id, runSeq, campaign, now);
     if (!gate) return stopped();
     const { limits, sender, rate } = gate;
+    const policy = consentPolicy(limits.country, now);
     let cursor = campaign.cursor ?? "";
     for (let sub = 0; sub < CHUNK_SIZE / ENQUEUE_BATCH; sub++) {
       if (!live()) return stopped();
@@ -786,7 +788,7 @@ export class ClientDO extends DurableObject<Env> {
           `SELECT email, firstName, lastName FROM (${recipientQuery()}) WHERE email > ? ORDER BY email LIMIT ?`,
           campaign.appId,
           campaign.listIds,
-          now - IMPLIED_CONSENT_MS,
+          ...consentParams(policy),
           cursor,
           ENQUEUE_BATCH,
         )
@@ -893,7 +895,8 @@ export class ClientDO extends DurableObject<Env> {
     now = Date.now(),
   ): Promise<AudiencePreview> {
     await this.ready(workspaceId);
-    return previewAudienceRows(this.ctx.storage.sql, appId, listIds, fromEmail, (email) => this.suppressed(email, "marketing"), now);
+    const policy = consentPolicy((await this.limitsOrThrow(workspaceId)).country, now);
+    return previewAudienceRows(this.ctx.storage.sql, appId, listIds, fromEmail, (email) => this.suppressed(email, "marketing"), policy);
   }
 
   async listWebhookDeliveries(
@@ -1645,7 +1648,7 @@ export class ClientDO extends DurableObject<Env> {
     const cached = this.ctx.storage.kv.get<WorkspaceLimits>(LIMITS_KEY);
     const age = cached ? Date.now() - cached.fetchedAt : Infinity;
     const senderMiss = forSender !== undefined && !cached?.senders[forSender];
-    const fromSnapshot = (snapshot: WorkspaceLimits) => ({ ...snapshot, postalAddress: snapshot.postalAddress ?? null });
+    const fromSnapshot = (snapshot: WorkspaceLimits) => ({ ...snapshot, postalAddress: snapshot.postalAddress ?? null, country: snapshot.country ?? "CA" });
     if (cached && age < LIMITS_TTL_MS && !(senderMiss && age > SENDER_RETRY_MS)) return fromSnapshot(cached);
     try {
       return await this.loadLimits(workspaceId);
@@ -1893,6 +1896,7 @@ export class ClientDO extends DurableObject<Env> {
     const gate = await this.runGate(workspaceId, id, runSeq, campaign, now);
     if (!gate) return stopped();
     const { limits, sender, rate } = gate;
+    const policy = consentPolicy(limits.country, now);
     const seen = new Set<string>();
     const rows: EnqueueRow[] = [];
     for (const r of page.recipients) {
@@ -1903,7 +1907,7 @@ export class ClientDO extends DurableObject<Env> {
         firstName: r.firstName ?? null,
         lastName: r.lastName ?? null,
         data: r.data,
-        lapsed: r.consent === "implied" && r.consentAt < now - IMPLIED_CONSENT_MS,
+        lapsed: r.consent === "implied" && r.consentAt < policy.purchaseCutoff,
       });
     }
     for (let i = 0; i < rows.length; i += ENQUEUE_BATCH) {
@@ -2053,6 +2057,7 @@ export class ClientDO extends DurableObject<Env> {
         render: (appId, templateId, values) => this.renderOrRefuse(appId, templateId, values),
         refreshLimits: () => this.loadLimits(workspaceId),
         postalAddress: limits.postalAddress,
+        country: limits.country,
       },
       now,
     );

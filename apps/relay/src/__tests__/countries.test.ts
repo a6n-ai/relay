@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COUNTRIES, countryOptions, isCountry, profileFor } from "../shared/countries";
+import { COUNTRIES, consentPolicy, countryOptions, isCountry, profileFor } from "../shared/countries";
 
 describe("countries", () => {
   it("knows the four launch countries and nothing else", () => {
@@ -21,5 +21,13 @@ describe("countries", () => {
   it("falls back to the strictest rules for a missing or unknown country, and ignores case", () => {
     for (const unknown of [null, undefined, "", "XX", "GB"]) expect(profileFor(unknown)).toMatchObject({ code: "OTHER", marketing: "opt-in", impliedConsentDays: null });
     expect(profileFor(" ae ").code).toBe("AE");
+  });
+
+  it("sets the consent policy per country", () => {
+    const now = 1_000_000_000_000;
+    expect(consentPolicy("CA", now)).toMatchObject({ purchaseCutoff: now - 730 * 86_400_000 });
+    expect(consentPolicy("CA", now).sources).toContain("import_other");
+    expect(consentPolicy("US", now).purchaseCutoff).toBe(0);
+    for (const c of ["IN", "AE", "XX", null]) expect(consentPolicy(c, now)).toEqual({ sources: ["express_optin", "event_signup"], purchaseCutoff: Number.MAX_SAFE_INTEGER });
   });
 });

@@ -1,4 +1,5 @@
-import { brandDomain, IMPLIED_CONSENT_MS } from "../core/campaigns";
+import { brandDomain } from "../core/campaigns";
+import type { ConsentPolicy } from "../shared/countries";
 import { newId } from "../shared/ids";
 import { keysetBefore, keysetSlice, parseCursor } from "../core/cursor";
 import { getTemplateRow } from "./templates";
@@ -25,11 +26,15 @@ function parse<T extends { listIds: string; tags: string }>(r: T): Omit<T, "list
 export const cleanTags = (tags: string[]): string[] => [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))];
 export const cleanSection = (s: string | null): string | null => s?.trim() || null;
 
-// Distinct subscribed emails across the lists. A purchase-sourced row older than the implied-consent window does not count.
+// Distinct subscribed emails across the lists. The workspace's consent policy decides which list sources count and how old a purchase may be.
+// Bind these after the app id and list ids, in this order.
+export const consentParams = (policy: ConsentPolicy): [string, number] => [JSON.stringify(policy.sources), policy.purchaseCutoff];
+
 export function recipientQuery(): string {
   return `SELECT m.email AS email, max(m.first_name) AS firstName, max(m.last_name) AS lastName
     FROM contact_list_member m JOIN contact_list l ON l.id = m.list_id
     WHERE m.app_id = ? AND m.list_id IN (SELECT value FROM json_each(?))
+      AND l.consent_source IN (SELECT value FROM json_each(?))
       AND NOT (l.consent_source = 'purchase' AND m.consent_at < ?)
     GROUP BY m.email ORDER BY m.email`;
 }
@@ -206,7 +211,7 @@ export function previewAudienceRows(
   listIds: string[],
   fromEmail: string | null,
   isSuppressed: (email: string) => boolean,
-  now: number,
+  policy: ConsentPolicy,
 ): AudiencePreview {
   const ids = JSON.stringify([...new Set(listIds)]);
   const members = sql
@@ -216,7 +221,7 @@ export function previewAudienceRows(
       ids,
     )
     .one().n;
-  const eligible = sql.exec<{ email: string }>(recipientQuery(), appId, ids, now - IMPLIED_CONSENT_MS).toArray();
+  const eligible = sql.exec<{ email: string }>(recipientQuery(), appId, ids, ...consentParams(policy)).toArray();
   // shortcut: one suppression lookup per eligible email; replace with a join if previews of very large lists hit DO CPU limits.
   const optedOut = new Set(
     fromEmail === null
