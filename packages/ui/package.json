@@ -24,6 +24,7 @@
     "@relay/email": "workspace:*",
     "@relay/sdk": "workspace:*",
     "codemirror": "^6.0.2",
+    "lucide-react": "^1.88.0",
     "prettier": "^3.9.10"
   },
   "peerDependencies": {
