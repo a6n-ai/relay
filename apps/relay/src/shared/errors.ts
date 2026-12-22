@@ -78,6 +78,8 @@ export const ERRORS = {
   "could not resume": { status: 503, copy: "The campaign could not be resumed. Try again in a moment." },
   quota_exceeded: { status: 429, copy: "This workspace has used its monthly send limit. Try again next month." },
   sender_not_verified: { status: 422, copy: "Choose a From address on a verified domain." },
+  complaint_rate_high: { status: 409, copy: "Paused: too many people marked this as spam. Check who is on the list and why you are mailing them before you resume." },
+  bounce_rate_high: { status: 409, copy: "Paused: too many addresses bounced. Clean the list before you resume." },
   workspace_suspended: { status: 403, copy: "This workspace is suspended, so sending is paused." },
   "unknown list": { status: 400, copy: "That list no longer exists. Refresh and try again." },
   "unknown template": { status: 400, copy: "That template no longer exists. Refresh and try again." },

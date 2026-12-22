@@ -5,6 +5,7 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql, t
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { brandDomain } from "../core/campaigns";
 import { consentPolicy } from "../shared/countries";
+import { unhealthyReason } from "../core/reputation";
 import { withFooter } from "@relay/email/footer";
 import { campaignProblems, type CampaignProblem } from "../shared/campaign-problems";
 import { CHUNK_SIZE, ENQUEUE_BATCH } from "../core/campaign-run";
@@ -1428,11 +1429,17 @@ export class ClientDO extends DurableObject<Env> {
         break;
       case "Bounce":
         usage.bounced = 1;
-        if (firstOf("Bounce")) bumpCampaign(this.ctx.storage.sql, row.campaignId, { bounced: 1 });
+        if (firstOf("Bounce")) {
+          bumpCampaign(this.ctx.storage.sql, row.campaignId, { bounced: 1 });
+          this.pauseIfUnhealthy(row.campaignId);
+        }
         if (job.bounceType === "Permanent") for (const r of job.recipients) this.writeSuppression(r, "bounce");
         break;
       case "Complaint":
-        if (firstOf("Complaint")) bumpCampaign(this.ctx.storage.sql, row.campaignId, { complained: 1 });
+        if (firstOf("Complaint")) {
+          bumpCampaign(this.ctx.storage.sql, row.campaignId, { complained: 1 });
+          this.pauseIfUnhealthy(row.campaignId);
+        }
         for (const r of job.recipients) this.writeSuppression(r, "complaint");
         break;
     }
@@ -1837,6 +1844,15 @@ export class ClientDO extends DurableObject<Env> {
   private runIsLive(id: string, runSeq: number): boolean {
     const head = this.campaignHead(id);
     return head !== undefined && head.status === "sending" && head.runSeq === runSeq;
+  }
+
+  // Messages already queued still go out; this stops the run from enqueuing more. Must run inside transactionSync.
+  private pauseIfUnhealthy(campaignId: string | null): void {
+    if (!campaignId) return;
+    const sql = this.ctx.storage.sql;
+    const c = sql.exec<{ sent: number; bounced: number; complained: number }>("SELECT sent, bounced, complained FROM campaign WHERE id = ? AND status = 'sending'", campaignId).toArray()[0];
+    const reason = c && unhealthyReason(c);
+    if (reason) sql.exec("UPDATE campaign SET status = 'paused', error = ?, updated_at = ? WHERE id = ? AND status = 'sending'", reason, Date.now(), campaignId);
   }
 
   // Pauses only the run that is still sending: a newer run or a manual pause stays as it is.

@@ -203,6 +203,46 @@ describe("campaign live counters", () => {
     return { ws, stub, id: c.id, msgs };
   }
 
+  async function sentPair(name: string) {
+    const c = await queuedCampaign(name);
+    for (const i of [0, 1]) {
+      await c.stub.claimSend(c.ws, c.msgs[i].id);
+      await c.stub.markSent(c.ws, c.msgs[i].id, `ses-${i}`);
+    }
+    const ev = (i: number, type: SesEventJob["type"], sns: string, extra: Partial<SesEventJob> = {}): SesEventJob => ({
+      workspaceId: c.ws,
+      messageId: c.msgs[i].id,
+      sesMessageId: `ses-${i}`,
+      snsMessageId: sns,
+      type,
+      occurredAt: 1,
+      recipients: [c.msgs[i].email],
+      ...extra,
+    });
+    const setCounters = (set: string) => runInDurableObject(c.stub, (_i, state) => void state.storage.sql.exec(`UPDATE campaign SET ${set} WHERE id = ?`, c.id));
+    // The chunk already finished the run (one page of recipients); put it back to sending, as a run still in flight would be.
+    await setCounters("status = 'sending'");
+    return { ...c, ev, setCounters };
+  }
+
+  it("pauses a sending campaign when complaints pass 0.1% on a real sample, and not before", async () => {
+    const { ws, stub, id, ev, setCounters } = await sentPair("health-complaint");
+    await stub.applySesEvents(ws, [ev(0, "Complaint", "k0")]);
+    expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "sending" });
+    await setCounters("sent = 1000");
+    await stub.applySesEvents(ws, [ev(1, "Complaint", "k1")]);
+    expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "paused", error: "complaint_rate_high" });
+  });
+
+  it("pauses when bounces pass 5%, and keeps sending at exactly 5%", async () => {
+    const { ws, stub, id, ev, setCounters } = await sentPair("health-bounce");
+    await setCounters("sent = 1000, bounced = 49");
+    await stub.applySesEvents(ws, [ev(0, "Bounce", "b0", { bounceType: "Transient" })]);
+    expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "sending" });
+    await stub.applySesEvents(ws, [ev(1, "Bounce", "b1", { bounceType: "Transient" })]);
+    expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "paused", error: "bounce_rate_high" });
+  });
+
   it("bumps each counter once per message and matches a recount", async () => {
     const { ws, stub, id, msgs } = await queuedCampaign("main");
     for (const i of [0, 1, 2, 3]) {
