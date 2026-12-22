@@ -19,6 +19,8 @@ export type CampaignView = {
   listIds: string[];
   audienceKind: "lists" | "hook";
   audienceQuery: string | null;
+  section: string | null;
+  tags: string[];
   scheduledAt: number | null;
   runSeq: number;
   startedAt: number | null;

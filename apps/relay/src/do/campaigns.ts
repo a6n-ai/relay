@@ -8,18 +8,22 @@ import { RelayError } from "../shared/errors";
 
 export type CampaignSummary = Omit<CampaignView, "html" | "text">;
 export type CampaignListFilter = { q?: string; status?: CampaignView["status"] };
-export type CampaignPatch = Partial<Pick<CampaignView, "name" | "fromEmail" | "subject" | "html" | "text" | "listIds" | "audienceKind" | "audienceQuery">>;
+export type CampaignPatch = Partial<Pick<CampaignView, "name" | "fromEmail" | "subject" | "html" | "text" | "listIds" | "audienceKind" | "audienceQuery" | "section" | "tags">>;
 
-const SUMMARY_COLUMNS = `id, app_id AS appId, name, status, from_email AS fromEmail, subject, list_ids AS listIds, audience_kind AS audienceKind, audience_query AS audienceQuery,
+const SUMMARY_COLUMNS = `id, app_id AS appId, name, status, from_email AS fromEmail, subject, list_ids AS listIds, audience_kind AS audienceKind, audience_query AS audienceQuery, section, tags,
   scheduled_at AS scheduledAt, run_seq AS runSeq, started_at AS startedAt, finished_at AS finishedAt, recipients, error,
   created_at AS createdAt, updated_at AS updatedAt`;
 const VIEW_COLUMNS = `${SUMMARY_COLUMNS}, html, text`;
 
-type Raw<T> = Omit<T, "listIds"> & { listIds: string };
+type Raw<T> = Omit<T, "listIds" | "tags"> & { listIds: string; tags: string };
 
-function parse<T extends { listIds: string }>(r: T): Omit<T, "listIds"> & { listIds: string[] } {
-  return { ...r, listIds: JSON.parse(r.listIds) as string[] };
+function parse<T extends { listIds: string; tags: string }>(r: T): Omit<T, "listIds" | "tags"> & { listIds: string[]; tags: string[] } {
+  return { ...r, listIds: JSON.parse(r.listIds) as string[], tags: JSON.parse(r.tags) as string[] };
 }
+
+// Tags are lower-case and unique so "Offer" and "offer" are one tag; a blank section clears it.
+const cleanTags = (tags: string[]): string[] => [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))];
+const cleanSection = (s: string | null): string | null => s?.trim() || null;
 
 // Distinct subscribed emails across the lists. A purchase-sourced row older than the implied-consent window does not count.
 export function recipientQuery(): string {
@@ -141,7 +145,9 @@ export function listCampaignRows(
 export function updateCampaignRow(sql: SqlStorage, id: string, patch: CampaignPatch): CampaignView {
   const current = getCampaignRow(sql, id);
   if (!current) throw new RelayError("not found");
-  if (current.status !== "draft") throw new RelayError("campaign not editable");
+  // Labels only organise a campaign, so a sent one can still be filed.
+  const labelsOnly = Object.keys(patch).every((k) => k === "section" || k === "tags");
+  if (current.status !== "draft" && !labelsOnly) throw new RelayError("campaign not editable");
   const audienceKind = patch.audienceKind ?? current.audienceKind;
   // A hook audience names no lists, so switching to it clears them.
   const listIds = audienceKind === "hook" ? [] : patch.listIds ? [...new Set(patch.listIds)] : current.listIds;
@@ -152,7 +158,7 @@ export function updateCampaignRow(sql: SqlStorage, id: string, patch: CampaignPa
     if (owned !== listIds.length) throw new RelayError("unknown list");
   }
   sql.exec(
-    "UPDATE campaign SET name = ?, from_email = ?, subject = ?, html = ?, text = ?, list_ids = ?, audience_kind = ?, audience_query = ?, updated_at = ? WHERE id = ?",
+    "UPDATE campaign SET name = ?, from_email = ?, subject = ?, html = ?, text = ?, list_ids = ?, audience_kind = ?, audience_query = ?, section = ?, tags = ?, updated_at = ? WHERE id = ?",
     patch.name ?? current.name,
     patch.fromEmail !== undefined ? patch.fromEmail : current.fromEmail,
     patch.subject ?? current.subject,
@@ -161,6 +167,8 @@ export function updateCampaignRow(sql: SqlStorage, id: string, patch: CampaignPa
     JSON.stringify(listIds),
     audienceKind,
     patch.audienceQuery !== undefined ? patch.audienceQuery : current.audienceQuery,
+    patch.section !== undefined ? cleanSection(patch.section) : current.section,
+    JSON.stringify(patch.tags ? cleanTags(patch.tags) : current.tags),
     Date.now(),
     id,
   );

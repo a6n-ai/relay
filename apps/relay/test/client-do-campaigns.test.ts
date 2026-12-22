@@ -45,6 +45,23 @@ describe("campaign drafts in the workspace DO", () => {
     expect(await stub.getCampaign(ws, "cmp_scheduled002")).toMatchObject({ status: "scheduled", name: "S" });
   });
 
+  it("files a sent campaign under a section and tags, lower-cases and dedupes tags, and still refuses other edits", async () => {
+    const ws = "ws_camp_labels";
+    const stub = stubFor(ws);
+    await runInDurableObject(stub, (_instance, state) => {
+      state.storage.sql.exec(
+        "INSERT INTO campaign (id, app_id, name, status, created_at, updated_at) VALUES ('cmp_sentlabel001', 'app_1', 'Closure', 'sent', 1, 1)",
+      );
+    });
+    expect(await stub.getCampaign(ws, "cmp_sentlabel001")).toMatchObject({ section: null, tags: [] });
+    const filed = await stub.updateCampaign(ws, "cmp_sentlabel001", { section: "  Delivery notices ", tags: ["Holiday", "holiday", " closure "] });
+    expect(filed).toMatchObject({ status: "sent", section: "Delivery notices", tags: ["holiday", "closure"] });
+    expect(await stub.updateCampaign(ws, "cmp_sentlabel001", { section: "  " })).toMatchObject({ section: null, tags: ["holiday", "closure"] });
+    expect(await refused(stub.updateCampaign(ws, "cmp_sentlabel001", { section: "X", name: "Renamed" }))).toBe("campaign not editable");
+    const [row] = (await stub.listCampaigns(ws, undefined, "app_1")).rows;
+    expect(row).toMatchObject({ id: "cmp_sentlabel001", tags: ["holiday", "closure"] });
+  });
+
   it("counts a member on two lists once, and a suppressed member as suppressed", async () => {
     const ws = "ws_camp_preview";
     const stub = stubFor(ws);

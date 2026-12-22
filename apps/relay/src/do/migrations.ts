@@ -53,6 +53,12 @@ CREATE TABLE thread_read (
 `;
 
 // Index + 1 is the stored schema_version. test/do-schema-drift.test.ts checks the result against client-schema.ts.
+// A campaign's section is one free-text label; tags are a JSON array. Sections need no table: the list is whatever campaigns use.
+const CAMPAIGN_LABELS = `
+ALTER TABLE campaign ADD COLUMN section TEXT;
+ALTER TABLE campaign ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';
+`;
+
 export const CLIENT_MIGRATIONS: readonly string[] = [
   `
 CREATE TABLE message (
@@ -318,6 +324,7 @@ ALTER TABLE marketing_optout ADD COLUMN campaign_name TEXT;
 `,
 MAIL_THREADS,
 THREAD_SUMMARY,
+CAMPAIGN_LABELS,
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.

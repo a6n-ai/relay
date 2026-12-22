@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { decodeCursor } from "../core/cursor";
 import { RelayError } from "../shared/errors";
-import { AUDIENCE_QUERY_MAX, BODY_MAX, CONSENT_NOTE_MAX, MEMBERS_IMPORT_MAX, NAME_MAX, TEMPLATE_NAME_MAX } from "../shared/limits";
+import { AUDIENCE_QUERY_MAX, BODY_MAX, CONSENT_NOTE_MAX, LABEL_MAX, MEMBERS_IMPORT_MAX, NAME_MAX, TAGS_MAX, TEMPLATE_NAME_MAX } from "../shared/limits";
 import { MESSAGE_STATUSES } from "../shared/mail";
 import { CAMPAIGN_STATUSES } from "../shared/views";
 import { emailSchema, idSchema, memberInput, subjectSchema } from "../shared/schemas";
@@ -23,6 +23,8 @@ export const campaignPatch = z.object({
   listIds: z.array(id).max(50).optional(),
   audienceKind: z.enum(["lists", "hook"]).optional(),
   audienceQuery: z.string().max(AUDIENCE_QUERY_MAX).nullable().optional(),
+  section: z.string().trim().max(LABEL_MAX).nullable().optional(),
+  tags: z.array(z.string().trim().min(1).max(LABEL_MAX)).max(TAGS_MAX).optional(),
 });
 export const templateInput = z.object({
   name: z.string().trim().min(1).max(TEMPLATE_NAME_MAX),

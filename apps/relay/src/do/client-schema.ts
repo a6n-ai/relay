@@ -310,6 +310,8 @@ export const campaign = sqliteTable(
     recipients: integer("recipients").notNull().default(0),
     error: text("error"),
     postalAddress: text("postal_address"),
+    section: text("section"),
+    tags: text("tags").notNull().default("[]"),
     queued: integer("queued").notNull().default(0),
     sent: integer("sent").notNull().default(0),
     failed: integer("failed").notNull().default(0),
