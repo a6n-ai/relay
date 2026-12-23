@@ -176,12 +176,12 @@ describe("console shell", { timeout: 60_000 }, () => {
     await db.insert(team).values(["Support desk", "Kitchen"].map((name) => ({ id: newId("tem"), name, organizationId: wsId, createdAt: new Date() })));
     const roles = await (await getPage("/settings/roles?q=bill", owner)).text();
     expect(roles).toContain('aria-label="Search roles"');
-    expect(roles).toContain('aria-label="Open Billing"');
-    expect(roles).not.toContain('aria-label="Open Member"');
+    expect(roles).toContain("Billing actions");
+    expect(roles).not.toContain("Member actions");
     const teams = await (await getPage("/settings/teams?q=kit", owner)).text();
     expect(teams).toContain('aria-label="Search teams"');
-    expect(teams).toContain("Kitchen actions");
-    expect(teams).not.toContain("Support desk actions");
+    expect(teams).toContain("Open Kitchen");
+    expect(teams).not.toContain("Open Support desk");
   });
 
   it("drills the sidebar into a section instead of showing tabs in the header", async () => {
