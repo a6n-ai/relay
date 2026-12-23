@@ -10,10 +10,9 @@ import { Toolbar } from "../../components/page/toolbar";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { PageDenied } from "../../components/page/page-denied";
 import { ListSkeleton } from "../../components/page/page-skeleton";
-import { EntitySection } from "../../components/page/entity-section";
-import { RowMenu } from "../../components/page/row-menu";
-import { Entity, EntityContent } from "@foundry/ui/admin/entity";
-import { FormPanel } from "../../components/form/form-parts";
+import { ResourceTable } from "../../components/page/resource-table";
+import { Badge } from "@foundry/ui/admin/badge";
+import { Button } from "@foundry/ui/admin/button";
 import { confirmAction } from "../../components/lib/run-action";
 import { useCan } from "../../components/lib/use-can";
 import { RoleForm } from "../../components/settings/role-form";
@@ -25,7 +24,7 @@ export const Route = createFileRoute("/_app/settings_/roles")({
   staticData: { title: "Roles", copy: "What each role can do in this workspace." },
   validateSearch: (search: Record<string, unknown>): { q?: string } => ({ q: str(search.q) }),
   loader: () => fetchRoles(),
-  pendingComponent: () => <ListSkeleton columns={3} rows={4} entity search action />,
+  pendingComponent: () => <ListSkeleton columns={4} rows={4} search action />,
   component: RolesPage,
 });
 
@@ -61,19 +60,30 @@ function RolesPage() {
           </CreateDialog>
         ) : null}
       </Toolbar>
-      <FormPanel className="max-w-none">
-        <EntitySection empty={roles.length > 0 ? "No roles match your search." : <EmptyState icon={ShieldCheck} title="No roles" description="Built-in roles appear here." />}>
-          {shown.map((r) => (
-            <Entity
-              key={r.name}
-              link={<button type="button" aria-label={`Open ${label(r.name)}`} onClick={() => setOpened(r.name)} />}
-              right={<RowMenu label={`${label(r.name)} actions`} actions={[{ label: "Delete role", destructive: true, hidden: r.builtIn || !canDelete, onSelect: () => setDeleting(r.id) }]} />}
-            >
-              <EntityContent fill title={label(r.name)} description={`${r.builtIn ? "Built-in" : "Custom"} · ${r.members} ${r.members === 1 ? "member" : "members"}`} />
-            </Entity>
-          ))}
-        </EntitySection>
-      </FormPanel>
+      <ResourceTable
+        columns={[
+          { header: "Role", kind: "name", cell: (r) => label(r.name) },
+          { header: "Type", cell: (r) => <Badge variant="outline">{r.builtIn ? "Built-in" : "Custom"}</Badge> },
+          { header: "Members", numeric: true, cell: (r) => r.members },
+          {
+            header: "",
+            secondary: true,
+            cell: (r) => (
+              <Button variant="outline" onClick={() => setOpened(r.name)}>
+                {canUpdate && !r.builtIn ? "Edit role" : "View role"}
+              </Button>
+            ),
+          },
+        ]}
+        rows={shown}
+        rowKey={(r) => r.name}
+        rowLabel={(r) => label(r.name)}
+        menu={(r) => [
+          { label: "View role", onSelect: () => setOpened(r.name) },
+          { label: "Delete role", destructive: true, hidden: r.builtIn || !canDelete, onSelect: () => setDeleting(r.id) },
+        ]}
+        empty={roles.length > 0 ? <EmptyState icon={ShieldCheck} title="No roles match" description="Try a different name." /> : <EmptyState icon={ShieldCheck} title="No roles" description="Built-in roles appear here." />}
+      />
       <CreateDialog title={openedRole ? label(openedRole.name) : "Role"} open={openedRole !== undefined} onOpenChange={(o) => !o && setOpened(null)}>
         {(done) => (openedRole ? <RoleForm key={openedRole.name} role={canUpdate ? openedRole : { ...openedRole, builtIn: true }} grants={grants} done={done} /> : null)}
       </CreateDialog>

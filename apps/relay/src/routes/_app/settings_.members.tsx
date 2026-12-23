@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { Users } from "lucide-react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
@@ -8,13 +8,11 @@ import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ListSkeleton } from "../../components/page/page-skeleton";
-import { EntitySection } from "../../components/page/entity-section";
-import { RowMenu } from "../../components/page/row-menu";
-import { Avatar } from "@foundry/ui/admin/avatar";
-import { Entity, EntityContent } from "@foundry/ui/admin/entity";
-import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
+import { FilterMenu } from "../../components/page/filter-menu";
+import { ResourceTable } from "../../components/page/resource-table";
+import type { RowAction } from "../../components/page/row-menu";
 import { Badge } from "@foundry/ui/admin/badge";
-import { FormPanel } from "../../components/form/form-parts";
+import { Button } from "@foundry/ui/admin/button";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { StatusBadge } from "../../components/page/status-badge";
 import { ROLE_LABEL, isOrgRole } from "../../shared/roles";
@@ -24,40 +22,64 @@ import { fetchRoles } from "../../console/roles.fns";
 import { canGrant } from "../../shared/permissions";
 import { InviteForm } from "../../components/settings/invite-form";
 import { SuspendedNotice } from "../../components/settings/suspended-notice";
-import { PersonalMailboxes } from "../../components/mailboxes/personal-mailboxes";
+import { type PersonalMailbox, usePersonalMailboxActions } from "../../components/mailboxes/personal-mailboxes";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
 import { cancelInviteFn, fetchPeople, reinviteMemberFn, removeMemberFn } from "../../console/members.fns";
 import { fetchDomainChoices, fetchPersonalMailboxes } from "../../console/domains.fns";
-import { flag, str } from "../../components/lib/route-search";
+import { flag, oneOf, str } from "../../components/lib/route-search";
 import { useNewParam } from "../../components/shell/scope";
 import { isSuspended } from "../../shared/limits";
 import { liveApps } from "../../shared/scope";
 
 export const Route = createFileRoute("/_app/settings_/members")({
   staticData: { title: "Members", copy: "People in this workspace, and people you have invited." },
-  validateSearch: (search: Record<string, unknown>): { q?: string; new?: 1 } => ({
+  validateSearch: (search: Record<string, unknown>): { q?: string; status?: Status; mailbox?: MailboxState; new?: 1 } => ({
     q: str(search.q),
+    status: oneOf(STATUSES, search.status),
+    mailbox: oneOf(MAILBOX_STATES, search.mailbox),
     new: flag(search.new, 1, "1") && 1,
   }),
   loader: async () => {
     const [people, domains, roles, personal] = await Promise.all([fetchPeople(), fetchDomainChoices(), fetchRoles(), fetchPersonalMailboxes()]);
     return { people, domains: domains ?? [], personal: personal ?? [], customRoles: (roles ?? []).filter((r) => !r.builtIn).map((r) => ({ name: r.name, statements: r.statements })) };
   },
-  pendingComponent: () => <ListSkeleton entity columns={4} search action />,
+  pendingComponent: () => <ListSkeleton columns={5} search filter action />,
   component: MembersPage,
 });
 
-// Accepted and cancelled invites are not people to show: the first are members, the second are gone.
-type Row =
-  | { kind: "member"; id: string; name: string; email: string; role: string; status: "active" }
-  | { kind: "invite"; id: string; name: string; email: string; role: string; status: "invited" | "expired" };
+const STATUSES = ["active", "invited", "expired"] as const;
+const MAILBOX_STATES = ["open", "closed", "none"] as const;
+type Status = (typeof STATUSES)[number];
+type MailboxState = (typeof MAILBOX_STATES)[number];
+
+const FACETS = [
+  { key: "status", label: "Status", options: [{ value: "active", label: "Active" }, { value: "invited", label: "Invited" }, { value: "expired", label: "Expired" }] },
+  { key: "mailbox", label: "Mailbox", options: [{ value: "open", label: "Open" }, { value: "closed", label: "Closed" }, { value: "none", label: "None" }] },
+];
+
+// One row per person: a member, a pending or expired invite, or a mailbox whose owner has left. Accepted and cancelled invites are not rows: the first are members, the second are gone.
+type Row = {
+  key: string;
+  kind: "member" | "invite" | "mailbox";
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: Status | "former";
+  mailbox: PersonalMailbox | null;
+};
+
+const mailboxState = (m: PersonalMailbox | null): MailboxState => (!m ? "none" : m.closed ? "closed" : "open");
 
 function MembersPage() {
   const { people, domains, personal, customRoles: allCustom } = Route.useLoaderData();
   const [q, setQ] = useUrlFilter("q");
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/settings/members" });
   const { shell } = Route.useRouteContext();
   const router = useRouter();
+  const mailboxActions = usePersonalMailboxActions();
   const suspended = isSuspended(shell.active?.status);
   const ownerActor = (shell.active?.roles ?? []).includes("owner");
   const canManage = useCan({ member: ["update"] });
@@ -77,83 +99,128 @@ function MembersPage() {
   if (!people) {
     return <PageDenied />;
   }
+  const boxes = canManageMail ? personal : [];
+  const byEmail = new Map(boxes.map((m) => [m.email.toLowerCase(), m]));
+  const memberEmails = new Set(people.members.map((m) => m.email.toLowerCase()));
   const all: Row[] = [
-    ...people.members.map((m) => ({ kind: "member" as const, id: m.id, name: m.name, email: m.email, role: Object.keys(m.extras).length > 0 ? `${m.roleLabel} + extras` : m.roleLabel, status: "active" as const })),
+    ...people.members.map((m) => ({
+      key: `member:${m.id}`,
+      kind: "member" as const,
+      id: m.id,
+      name: m.name,
+      email: m.email,
+      role: Object.keys(m.extras).length > 0 ? `${m.roleLabel} + extras` : m.roleLabel,
+      status: "active" as const,
+      mailbox: byEmail.get(m.email.toLowerCase()) ?? null,
+    })),
     ...people.invites
       .filter((i) => i.status === "pending" || i.status === "expired")
-      .map((i) => ({ kind: "invite" as const, id: i.id, name: "", email: i.email, role: isOrgRole(i.role) ? ROLE_LABEL[i.role] : i.role, status: i.status === "pending" ? ("invited" as const) : ("expired" as const) })),
+      .map((i) => ({
+        key: `invite:${i.id}`,
+        kind: "invite" as const,
+        id: i.id,
+        name: "",
+        email: i.email,
+        role: isOrgRole(i.role) ? ROLE_LABEL[i.role] : i.role,
+        status: i.status === "pending" ? ("invited" as const) : ("expired" as const),
+        mailbox: null,
+      })),
+    ...boxes
+      .filter((m) => !memberEmails.has(m.email.toLowerCase()))
+      .map((m) => ({ key: `mailbox:${m.id}`, kind: "mailbox" as const, id: m.id, name: m.ownerName, email: m.email, role: "", status: "former" as const, mailbox: m })),
   ];
   const needle = q.trim().toLowerCase();
-  const rows = needle ? all.filter((r) => `${r.name} ${r.email}`.toLowerCase().includes(needle)) : all;
+  const rows = all.filter(
+    (r) =>
+      (!needle || `${r.name} ${r.email}`.toLowerCase().includes(needle)) &&
+      (!search.status || r.status === search.status) &&
+      (!search.mailbox || mailboxState(r.mailbox) === search.mailbox),
+  );
 
-  const mailboxes = canManageMail ? personal.filter((m) => !needle || `${m.ownerName} ${m.email}`.toLowerCase().includes(needle)) : [];
-
-  const menu = (r: Row) => {
+  const menu = (r: Row): RowAction[] => {
     if (r.kind === "invite")
       return [
         { label: "Invite again", hidden: !canInvite || suspended || r.status !== "expired", onSelect: () => void runAction(() => reinviteMemberFn({ data: { id: r.id } }), "Invite sent", () => router.invalidate()) },
         { label: "Cancel invite", destructive: true, hidden: !canCancel || r.status !== "invited", onSelect: () => setCancelling(r.id) },
       ];
+    const box = r.mailbox ? mailboxActions.actions(r.mailbox) : [];
+    if (r.kind === "mailbox") return box;
     const member = people.members.find((m) => m.id === r.id);
     return [
       { label: "Edit access", hidden: !canManage || !member?.canEdit || (!ownerActor && member?.roles.includes("owner")), onSelect: () => setChanging(r.id) },
+      ...box,
       { label: "Remove member", destructive: true, hidden: !canRemove || !member?.canEdit, onSelect: () => setRemoving(r.id) },
     ];
   };
 
+  // The row's first plain action sits in the row so the common step is one click; the rest stay in the menu.
+  const quick = (r: Row) => (r.kind === "mailbox" ? undefined : menu(r).find((a) => !a.hidden && !a.destructive && a.onSelect));
+
   const changingMember = people.members.find((m) => m.id === changing);
   const removingMember = people.members.find((m) => m.id === removing);
   const cancellingInvite = people.invites.find((i) => i.id === cancelling);
+  const filtered = needle || search.status || search.mailbox;
 
   return (
     <>
       <PageHeader />
       {suspended ? <SuspendedNotice /> : null}
-      <Toolbar search={<SearchInput value={q} placeholder="Search name or email" onChange={setQ} />}>
+      <Toolbar
+        search={<SearchInput value={q} placeholder="Search name or email" onChange={setQ} />}
+        filters={
+          <FilterMenu
+            facets={canManageMail ? FACETS : FACETS.slice(0, 1)}
+            value={search}
+            onChange={(next) => void navigate({ search: (prev) => ({ ...prev, status: oneOf(STATUSES, next.status), mailbox: oneOf(MAILBOX_STATES, next.mailbox) }), replace: true })}
+          />
+        }
+      >
         {canInvite && !suspended ? (
           <CreateDialog trigger="Invite member" title="Invite member" open={open} onOpenChange={setOpen}>
-            {(done) => <InviteForm done={done} canGrantOwner={ownerActor} domains={domains} apps={liveApps(shell.apps)} customRoles={customRoles} />}
+            {(done) => <InviteForm done={done} grants={grants} domains={domains} apps={liveApps(shell.apps)} customRoles={customRoles} />}
           </CreateDialog>
         ) : null}
       </Toolbar>
-      <FormPanel className="max-w-none">
-        <EntitySection
-          title={mailboxes.length > 0 ? "People" : undefined}
-          description="Members of this workspace and people you have invited."
-          empty={
-            <EmptyState
-              icon={Users}
-              title={needle ? "No one matches" : "No members yet"}
-              description={needle ? "Try a different name or email." : "Invite people to share this workspace."}
-            />
-          }
-        >
-          {rows.map((r) => (
-            <Entity key={`${r.kind}:${r.id}`} left={<Avatar username={r.name || r.email} aria-hidden />} right={<RowMenu actions={menu(r)} label={`${r.name || r.email} actions`} />}>
-              <EntityContent
-                fill
-                title={<MiddleTruncate value={r.name || r.email} tail={10} />}
-                description={
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <StatusBadge status={r.status} />
-                    <Badge variant="outline" className="max-w-full">
-                      <span className="truncate">{r.role}</span>
-                    </Badge>
-                    {r.name && r.name !== r.email ? <MiddleTruncate value={r.email} tail={10} /> : null}
-                  </span>
-                }
-              />
-            </Entity>
-          ))}
-        </EntitySection>
-        <PersonalMailboxes mailboxes={mailboxes} description="Members invited with a mailbox each have one. Rename, close or remove it here." />
-      </FormPanel>
+      <ResourceTable
+        columns={[
+          { header: "Name", kind: "name", cell: (r) => r.name || r.email },
+          { header: "Email", secondary: true, cell: (r) => r.email },
+          { header: "Role", cell: (r) => (r.role ? <Badge variant="outline">{r.role}</Badge> : "—") },
+          { header: "Status", cell: (r) => (r.status === "former" ? <Badge variant="outline">Former member</Badge> : <StatusBadge status={r.status} />) },
+          ...(canManageMail
+            ? [{ header: "Mailbox", secondary: true, cell: (r: Row) => (r.mailbox ? <Badge variant={r.mailbox.closed ? "neutral" : "success"}>{r.mailbox.closed ? "Closed" : "Open"}</Badge> : "—") }]
+            : []),
+          {
+            header: "",
+            secondary: true,
+            cell: (r: Row) => {
+              const action = quick(r);
+              return action ? (
+                <Button variant="outline" onClick={action.onSelect}>
+                  {action.label}
+                </Button>
+              ) : null;
+            },
+          },
+        ]}
+        rows={rows}
+        rowKey={(r) => r.key}
+        rowLabel={(r) => r.name || r.email}
+        menu={menu}
+        empty={
+          <EmptyState
+            icon={Users}
+            title={filtered ? "No one matches" : "No members yet"}
+            description={filtered ? "Try a different name, email or filter." : "Invite people to share this workspace."}
+          />
+        }
+      />
+      {mailboxActions.dialogs}
       {changingMember ? (
         <EditAccessDialog
           key={changingMember.id}
           member={changingMember}
           customRoles={customRoles}
-          canGrantOwner={ownerActor}
           grants={grants}
           onOpenChange={(o) => !o && setChanging(null)}
         />

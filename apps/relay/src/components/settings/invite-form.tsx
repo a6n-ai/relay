@@ -1,24 +1,24 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { TextField } from "../form/text-field";
 import { RoleChoice } from "./role-select";
 import { inviteMemberFn, suggestMailboxFn } from "../../console/members.fns";
 import { FormError, FormBody, FormActions } from "../form/form-parts";
 import { ChoiceField } from "../form/choice-field";
-import { AppField } from "../form/app-field";
 import { DomainEmailInput } from "../form/domain-email-input";
 import { useSubmit } from "../lib/use-submit";
+import type { Grants } from "../../shared/permissions";
 
 type Mode = "mailbox" | "plain";
 
 export function InviteForm({
   done,
-  canGrantOwner,
+  grants,
   domains,
   apps,
   customRoles = [],
 }: {
   done: () => void;
-  canGrantOwner: boolean;
+  grants: Grants;
   domains: { domain: string; status: string }[];
   apps: { id: string; name: string }[];
   customRoles?: string[];
@@ -27,22 +27,32 @@ export function InviteForm({
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [mailbox, setMailbox] = useState({ local: "", domain: "" });
-  const [pickedApp, setAppId] = useState("");
-  const appId = apps.length === 1 ? apps[0].id : pickedApp;
+  // A mailbox must sit on an app, but a person does not choose one: it goes on the first live app.
+  const appId = apps[0]?.id ?? "";
   const [role, setRole] = useState("member");
   const { pending, error, run } = useSubmit();
   const withMailbox = mode === "mailbox";
   const address = `${mailbox.local}@${mailbox.domain}`;
 
-  async function suggest() {
-    if (!name.trim() || !mailbox.domain || mailbox.local) return;
-    try {
-      const { mailbox: found } = await suggestMailboxFn({ data: { name, domain: mailbox.domain } });
-      if (found) setMailbox({ local: found.split("@")[0], domain: mailbox.domain });
-    } catch {
-      // a suggestion is optional, the field stays as typed
-    }
-  }
+  // Follows the name until the person types their own mailbox name.
+  const suggested = useRef("");
+  useEffect(() => {
+    if (!withMailbox || !name.trim() || !mailbox.domain) return;
+    if (mailbox.local && mailbox.local !== suggested.current) return;
+    const timer = setTimeout(async () => {
+      try {
+        const { mailbox: found } = await suggestMailboxFn({ data: { name, domain: mailbox.domain } });
+        if (!found) return;
+        const local = found.split("@")[0];
+        const previous = suggested.current;
+        suggested.current = local;
+        setMailbox((m) => (m.local && m.local !== previous ? m : { ...m, local }));
+      } catch {
+        // a suggestion is optional, the field stays as typed
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [withMailbox, name, mailbox.domain, mailbox.local]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -63,7 +73,7 @@ export function InviteForm({
           { value: "plain", label: "Without mailbox" },
         ]}
       />
-      {withMailbox ? <TextField id="invite-name" label="Name" required value={name} onChange={(e) => setName(e.target.value)} onBlur={() => void suggest()} /> : null}
+      {withMailbox ? <TextField id="invite-name" label="Name" required value={name} onChange={(e) => setName(e.target.value)} /> : null}
       <TextField
         id="invite-email"
         label={withMailbox ? "Personal email" : "Email"}
@@ -77,10 +87,9 @@ export function InviteForm({
       {withMailbox ? (
         <>
           <DomainEmailInput id="invite-mailbox" label="Mailbox" kind="inbox" domains={domains} value={mailbox} onChange={setMailbox} hint="They sign in with this address. Codes go to their personal email." />
-          {apps.length > 1 ? <AppField apps={apps} value={appId} onChange={setAppId} id="invite-app" /> : null}
         </>
       ) : null}
-      <RoleChoice id="invite-role" value={role} onChange={setRole} canGrantOwner={canGrantOwner} custom={customRoles} />
+      <RoleChoice id="invite-role" value={role} onChange={setRole} grants={grants} custom={customRoles} />
       <FormError message={error} />
       <FormActions
         cancel

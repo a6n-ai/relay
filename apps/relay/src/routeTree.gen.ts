@@ -69,6 +69,7 @@ import { Route as AppCampaignsTemplatesNewRouteImport } from './routes/_app/camp
 import { Route as AppDomainsAddressesAddressIdRouteImport } from './routes/_app/domains_.addresses.$addressId'
 import { Route as AppDomainsAddressesNewRouteImport } from './routes/_app/domains_.addresses.new'
 import { Route as AppListsListIdImportRouteImport } from './routes/_app/lists_.$listId_.import'
+import { Route as AppSettingsTeamsTeamIdRouteImport } from './routes/_app/settings_.teams_.$teamId'
 import { Route as ApiV1AutomationsIdRouteImport } from './routes/api/v1/automations.$id'
 import { Route as ApiV1CampaignsIdRouteImport } from './routes/api/v1/campaigns.$id'
 import { Route as ApiV1ListsIdRouteImport } from './routes/api/v1/lists.$id'
@@ -391,6 +392,11 @@ const AppListsListIdImportRoute = AppListsListIdImportRouteImport.update({
   path: '/lists/$listId/import',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsTeamsTeamIdRoute = AppSettingsTeamsTeamIdRouteImport.update({
+  id: '/settings_/teams_/$teamId',
+  path: '/settings/teams/$teamId',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiV1AutomationsIdRoute = ApiV1AutomationsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -541,6 +547,7 @@ export interface FileRoutesByFullPath {
   '/domains/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/domains/addresses/new': typeof AppDomainsAddressesNewRoute
   '/lists/$listId/import': typeof AppListsListIdImportRoute
+  '/settings/teams/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
   '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
@@ -619,6 +626,7 @@ export interface FileRoutesByTo {
   '/domains/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/domains/addresses/new': typeof AppDomainsAddressesNewRoute
   '/lists/$listId/import': typeof AppListsListIdImportRoute
+  '/settings/teams/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
   '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
@@ -699,6 +707,7 @@ export interface FileRoutesById {
   '/_app/domains_/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/_app/domains_/addresses/new': typeof AppDomainsAddressesNewRoute
   '/_app/lists_/$listId_/import': typeof AppListsListIdImportRoute
+  '/_app/settings_/teams_/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
   '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
@@ -779,6 +788,7 @@ export interface FileRouteTypes {
     | '/domains/addresses/$addressId'
     | '/domains/addresses/new'
     | '/lists/$listId/import'
+    | '/settings/teams/$teamId'
     | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
     | '/api/v1/lists/$id'
@@ -857,6 +867,7 @@ export interface FileRouteTypes {
     | '/domains/addresses/$addressId'
     | '/domains/addresses/new'
     | '/lists/$listId/import'
+    | '/settings/teams/$teamId'
     | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
     | '/api/v1/lists/$id'
@@ -936,6 +947,7 @@ export interface FileRouteTypes {
     | '/_app/domains_/addresses/$addressId'
     | '/_app/domains_/addresses/new'
     | '/_app/lists_/$listId_/import'
+    | '/_app/settings_/teams_/$teamId'
     | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
     | '/api/v1/lists/$id'
@@ -1404,6 +1416,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppListsListIdImportRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings_/teams_/$teamId': {
+      id: '/_app/settings_/teams_/$teamId'
+      path: '/settings/teams/$teamId'
+      fullPath: '/settings/teams/$teamId'
+      preLoaderRoute: typeof AppSettingsTeamsTeamIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/v1/automations/$id': {
       id: '/api/v1/automations/$id'
       path: '/$id'
@@ -1564,6 +1583,7 @@ interface AppRouteChildren {
   AppDomainsAddressesAddressIdRoute: typeof AppDomainsAddressesAddressIdRoute
   AppDomainsAddressesNewRoute: typeof AppDomainsAddressesNewRoute
   AppListsListIdImportRoute: typeof AppListsListIdImportRoute
+  AppSettingsTeamsTeamIdRoute: typeof AppSettingsTeamsTeamIdRoute
   AppAppsAppIdWebhooksWebhookIdRoute: typeof AppAppsAppIdWebhooksWebhookIdRoute
 }
 
@@ -1606,6 +1626,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDomainsAddressesAddressIdRoute: AppDomainsAddressesAddressIdRoute,
   AppDomainsAddressesNewRoute: AppDomainsAddressesNewRoute,
   AppListsListIdImportRoute: AppListsListIdImportRoute,
+  AppSettingsTeamsTeamIdRoute: AppSettingsTeamsTeamIdRoute,
   AppAppsAppIdWebhooksWebhookIdRoute: AppAppsAppIdWebhooksWebhookIdRoute,
 }
 

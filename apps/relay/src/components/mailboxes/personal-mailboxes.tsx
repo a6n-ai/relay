@@ -10,7 +10,7 @@ import { formatWhen } from "../lib/format-date";
 import { confirmAction, runAction } from "../lib/run-action";
 import { ConfirmDialog } from "../page/confirm-dialog";
 import { EntitySection } from "../page/entity-section";
-import { RowMenu } from "../page/row-menu";
+import { type RowAction, RowMenu } from "../page/row-menu";
 import { NAME_MAX } from "../../shared/limits";
 
 export type PersonalMailbox = {
@@ -27,51 +27,28 @@ export type PersonalMailbox = {
 
 type Target = { id: string; email: string; name: string };
 
-// A member's own mailbox: admins who may manage mailboxes can rename it, close or reopen it, or remove it. Shown on Members and on the app it belongs to.
-export function PersonalMailboxes({ mailboxes, title = "Personal mailboxes", description }: { mailboxes: PersonalMailbox[]; title?: string; description: string }) {
+// Rename, close, reopen and remove for a member's own mailbox, with the dialogs they open. Shared by the app page and the Members table.
+export function usePersonalMailboxActions() {
   const router = useRouter();
   const [closing, setClosing] = useState<Target | null>(null);
   const [renaming, setRenaming] = useState<Target | null>(null);
   const [removing, setRemoving] = useState<Target | null>(null);
-  if (mailboxes.length === 0) return null;
   const refresh = () => router.invalidate();
   const confirm = (action: () => Promise<unknown>, success: string) => confirmAction(action, success, refresh);
   const target = (m: PersonalMailbox): Target => ({ id: m.id, email: m.email, name: m.displayName });
-  return (
+  const actions = (m: PersonalMailbox): RowAction[] => [
+    { label: "Open mail", hidden: !m.canRead, to: "/mail", search: { addressId: m.id } },
+    { label: "Rename mailbox", onSelect: () => setRenaming(target(m)) },
+    { label: "Close mailbox", hidden: m.closed, destructive: true, onSelect: () => setClosing(target(m)) },
+    {
+      label: "Reopen mailbox",
+      hidden: !m.closed,
+      onSelect: () => void runAction(() => reopenPersonalMailboxFn({ data: { id: m.id } }), "Mailbox reopened", refresh, "Could not reopen the mailbox"),
+    },
+    { label: "Remove mailbox", hidden: !m.removable, destructive: true, onSelect: () => setRemoving(target(m)) },
+  ];
+  const dialogs = (
     <>
-      <EntitySection title={title} description={description} empty="">
-        {mailboxes.map((m) => (
-          <Entity
-            key={m.id}
-            left={<Avatar username={m.ownerName} aria-hidden />}
-            right={
-              <>
-                <Badge variant={m.closed ? "neutral" : "success"}>{m.closed ? "Closed" : "Open"}</Badge>
-                <RowMenu
-                  label={`${m.email} actions`}
-                  actions={[
-                    { label: "Open mail", hidden: !m.canRead, to: "/mail", search: { addressId: m.id } },
-                    { label: "Rename", onSelect: () => setRenaming(target(m)) },
-                    { label: "Close mailbox", hidden: m.closed, destructive: true, onSelect: () => setClosing(target(m)) },
-                    {
-                      label: "Reopen mailbox",
-                      hidden: !m.closed,
-                      onSelect: () => void runAction(() => reopenPersonalMailboxFn({ data: { id: m.id } }), "Mailbox reopened", refresh, "Could not reopen the mailbox"),
-                    },
-                    { label: "Remove mailbox", hidden: !m.removable, destructive: true, onSelect: () => setRemoving(target(m)) },
-                  ]}
-                />
-              </>
-            }
-          >
-            <EntityContent
-              fill
-              title={m.ownerName}
-              description={[m.email, m.recoveryEmail && `Recovery ${m.recoveryEmail}`, `Created ${formatWhen(m.createdAt)}`].filter(Boolean).join(" · ")}
-            />
-          </Entity>
-        ))}
-      </EntitySection>
       <CreateDialog title="Rename mailbox" open={renaming !== null} onOpenChange={(o) => !o && setRenaming(null)}>
         {(done) =>
           renaming ? (
@@ -113,6 +90,38 @@ export function PersonalMailboxes({ mailboxes, title = "Personal mailboxes", des
           if (id) await confirm(() => removePersonalMailboxFn({ data: { id } }), "Mailbox removed");
         }}
       />
+    </>
+  );
+  return { actions, dialogs };
+}
+
+// A member's own mailbox: admins who may manage mailboxes can rename it, close or reopen it, or remove it. Shown on the app it belongs to.
+export function PersonalMailboxes({ mailboxes, title = "Personal mailboxes", description }: { mailboxes: PersonalMailbox[]; title?: string; description: string }) {
+  const { actions, dialogs } = usePersonalMailboxActions();
+  if (mailboxes.length === 0) return null;
+  return (
+    <>
+      <EntitySection title={title} description={description} empty="">
+        {mailboxes.map((m) => (
+          <Entity
+            key={m.id}
+            left={<Avatar username={m.ownerName} aria-hidden />}
+            right={
+              <>
+                <Badge variant={m.closed ? "neutral" : "success"}>{m.closed ? "Closed" : "Open"}</Badge>
+                <RowMenu label={`${m.email} actions`} actions={actions(m)} />
+              </>
+            }
+          >
+            <EntityContent
+              fill
+              title={m.ownerName}
+              description={[m.email, m.recoveryEmail && `Recovery ${m.recoveryEmail}`, `Created ${formatWhen(m.createdAt)}`].filter(Boolean).join(" · ")}
+            />
+          </Entity>
+        ))}
+      </EntitySection>
+      {dialogs}
     </>
   );
 }

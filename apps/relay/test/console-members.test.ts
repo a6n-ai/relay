@@ -86,16 +86,20 @@ describe("members page", { timeout: 60_000 }, () => {
 });
 
 describe("settings collections", { timeout: 60_000 }, () => {
-  it("lists members, teams and roles as entity lists, and gives a member no team actions", async () => {
+  it("lists members, teams and roles as tables, and gives a member no team actions", async () => {
     const { cookie, workspaceId } = await workspaceFor("entity-owner@example.com", "Entity Co");
-    await createTeam(env, headersFor(cookie), "Support crew");
+    const crew = await createTeam(env, headersFor(cookie), "Support crew");
     const page = async (path: string, as = cookie) => (await SELF.fetch(`${ORIGIN}${path}`, { headers: { cookie: as } })).text();
     for (const path of ["/settings/members", "/settings/teams", "/settings/roles"]) {
       const html = await page(path);
-      expect(html, path).toContain('data-slot="entity-list"');
-      expect(html, path).not.toContain("<table");
+      expect(html, path).toContain("<table");
+      expect(html, path).not.toContain('data-slot="entity-list"');
     }
-    expect(await page("/settings/roles")).toContain('aria-label="Open Owner"');
+    expect(await page("/settings/roles")).toContain("View role");
+    expect(await page("/settings/teams")).toContain(`Open Support crew`);
+    const detail = await page(`/settings/teams/${crew.id}`);
+    expect(detail).toContain("Support crew");
+    expect(detail).toContain("Add to team");
 
     const member = await addMember(workspaceId, "entity-member@example.com", "member");
     const teams = await page("/settings/teams", member);

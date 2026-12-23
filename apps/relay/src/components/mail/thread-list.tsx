@@ -10,7 +10,7 @@ import { MailIcon, MegaphoneIcon, PencilIcon, RefreshCwIcon } from "lucide-react
 import { useState } from "react";
 import type { MailTab } from "../../shared/mail";
 import type { MailRailView, SentCampaignView, ThreadSummaryView } from "../../shared/views";
-import { focusRingSoft } from "../lib/focus";
+import { focusRingInset } from "../lib/focus";
 import { useCan } from "../lib/use-can";
 import { setThreadReadFn } from "../../console/mail.fns";
 import { keepShellOnce } from "../lib/shell-cache";
@@ -180,7 +180,7 @@ export function ThreadList({
                         ? { to: "/mail" as const, search: { tab: "campaigns" as const, appId: search.appId, addressId: search.addressId, campaign: campaign.id } }
                         : { to: "/campaigns/$campaignId" as const, params: { campaignId: campaign.id }, search: { appId: campaign.appId } })}
                       aria-current={search.campaign === campaign.id ? "true" : undefined}
-                      className={cn(focusRingSoft, "flex items-start gap-2.5 px-3 py-3 text-left hover:bg-muted/50", search.campaign === campaign.id && "bg-muted")}
+                      className={cn(focusRingInset, "flex items-start gap-2.5 px-3 py-3 text-left hover:bg-muted/50", search.campaign === campaign.id && "bg-muted")}
                     >
                       <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
                         <MegaphoneIcon className="size-4" aria-hidden />
@@ -228,7 +228,7 @@ export function ThreadList({
                     }}
                     aria-current={selected ? "true" : undefined}
                     className={cn(
-                      focusRingSoft,
+                      focusRingInset,
                       "flex items-start gap-2.5 px-3 py-3 text-left hover:bg-muted/50",
                       selected && "bg-muted",
                     )}

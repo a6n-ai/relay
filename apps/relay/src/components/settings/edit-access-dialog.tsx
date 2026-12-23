@@ -11,13 +11,11 @@ import { RoleChoice } from "./role-select";
 export function EditAccessDialog({
   member,
   customRoles,
-  canGrantOwner,
   grants,
   onOpenChange,
 }: {
   member: { id: string; name: string; role: string; extras: Statements };
   customRoles: string[];
-  canGrantOwner: boolean;
   grants: Grants;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -40,7 +38,7 @@ export function EditAccessDialog({
           <DialogTitle>Edit access for {member.name}</DialogTitle>
         </DialogHeader>
         <FormBody onSubmit={submit}>
-          <RoleChoice id="access-role" value={role} onChange={setRole} canGrantOwner={canGrantOwner} custom={customRoles} autoFocus />
+          <RoleChoice id="access-role" value={role} onChange={setRole} grants={grants} custom={customRoles} autoFocus />
           <div className="grid gap-2">
             <span className="text-sm font-medium">Extra permissions</span>
             <p className="text-sm text-muted-foreground">Added on top of their role, for this member only.</p>

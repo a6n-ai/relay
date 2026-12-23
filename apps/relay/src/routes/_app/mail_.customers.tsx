@@ -8,7 +8,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CustomerConversation } from "../../components/mail/customer-conversation";
-import { focusRingSoft } from "../../components/lib/focus";
+import { focusRingInset } from "../../components/lib/focus";
 import { str, trimmed } from "../../components/lib/route-search";
 import { formatListTime } from "../../components/mail/mail-dates";
 import { LayoutToggle } from "../../components/mail/layout-toggle";
@@ -127,7 +127,7 @@ function CustomersPage() {
                       to="/mail/customers"
                       search={{ ...search, c: row.email }}
                       aria-current={open === row.email ? "true" : undefined}
-                      className={cn(focusRingSoft, "flex items-start gap-2.5 px-3 py-3 text-left hover:bg-muted/50", open === row.email && "bg-muted")}
+                      className={cn(focusRingInset, "flex items-start gap-2.5 px-3 py-3 text-left hover:bg-muted/50", open === row.email && "bg-muted")}
                     >
                       <Avatar size={32} username={row.name || row.email} className="mt-0.5 shrink-0" />
                       <div className="min-w-0 flex-1">

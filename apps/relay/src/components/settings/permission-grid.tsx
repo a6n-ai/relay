@@ -27,23 +27,25 @@ export function PermissionGrid({
   return (
     <div className="divide-y rounded-md border" role="group" aria-label="Permissions">
       {PERMISSION_GRID.map(({ resource, label, actions }) => (
-        <div key={resource} className="grid grid-cols-2 items-center gap-x-4 gap-y-2 px-3 py-2 sm:grid-cols-[7rem_repeat(4,minmax(0,1fr))]">
-          <span className="col-span-2 text-sm font-medium sm:col-span-1">{label}</span>
-          {actions.map(({ action, label: actionLabel }) => {
-            const held = canGrant(grantable, { [resource]: [action] });
-            const checkId = `${id}-${resource}-${action}`;
-            return (
-              <Label key={action} htmlFor={checkId} className="font-normal" title={held ? undefined : "You don't have this permission"}>
-                <Checkbox
-                  id={checkId}
-                  checked={value[resource]?.includes(action) ?? false}
-                  disabled={disabled || !held}
-                  onCheckedChange={(on) => onChange?.(toggle(value, resource, action, on === true))}
-                />
-                {actionLabel}
-              </Label>
-            );
-          })}
+        <div key={resource} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
+          <span className="w-full shrink-0 text-sm font-medium sm:w-28">{label}</span>
+          <div className="flex min-w-0 flex-1 flex-wrap gap-x-5 gap-y-2">
+            {actions.map(({ action, label: actionLabel }) => {
+              const held = canGrant(grantable, { [resource]: [action] });
+              const checkId = `${id}-${resource}-${action}`;
+              return (
+                <Label key={action} htmlFor={checkId} className="inline-flex items-center gap-2 whitespace-nowrap font-normal" title={held ? undefined : "You don't have this permission"}>
+                  <Checkbox
+                    id={checkId}
+                    checked={value[resource]?.includes(action) ?? false}
+                    disabled={disabled || !held}
+                    onCheckedChange={(on) => onChange?.(toggle(value, resource, action, on === true))}
+                  />
+                  {actionLabel}
+                </Label>
+              );
+            })}
+          </div>
         </div>
       ))}
     </div>
