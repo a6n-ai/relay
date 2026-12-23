@@ -42,6 +42,9 @@ Do not commit `.dev.vars`, `.env*` or `.cursor/`.
 
 ## License
 
-GNU Affero General Public License v3.0. See [`LICENSE`](LICENSE). That is an OSI license GitHub detects (`agpl-3.0`).
+Relay is dual-licensed:
 
-`@foundry/*` stays [Apache 2.0](https://github.com/a6n-ai/foundry). Those files are not relicensed; the Relay application as shipped is AGPL. Realm is AGPL as well.
+- [Server Side Public License v1](LICENSE) (SSPL-1.0).
+- A commercial license, available on demand for anyone who cannot accept the SSPL. Email hrithikraj1997@gmail.com.
+
+`@foundry/*` stays [Apache 2.0](https://github.com/a6n-ai/foundry). Those files are not relicensed.
