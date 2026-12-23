@@ -76,6 +76,10 @@
   border-color: var(--foreground);
   color: var(--foreground);
 }
+/* The public landing page keeps Geist: it overrides the shared --app-font (@foundry/themes font.css) on its own root. */
+.landing {
+  --app-font: "Geist Variable", system-ui, sans-serif;
+}
 /* A fallback face metric-matched to Geist, so the h1 does not re-wrap when the font arrives. */
 @font-face {
   font-family: "Geist Fallback";
