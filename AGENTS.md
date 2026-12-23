@@ -23,7 +23,7 @@ pnpm --filter relay build
 ## Learned User Preferences
 
 - Relay follows `.agents/docs/DESIGN.md` (local) (Vercel style, owner 2026-11-26; it replaced Linear). Read it before any UI change; it beats every older note here. Never TiffinGrab orange/cream.
-- Monochrome. Primary is foreground on background; colour carries meaning only (blue link and focus ring, green success, amber warning, red destructive). No accent hue. Geist Sans and Geist Mono.
+- Monochrome. Primary is foreground on background; colour carries meaning only (blue link and focus ring, green success, amber warning, red destructive). No accent hue. Allo for text and code, from `@foundry/themes/font.css`.
 - Controls and cards are 6px, popups and modals 12px, badges are pills. Buttons use the Foundry default size (no `size="sm"`): one primary per view placed last, outline secondary, ghost tertiary, destructive only in the confirm dialog and the footer button of `DangerCard`, which opens it. Labels are a verb plus a noun.
 - Do not push `.cursor/` MCP/AI config to GitHub.
 - Use semantic design tokens (`bg-primary`, etc.), not raw color utilities, and no per-page colour or radius classes.

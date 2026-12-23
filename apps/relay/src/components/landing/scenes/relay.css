@@ -1,6 +1,6 @@
 .rl .ss-stage {
-  --ss-font: 'Geist Variable', system-ui, sans-serif;
-  --ss-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --ss-font: var(--app-font);
+  --ss-mono: var(--app-font);
   --ss-radius-sm: 6px;
   --ss-radius-md: 6px;
   --ss-radius-lg: 12px;

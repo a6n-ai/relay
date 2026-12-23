@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
-import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import alloFont from "allo-font/fonts/webfonts/AlloVariableFriendly.woff2?url";
 import { fetchOverview } from "../../console/overview.fns";
 import { SITE_ORIGIN } from "../../shared/site";
 
@@ -32,7 +32,7 @@ const landingHead = () => ({
   ],
   links: [
     { rel: "canonical", href: SITE_ORIGIN },
-    { rel: "preload", as: "font", type: "font/woff2", href: geistLatin, crossOrigin: "anonymous" as const },
+    { rel: "preload", as: "font", type: "font/woff2", href: alloFont, crossOrigin: "anonymous" as const },
   ],
   scripts: [
     {

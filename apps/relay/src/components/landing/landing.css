@@ -76,22 +76,6 @@
   border-color: var(--foreground);
   color: var(--foreground);
 }
-/* The public landing page keeps Geist: it overrides the shared --app-font (@foundry/themes font.css) on its own root. */
-.landing {
-  --app-font: "Geist Variable", system-ui, sans-serif;
-}
-/* A fallback face metric-matched to Geist, so the h1 does not re-wrap when the font arrives. */
-@font-face {
-  font-family: "Geist Fallback";
-  src: local("Arial");
-  size-adjust: 104%;
-  ascent-override: 92%;
-  descent-override: 24%;
-  line-gap-override: 0%;
-}
-#hero {
-  font-family: "Geist Variable", "Geist Fallback", system-ui, sans-serif;
-}
 /* Lifecycle rail: Queued, Sent and Delivery tick as their chapters arrive. Reduced motion shows all three ticked, with no transition. */
 .ld-dot {
   width: 10px;
