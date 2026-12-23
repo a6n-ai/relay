@@ -1,11 +1,12 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { UsersRound } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
-import { str } from "../../components/lib/route-search";
+import { oneOf, str } from "../../components/lib/route-search";
+import { FilterMenu } from "../../components/page/filter-menu";
 import { Toolbar } from "../../components/page/toolbar";
 import { PageDenied } from "../../components/page/page-denied";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
@@ -24,16 +25,23 @@ import { isSuspended } from "../../shared/limits";
 
 export const Route = createFileRoute("/_app/settings_/teams")({
   staticData: { title: "Teams", copy: "Groups of members you can give access together." },
-  validateSearch: (search: Record<string, unknown>): { q?: string } => ({ q: str(search.q) }),
+  validateSearch: (search: Record<string, unknown>): { q?: string; members?: MemberState } => ({ q: str(search.q), members: oneOf(MEMBER_STATES, search.members) }),
   loader: () => fetchPeople(),
-  pendingComponent: () => <ListSkeleton columns={3} rows={4} search action />,
+  pendingComponent: () => <ListSkeleton columns={3} rows={4} search filter action />,
   component: TeamsPage,
 });
+
+const MEMBER_STATES = ["with", "none"] as const;
+type MemberState = (typeof MEMBER_STATES)[number];
+
+const FACETS = [{ key: "members", label: "Members", options: [{ value: "with", label: "With members" }, { value: "none", label: "No members" }] }];
 
 function TeamsPage() {
   const people = Route.useLoaderData();
   const { shell } = Route.useRouteContext();
   const router = useRouter();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/settings/teams" });
   const [renaming, setRenaming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const suspended = isSuspended(shell.active?.status);
@@ -47,7 +55,9 @@ function TeamsPage() {
     return <PageDenied />;
   }
   const q = query.trim().toLowerCase();
-  const shown = q ? people.teams.filter((t) => t.name.toLowerCase().includes(q)) : people.teams;
+  const shown = people.teams.filter(
+    (t) => (!q || t.name.toLowerCase().includes(q)) && (!search.members || (search.members === "with") === (t.memberIds.length > 0)),
+  );
   const namesById = new Map(people.members.map((m) => [m.id, m.name]));
   const renamingTeam = people.teams.find((t) => t.id === renaming);
   const deletingTeam = people.teams.find((t) => t.id === deleting);
@@ -56,7 +66,10 @@ function TeamsPage() {
     <>
       <PageHeader />
       {suspended ? <SuspendedNotice /> : null}
-      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search teams" />}>
+      <Toolbar
+        search={<SearchInput value={query} onChange={setQuery} placeholder="Search teams" />}
+        filters={<FilterMenu facets={FACETS} value={search} onChange={(next) => void navigate({ search: (prev) => ({ ...prev, members: oneOf(MEMBER_STATES, next.members) }), replace: true })} />}
+      >
         {canCreateTeam ? (
           <CreateDialog trigger="New team" title="New team">
             {(done) => <NewTeamForm done={done} />}
@@ -95,7 +108,7 @@ function TeamsPage() {
         ]}
         empty={
           people.teams.length > 0 ? (
-            <EmptyState icon={UsersRound} title="No teams match" description="Try a different name." />
+            <EmptyState icon={UsersRound} title="No teams match" description="Try a different name or clear the filter." />
           ) : (
             <EmptyState icon={UsersRound} title="No teams yet" description="Teams group members so you can share an address with all of them." />
           )

@@ -715,7 +715,7 @@ describe("campaign message content", () => {
 });
 
 describe("record list pages", () => {
-  it("shows status chips on messages, picks the app in the header only, and numbers no rows", async () => {
+  it("shows status chips on messages, picks the app in the header only, and numbers every row", async () => {
     const t = await tenant("chips");
     await seed(t.workspaceId, [{ appId: t.appA, direction: "out", toEmail: "x@example.com", subject: "Chip subject", createdAt: 1000 }]);
     await createList(env, t.owner, t.appA, { name: "Chip list", consentSource: "purchase" });
@@ -732,7 +732,7 @@ describe("record list pages", () => {
     for (const [path, row] of pages) {
       const html = await page(path);
       expect(html, path).toContain(row);
-      expect(html, path).not.toMatch(/>#<\/th>/);
+      expect(html, path).toMatch(/>#<\/th>/);
       expect(html, path).not.toContain('aria-label="Grid view"');
     }
     const messages = await page("/messages?dir=out");

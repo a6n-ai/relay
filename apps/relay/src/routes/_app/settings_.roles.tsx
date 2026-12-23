@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { ShieldCheck } from "lucide-react";
+import { EyeIcon, PencilIcon, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
@@ -12,7 +12,6 @@ import { PageDenied } from "../../components/page/page-denied";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { ResourceTable } from "../../components/page/resource-table";
 import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
 import { confirmAction } from "../../components/lib/run-action";
 import { useCan } from "../../components/lib/use-can";
 import { RoleForm } from "../../components/settings/role-form";
@@ -65,16 +64,8 @@ function RolesPage() {
           { header: "Role", kind: "name", cell: (r) => label(r.name) },
           { header: "Type", cell: (r) => <Badge variant="outline">{r.builtIn ? "Built-in" : "Custom"}</Badge> },
           { header: "Members", numeric: true, cell: (r) => r.members },
-          {
-            header: "",
-            secondary: true,
-            cell: (r) => (
-              <Button variant="outline" onClick={() => setOpened(r.name)}>
-                {canUpdate && !r.builtIn ? "Edit role" : "View role"}
-              </Button>
-            ),
-          },
         ]}
+        quick={(r) => (canUpdate && !r.builtIn ? { label: "Edit role", icon: PencilIcon, onSelect: () => setOpened(r.name) } : { label: "View role", icon: EyeIcon, onSelect: () => setOpened(r.name) })}
         rows={shown}
         rowKey={(r) => r.name}
         rowLabel={(r) => label(r.name)}

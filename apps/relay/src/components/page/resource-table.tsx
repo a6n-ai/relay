@@ -4,6 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { ReactNode } from "react";
 import type { FileRouteTypes } from "../../routeTree.gen";
 import { fillPath } from "../lib/path";
+import { IconAction, type QuickAction } from "./icon-action";
 import { type RowAction, RowMenu } from "./row-menu";
 
 export { CellWhen, type Column } from "@foundry/ui/admin/resource-table";
@@ -19,13 +20,13 @@ type Props<T> = {
   rows: T[];
   rowKey: (row: T) => string;
   empty: ReactNode;
+  quick?: (row: T) => QuickAction | undefined;
 } & (
   | { rowHref?: undefined; menu?: undefined; rowLabel?: (row: T) => string }
   // rowLabel is the record's name: it is read out as "Open <name>" and "<name> actions".
   | { rowHref?: (row: T) => RowHref; menu?: (row: T) => RowAction[]; rowLabel: (row: T) => string }
 );
 
-// The kit's table without its row-number column, which it cannot turn off.
 const KIND = { name: "font-medium", mono: "font-mono text-xs", url: "break-all font-mono text-xs", time: "text-xs tabular-nums" } as const;
 
 // Only real controls sit above the row's overlay link; text, names and badges fall through to it.
@@ -51,7 +52,9 @@ function cellContent<T>(column: Column<T>, row: T) {
   return kind ? <span className={kind}>{content}</span> : content;
 }
 
-export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLabel, menu }: Props<T>) {
+// Every table opens with a row number; the trailing cell holds the row's icon action and its menu.
+export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLabel, menu, quick }: Props<T>) {
+  const trailing = Boolean(menu || quick);
   return (
     <div className="px-4 pb-4 in-data-[slot=card-content]:p-0">
       <Table>
@@ -59,7 +62,7 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
           <TableBody>
             <TableRow data-table-empty>
               {/* Cells are nowrap; the empty message must wrap on a phone. */}
-              <TableCell colSpan={columns.length + (menu ? 1 : 0)} className="whitespace-normal">
+              <TableCell colSpan={columns.length + 1 + (trailing ? 1 : 0)} className="whitespace-normal">
                 {typeof empty === "string" ? <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p> : empty}
               </TableCell>
             </TableRow>
@@ -68,23 +71,26 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
           <>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10 text-muted-foreground">#</TableHead>
                 {columns.map((c) => (
                   <TableHead key={c.header} className={cellClass(c)}>
                     {c.header}
                   </TableHead>
                 ))}
-                {menu ? (
-                  <TableHead className="w-10">
+                {trailing ? (
+                  <TableHead className="w-px">
                     <span className="sr-only">Actions</span>
                   </TableHead>
                 ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row) => {
+              {rows.map((row, index) => {
                 const href = rowHref?.(row);
+                const action = quick?.(row);
                 return (
                   <TableRow key={rowKey(row)} className={href ? ROW_LINK : undefined}>
+                    <TableCell className="w-10 text-muted-foreground tabular-nums">{index + 1}</TableCell>
                     {columns.map((c, i) => (
                       <TableCell key={c.header} className={cellClass(c)}>
                         {cellContent(c, row)}
@@ -99,9 +105,12 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
                         ) : null}
                       </TableCell>
                     ))}
-                    {menu ? (
-                      <TableCell className="w-10 py-0 text-right">
-                        <RowMenu actions={menu(row)} label={`${rowLabel?.(row)} actions`} />
+                    {trailing ? (
+                      <TableCell className="w-px py-0">
+                        <div className="flex items-center justify-end gap-1">
+                          {action ? <IconAction {...action} /> : null}
+                          {menu ? <RowMenu actions={menu(row)} label={`${rowLabel?.(row)} actions`} /> : null}
+                        </div>
                       </TableCell>
                     ) : null}
                   </TableRow>

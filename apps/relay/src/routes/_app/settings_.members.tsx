@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { Users } from "lucide-react";
+import { PencilIcon, SendIcon, Users } from "lucide-react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { PageDenied } from "../../components/page/page-denied";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
@@ -12,7 +12,6 @@ import { FilterMenu } from "../../components/page/filter-menu";
 import { ResourceTable } from "../../components/page/resource-table";
 import type { RowAction } from "../../components/page/row-menu";
 import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { StatusBadge } from "../../components/page/status-badge";
 import { ROLE_LABEL, isOrgRole } from "../../shared/roles";
@@ -140,21 +139,21 @@ function MembersPage() {
   const menu = (r: Row): RowAction[] => {
     if (r.kind === "invite")
       return [
-        { label: "Invite again", hidden: !canInvite || suspended || r.status !== "expired", onSelect: () => void runAction(() => reinviteMemberFn({ data: { id: r.id } }), "Invite sent", () => router.invalidate()) },
+        { label: "Invite again", icon: SendIcon, hidden: !canInvite || suspended || r.status !== "expired", onSelect: () => void runAction(() => reinviteMemberFn({ data: { id: r.id } }), "Invite sent", () => router.invalidate()) },
         { label: "Cancel invite", destructive: true, hidden: !canCancel || r.status !== "invited", onSelect: () => setCancelling(r.id) },
       ];
     const box = r.mailbox ? mailboxActions.actions(r.mailbox) : [];
     if (r.kind === "mailbox") return box;
     const member = people.members.find((m) => m.id === r.id);
     return [
-      { label: "Edit access", hidden: !canManage || !member?.canEdit || (!ownerActor && member?.roles.includes("owner")), onSelect: () => setChanging(r.id) },
+      { label: "Edit access", icon: PencilIcon, hidden: !canManage || !member?.canEdit || (!ownerActor && member?.roles.includes("owner")), onSelect: () => setChanging(r.id) },
       ...box,
       { label: "Remove member", destructive: true, hidden: !canRemove || !member?.canEdit, onSelect: () => setRemoving(r.id) },
     ];
   };
 
   // The row's first plain action sits in the row so the common step is one click; the rest stay in the menu.
-  const quick = (r: Row) => (r.kind === "mailbox" ? undefined : menu(r).find((a) => !a.hidden && !a.destructive && a.onSelect));
+  const quick = (r: Row) => (r.kind === "mailbox" ? undefined : menu(r).find((a) => !a.hidden && !a.destructive && a.onSelect && a.icon));
 
   const changingMember = people.members.find((m) => m.id === changing);
   const removingMember = people.members.find((m) => m.id === removing);
@@ -190,19 +189,11 @@ function MembersPage() {
           ...(canManageMail
             ? [{ header: "Mailbox", secondary: true, cell: (r: Row) => (r.mailbox ? <Badge variant={r.mailbox.closed ? "neutral" : "success"}>{r.mailbox.closed ? "Closed" : "Open"}</Badge> : "—") }]
             : []),
-          {
-            header: "",
-            secondary: true,
-            cell: (r: Row) => {
-              const action = quick(r);
-              return action ? (
-                <Button variant="outline" onClick={action.onSelect}>
-                  {action.label}
-                </Button>
-              ) : null;
-            },
-          },
         ]}
+        quick={(r) => {
+          const action = quick(r);
+          return action?.icon && action.onSelect ? { label: action.label, icon: action.icon, onSelect: action.onSelect } : undefined;
+        }}
         rows={rows}
         rowKey={(r) => r.key}
         rowLabel={(r) => r.name || r.email}

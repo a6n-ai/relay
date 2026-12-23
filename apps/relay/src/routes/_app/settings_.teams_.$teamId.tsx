@@ -1,8 +1,7 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { Users } from "lucide-react";
+import { UserMinusIcon, UserPlusIcon, Users } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
@@ -110,20 +109,12 @@ function TeamPage() {
           { header: "Email", secondary: true, cell: (m) => m.email },
           { header: "Role", cell: (m) => <Badge variant="outline">{m.roleLabel}</Badge> },
           { header: "Team", cell: (m) => (inTeam.has(m.id) ? <Badge variant="success">In team</Badge> : "—") },
-          ...(editable
-            ? [
-                {
-                  header: "",
-                  secondary: true,
-                  cell: (m: (typeof rows)[number]) => (
-                    <Button variant="outline" onClick={() => void toggle(m.id, !inTeam.has(m.id))}>
-                      {inTeam.has(m.id) ? "Remove from team" : "Add to team"}
-                    </Button>
-                  ),
-                },
-              ]
-            : []),
         ]}
+        quick={
+          editable
+            ? (m) => (inTeam.has(m.id) ? { label: "Remove from team", icon: UserMinusIcon, onSelect: () => void toggle(m.id, false) } : { label: "Add to team", icon: UserPlusIcon, onSelect: () => void toggle(m.id, true) })
+            : undefined
+        }
         rows={rows}
         rowKey={(m) => m.id}
         rowLabel={(m) => m.name}
