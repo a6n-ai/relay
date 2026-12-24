@@ -6,7 +6,7 @@ import { app, workspace } from "../db/security/schema";
 import type { Env } from "../env";
 import { senderDomainJoin, verifiedSenderWhere } from "./sending-domain";
 import { ensureWorkspaceProfile } from "./workspace-profile";
-import { DEFAULT_MONTHLY_QUOTA, type WorkspaceStatus } from "../shared/limits";
+import { DEFAULT_DAILY_QUOTA, DEFAULT_MONTHLY_QUOTA, type WorkspaceStatus } from "../shared/limits";
 
 export const LIMITS_TTL_MS = 300_000;
 // A sender miss refreshes only once the snapshot is older than this, so a bad from cannot force a D1 read per send.
@@ -16,6 +16,8 @@ export const LIMITS_KEY = "limits:v2";
 
 export type WorkspaceLimits = {
   monthlyQuota: number;
+  // Missing in snapshots written before the daily limit existed: readers treat it as no daily limit until the snapshot refreshes.
+  dailyQuota?: number;
   postalAddress: string | null;
   // Missing in snapshots written before country existed: readers fall back to CA, the rule every workspace had.
   country?: string;
@@ -29,7 +31,7 @@ export async function loadWorkspaceLimits(env: Env, workspaceId: string): Promis
   const [ws] = await securityDb(env).select({ status: workspace.status }).from(workspace).where(eq(workspace.id, workspaceId));
   if (ws) await ensureWorkspaceProfile(env, workspaceId);
   const [profile] = await coreDb(env)
-    .select({ quota: workspaceProfile.monthlyMessageQuota, postalAddress: workspaceProfile.physicalAddress, country: workspaceProfile.mailingCountry })
+    .select({ quota: workspaceProfile.monthlyMessageQuota, daily: workspaceProfile.dailyMessageQuota, postalAddress: workspaceProfile.physicalAddress, country: workspaceProfile.mailingCountry })
     .from(workspaceProfile)
     .where(eq(workspaceProfile.workspaceId, workspaceId));
   // An archived app cannot send: its addresses are left out, so every send path refuses them as an unknown sender.
@@ -43,6 +45,7 @@ export async function loadWorkspaceLimits(env: Env, workspaceId: string): Promis
     .where(verifiedSenderWhere(workspaceId))).filter((r) => !archived.has(r.appId));
   return {
     monthlyQuota: profile?.quota ?? DEFAULT_MONTHLY_QUOTA,
+    dailyQuota: profile?.daily ?? DEFAULT_DAILY_QUOTA,
     postalAddress: profile?.postalAddress ?? null,
     country: profile?.country ?? "CA",
     status: ws?.status ?? "suspended",

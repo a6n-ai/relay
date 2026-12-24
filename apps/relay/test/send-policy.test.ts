@@ -34,9 +34,9 @@ const base = {
 
 const stubFor = (workspaceId: string) => env.CLIENT.get(env.CLIENT.idFromName(workspaceId));
 
-async function seedWorkspace(workspaceId: string, quota?: number) {
+async function seedWorkspace(workspaceId: string, quota?: number, dailyQuota = 0) {
   await securityDb(env).insert(workspace).values({ id: workspaceId, name: workspaceId, slug: workspaceId });
-  if (quota !== undefined) await coreDb(env).insert(workspaceProfile).values({ workspaceId, monthlyMessageQuota: quota });
+  if (quota !== undefined) await coreDb(env).insert(workspaceProfile).values({ workspaceId, monthlyMessageQuota: quota, dailyMessageQuota: dailyQuota });
 }
 
 async function seedSender(
@@ -108,6 +108,21 @@ describe("send policy", () => {
     expect(await refusal(stub, "wsp_pend", { ...base, from: "ops@other.ca" })).toBe("sender_not_verified");
     expect(await refusal(stub, "wsp_pend", { ...base, from: "hi@pending.ca" })).toBe("sender_not_verified");
     expect(await rowCount(stub)).toBe(0);
+  });
+
+  it("refuses a send over the daily limit with daily_limit, and a limit of 0 is unlimited", async () => {
+    await seedWorkspace("wsp_daily", 100, 2);
+    await seedSender("wsp_daily", "tiffingrab.ca", from);
+    const stub = stubFor("wsp_daily");
+    await stub.send("wsp_daily", { ...base, idempotencyKey: "d1" });
+    await stub.send("wsp_daily", { ...base, idempotencyKey: "d2" });
+    expect(await refusal(stub, "wsp_daily", base)).toBe("daily_limit");
+
+    await seedWorkspace("wsp_nodaily", 100, 0);
+    await seedSender("wsp_nodaily", "tiffingrab.ca", from);
+    const open = stubFor("wsp_nodaily");
+    for (let i = 0; i < 3; i++) await open.send("wsp_nodaily", { ...base, idempotencyKey: `n${i}` });
+    expect((await open.send("wsp_nodaily", base)).status).toBe("queued");
   });
 
   it("counts queued sends against the monthly quota, skips suppressed ones and honours idempotency", async () => {

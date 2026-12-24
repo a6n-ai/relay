@@ -222,6 +222,7 @@ function sendRefusal(err: unknown): { defer: true } | { skip: string } {
   switch (code) {
     case "workspace_suspended":
     case "quota_exceeded":
+    case "daily_limit":
     case "limits unavailable":
     case "queue_failed":
       return { defer: true };

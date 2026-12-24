@@ -9,6 +9,7 @@ import {
   setHealthOverride,
   setWorkspaceInviteCap,
   setWorkspacePersonalRead,
+  setWorkspaceDailyQuota,
   setWorkspaceQuota,
   setWorkspaceRegion,
   setWorkspaceStatus,
@@ -32,6 +33,9 @@ export const setWorkspaceQuotaFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ workspaceId: z.string().min(1), quota: z.number().int().min(0).max(MAX_MONTHLY_QUOTA) })))
   .handler(({ data }) => runAdmin((admin) => setWorkspaceQuota(env, admin, data.workspaceId, data.quota)));
 
+export const setWorkspaceDailyQuotaFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ workspaceId: z.string().min(1), quota: z.number().int().min(0).max(MAX_MONTHLY_QUOTA) })))
+  .handler(({ data }) => runAdmin((admin) => setWorkspaceDailyQuota(env, admin, data.workspaceId, data.quota)));
 export const setWorkspaceInviteCapFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ workspaceId: z.string().min(1), cap: z.number().int().min(1).max(MAX_INVITES_PER_DAY) })))
   .handler(({ data }) => runAdmin((admin) => setWorkspaceInviteCap(env, admin, data.workspaceId, data.cap)));

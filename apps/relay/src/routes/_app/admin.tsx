@@ -23,7 +23,7 @@ import { ListSkeleton } from "../../components/page/page-skeleton";
 import { ResourceTable } from "../../components/page/resource-table";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { PageHeader } from "../../components/shell/page-header";
-import { fetchWorkspaceHealth, fetchWorkspaces, rebuildMailListFn, setHealthOverrideFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
+import { fetchWorkspaceHealth, fetchWorkspaces, rebuildMailListFn, setHealthOverrideFn, setWorkspaceDailyQuotaFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
 import { SES_REGIONS } from "../../shared/regions";
 import { formatDate } from "../../components/lib/format-date";
 import { Hint } from "../../components/form/text";
@@ -79,26 +79,30 @@ function StatusCell({ w }: { w: Workspace }) {
 const SAVE_LIMIT: Record<keyof Limits, (workspaceId: string, after: Limits) => Promise<unknown>> = {
   region: (workspaceId, { region }) => setWorkspaceRegionFn({ data: { workspaceId, region } }),
   quota: (workspaceId, { quota }) => setWorkspaceQuotaFn({ data: { workspaceId, quota } }),
+  dailyQuota: (workspaceId, { dailyQuota }) => setWorkspaceDailyQuotaFn({ data: { workspaceId, quota: dailyQuota } }),
   inviteCap: (workspaceId, { inviteCap }) => setWorkspaceInviteCapFn({ data: { workspaceId, cap: inviteCap } }),
 };
 
 function LimitsCard({ w, refresh }: { w: Workspace; refresh: () => Promise<void> }) {
-  const before: Limits = { region: w.sesRegion ?? "", quota: w.quota, inviteCap: w.invitesPerDay };
+  const before: Limits = { region: w.sesRegion ?? "", quota: w.quota, dailyQuota: w.dailyQuota, inviteCap: w.invitesPerDay };
   const [region, setRegion] = useState(before.region);
   const [quota, setQuota] = useState(String(before.quota));
+  const [dailyQuota, setDailyQuota] = useState(String(before.dailyQuota));
   const [cap, setCap] = useState(String(before.inviteCap));
-  const [invalid, setInvalid] = useState<{ quota?: boolean; cap?: boolean }>({});
+  const [invalid, setInvalid] = useState<{ quota?: boolean; dailyQuota?: boolean; cap?: boolean }>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const nextQuota = wholeNumber(quota, 0, MAX_MONTHLY_QUOTA);
+    const nextDaily = wholeNumber(dailyQuota, 0, MAX_MONTHLY_QUOTA);
     const nextCap = wholeNumber(cap, 1, MAX_INVITES_PER_DAY);
-    setInvalid({ quota: nextQuota === null, cap: nextCap === null });
-    if (nextQuota === null || nextCap === null) return;
-    const after = { region, quota: nextQuota, inviteCap: nextCap };
+    setInvalid({ quota: nextQuota === null, dailyQuota: nextDaily === null, cap: nextCap === null });
+    if (nextQuota === null || nextDaily === null || nextCap === null) return;
+    const after = { region, quota: nextQuota, dailyQuota: nextDaily, inviteCap: nextCap };
     setQuota(String(nextQuota));
+    setDailyQuota(String(nextDaily));
     setCap(String(nextCap));
     setError(null);
     setPending(true);
@@ -113,7 +117,7 @@ function LimitsCard({ w, refresh }: { w: Workspace; refresh: () => Promise<void>
     <SettingsForm
       title="Limits"
       description="Where this workspace sends from and how much it can send."
-      dirty={region !== before.region || quota !== String(before.quota) || cap !== String(before.inviteCap)}
+      dirty={region !== before.region || quota !== String(before.quota) || dailyQuota !== String(before.dailyQuota) || cap !== String(before.inviteCap)}
       pending={pending}
       saveLabel="Save limits"
       onSubmit={submit}
@@ -138,6 +142,20 @@ function LimitsCard({ w, refresh }: { w: Workspace; refresh: () => Promise<void>
         error={invalid.quota ? `Quota must be a whole number from 0 to ${MAX_MONTHLY_QUOTA.toLocaleString("en-US")}` : null}
         onClearError={() => setInvalid((v) => ({ ...v, quota: false }))}
         onChange={(e) => setQuota(e.target.value)}
+      />
+      <TextField
+        id={`daily-${w.id}`}
+        label="Daily limit"
+        hint="0 is unlimited. A campaign that reaches it pauses and carries on the next day (UTC)."
+        type="number"
+        min={0}
+        max={MAX_MONTHLY_QUOTA}
+        step={1}
+        suffix="messages / day"
+        value={dailyQuota}
+        error={invalid.dailyQuota ? `Daily limit must be a whole number from 0 to ${MAX_MONTHLY_QUOTA.toLocaleString("en-US")}` : null}
+        onClearError={() => setInvalid((v) => ({ ...v, dailyQuota: false }))}
+        onChange={(e) => setDailyQuota(e.target.value)}
       />
       <TextField
         id={`invites-${w.id}`}

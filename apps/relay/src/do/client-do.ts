@@ -76,6 +76,9 @@ type SendClaim =
 
 const CLAIM_LEASE_MS = 60_000;
 const SWEEP_INTERVAL_MS = 600_000;
+// A campaign stopped by the daily limit carries on once the next UTC day has begun; the minute is slack for clock skew.
+const DAILY_RESUME_SLACK_MS = 60_000;
+const utcDayStart = (now: number): number => now - (now % DAY_MS);
 // Longer than the largest retry backoff, so a row still waiting on a retry is never re-sent.
 const STALE_MS = 1_200_000;
 const EXPIRE_MS = DAY_MS;
@@ -190,6 +193,7 @@ export class ClientDO extends DurableObject<Env> {
       this.ctx.storage.transactionSync(() => {
         // Counted in the same synchronous transaction as the insert, so concurrent sends cannot both take the last slot.
         if (limits.monthlyQuota > 0 && this.monthUsed(now) >= limits.monthlyQuota) throw new RelayError("quota_exceeded");
+        if ((limits.dailyQuota ?? 0) > 0 && this.dayUsed(now) >= (limits.dailyQuota ?? 0)) throw new RelayError("daily_limit");
         // Re-checked here: an unsubscribe can land during the R2 put above.
         suppressed = this.suppressed(data.to, data.stream, data.from);
         this.db
@@ -816,8 +820,8 @@ export class ClientDO extends DurableObject<Env> {
         cursor = batch.lastEmail;
       }
       enqueued += batch.queued;
-      if (batch.quotaHit) {
-        this.pauseRun(id, runSeq, "quota_exceeded", now);
+      if (batch.limitHit) {
+        await this.pauseForLimit(id, runSeq, batch.limitHit, now);
         return stopped();
       }
     }
@@ -840,16 +844,18 @@ export class ClientDO extends DurableObject<Env> {
   }
   async resumeCampaign(workspaceId: string, id: string): Promise<{ runSeq: number }> {
     await this.ready(workspaceId);
-    return this.ctx.storage.transactionSync(() => {
-      const head = this.campaignHead(id);
-      if (!head) throw new RelayError("not found");
-      if (head.status !== "paused") throw new RelayError("campaign not paused");
-      const held = this.healthBlock(id);
-      if (held) throw new RelayError(held);
-      const runSeq = head.runSeq + 1;
-      this.ctx.storage.sql.exec("UPDATE campaign SET status = 'sending', run_seq = ?, error = NULL, updated_at = ? WHERE id = ?", runSeq, Date.now(), id);
-      return { runSeq };
-    });
+    return this.ctx.storage.transactionSync(() => this.resumeHead(id));
+  }
+  // Call inside a transactionSync.
+  private resumeHead(id: string): { runSeq: number } {
+    const head = this.campaignHead(id);
+    if (!head) throw new RelayError("not found");
+    if (head.status !== "paused") throw new RelayError("campaign not paused");
+    const held = this.healthBlock(id);
+    if (held) throw new RelayError(held);
+    const runSeq = head.runSeq + 1;
+    this.ctx.storage.sql.exec("UPDATE campaign SET status = 'sending', run_seq = ?, error = NULL, updated_at = ? WHERE id = ?", runSeq, Date.now(), id);
+    return { runSeq };
   }
   // Queued rows nobody has claimed fail here. Rows already claimed or handed to SES are left to finish.
   async cancelCampaign(workspaceId: string, id: string, now = Date.now()): Promise<{ dropped: number }> {
@@ -1538,6 +1544,7 @@ export class ClientDO extends DurableObject<Env> {
       return { sent: 0, skipped: 0, more: false, blocked: true };
     });
     await this.sweepQueued(now);
+    await this.resumeDailyPaused(now).catch((err: unknown) => console.error("ClientDO: daily resume failed", describeError(err)));
     await this.scheduleAlarmAt(nextAutomationAlarm(this.ctx.storage.sql, now, outcome));
   }
 
@@ -1788,7 +1795,13 @@ export class ClientDO extends DurableObject<Env> {
 
   // Call inside a transactionSync: the count and the insert it guards must not interleave.
   private monthUsed(now: number): number {
-    const monthStart = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1);
+    return this.sentSince(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1));
+  }
+  // The daily limit counts from the start of the UTC day, the same clock as the monthly one.
+  private dayUsed(now: number): number {
+    return this.sentSince(utcDayStart(now));
+  }
+  private sentSince(start: number): number {
     const used = this.db
       .select({ n: sql<number>`count(*)` })
       .from(schema.message)
@@ -1798,7 +1811,7 @@ export class ClientDO extends DurableObject<Env> {
           eq(schema.message.direction, "out"),
           isNotNull(schema.message.fromEmail),
           inArray(schema.message.status, ["queued", "sent"]),
-          gte(schema.message.createdAt, monthStart),
+          gte(schema.message.createdAt, start),
         ),
       )
       .get();
@@ -1912,6 +1925,41 @@ export class ClientDO extends DurableObject<Env> {
     if (reason && campaignId) this.ctx.storage.sql.exec("UPDATE campaign SET status = 'paused', error = ?, updated_at = ? WHERE id = ? AND status = 'sending'", reason, Date.now(), campaignId);
   }
 
+  // The daily limit is a pause that ends by itself: the alarm wakes at the next UTC day and resumes the campaign.
+  private async pauseForLimit(id: string, runSeq: number, reason: "quota_exceeded" | "daily_limit", now: number): Promise<void> {
+    this.pauseRun(id, runSeq, reason, now);
+    if (reason === "daily_limit") await this.scheduleAlarmAt(utcDayStart(now) + DAY_MS + DAILY_RESUME_SLACK_MS);
+  }
+
+  private async resumeDailyPaused(now: number): Promise<void> {
+    const workspaceId = this.ctx.storage.kv.get<string>("workspace_id");
+    if (workspaceId === undefined) return;
+    const sql = this.ctx.storage.sql;
+    const stopped = sql.exec<{ id: string; stoppedAt: number }>("SELECT id, updated_at AS stoppedAt FROM campaign WHERE status = 'paused' AND error = 'daily_limit'").toArray();
+    for (const { id, stoppedAt } of stopped) {
+      if (stoppedAt >= utcDayStart(now)) {
+        await this.scheduleAlarmAt(utcDayStart(now) + DAY_MS + DAILY_RESUME_SLACK_MS);
+        continue;
+      }
+      let runSeq: number;
+      try {
+        runSeq = this.ctx.storage.transactionSync(() => this.resumeHead(id).runSeq);
+      } catch (err) {
+        // A hold or a vanished campaign: leave it paused with the reason that now applies, for a person to resume.
+        const code = codeOf(err);
+        if (code) sql.exec("UPDATE campaign SET error = ? WHERE id = ? AND status = 'paused'", code, id);
+        continue;
+      }
+      try {
+        await this.env.CAMPAIGNS.create({ id: `${id}-${runSeq}`, params: { workspaceId, campaignId: id, runSeq, at: 0 } });
+      } catch (err) {
+        console.error("ClientDO: daily resume could not start run", id, describeError(err));
+        this.pauseRun(id, runSeq, "daily_limit", now);
+        await this.scheduleAlarmAt(now + SWEEP_INTERVAL_MS);
+      }
+    }
+  }
+
   // Pauses only the run that is still sending: a newer run or a manual pause stays as it is.
   private pauseRun(id: string, runSeq: number, error: string | null, now: number): void {
     this.ctx.storage.transactionSync(() => {
@@ -1998,8 +2046,8 @@ export class ClientDO extends DurableObject<Env> {
       // Counted per batch: a row already held by an earlier page or run is not new, and a stop mid-page keeps the rows made so far.
       if (batch.created > 0) sql.exec("UPDATE campaign SET recipients = recipients + ?, updated_at = ? WHERE id = ? AND run_seq = ?", batch.created, now, id, runSeq);
       enqueued += batch.queued;
-      if (batch.quotaHit) {
-        this.pauseRun(id, runSeq, "quota_exceeded", now);
+      if (batch.limitHit) {
+        await this.pauseForLimit(id, runSeq, batch.limitHit, now);
         return stopped();
       }
     }
@@ -2024,15 +2072,17 @@ export class ClientDO extends DurableObject<Env> {
   private async enqueueRecipients(
     ctx: EnqueueCtx,
     rows: EnqueueRow[],
-  ): Promise<{ handled: number; created: number; queued: number; lastEmail: string; quotaHit: boolean }> {
+  ): Promise<{ handled: number; created: number; queued: number; lastEmail: string; limitHit: "quota_exceeded" | "daily_limit" | null }> {
     const sql = this.ctx.storage.sql;
     const queue: string[] = [];
     let handled = 0;
     let created = 0;
     let lastEmail = ctx.cursor;
-    let quotaHit = false;
+    let limitHit: "quota_exceeded" | "daily_limit" | null = null;
     this.ctx.storage.transactionSync(() => {
       let used = this.monthUsed(ctx.now);
+      let usedToday = this.dayUsed(ctx.now);
+      const dailyQuota = ctx.limits.dailyQuota ?? 0;
       for (const r of rows) {
         const key = `campaign:${ctx.id}:${r.email}`;
         const existing = this.findByKey(ctx.appId, key);
@@ -2040,7 +2090,11 @@ export class ClientDO extends DurableObject<Env> {
           if (existing.status === "queued") queue.push(existing.messageId);
         } else {
           if (ctx.limits.monthlyQuota > 0 && used >= ctx.limits.monthlyQuota) {
-            quotaHit = true;
+            limitHit = "quota_exceeded";
+            break;
+          }
+          if (dailyQuota > 0 && usedToday >= dailyQuota) {
+            limitHit = "daily_limit";
             break;
           }
           const values = contactValues(r, ctx.postalAddress ?? "");
@@ -2075,6 +2129,7 @@ export class ClientDO extends DurableObject<Env> {
           if (suppressed) bumpCampaign(sql, ctx.id, { suppressed: 1 });
           else {
             used += 1;
+            usedToday += 1;
             queue.push(messageId);
             bumpCampaign(sql, ctx.id, { queued: 1 });
           }
@@ -2085,7 +2140,7 @@ export class ClientDO extends DurableObject<Env> {
     });
     const jobs = queue.map((messageId, i) => ({ body: { workspaceId: ctx.workspaceId, messageId }, delaySeconds: Math.floor((ctx.offset + i) / ctx.rate) }));
     if (jobs.length > 0) await this.env.SEND.sendBatch(jobs);
-    return { handled, created, queued: queue.length, lastEmail, quotaHit };
+    return { handled, created, queued: queue.length, lastEmail, limitHit };
   }
 
   async createAutomation(workspaceId: string, appId: string, input: AutomationInput): Promise<AutomationView> {

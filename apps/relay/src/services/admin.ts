@@ -13,7 +13,7 @@ import type { Env } from "../env";
 import { writeAudit } from "../auth/audit";
 import { INVITES_PER_DAY } from "../core/workspace-profile";
 import { RelayError } from "../shared/errors";
-import { isSuspended, MAX_INVITES_PER_DAY, MAX_MONTHLY_QUOTA, type WorkspaceStatus } from "../shared/limits";
+import { DEFAULT_DAILY_QUOTA, isSuspended, MAX_INVITES_PER_DAY, MAX_MONTHLY_QUOTA, type WorkspaceStatus } from "../shared/limits";
 
 
 // shortcut: 100M caps a typo, not a plan; no product number yet, so revisit with the first real quota request.
@@ -37,6 +37,7 @@ export async function listWorkspaces(env: Env, now = Date.now()) {
       .select({
         workspaceId: workspaceProfile.workspaceId,
         quota: workspaceProfile.monthlyMessageQuota,
+        dailyQuota: workspaceProfile.dailyMessageQuota,
         selfServe: workspaceProfile.selfServe,
         invitesPerDay: workspaceProfile.invitesPerDay,
         adminsReadPersonal: workspaceProfile.adminsReadPersonal,
@@ -51,6 +52,7 @@ export async function listWorkspaces(env: Env, now = Date.now()) {
   ]);
   const membersBy = new Map(members.map((m) => [m.workspaceId, m.n]));
   const quotaBy = new Map(profiles.map((p) => [p.workspaceId, p.quota]));
+  const dailyBy = new Map(profiles.map((p) => [p.workspaceId, p.dailyQuota]));
   const selfServeBy = new Map(profiles.map((p) => [p.workspaceId, p.selfServe]));
   const invitesBy = new Map(profiles.map((p) => [p.workspaceId, p.invitesPerDay]));
   const personalBy = new Map(profiles.map((p) => [p.workspaceId, p.adminsReadPersonal]));
@@ -65,6 +67,7 @@ export async function listWorkspaces(env: Env, now = Date.now()) {
     inboundUntil: isSuspended(ws.status) && ws.suspendedAt ? ws.suspendedAt.getTime() + INBOUND_GRACE_MS : null,
     // Without a row, show what ensureWorkspaceProfile would enforce (fail closed: self-serve, SELF_SERVE_QUOTA).
     quota: quotaBy.get(ws.id) ?? SELF_SERVE_QUOTA,
+    dailyQuota: dailyBy.get(ws.id) ?? DEFAULT_DAILY_QUOTA,
     selfServe: selfServeBy.get(ws.id) ?? true,
     invitesPerDay: invitesBy.get(ws.id) ?? INVITES_PER_DAY,
     adminsReadPersonal: personalBy.get(ws.id) ?? true,
@@ -143,6 +146,14 @@ export async function setWorkspaceQuota(env: Env, admin: PlatformAdmin, workspac
   await refreshWorkspaceLimits(env, workspaceId);
 }
 
+// 0 means no daily limit. The check runs where mail is queued, so a lower number also stops a campaign mid-run; it carries on the next UTC day.
+export async function setWorkspaceDailyQuota(env: Env, admin: PlatformAdmin, workspaceId: string, quota: number): Promise<void> {
+  if (!Number.isInteger(quota) || quota < 0 || quota > MAX_MONTHLY_QUOTA) throw new RelayError("invalid quota");
+  await requireWorkspace(env, workspaceId);
+  await updateWorkspaceProfile(env, workspaceId, { dailyMessageQuota: quota });
+  await writeAudit(env, { action: "workspace.daily_quota", actorUserId: admin.userId, workspaceId, target: workspaceId, data: { quota } });
+  await refreshWorkspaceLimits(env, workspaceId);
+}
 export async function workspaceHealth(env: Env, workspaceId: string) {
   await requireWorkspace(env, workspaceId);
   const { sent, bounced, complained, reason, overrideUntil } = await clientFor(env, workspaceId).healthSummary(workspaceId);

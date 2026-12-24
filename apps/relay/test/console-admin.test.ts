@@ -246,12 +246,13 @@ describe("audience binding (super admin)", () => {
 });
 
 describe("admin limits form", { timeout: 60_000 }, () => {
-  const before = { region: "ap-south-1", quota: 10000, inviteCap: 20 };
+  const before = { region: "ap-south-1", quota: 10000, dailyQuota: 500, inviteCap: 20 };
 
   it("changedLimits returns only the changed keys", () => {
     expect(changedLimits(before, { ...before })).toEqual([]);
     expect(changedLimits(before, { ...before, quota: 0 })).toEqual(["quota"]);
-    expect(changedLimits(before, { region: "us-east-1", quota: 10000, inviteCap: 5 })).toEqual(["region", "inviteCap"]);
+    expect(changedLimits(before, { ...before, dailyQuota: 0 })).toEqual(["dailyQuota"]);
+    expect(changedLimits(before, { region: "us-east-1", quota: 10000, dailyQuota: 500, inviteCap: 5 })).toEqual(["region", "inviteCap"]);
   });
 
   it("keeps saving after one save fails and names the failed one", async () => {

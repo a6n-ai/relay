@@ -1,4 +1,4 @@
-import { env, runInDurableObject } from "cloudflare:test";
+import { env, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { runCampaign, type CampaignStep } from "../src/jobs/campaign-workflow";
@@ -34,12 +34,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function setup(name: string, monthlyQuota = 100_000) {
+async function setup(name: string, monthlyQuota = 100_000, dailyQuota = 0) {
   const ws = `ws_run_${name}`;
   await securityDb(env).insert(workspace).values({ id: ws, name: ws, slug: ws });
   await seedVerifiedSender(ws);
   await ensureWorkspaceProfile(env, ws);
-  await coreDb(env).update(workspaceProfile).set({ monthlyMessageQuota: monthlyQuota }).where(eq(workspaceProfile.workspaceId, ws));
+  await coreDb(env).update(workspaceProfile).set({ monthlyMessageQuota: monthlyQuota, dailyMessageQuota: dailyQuota }).where(eq(workspaceProfile.workspaceId, ws));
   return { ws, stub: env.CLIENT.get(env.CLIENT.idFromName(ws)) };
 }
 
@@ -282,6 +282,29 @@ describe("campaign run", () => {
     expect(camp).toMatchObject({ status: "cancelled", queued: 0, failed: 50 });
     const [msg] = await rowsOf<{ id: string }>(stub, "SELECT id FROM message WHERE campaign_id = ? LIMIT 1", id);
     expect(await stub.claimSend(ws, msg.id)).toEqual({ kind: "skip", reason: "failed" });
+  }, 60_000);
+
+  it("pauses on the daily limit with daily_limit and carries on once the next UTC day has begun", async () => {
+    const { ws, stub } = await setup("daily", 100_000, 50);
+    const list = await listWith(stub, ws, range(0, 260));
+    const { id, runSeq } = await readyCampaign(stub, ws, [list]);
+
+    expect(await runCampaign(env, { workspaceId: ws, campaignId: id, runSeq, at: 0 }, fakeStep().asStep)).toBe("stopped");
+    expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "paused", error: "daily_limit" });
+    const [{ n }] = await rowsOf<{ n: number }>(stub, "SELECT count(*) AS n FROM message WHERE campaign_id = ?", id);
+    expect(n).toBe(50);
+
+    const create = vi.spyOn(env.CAMPAIGNS, "create").mockResolvedValue({ id: "run" } as never);
+    await runDurableObjectAlarm(stub);
+    expect(create).not.toHaveBeenCalled();
+    expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "paused", error: "daily_limit" });
+
+    await runInDurableObject(stub, (_instance, state) =>
+      state.storage.sql.exec("UPDATE campaign SET updated_at = updated_at - 172800000 WHERE id = ?", id),
+    );
+    await runDurableObjectAlarm(stub);
+    expect(create).toHaveBeenCalledWith({ id: `${id}-${runSeq + 1}`, params: { workspaceId: ws, campaignId: id, runSeq: runSeq + 1, at: 0 } });
+    expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "sending", error: null });
   }, 60_000);
 
   it("refuses to schedule without a postal address and keeps the draft", async () => {

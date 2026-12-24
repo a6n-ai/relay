@@ -8,6 +8,8 @@ export const workspaceProfile = sqliteTable("workspace_profile", {
   mailingCountry: text("mailing_country").notNull().default("CA"),
   physicalAddress: text("physical_address"),
   monthlyMessageQuota: integer("monthly_message_quota").notNull().default(10000),
+  // 0 is unlimited, like the monthly quota. A new workspace starts at the default; a row that existed before the column is unlimited.
+  dailyMessageQuota: integer("daily_message_quota").notNull().default(500),
   invitesPerDay: integer("invites_per_day"),
   selfServe: flag("self_serve").notNull().default(false),
   adminsReadPersonal: flag("admins_read_personal").notNull().default(true),

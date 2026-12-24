@@ -57,6 +57,13 @@
       "when": 1795804542712,
       "tag": "0007_steep_roxanne_simpson",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798056535186,
+      "tag": "0008_tearful_wind_dancer",
+      "breakpoints": true
     }
   ]
 }

@@ -25,6 +25,7 @@ export const PAGE_SIZE = 50;
 
 export const DEFAULT_MONTHLY_QUOTA = 10_000;
 export const MAX_MONTHLY_QUOTA = 100_000_000;
+export const DEFAULT_DAILY_QUOTA = 500;
 export const MAX_INVITES_PER_DAY = 10_000;
 
 export const WORKSPACE_STATUSES = ["active", "suspended"] as const;

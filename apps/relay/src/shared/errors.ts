@@ -77,6 +77,7 @@ export const ERRORS = {
   "campaign not cancellable": { status: 409, copy: "This campaign can no longer be cancelled. Refresh to see its current status." },
   "could not resume": { status: 503, copy: "The campaign could not be resumed. Try again in a moment." },
   quota_exceeded: { status: 429, copy: "This workspace has used its monthly send limit. Try again next month." },
+  daily_limit: { status: 429, copy: "This workspace has reached its daily send limit. A paused campaign carries on tomorrow; other mail can be sent again then." },
   sender_not_verified: { status: 422, copy: "Choose a From address on a verified domain." },
   complaint_rate_high: { status: 409, copy: "Sending is on hold: too many people marked recent campaigns as spam. Check who is on your lists and why you are mailing them, then ask support to lift the hold." },
   bounce_rate_high: { status: 409, copy: "Sending is on hold: too many addresses on recent campaigns bounced. Clean your lists, then ask support to lift the hold." },
