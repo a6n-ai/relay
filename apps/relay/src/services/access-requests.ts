@@ -13,24 +13,41 @@ import { RelayError } from "../shared/errors";
 
 export type AccessInput = { name: string; email: string; company: string; country: string; useCase: string };
 
-// Per hour, across everyone: the form has no sign-in, so this caps a flood. Real beta demand is far below it.
-const HOURLY_CAP = 40;
+// Per hour. The global cap is a backstop; the per-address one stops a single source filling the queue with made-up emails.
+const HOURLY_CAP = 100;
+const PER_SOURCE_CAP = 3;
 const HOUR_MS = 3_600_000;
 
+// Control characters out: the summary goes to the owner by email and the table shows it as written.
+const clean = (value: string) => value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+
+async function sourceHash(env: Env, ip: string): Promise<string> {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${env.BETTER_AUTH_SECRET}:access:${ip}`));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 // Asking again with an email already on file answers the same as a first ask, so the form never reveals who has asked.
-export async function submitAccessRequest(env: Env, input: AccessInput, now = Date.now()): Promise<void> {
+export async function submitAccessRequest(env: Env, input: AccessInput, source: string | null = null, now = Date.now()): Promise<void> {
   const email = normalizeEmail(input.email);
   if (!isCountry(input.country)) throw new RelayError("invalid country");
   const db = coreDb(env);
-  const [recent] = await db.select({ n: sql<number>`count(*)` }).from(accessRequest).where(gte(accessRequest.createdAt, new Date(now - HOUR_MS)));
+  const since = new Date(now - HOUR_MS);
+  const ipHash = source ? await sourceHash(env, source) : null;
+  const [recent] = await db.select({ n: sql<number>`count(*)` }).from(accessRequest).where(gte(accessRequest.createdAt, since));
   if ((recent?.n ?? 0) >= HOURLY_CAP) throw new RelayError("access_busy");
+  if (ipHash) {
+    const [mine] = await db.select({ n: sql<number>`count(*)` }).from(accessRequest).where(and(eq(accessRequest.ipHash, ipHash), gte(accessRequest.createdAt, since)));
+    if ((mine?.n ?? 0) >= PER_SOURCE_CAP) throw new RelayError("access_busy");
+  }
+  const name = clean(input.name);
+  const company = clean(input.company);
   const inserted = await db
     .insert(accessRequest)
-    .values({ name: input.name.trim(), email, company: input.company.trim(), country: input.country, useCase: input.useCase.trim() })
+    .values({ name, email, company, country: input.country, useCase: clean(input.useCase), ipHash })
     .onConflictDoNothing()
     .returning({ id: accessRequest.id });
   if (inserted.length === 0 || !env.ACCESS_NOTIFY_EMAIL) return;
-  const summary = `${input.name.trim()} (${email}) from ${input.company.trim()}, ${input.country}, asked for Relay access. Review it in Admin > Access requests.`;
+  const summary = `${name} (${email}) from ${company}, ${input.country}, asked for Relay access. Review it in Admin > Access requests.`;
   await pickMailer(env.OTP_MAILER, env).send(env.ACCESS_NOTIFY_EMAIL, summary, "access-requested").catch(() => {
     console.error("access request notice failed");
   });
@@ -42,20 +59,29 @@ export async function listAccessRequests(env: Env) {
 
 type PlatformAdmin = { userId: string };
 
-// Approving makes the sign-in account, so the person can use the sign-in code at once; the workspace they then create is a self-serve one.
+// Approved is final: the account it made may already be in use. A declined request can still be approved later.
+// The status is claimed first and put back if making the account fails, so two admins cannot both approve.
 export async function decideAccessRequest(env: Env, admin: PlatformAdmin, id: string, decision: Exclude<AccessStatus, "pending">): Promise<void> {
   const db = coreDb(env);
   const [row] = await db.select().from(accessRequest).where(eq(accessRequest.id, id));
   if (!row) throw new RelayError("not found");
   if (row.status === decision) return;
-  if (decision === "approved") {
-    const [existing] = await securityDb(env).select({ id: user.id }).from(user).where(eq(user.email, row.email));
-    if (!existing) await createAuth(env).api.createUser({ body: { email: row.email, name: row.name, role: "user" } });
-    await pickMailer(env.OTP_MAILER, env).send(row.email, `${env.BETTER_AUTH_URL}/sign-in`, "access-approved");
-  }
-  await db
+  if (row.status === "approved") throw new RelayError("access_decided");
+  const claimed = await db
     .update(accessRequest)
     .set({ status: decision, decidedBy: admin.userId, decidedAt: new Date() })
-    .where(and(eq(accessRequest.id, id), eq(accessRequest.status, row.status)));
+    .where(and(eq(accessRequest.id, id), eq(accessRequest.status, row.status)))
+    .returning({ id: accessRequest.id });
+  if (claimed.length === 0) return;
+  if (decision === "approved") {
+    try {
+      const [existing] = await securityDb(env).select({ id: user.id }).from(user).where(eq(user.email, row.email));
+      if (!existing) await createAuth(env).api.createUser({ body: { email: row.email, name: row.name, role: "user" } });
+      await pickMailer(env.OTP_MAILER, env).send(row.email, `${env.BETTER_AUTH_URL}/sign-in`, "access-approved");
+    } catch (err) {
+      await db.update(accessRequest).set({ status: row.status, decidedBy: row.decidedBy, decidedAt: row.decidedAt }).where(eq(accessRequest.id, id));
+      throw err;
+    }
+  }
   await writeAudit(env, { action: `access.${decision}`, actorUserId: admin.userId, target: row.email });
 }

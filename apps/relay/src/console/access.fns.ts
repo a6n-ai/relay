@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
+import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { fail } from "./guard";
 import { validate } from "./schemas";
@@ -24,7 +25,7 @@ export const requestAccessFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     if (data.website) return { ok: true as const };
     try {
-      await submitAccessRequest(env, data);
+      await submitAccessRequest(env, data, getRequestHeader("cf-connecting-ip") ?? null);
       return { ok: true as const };
     } catch (err) {
       return fail(err);

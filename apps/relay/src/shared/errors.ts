@@ -79,6 +79,7 @@ export const ERRORS = {
   quota_exceeded: { status: 429, copy: "This workspace has used its monthly send limit. Try again next month." },
   daily_limit: { status: 429, copy: "This workspace has reached its daily send limit. A paused campaign carries on tomorrow; other mail can be sent again then." },
   "invalid country": { status: 400, copy: "Choose one of the listed countries." },
+  access_decided: { status: 409, copy: "This request is already approved, so it can no longer be changed." },
   access_busy: { status: 429, copy: "Too many requests right now. Try again later, or email sales@a6n.ai." },
   sender_not_verified: { status: 422, copy: "Choose a From address on a verified domain." },
   complaint_rate_high: { status: 409, copy: "Sending is on hold: too many people marked recent campaigns as spam. Check who is on your lists and why you are mailing them, then ask support to lift the hold." },

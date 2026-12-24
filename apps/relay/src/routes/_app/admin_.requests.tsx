@@ -65,7 +65,7 @@ function RequestsPage() {
 
   const menu = (r: Request): RowAction[] => [
     { label: "Approve", icon: CheckIcon, hidden: r.status === "approved", onSelect: () => void decide(r, "approved", "Approved. A sign-in email is on its way.") },
-    { label: "Decline", icon: XIcon, hidden: r.status === "declined", onSelect: () => void decide(r, "declined", "Declined") },
+    { label: "Decline", icon: XIcon, hidden: r.status !== "pending", onSelect: () => void decide(r, "declined", "Declined") },
   ];
 
   return (

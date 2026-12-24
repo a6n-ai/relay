@@ -42,6 +42,8 @@ describe("access requests", () => {
     await decideAccessRequest(env, ADMIN, await id("yes@ok.test"), "approved");
     expect(await securityDb(env).select().from(user).where(eq(user.email, "yes@ok.test"))).toHaveLength(1);
 
+    await expect(decideAccessRequest(env, ADMIN, await id("yes@ok.test"), "declined")).rejects.toThrow("access_decided");
+
     await decideAccessRequest(env, ADMIN, await id("no@ok.test"), "declined");
     expect(memoryOtpMailer.lastOtp("no@ok.test")).toBeUndefined();
     expect((await coreDb(env).select().from(accessRequest).where(eq(accessRequest.email, "no@ok.test")))[0]).toMatchObject({ status: "declined", decidedBy: ADMIN.userId });
@@ -52,11 +54,17 @@ describe("access requests", () => {
     await expect(submitAccessRequest(env, { ...person("x@fr.test"), country: "FR" })).rejects.toThrow("invalid country");
   });
 
-  it("stops a flood: after 40 requests in an hour the form says busy", async () => {
-    let busy = false;
-    for (let i = 0; i < 60 && !busy; i++) {
-      busy = await submitAccessRequest(env, person(`flood${i}@x.test`)).then(() => false, (e: Error) => e.message === "access_busy");
-    }
-    expect(busy).toBe(true);
+  it("allows three requests an hour from one source, then says busy; another source is unaffected", async () => {
+    for (let i = 0; i < 3; i++) await submitAccessRequest(env, person(`src${i}@x.test`), "203.0.113.9");
+    await expect(submitAccessRequest(env, person("src3@x.test"), "203.0.113.9")).rejects.toThrow("access_busy");
+    await submitAccessRequest(env, person("other@x.test"), "203.0.113.10");
+    const rows = await listAccessRequests(env);
+    expect(rows.find((r) => r.email === "src0@x.test")).toBeTruthy();
+    expect(JSON.stringify(rows)).not.toContain("203.0.113.9");
+  });
+
+  it("strips control characters from the fields it stores and mails", async () => {
+    await submitAccessRequest(withOwner, { ...person("ctl@x.test"), name: "Eve\r\nBcc: x@evil.test" });
+    expect((await listAccessRequests(env)).find((r) => r.email === "ctl@x.test")?.name).toBe("Eve Bcc: x@evil.test");
   });
 });

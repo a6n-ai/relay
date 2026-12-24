@@ -5,6 +5,7 @@ CREATE TABLE `access_request` (
 	`company` text NOT NULL,
 	`country` text NOT NULL,
 	`use_case` text NOT NULL,
+	`ip_hash` text,
 	`status` text DEFAULT 'pending' NOT NULL,
 	`decided_by` text,
 	`decided_at` integer,

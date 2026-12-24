@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "17e25707-fc33-43cb-ba1d-4c2e627207de",
+  "id": "e916c1b1-4427-4f12-967e-c5faf7a329bc",
   "prevId": "bc424e32-978c-4e96-874e-f6373b5d3775",
   "tables": {
     "access_request": {
@@ -47,6 +47,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "ip_hash": {
+          "name": "ip_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "status": {

@@ -82,6 +82,8 @@ export const accessRequest = sqliteTable("access_request", {
   company: text("company").notNull(),
   country: text("country").notNull(),
   useCase: text("use_case").notNull(),
+  // Salted hash of the requester's address, so one address cannot fill the queue; the address itself is never stored.
+  ipHash: text("ip_hash"),
   status: text("status", { enum: ACCESS_STATUSES }).notNull().default("pending"),
   decidedBy: text("decided_by"),
   decidedAt: timestamp("decided_at"),

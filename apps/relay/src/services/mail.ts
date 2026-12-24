@@ -1,4 +1,5 @@
 import { sanitizeEmailHtml } from "@relay/email/sanitize";
+import { escapeHtml } from "../shared/html";
 import type { z } from "zod";
 import { attachmentsSchema } from "../shared/schemas";
 import { htmlToText } from "@relay/email/text";
@@ -27,7 +28,6 @@ function requireMailboxSend(p: Principal) {
   if (!allows(p.grants ?? [], { mailbox: ["send"] })) throw new RelayError("forbidden");
 }
 
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const htmlFromText = (text: string) => `<div style="white-space:pre-wrap">${escapeHtml(text)}</div>`;
 
 async function replyState(env: Env, p: Principal, threadId: string, access: Awaited<ReturnType<typeof messageAccess>>): Promise<ReplyView> {

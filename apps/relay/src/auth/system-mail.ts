@@ -1,6 +1,7 @@
 import { AwsError } from "@foundry/cloud";
 import { sesTransport } from "../core/ses";
 import type { Env } from "../env";
+import { escapeHtml } from "../shared/html";
 import type { OtpMailer } from "./otp-mailer";
 
 // Never logs the code, the link or the address: the mail itself is the only copy.
@@ -45,7 +46,7 @@ export function sesOtpMailer(env: Env): OtpMailer {
         });
       }
       if (type === "access-requested") {
-        return systemSend(env)({ to: email, subject: "New Relay access request", text: otp, html: `<p>${otp}</p>` });
+        return systemSend(env)({ to: email, subject: "New Relay access request", text: otp, html: `<p>${escapeHtml(otp)}</p>` });
       }
       const lead = "Your Relay sign-in code is";
       const tail = "It expires in 10 minutes. If you did not ask for it, ignore this email.";
