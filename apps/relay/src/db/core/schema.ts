@@ -70,3 +70,21 @@ export const usageDaily = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.workspaceId, t.day] })],
 );
+
+export const ACCESS_STATUSES = ["pending", "approved", "declined"] as const;
+export type AccessStatus = (typeof ACCESS_STATUSES)[number];
+
+// A request from the public site. One row per email: asking again while pending changes nothing.
+export const accessRequest = sqliteTable("access_request", {
+  id: id("req"),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  company: text("company").notNull(),
+  country: text("country").notNull(),
+  useCase: text("use_case").notNull(),
+  status: text("status", { enum: ACCESS_STATUSES }).notNull().default("pending"),
+  decidedBy: text("decided_by"),
+  decidedAt: timestamp("decided_at"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [check("access_request_email_lower", sql`${t.email} = lower(trim(${t.email}))`)]);

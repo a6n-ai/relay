@@ -28,6 +28,8 @@ declare global {
       GOOGLE_CLIENT_SECRET?: string;
       OTP_MAILER?: "memory" | "console" | "ses";
       INVITE_MAILER?: "memory" | "console" | "ses";
+      // Where a new access request is announced; unset means no email, the request still shows in Admin.
+      ACCESS_NOTIFY_EMAIL?: string;
       DEV_OTP_PEEK?: "1";
       SEED_SECRET?: string;
       INTERNAL_SECRET?: string;

@@ -35,6 +35,18 @@ export function sesOtpMailer(env: Env): OtpMailer {
         const notice = "Your Relay password was set or changed. If this wasn't you, reset it and contact your workspace owner.";
         return systemSend(env)({ to: email, subject: "Your Relay password changed", text: notice, html: `<p>${notice}</p>` });
       }
+      if (type === "access-approved") {
+        const sentence = "Your request to use Relay is approved. Sign in with this address to set up your workspace.";
+        return systemSend(env)({
+          to: email,
+          subject: "Your Relay access is approved",
+          text: `${sentence} ${otp}`,
+          html: `<p>${sentence}</p><p><a href="${otp}">Sign in to Relay</a></p>`,
+        });
+      }
+      if (type === "access-requested") {
+        return systemSend(env)({ to: email, subject: "New Relay access request", text: otp, html: `<p>${otp}</p>` });
+      }
       const lead = "Your Relay sign-in code is";
       const tail = "It expires in 10 minutes. If you did not ask for it, ignore this email.";
       await systemSend(env)({

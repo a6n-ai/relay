@@ -2,7 +2,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { Switch } from "@foundry/ui/switch";
 import { toast } from "@foundry/ui/admin/toast";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@foundry/ui/sheet";
-import { createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { BuildingIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
@@ -278,7 +278,13 @@ function AdminPage() {
 
   return (
     <>
-      <PageHeader />
+      <PageHeader
+        actions={
+          <Button variant="outline" render={<Link to="/admin/requests" />}>
+            Access requests
+          </Button>
+        }
+      />
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search workspaces" />}
         filters={

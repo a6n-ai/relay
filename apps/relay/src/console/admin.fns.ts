@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { runAdmin } from "./guard";
+import { decideAccessRequest, listAccessRequests } from "../services/access-requests";
 import {
   listWorkspaces,
   rebuildMailList,
@@ -57,3 +58,9 @@ export const fetchWorkspaceHealth = createServerFn({ method: "GET" })
 export const setHealthOverrideFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ workspaceId: z.string().min(1), on: z.boolean() })))
   .handler(({ data }) => runAdmin((admin) => setHealthOverride(env, admin, data.workspaceId, data.on)));
+
+export const fetchAccessRequests = createServerFn({ method: "GET" }).handler(() => runAdmin(() => listAccessRequests(env), { write: false }));
+
+export const decideAccessRequestFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id: z.string().min(1), decision: z.enum(["approved", "declined"]) })))
+  .handler(({ data }) => runAdmin((admin) => decideAccessRequest(env, admin, data.id, data.decision)));

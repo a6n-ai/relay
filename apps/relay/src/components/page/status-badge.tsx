@@ -18,6 +18,8 @@ export const STATUS = {
   invited: { tone: "info", label: "Invited" },
   active: { tone: "success", label: "Active" },
   suspended: { tone: "danger", label: "Suspended" },
+  approved: { tone: "success", label: "Approved" },
+  declined: { tone: "neutral", label: "Declined" },
 } as const;
 
 // Inbound rows are stored as "sent"; the operator sees what happened to them, which is receipt.

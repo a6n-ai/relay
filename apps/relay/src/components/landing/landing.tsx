@@ -1,18 +1,10 @@
-import { Button } from "@foundry/ui/admin/button";
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { DevTabs } from "./dev-tabs";
 import { LifecycleRail, RailSteps, STAGES } from "./lifecycle-rail";
 import { HeroScene, Scene } from "./scene";
 import "./landing.css";
-import { Docs, SiteHeader, Wrap, big } from "./site-header";
+import { Docs, RequestAccess, SiteFooter, SiteHeader, Wrap } from "./site-header";
 import { DOCS_BASE } from "../../shared/site";
-
-const SignIn = ({ hero }: { hero?: boolean }) => (
-  <Button size={hero ? "lg" : "default"} className={`ld-signin ${big(hero)}`} render={<Link to="/sign-in" search={{ redirect: undefined }} />}>
-    Sign in
-  </Button>
-);
 
 function Chapter({ id, stage, line, children }: { id: string; stage: string; line: string; children: ReactNode }) {
   return (
@@ -61,9 +53,7 @@ export function Landing() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">
         Skip to content
       </a>
-      <SiteHeader>
-        <SignIn />
-      </SiteHeader>
+      <SiteHeader />
       <div className="mx-auto max-w-6xl border-x">
         <main id="main">
           <section aria-labelledby="hero" className="ld-frame border-b">
@@ -76,10 +66,10 @@ export function Landing() {
                   <p className="max-w-xl text-pretty text-lede text-muted-foreground">
                     Relay gives your apps one API for transactional email, campaigns and inbound mail, with a console your whole team can read.
                   </p>
-                  <p className="mt-3 text-sm text-muted-foreground">Access is by invite. Ask your workspace owner.</p>
+                  <p className="mt-3 text-sm text-muted-foreground">Closed beta. Request access and we will set you up.</p>
                   <div className="mt-6 flex flex-wrap items-center gap-2">
+                    <RequestAccess hero />
                     <Docs hero />
-                    <SignIn hero />
                   </div>
                 </div>
               </div>
@@ -206,12 +196,12 @@ export function Landing() {
             <Wrap className="grid gap-12 py-20 sm:py-32 lg:grid-cols-12 lg:items-end lg:gap-14">
               <div className="lg:col-span-7">
                 <h2 id="start" className="max-w-4xl text-balance text-display-l font-semibold leading-none tracking-tighter">
-                  Sign in and send your first message.
+                  Request access and send your first message.
                 </h2>
                 <p className="mt-6 max-w-xl text-lede text-muted-foreground">Create an app, copy its key, and run the curl above.</p>
                 <div className="mt-8 flex flex-wrap gap-2">
+                  <RequestAccess hero />
                   <Docs href={`${DOCS_BASE}/quickstart/`} hero />
-                  <SignIn hero />
                 </div>
               </div>
               <div className="lg:col-span-5">
@@ -220,25 +210,7 @@ export function Landing() {
             </Wrap>
           </section>
         </main>
-        <footer>
-          <Wrap className="flex flex-col gap-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <span>Relay by a6n. © {new Date().getFullYear()}</span>
-            <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-1">
-              <a href={`${DOCS_BASE}/`} className="ld-link inline-flex min-h-6 items-center hover:text-foreground">
-                Docs
-              </a>
-              <Link to="/sign-in" search={{ redirect: undefined }} className="ld-link inline-flex min-h-6 items-center hover:text-foreground">
-                Sign in
-              </Link>
-              <a href="mailto:support@a6n.ai" className="ld-link inline-flex min-h-6 items-center hover:text-foreground">
-                support@a6n.ai
-              </a>
-              <a href="mailto:sales@a6n.ai" className="ld-link inline-flex min-h-6 items-center hover:text-foreground">
-                sales@a6n.ai
-              </a>
-            </nav>
-          </Wrap>
-        </footer>
+        <SiteFooter />
       </div>
     </div>
   );

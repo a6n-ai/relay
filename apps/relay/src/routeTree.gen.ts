@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as NoWorkspaceRouteImport } from './routes/no-workspace'
+import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as RequestAccessRouteImport } from './routes/request-access'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
@@ -26,6 +28,7 @@ import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
 import { Route as UTokenRouteImport } from './routes/u.$token'
+import { Route as AppAdminRequestsRouteImport } from './routes/_app/admin_.requests'
 import { Route as AppAppsAppIdRouteImport } from './routes/_app/apps_.$appId'
 import { Route as AppAppsNewRouteImport } from './routes/_app/apps_.new'
 import { Route as AppCampaignsCampaignIdRouteImport } from './routes/_app/campaigns_.$campaignId'
@@ -102,6 +105,16 @@ const NoWorkspaceRoute = NoWorkspaceRouteImport.update({
   path: '/no-workspace',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RequestAccessRoute = RequestAccessRouteImport.update({
+  id: '/request-access',
+  path: '/request-access',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -171,6 +184,11 @@ const UTokenRoute = UTokenRouteImport.update({
   id: '/u/$token',
   path: '/u/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminRequestsRoute = AppAdminRequestsRouteImport.update({
+  id: '/admin_/requests',
+  path: '/admin/requests',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppAppsAppIdRoute = AppAppsAppIdRouteImport.update({
   id: '/apps_/$appId',
@@ -491,6 +509,8 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/no-workspace': typeof NoWorkspaceRoute
+  '/pricing': typeof PricingRoute
+  '/request-access': typeof RequestAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/admin': typeof AppAdminRoute
@@ -504,6 +524,7 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/invite/$id': typeof InviteIdRoute
   '/u/$token': typeof UTokenRoute
+  '/admin/requests': typeof AppAdminRequestsRoute
   '/apps/$appId': typeof AppAppsAppIdRoute
   '/apps/new': typeof AppAppsNewRoute
   '/campaigns/$campaignId': typeof AppCampaignsCampaignIdRoute
@@ -569,6 +590,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/no-workspace': typeof NoWorkspaceRoute
+  '/pricing': typeof PricingRoute
+  '/request-access': typeof RequestAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/admin': typeof AppAdminRoute
@@ -583,6 +606,7 @@ export interface FileRoutesByTo {
   '/invite/$id': typeof InviteIdRoute
   '/u/$token': typeof UTokenRoute
   '/': typeof AppIndexRoute
+  '/admin/requests': typeof AppAdminRequestsRoute
   '/apps/$appId': typeof AppAppsAppIdRoute
   '/apps/new': typeof AppAppsNewRoute
   '/campaigns/$campaignId': typeof AppCampaignsCampaignIdRoute
@@ -650,6 +674,8 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/no-workspace': typeof NoWorkspaceRoute
+  '/pricing': typeof PricingRoute
+  '/request-access': typeof RequestAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/_app/admin': typeof AppAdminRoute
@@ -664,6 +690,7 @@ export interface FileRoutesById {
   '/invite/$id': typeof InviteIdRoute
   '/u/$token': typeof UTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/admin_/requests': typeof AppAdminRequestsRoute
   '/_app/apps_/$appId': typeof AppAppsAppIdRoute
   '/_app/apps_/new': typeof AppAppsNewRoute
   '/_app/campaigns_/$campaignId': typeof AppCampaignsCampaignIdRoute
@@ -732,6 +759,8 @@ export interface FileRouteTypes {
     | '/'
     | '/forgot-password'
     | '/no-workspace'
+    | '/pricing'
+    | '/request-access'
     | '/reset-password'
     | '/sign-in'
     | '/admin'
@@ -745,6 +774,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/invite/$id'
     | '/u/$token'
+    | '/admin/requests'
     | '/apps/$appId'
     | '/apps/new'
     | '/campaigns/$campaignId'
@@ -810,6 +840,8 @@ export interface FileRouteTypes {
   to:
     | '/forgot-password'
     | '/no-workspace'
+    | '/pricing'
+    | '/request-access'
     | '/reset-password'
     | '/sign-in'
     | '/admin'
@@ -824,6 +856,7 @@ export interface FileRouteTypes {
     | '/invite/$id'
     | '/u/$token'
     | '/'
+    | '/admin/requests'
     | '/apps/$appId'
     | '/apps/new'
     | '/campaigns/$campaignId'
@@ -890,6 +923,8 @@ export interface FileRouteTypes {
     | '/_app'
     | '/forgot-password'
     | '/no-workspace'
+    | '/pricing'
+    | '/request-access'
     | '/reset-password'
     | '/sign-in'
     | '/_app/admin'
@@ -904,6 +939,7 @@ export interface FileRouteTypes {
     | '/invite/$id'
     | '/u/$token'
     | '/_app/'
+    | '/_app/admin_/requests'
     | '/_app/apps_/$appId'
     | '/_app/apps_/new'
     | '/_app/campaigns_/$campaignId'
@@ -971,6 +1007,8 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   NoWorkspaceRoute: typeof NoWorkspaceRoute
+  PricingRoute: typeof PricingRoute
+  RequestAccessRoute: typeof RequestAccessRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -1015,6 +1053,20 @@ declare module '@tanstack/react-router' {
       path: '/no-workspace'
       fullPath: '/no-workspace'
       preLoaderRoute: typeof NoWorkspaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/request-access': {
+      id: '/request-access'
+      path: '/request-access'
+      fullPath: '/request-access'
+      preLoaderRoute: typeof RequestAccessRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -1114,6 +1166,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/u/$token'
       preLoaderRoute: typeof UTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/admin_/requests': {
+      id: '/_app/admin_/requests'
+      path: '/admin/requests'
+      fullPath: '/admin/requests'
+      preLoaderRoute: typeof AppAdminRequestsRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/apps_/$appId': {
       id: '/_app/apps_/$appId'
@@ -1555,6 +1614,7 @@ interface AppRouteChildren {
   AppMessagesRoute: typeof AppMessagesRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppAdminRequestsRoute: typeof AppAdminRequestsRoute
   AppAppsAppIdRoute: typeof AppAppsAppIdRoute
   AppAppsNewRoute: typeof AppAppsNewRoute
   AppCampaignsCampaignIdRoute: typeof AppCampaignsCampaignIdRoute
@@ -1597,6 +1657,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMessagesRoute: AppMessagesRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
+  AppAdminRequestsRoute: AppAdminRequestsRoute,
   AppAppsAppIdRoute: AppAppsAppIdRoute,
   AppAppsNewRoute: AppAppsNewRoute,
   AppCampaignsCampaignIdRoute: AppCampaignsCampaignIdRoute,
@@ -1771,6 +1832,8 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   ForgotPasswordRoute: ForgotPasswordRoute,
   NoWorkspaceRoute: NoWorkspaceRoute,
+  PricingRoute: PricingRoute,
+  RequestAccessRoute: RequestAccessRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
   ApiHealthRoute: ApiHealthRoute,
