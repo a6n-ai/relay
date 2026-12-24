@@ -35,12 +35,16 @@ export function WorkspaceSwitcher({ active, workspaces }: { active: Active | nul
       }
       setError(null);
       const { location, matches } = router.state;
-      // A cached shell still describes the old workspace; dropping it makes the next load fetch the new one once.
+      // The cached shell and the router's cached pages all describe the old workspace: dropping them means the next load, and only that one, reads the new one.
       clearShell();
+      router.clearCache();
       // Search filters can hold ids from the old workspace, so they are dropped too.
       const to = afterSwitch(location.pathname, matches.at(-1)?.params ?? {});
-      if (to !== location.pathname || location.searchStr) await router.navigate({ to, search: {}, replace: true });
-      else await router.invalidate();
+      if (to !== location.pathname) await router.navigate({ to, search: {}, replace: true });
+      else {
+        if (location.searchStr) await router.navigate({ to, search: {}, replace: true });
+        await router.invalidate();
+      }
     } catch {
       setError("Could not switch workspace.");
     } finally {
