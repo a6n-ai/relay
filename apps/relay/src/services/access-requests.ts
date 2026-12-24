@@ -21,8 +21,20 @@ const HOUR_MS = 3_600_000;
 // Control characters out: the summary goes to the owner by email and the table shows it as written.
 const clean = (value: string) => value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
 
+// An IPv6 user holds a whole /64, so the cap is per /64; an IPv4-mapped address counts as its IPv4.
+export function sourceKey(ip: string): string {
+  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (mapped) return mapped[1]!;
+  if (!ip.includes(":")) return ip;
+  const [head = "", tail = ""] = ip.toLowerCase().split("::");
+  const front = head ? head.split(":") : [];
+  const back = tail ? tail.split(":") : [];
+  const groups = ip.includes("::") ? [...front, ...Array<string>(Math.max(0, 8 - front.length - back.length)).fill("0"), ...back] : front;
+  return groups.slice(0, 4).map((g) => g.padStart(4, "0")).join(":");
+}
+
 async function sourceHash(env: Env, ip: string): Promise<string> {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${env.BETTER_AUTH_SECRET}:access:${ip}`));
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${env.BETTER_AUTH_SECRET}:access:${sourceKey(ip)}`));
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -79,7 +91,7 @@ export async function decideAccessRequest(env: Env, admin: PlatformAdmin, id: st
       if (!existing) await createAuth(env).api.createUser({ body: { email: row.email, name: row.name, role: "user" } });
       await pickMailer(env.OTP_MAILER, env).send(row.email, `${env.BETTER_AUTH_URL}/sign-in`, "access-approved");
     } catch (err) {
-      await db.update(accessRequest).set({ status: row.status, decidedBy: row.decidedBy, decidedAt: row.decidedAt }).where(eq(accessRequest.id, id));
+      await db.update(accessRequest).set({ status: row.status, decidedBy: row.decidedBy, decidedAt: row.decidedAt }).where(and(eq(accessRequest.id, id), eq(accessRequest.status, decision), eq(accessRequest.decidedBy, admin.userId)));
       throw err;
     }
   }

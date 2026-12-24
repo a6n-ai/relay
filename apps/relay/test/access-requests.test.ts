@@ -6,7 +6,7 @@ import { coreDb } from "../src/db/core/client";
 import { accessRequest } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
 import { user } from "../src/db/security/schema";
-import { decideAccessRequest, listAccessRequests, submitAccessRequest } from "../src/services/access-requests";
+import { decideAccessRequest, listAccessRequests, sourceKey, submitAccessRequest } from "../src/services/access-requests";
 import { applyMigrations } from "./migrate";
 
 const OWNER = "owner@a6n.test";
@@ -61,6 +61,13 @@ describe("access requests", () => {
     const rows = await listAccessRequests(env);
     expect(rows.find((r) => r.email === "src0@x.test")).toBeTruthy();
     expect(JSON.stringify(rows)).not.toContain("203.0.113.9");
+  });
+
+  it("counts an IPv6 /64 and an IPv4-mapped address as one source", () => {
+    expect(sourceKey("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).toBe(sourceKey("2001:db8:1:2::1"));
+    expect(sourceKey("2001:db8:1:3::1")).not.toBe(sourceKey("2001:db8:1:2::1"));
+    expect(sourceKey("::ffff:203.0.113.9")).toBe("203.0.113.9");
+    expect(sourceKey("203.0.113.9")).toBe("203.0.113.9");
   });
 
   it("strips control characters from the fields it stores and mails", async () => {
