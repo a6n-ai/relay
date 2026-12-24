@@ -198,8 +198,8 @@ export function sectionTabs(
     };
   }
   const items = NAV.flatMap((g) => g.items);
-  // A message page belongs to Messages, so the sidebar stays on that section while you read one.
-  const item = items.find((i) => matchesPath(path, i.to) && i.children?.some((c) => c.to === path)) ?? items.find((i) => i.children?.some((c) => c.to === path)) ?? (/^\/messages(\/[^/]+)?$/.test(path) ? items.find((i) => i.id === "messages") : undefined);
+  // A page below a tab (a team, a campaign) belongs to that tab's section. A message page belongs to Messages, so the sidebar stays on that section while you read one.
+  const item = items.find((i) => i.children?.some((c) => matchesPath(path, c.to))) ?? (/^\/messages(\/[^/]+)?$/.test(path) ? items.find((i) => i.id === "messages") : undefined);
   if (!item) return null;
   const tabs = visibleNav(grants, true, true, pageOf).flatMap((g) => g.items).find((i) => i.id === item.id)?.children ?? [];
   if (tabs.length < 2) return null;

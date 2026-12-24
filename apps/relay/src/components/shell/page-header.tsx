@@ -21,7 +21,8 @@ export function PageHeader({ crumbs, badge, actions, description, showTitle = tr
   const { shell } = useRouteContext({ from: "/_app" });
   const pageOf = usePageOf();
   const page = pageOf(trimSlash(pathname));
-  const section = sectionTabs(shell.active?.grants ?? [], pathname, search, pageOf);
+  // A page that passes its own crumbs (a team, a campaign) keeps them; only a tab page takes its crumb from the section.
+  const section = crumbs ? null : sectionTabs(shell.active?.grants ?? [], pathname, search, pageOf);
   const own: Crumb[] = section?.title ? [{ label: section.tabs.find((t) => t.id === section.active)?.label ?? "" }] : (crumbs ?? [{ label: page?.title ?? "" }]);
   const title = own.at(-1)?.label;
   const parents: Crumb[] =
