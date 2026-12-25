@@ -38,16 +38,6 @@ pnpm --filter relay build
 - TiffinGrab reaches Relay through the service binding `RELAY` (`RelayRpc`); Relay reads TiffinGrab and Gharka audiences through `TIFFIN_AUDIENCE` and `GHARKA_AUDIENCE`.
 - On memory-limited Macs, run only one Node-heavy command at a time with `NODE_OPTIONS=--max-old-space-size=4096`; never run a build next to `vite dev` or other heavy Node.
 
-## Agent skills
+## Issues
 
-### Issue tracker
-
-Local markdown under `.scratch/<feature>/`. See `.agents/docs/agents/issue-tracker.md` (local).
-
-### Triage labels
-
-Five default labels. See `.agents/docs/agents/triage-labels.md` (local).
-
-### Domain docs
-
-Single-context. See `.agents/docs/agents/domain.md` (local).
+Local markdown under `.scratch/<feature>/`.
