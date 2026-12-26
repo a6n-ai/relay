@@ -13,19 +13,21 @@
 	navigation: auto;
 }
 .ld {
+	/* Orange is the accent: a choice you made, or a reply. The logo and main buttons use the text color. */
 	--signal: #c2410c;
-	--on-signal: #ffffff;
 	--queued: #8f5a00;
 	--sent: #1d5fd0;
 	--delivered: #0a7547;
 	--failed: #c02a22;
 	--panel: color-mix(in oklab, var(--foreground) 3%, var(--background));
 	/* Code sits on a dark ground in both themes. */
+	--code-ground: #171717;
+	--code-line: #3d3d3d;
 	--code-text: #c9cbd0;
 	--code-call: #ff9a70;
 	--code-ok: #45d196;
-	--primary: var(--signal);
-	--primary-foreground: var(--on-signal);
+	--primary: var(--foreground);
+	--primary-foreground: var(--background);
 	--line-strong: color-mix(in oklab, var(--foreground) 50%, var(--background));
 	/* An outlined control's edge needs 3:1, as in @foundry/themes admin.css. */
 	--control-border: #8a8a8a;
@@ -235,10 +237,10 @@
 		width: 1rem;
 		height: 1rem;
 		border-radius: 50%;
-		background: var(--signal);
+		background: var(--foreground);
 	}
 	.site-header [aria-label='Relay home'] > span {
-		background: var(--signal);
+		background: var(--foreground);
 	}
 
 	/* Hero */
@@ -390,8 +392,8 @@
 		min-height: 24rem;
 		padding: var(--sp-8);
 		border-radius: 0.75rem;
-		border: 1px solid var(--inverse-border);
-		background: var(--inverse-background);
+		border: 1px solid var(--code-line);
+		background: var(--code-ground);
 		color: var(--code-text);
 		font-size: var(--fs-sm);
 		line-height: 1.7;
@@ -904,6 +906,8 @@
 		--background: var(--inverse-background);
 		--foreground: var(--inverse-foreground);
 		--muted-foreground: var(--inverse-muted);
+		--primary: var(--foreground);
+		--primary-foreground: var(--background);
 		position: relative;
 		overflow: clip;
 		margin-top: var(--sp-section);
@@ -922,7 +926,6 @@
 		--rise: calc(var(--sp-rise) * 0.6);
 		transform-origin: top;
 		border-radius: 50%;
-		border-top: 2px solid var(--signal);
 		background: var(--background);
 	}
 	.finale .wrap {
@@ -1421,16 +1424,17 @@
 }
 .dark .ld {
 	--signal: #ff7a47;
-	--on-signal: #1c0800;
 	--queued: #f0b647;
 	--sent: #6fa8ff;
 	--delivered: #45d196;
 	--failed: #ff7b70;
 	--panel: #121315;
-	--inverse-background: #121315;
-	--inverse-foreground: #ededed;
-	--inverse-muted: #a3a5a9;
-	--inverse-border: #2a2c30;
+	--code-ground: #121315;
+	--code-line: #2a2c30;
+	--inverse-background: #ededed;
+	--inverse-foreground: #0a0a0a;
+	--inverse-muted: #555555;
+	--inverse-border: #c4c4c4;
 }
 /* The header stays put, so its two versions swap instead of fading through each other. */
 ::view-transition-old(site-header) {

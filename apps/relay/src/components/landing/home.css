@@ -361,7 +361,6 @@
 		--border: #2b2d30;
 		--control-border: #6b6e73;
 		--signal: #ff7a47;
-		--on-signal: #1c0800;
 		--queued: #f0b647;
 		--sent: #6fa8ff;
 		--delivered: #45d196;
@@ -752,7 +751,7 @@
 		translate: 0 -3px;
 	}
 	:is(.go, .ask [type='submit']):hover {
-		box-shadow: 0 3px 0 color-mix(in oklab, var(--signal) 55%, var(--background));
+		box-shadow: 0 3px 0 color-mix(in oklab, var(--primary) 55%, var(--background));
 	}
 	:is(.go, .quiet, .outlined, .menu-button, .ask [type='submit']):active {
 		box-shadow: none;

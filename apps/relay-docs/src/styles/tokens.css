@@ -4,7 +4,6 @@
 	--background: #0a0a0a;
 	--foreground: #ededed;
 	--signal: #ff7a47;
-	--on-signal: #1c0800;
 	--queued: #f0b647;
 	--sent: #6fa8ff;
 	--delivered: #45d196;
@@ -24,7 +23,6 @@
 	--background: #ffffff;
 	--foreground: #171717;
 	--signal: #c2410c;
-	--on-signal: #ffffff;
 	--queued: #8f5a00;
 	--sent: #1d5fd0;
 	--delivered: #0a7547;
