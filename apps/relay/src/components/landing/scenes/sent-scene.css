@@ -1,0 +1,295 @@
+.sent-scene .sc-pane {
+	position: relative;
+	height: 100%;
+}
+.sent-scene .sc-view {
+	position: absolute;
+	inset: 0;
+	padding: 22px 26px 0;
+	opacity: 0;
+	visibility: hidden;
+	transform: translateX(var(--off));
+	transition:
+		opacity 0.22s ease,
+		transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1),
+		visibility 0s 0.22s;
+}
+.sent-scene .sc-view[data-on] {
+	opacity: 1;
+	visibility: visible;
+	transform: none;
+	transition:
+		opacity 0.35s ease 0.1s,
+		transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1),
+		visibility 0s;
+}
+.sent-scene .sc-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 14px;
+}
+.sent-scene .sc-title {
+	font-size: 22px;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+}
+.sent-scene .sc-search {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 268px;
+	height: 36px;
+	padding: 0 12px;
+	border: 1px solid var(--rule);
+	border-radius: 8px;
+	font-size: 14px;
+	transition: border-color 0.15s ease;
+}
+.sent-scene .sc-search[data-focus] {
+	border-color: var(--ink);
+}
+.sent-scene .sc-search svg {
+	width: 15px;
+	height: 15px;
+	color: var(--quiet);
+}
+.sent-scene .sc-caret {
+	width: 1.5px;
+	height: 17px;
+	margin-left: -7px;
+	background: var(--ink);
+	animation: ss-caret 1.06s steps(1) 0.5s infinite;
+}
+.sent-scene .sc-row {
+	display: grid;
+	grid-template-columns: 172px minmax(0, 1fr) 96px 64px;
+	align-items: center;
+	gap: 16px;
+	height: 52px;
+	padding: 0 10px;
+	border-top: 1px solid var(--rule);
+	font-size: 14px;
+}
+.sent-scene .sc-row[data-hover],
+.sent-scene .sc-row[data-pressed] {
+	background: var(--raised);
+}
+.sent-scene .sc-subject {
+	overflow: hidden;
+	color: var(--quiet);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.sent-scene .sc-when {
+	color: var(--quiet);
+	font-size: 13px;
+	text-align: right;
+}
+.sent-scene .sc-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	color: var(--quiet);
+	font-size: 13px;
+}
+.sent-scene .sc-status svg {
+	width: 14px;
+	height: 14px;
+}
+.sent-scene .sc-status[data-s='Opened'] {
+	color: var(--ok);
+}
+/* The message */
+.sent-scene .sc-crumb {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--quiet);
+	font-size: 13px;
+}
+.sent-scene .sc-crumb svg {
+	width: 14px;
+	height: 14px;
+}
+.sent-scene .sc-subject-line {
+	margin: 8px 0 20px;
+	font-size: 22px;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+}
+.sent-scene .sc-message {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 232px;
+	gap: 28px;
+}
+.sent-scene .sc-letter {
+	height: 460px;
+	padding: 28px 30px;
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: 0 0 0 1px var(--rule);
+	color: #171717;
+	font-size: 14px;
+	line-height: 1.5;
+}
+.sent-scene .sc-letter b {
+	display: block;
+	margin-bottom: 6px;
+	font-size: 19px;
+	font-weight: 600;
+	letter-spacing: -0.015em;
+}
+.sent-scene .sc-item {
+	display: flex;
+	justify-content: space-between;
+	padding: 11px 0;
+	border-top: 1px solid #e5e5e5;
+}
+.sent-scene .sc-item:first-of-type {
+	margin-top: 20px;
+}
+.sent-scene .sc-item[data-total] {
+	font-weight: 600;
+}
+.sent-scene .sc-answer {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	color: var(--ok);
+	font-size: 19px;
+	font-weight: 600;
+	letter-spacing: -0.015em;
+}
+.sent-scene .sc-answer svg {
+	width: 20px;
+	height: 20px;
+}
+.sent-scene .sc-to {
+	margin-top: 4px;
+	color: var(--quiet);
+	font-size: 13px;
+}
+.sent-scene .sc-events {
+	display: grid;
+	margin-top: 24px;
+}
+.sent-scene .sc-event {
+	position: relative;
+	display: flex;
+	justify-content: space-between;
+	height: 44px;
+	padding-left: 22px;
+	font-size: 14px;
+	opacity: 0;
+	transform: translateY(6px);
+	transition:
+		opacity 0.4s ease,
+		transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.sent-scene .sc-event[data-in] {
+	opacity: 1;
+	transform: none;
+}
+.sent-scene .sc-event::before {
+	position: absolute;
+	top: 6px;
+	left: 0;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: var(--quiet);
+	content: '';
+}
+.sent-scene .sc-event:last-child::before {
+	background: var(--ok);
+}
+.sent-scene .sc-event:not(:last-child)::after {
+	position: absolute;
+	top: 19px;
+	bottom: -2px;
+	left: 4px;
+	width: 1px;
+	background: var(--rule);
+	content: '';
+}
+.sent-scene .sc-event span:last-child {
+	color: var(--quiet);
+	font-size: 13px;
+}
+.sent-scene .sc-hint {
+	left: 35px;
+}
+.sent-scene .sc-track {
+	display: inline-block;
+	margin-top: 16px;
+	padding: 9px 16px;
+	border-radius: 7px;
+	background: #171717;
+	color: #fff;
+	font-weight: 500;
+}
+.sent-scene .sc-from {
+	display: grid;
+	grid-template-columns: 48px minmax(0, 1fr);
+	gap: 8px;
+	margin-top: 4px;
+	padding-top: 18px;
+	border-top: 1px solid var(--rule);
+	font-size: 13px;
+}
+/* A phone's width */
+.sent-scene .ss-stage[data-layout='compact'] .sc-from {
+	display: none;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-view {
+	padding: 16px 16px 0;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-head {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	justify-content: stretch;
+	gap: 12px;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-search {
+	width: 100%;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-row {
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 2px 12px;
+	align-content: center;
+	height: 64px;
+	padding: 0 4px;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-when {
+	display: none;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-subject {
+	grid-row: 2;
+	grid-column: 1;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-status {
+	grid-row: 1 / span 2;
+	grid-column: 2;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-message {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-facts {
+	order: -1;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-events {
+	margin-top: 18px;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-event {
+	height: 36px;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-subject-line {
+	margin-bottom: 14px;
+}
+.sent-scene .ss-stage[data-layout='compact'] .sc-letter {
+	padding: 22px;
+}

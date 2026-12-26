@@ -1,0 +1,95 @@
+/* The Relay console's look, on the kit's tokens. Every value comes from the page, so the scenes follow its light and dark themes. */
+.scene .ss-stage {
+	--ss-canvas: var(--background, #0a0a0a);
+	--ss-surface: var(--background, #0a0a0a);
+	--ss-chrome: var(--panel, #121315);
+	--ss-well: transparent;
+	--ss-raised: color-mix(in oklab, var(--foreground, #ededed) 9%, var(--background, #0a0a0a));
+	--ss-line: var(--border, #2a2a2a);
+	--ss-line-faint: color-mix(in oklab, var(--border, #2a2a2a) 70%, transparent);
+	--ss-text-strong: var(--foreground, #ededed);
+	--ss-text: var(--foreground, #ededed);
+	--ss-text-faint: var(--muted-foreground, #a1a1a1);
+	--ss-accent: var(--foreground, #ededed);
+	--ss-font: inherit;
+	overflow: hidden;
+	background: transparent;
+	color: var(--foreground, #ededed);
+}
+.scene {
+	--ok: var(--delivered, #45d196);
+	--quiet: var(--muted-foreground, #a1a1a1);
+	--ink: var(--foreground, #ededed);
+	--ground: var(--background, #0a0a0a);
+	--raised: color-mix(in oklab, var(--ink) 9%, var(--ground));
+	--rule: var(--border, #2a2a2a);
+	color: var(--ink);
+}
+.scene .sc-win {
+	position: absolute;
+	inset: 1px 1px -40px;
+	box-shadow: 0 0 0 1px var(--rule);
+}
+/* A field's hint, which fades as typing starts */
+.scene .sc-hint {
+	position: absolute;
+	color: var(--quiet);
+	opacity: 0;
+	transition: opacity 0.15s ease;
+}
+.scene .sc-hint[data-on] {
+	opacity: 1;
+}
+/* Sidebar */
+.scene .sc-side {
+	display: grid;
+	gap: 2px;
+	padding: 8px 10px;
+	font-size: 13px;
+}
+.scene .sc-org {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	padding: 4px 8px 14px;
+	font-weight: 500;
+}
+.scene .sc-tile {
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 5px;
+	background: var(--ink);
+	color: var(--ground);
+	font-size: 10px;
+	font-weight: 600;
+}
+.scene .sc-nav {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	height: 32px;
+	padding: 0 8px;
+	border-radius: 6px;
+	color: var(--quiet);
+}
+.scene .sc-nav[data-on] {
+	background: var(--raised);
+	color: var(--ink);
+}
+.scene .sc-nav svg {
+	width: 15px;
+	height: 15px;
+	stroke-width: 1.75;
+}
+.scene .sc-who {
+	overflow: hidden;
+	font-size: 14px;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.scene .sc-faint {
+	color: var(--quiet);
+}

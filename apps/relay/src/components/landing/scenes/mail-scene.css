@@ -1,0 +1,181 @@
+.mail-scene .sc-mail {
+	display: grid;
+	grid-template-columns: 252px minmax(0, 1fr);
+	height: 100%;
+}
+.mail-scene .sc-threads {
+	border-right: 1px solid var(--rule);
+}
+.mail-scene .sc-box {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 56px;
+	padding: 0 16px;
+	font-size: 14px;
+	font-weight: 500;
+}
+.mail-scene .sc-box svg {
+	width: 15px;
+	height: 15px;
+	color: var(--quiet);
+}
+.mail-scene .sc-thread {
+	display: grid;
+	gap: 3px;
+	padding: 12px 16px;
+	border-top: 1px solid var(--rule);
+}
+.mail-scene .sc-thread[data-on] {
+	background: var(--raised);
+}
+.mail-scene .sc-line {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 10px;
+	color: var(--quiet);
+	font-size: 12px;
+}
+.mail-scene .sc-line .sc-who {
+	color: var(--ink);
+}
+.mail-scene .sc-preview {
+	position: relative;
+	height: 19px;
+	color: var(--quiet);
+	font-size: 13px;
+}
+.mail-scene .sc-preview span {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	opacity: 0;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	transition: opacity 0.3s ease;
+}
+.mail-scene .sc-preview span[data-on] {
+	opacity: 1;
+}
+.mail-scene .sc-talk {
+	display: grid;
+	grid-template-rows: 56px minmax(0, 1fr) auto;
+	height: 499px;
+}
+.mail-scene .sc-talk header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 0 22px;
+	border-bottom: 1px solid var(--rule);
+	font-size: 13px;
+}
+.mail-scene .sc-talk header .sc-who {
+	font-size: 15px;
+}
+.mail-scene .sc-feed {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	padding: 0 22px 14px;
+}
+.mail-scene .sc-say {
+	display: grid;
+	gap: 5px;
+	justify-items: start;
+	padding-top: 16px;
+	font-size: 14px;
+	line-height: 1.45;
+}
+.mail-scene .sc-say p {
+	max-width: 340px;
+	margin: 0;
+	padding: 10px 14px;
+	border-radius: 10px;
+	background: var(--raised);
+}
+.mail-scene .sc-say[data-mine] {
+	justify-items: end;
+}
+.mail-scene .sc-say[data-mine] p {
+	background: var(--ink);
+	color: var(--ground);
+}
+.mail-scene .sc-by {
+	color: var(--quiet);
+	font-size: 12px;
+}
+.mail-scene .sc-composer {
+	margin: 0 22px 20px;
+	border: 1px solid var(--rule);
+	border-radius: 10px;
+	transition: border-color 0.15s ease;
+}
+.mail-scene .sc-composer[data-focus] {
+	border-color: var(--line-strong, #7a7a7a);
+}
+.mail-scene .sc-draft {
+	position: relative;
+	height: 58px;
+	padding: 12px 14px 0;
+	font-size: 14px;
+	line-height: 1.45;
+}
+.mail-scene .sc-caret {
+	display: inline-block;
+	width: 1.5px;
+	height: 16px;
+	margin: 0 -1.5px -3px 1px;
+	background: var(--ink);
+	animation: ss-caret 1.06s steps(1) 0.5s infinite;
+}
+.mail-scene .sc-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 10px 10px 14px;
+	color: var(--quiet);
+	font-size: 12px;
+}
+.mail-scene .sc-send {
+	padding: 7px 14px;
+	border-radius: 7px;
+	background: var(--ink);
+	color: var(--ground);
+	font-size: 13px;
+	font-weight: 500;
+	opacity: 0.45;
+	will-change: transform;
+	transition:
+		opacity 0.2s ease,
+		transform 0.12s ease;
+}
+.mail-scene .sc-send[data-ready] {
+	opacity: 1;
+}
+.mail-scene .sc-send[data-pressed] {
+	transform: scale(0.97);
+}
+.mail-scene.scene .sc-win {
+	bottom: 1px;
+}
+.mail-scene .ss-stage[data-layout='compact'] .sc-mail {
+	grid-template-columns: minmax(0, 1fr);
+}
+.mail-scene .ss-stage[data-layout='compact'] .sc-threads {
+	display: none;
+}
+.mail-scene .ss-stage[data-layout='compact'] .sc-talk {
+	height: 479px;
+}
+.mail-scene .ss-stage[data-layout='compact'] :is(.sc-talk header, .sc-feed) {
+	padding-inline: 16px;
+}
+.mail-scene .ss-stage[data-layout='compact'] .sc-composer {
+	margin: 0 12px 12px;
+}
+.mail-scene .ss-stage[data-layout='compact'] .sc-say p {
+	max-width: 264px;
+}

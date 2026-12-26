@@ -501,16 +501,97 @@
 
 	/* Mailboxes */
 	.mailboxes {
+		--tile-gap: 0.5rem;
 		margin-top: var(--sp-12);
 	}
 	.kinds {
 		display: grid;
-		gap: var(--sp-8);
+		gap: var(--tile-gap);
 		margin-top: var(--sp-8);
+	}
+	.kinds li {
+		display: grid;
+		grid-template-rows: 11rem auto 1fr;
+		padding: var(--sp-6);
+		border-radius: 0.75rem;
+		background: var(--panel);
 	}
 	.kinds h3 {
 		font-size: var(--fs-lg);
 		letter-spacing: -0.015em;
+	}
+	/* A close-up of the mailbox each tile is about */
+	.detail {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		padding-bottom: var(--sp-6);
+		font-size: var(--fs-sm);
+	}
+	.slip {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		width: min(100%, 18rem);
+		min-height: 3.75rem;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--border);
+		border-radius: 0.625rem;
+		background: var(--background);
+		color: var(--muted-foreground);
+	}
+	.slip b {
+		display: block;
+		color: var(--foreground);
+		font-weight: 500;
+	}
+	.slip[data-behind] {
+		width: min(90%, 16rem);
+		margin: 0 0 -1.5rem 1.25rem;
+		align-items: flex-start;
+	}
+	.slip[data-behind] b {
+		color: var(--muted-foreground);
+	}
+	.faces {
+		display: flex;
+		margin-left: auto;
+	}
+	.face {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border: 2px solid var(--background);
+		border-radius: 50%;
+		background: var(--foreground);
+		color: var(--background);
+		font-size: 0.6875rem;
+		font-weight: 600;
+	}
+	.faces .face {
+		width: 1.75rem;
+		height: 1.75rem;
+		margin-left: -0.5rem;
+		background: color-mix(in oklab, var(--foreground) 18%, var(--background));
+		color: var(--foreground);
+		font-size: 0.625rem;
+	}
+	.kinds .note {
+		width: fit-content;
+		margin: 0;
+		padding: 0.625rem 0.875rem;
+		border-radius: 0.625rem;
+		background: color-mix(in oklab, var(--foreground) 10%, var(--background));
+		color: var(--foreground);
+	}
+	.kinds .note[data-mine] {
+		align-self: flex-end;
+		margin-top: 0.5rem;
+		background: var(--foreground);
+		color: var(--background);
 	}
 	.kinds p,
 	.terms {
@@ -539,102 +620,92 @@
 	}
 	@media (min-width: 48rem) {
 		.kinds {
-			grid-template-columns: 5fr 4fr 4fr;
-		}
-	}
-	@media (max-width: 47.99rem) {
-		.mailboxes .shot {
-			aspect-ratio: 1;
-		}
-		.mailboxes .shot img {
-			width: 378%;
-			max-width: none;
-			margin: -18% 0 0 -76%;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
 
-	/* The request, written onto a card as it is typed. */
-	.filing .card {
-		position: relative;
-		inset: auto;
-		height: auto;
-		min-height: 22rem;
-		--d: 0;
-		transform: none;
-		cursor: auto;
-	}
-	.filing .body {
-		height: auto;
-		min-height: 19.25rem;
-	}
-	.filing .note {
-		display: -webkit-box;
-		overflow: hidden;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 4;
-		margin-block: var(--sp-4) var(--sp-8);
-		overflow-wrap: anywhere;
-	}
-	.filing .subject {
-		overflow-wrap: anywhere;
-	}
-	.filing .steps li:not([data-tone]) {
-		--c: var(--line-strong);
-		color: var(--muted-foreground);
-	}
-	.filing .steps li {
-		padding-right: var(--sp-2);
-	}
-	.filing .card[data-filed] {
-		animation: ld-file 700ms var(--settle);
-	}
-	@media (max-width: 59.99rem) {
-		/* Above the fields and short, so it is in view while they fill. */
-		.ask:not(:has([role='status'])) .filing {
-			order: -1;
-		}
-		.filing .card,
-		.filing .body {
-			min-height: 0;
-		}
-		.filing .note {
-			-webkit-line-clamp: 1;
-			margin-block: var(--sp-2) var(--sp-6);
-		}
-	}
-
-	/* A heading, then the same thought in grey. */
-	.said {
-		max-width: 21em;
-	}
-	.said span {
-		color: var(--muted-foreground);
-	}
-
-	/* The real console */
-	.product {
-		position: relative;
+	/* A scene from the console on a field of color: orange for replies, blue to green for sent to opened */
+	.scene-tile {
 		margin-top: var(--sp-12);
 	}
-	.shot {
+	.field {
 		overflow: hidden;
-		border: 1px solid var(--border);
+		padding: clamp(0.75rem, 5vw, 4rem) clamp(0.75rem, 6vw, 5rem);
 		border-radius: 0.75rem;
-		background: var(--background);
+		background:
+			radial-gradient(90% 120% at 100% 0%, #ffc27a, transparent 60%),
+			radial-gradient(90% 130% at 0% 100%, #a8320a, transparent 65%),
+			#ee6a35;
 	}
-	.shot img {
-		display: block;
-		width: 100%;
-		height: auto;
+	[data-scene='sent'] .field {
+		padding-bottom: 0;
+		background:
+			radial-gradient(90% 120% at 100% 0%, #7fe0b4, transparent 60%),
+			radial-gradient(90% 130% at 0% 100%, #123f94, transparent 65%),
+			#3d83de;
 	}
-	.shot .on-dark {
-		display: none;
+	/* Holds the scene's place until it loads. The sizes are the ones in scenes/. */
+	.slot {
+		container-type: inline-size;
+		max-width: 60rem;
+		margin-inline: auto;
 	}
-	.product figcaption {
-		margin-top: var(--sp-4);
+	.slot::before {
+		float: left;
+		padding-bottom: 56.25%;
+		content: '';
+	}
+	.slot::after {
+		display: table;
+		clear: both;
+		content: '';
+	}
+	/* The server draws the wide scene, so CSS sets the height for each width and nothing moves when the script takes over. */
+	.slot .ss-fit {
+		height: 56.25cqw !important;
+	}
+	@container (max-width: 43.74rem) {
+		.slot .ss-fit {
+			height: calc(100cqw * 500 / 358) !important;
+		}
+		[data-scene='mail'] .slot .ss-fit {
+			height: calc(100cqw * 520 / 358) !important;
+		}
+	}
+	.scene-tile figcaption {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--sp-4);
+		margin-top: var(--sp-2);
 		color: var(--muted-foreground);
 		font-size: var(--fs-sm);
 	}
+	.scene-tile button {
+		flex: none;
+		min-height: 2.75rem;
+		color: var(--foreground);
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+	/* Nothing moves here, so there is nothing to stop. */
+	@media (prefers-reduced-motion: reduce), (scripting: none) {
+		.scene-tile button {
+			display: none;
+		}
+	}
+	@media (max-width: 53rem) {
+		.slot {
+			max-width: 26rem;
+		}
+		.slot::before {
+			padding-bottom: 145.3%;
+		}
+		[data-scene='sent'] .slot::before {
+			padding-bottom: 139.7%;
+		}
+	}
+
 	.thread {
 		display: grid;
 		gap: var(--sp-3);
@@ -711,12 +782,6 @@
 	}
 }
 /* One theme, one picture: a hidden lazy image is never fetched. */
-.dark .ld .on-dark {
-	display: block;
-}
-.dark .ld .on-light {
-	display: none;
-}
 @keyframes ld-step {
 	from {
 		opacity: 0;

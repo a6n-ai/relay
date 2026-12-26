@@ -14,7 +14,6 @@ export default defineConfig({
 			favicon: '/favicon.svg',
 			customCss: ['./src/styles/starlight.css'],
 			expressiveCode: { themes: codeThemes, useStarlightUiThemeColors: true },
-			editLink: { baseUrl: 'https://github.com/a6n-ai/relay/edit/main/apps/relay-docs/' },
 			lastUpdated: false,
 			head: [
 				{ tag: 'meta', attrs: { property: 'og:site_name', content: 'Relay' } },
