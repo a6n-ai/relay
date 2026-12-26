@@ -1,14 +1,14 @@
+import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { PageDenied } from "../../components/page/page-denied";
 import { AppField, needsAppChoice } from "../../components/form/app-field";
-import { NameField } from "../../components/form/text-field";
 import { CreatePage, FormSection } from "../../components/page/create-page";
 import { FormActions, FormError } from "../../components/form/form-parts";
 import { NoAppState } from "../../components/page/no-app-state";
+import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
 import { createTemplateFn } from "../../console/templates.fns";
-import { TEMPLATE_NAME_MAX } from "../../shared/limits";
 import { str } from "../../components/lib/route-search";
 import { startApp, liveApps } from "../../shared/scope";
 import { useSubmit } from "../../components/lib/use-submit";
@@ -26,6 +26,7 @@ const crumbs: Crumb[] = [
   { label: "New template" },
 ];
 
+/** Opens the editor on a new untitled template. It asks something only when the app is not clear. */
 function NewTemplatePage() {
   const { appId: scopeParam } = Route.useSearch();
   const { shell } = Route.useRouteContext();
@@ -34,32 +35,57 @@ function NewTemplatePage() {
   const navigate = useNavigate();
   const scopedAppId = apps.some((a) => a.id === scopeParam) ? scopeParam : undefined;
   const [app, setApp] = useState(startApp(apps, scopedAppId) ?? "");
-  const [name, setName] = useState("");
   const { pending, error, run } = useSubmit();
+  const choose = needsAppChoice(apps, scopedAppId);
+  const started = useRef(false);
+
+  const create = () =>
+    run(async () => {
+      const template = await createTemplateFn({ data: { appId: app, input: { name: "Untitled template" } } });
+      // Replaced, so Back goes to the list instead of making another template.
+      await navigate({ to: "/templates/$templateId", params: { templateId: template.id }, search: { appId: app }, replace: true });
+    }, "Could not create this template.");
+
+  const direct = canWrite && apps.length > 0 && !choose;
+  useEffect(() => {
+    if (!direct || started.current) return;
+    started.current = true;
+    void create();
+  });
 
   if (!canWrite) {
     return <PageDenied crumbs={crumbs} />;
   }
   if (apps.length === 0) return <NoAppState crumbs={crumbs} what="Templates" />;
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    await run(async () => {
-      return createTemplateFn({ data: { appId: app, input: { name } } });
-    }, "Could not create this template.", {
-      success: "Template created",
-      description: name,
-      invalidate: false,
-      after: (template) => navigate({ to: "/templates/$templateId", params: { templateId: template.id }, search: { appId: app } }),
-    });
+  if (!choose) {
+    return (
+      <>
+        <PageHeader crumbs={crumbs} showTitle={false} />
+        <div className="grid justify-items-center gap-3 p-12">
+          {error ? (
+            <>
+              <FormError message={error} />
+              <Button variant="secondary" disabled={pending} onClick={() => void create()}>
+                Try again
+              </Button>
+            </>
+          ) : (
+            <p role="status" className="text-muted-foreground text-sm">
+              Opening a new template…
+            </p>
+          )}
+        </div>
+      </>
+    );
   }
-
-  const choose = needsAppChoice(apps, scopedAppId);
   return (
     <CreatePage
       crumbs={crumbs}
       description="Reusable email content with merge fields for your campaigns."
-      onSubmit={submit}
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        void create();
+      }}
       actions={
         <>
           <FormError message={error} />
@@ -68,15 +94,12 @@ function NewTemplatePage() {
             submitLabel="Create template"
             pending={pending}
             pendingLabel="Creating…"
-            disabled={!name.trim()}
-            disabledReason="Enter a name first."
           />
         </>
       }
     >
-      <FormSection title="Details" description="Name the template. You write its content next.">
-        <AppField apps={apps} scopedAppId={scopedAppId} value={app} onChange={setApp} id="template-app" autoFocus={choose} />
-        <NameField id="template-name" autoFocus={!choose} maxLength={TEMPLATE_NAME_MAX} placeholder="Welcome email" value={name} onChange={(e) => setName(e.target.value)} />
+      <FormSection title="App" description="Pick the app that uses this template.">
+        <AppField apps={apps} scopedAppId={scopedAppId} value={app} onChange={setApp} id="template-app" autoFocus />
       </FormSection>
     </CreatePage>
   );

@@ -145,10 +145,6 @@ export function CampaignEditor({
       <div className="flex items-center gap-4 border-b px-4 py-2 text-sm">
         <dl className="mr-auto flex min-w-0 flex-wrap gap-x-6 gap-y-1">
           <div className="flex min-w-0 gap-2">
-            <dt className="text-muted-foreground">From</dt>
-            <dd className="truncate">{campaign.fromEmail ?? "Not set"}</dd>
-          </div>
-          <div className="flex min-w-0 gap-2">
             <dt className="text-muted-foreground">To</dt>
             <dd className="truncate">{audienceText(campaign, options.lists)}</dd>
           </div>
@@ -160,7 +156,7 @@ export function CampaignEditor({
         ) : null}
       </div>
       <div className="min-h-0 flex-1">
-        <EmailEditor draft={draft} readOnly={!canWrite} />
+        <EmailEditor draft={draft} readOnly={!canWrite} appId={campaign.appId} from={campaign.fromEmail ?? "Not set"} />
       </div>
 
       <CampaignDetails campaign={campaign} options={options} hookReady={hookReady} appName={appName} open={panel === "details"} onClose={() => setPanel(null)} />

@@ -102,7 +102,7 @@ describe("campaign, template, automation, list and import pages", { timeout: 60_
 
     for (const [path, heading, form] of [
       ["/campaigns/new", "New campaign", 'id="campaign-name"'],
-      ["/templates/new", "New template", 'id="template-name"'],
+      ["/templates/new", "New template", "Opening a new template"],
       ["/campaigns/automations/new", "New automation", 'id="automation-name"'],
       ["/lists/new", "New list", 'id="list-name"'],
     ] as const) {

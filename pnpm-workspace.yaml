@@ -47,7 +47,7 @@ overrides:
   "@foundry/crm": "github:a6n-ai/foundry#path:packages/crm"
   "@foundry/database": "github:a6n-ai/foundry#path:packages/database"
   "@foundry/design-system": "github:a6n-ai/foundry#path:packages/design-system"
-  "@foundry/editor": "github:a6n-ai/foundry#540d1996e58e730ea78bc8fde7691ec9f1811831&path:packages/editor"
+  "@foundry/editor": "github:a6n-ai/foundry#e98a23ff7176301d637b1cf76ac4f2a1098e6485&path:packages/editor"
   "@foundry/eslint-config": "github:a6n-ai/foundry#path:tooling/eslint-config"
   "@foundry/navigation": "github:a6n-ai/foundry#path:packages/navigation"
   "@foundry/realtime": "github:a6n-ai/foundry#path:packages/realtime"
