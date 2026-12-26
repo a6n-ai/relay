@@ -338,6 +338,8 @@ CAMPAIGN_LABELS,
 CUSTOMER_LABELS,
 // Which app a block came from; NULL for older rows and ones added by the team.
 "ALTER TABLE suppression ADD COLUMN app_id TEXT;",
+// Attempts per delivery, chosen for each webhook. Existing webhooks keep the 6 they had.
+"ALTER TABLE webhook ADD COLUMN max_attempts INTEGER NOT NULL DEFAULT 6;",
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.

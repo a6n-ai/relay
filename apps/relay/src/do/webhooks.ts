@@ -13,6 +13,7 @@ export function toWebhookView(row: WebhookRow): WebhookView {
     url: row.url,
     events: JSON.parse(row.events) as WebhookEvent[],
     enabled: row.enabled === 1,
+    maxAttempts: row.maxAttempts,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -31,7 +32,7 @@ export function updateWebhookRow(
   db: DrizzleSqliteDODatabase<typeof schema>,
   appId: string,
   id: string,
-  set: Partial<Pick<WebhookRow, "url" | "events" | "enabled">> & { updatedAt: number },
+  set: Partial<Pick<WebhookRow, "url" | "events" | "enabled" | "maxAttempts">> & { updatedAt: number },
 ): WebhookRow | undefined {
   return db
     .update(schema.webhook)

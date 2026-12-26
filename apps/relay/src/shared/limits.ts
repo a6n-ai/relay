@@ -33,3 +33,12 @@ export type WorkspaceStatus = (typeof WORKSPACE_STATUSES)[number];
 
 // The one reading of a workspace status: suspended pauses writes and sending, nothing else.
 export const isSuspended = (status: string | null | undefined) => status === "suspended";
+
+/** Attempts Relay makes on one webhook delivery. Each webhook picks its own number, up to the most. */
+export const WEBHOOK_ATTEMPTS_DEFAULT = 6;
+export const WEBHOOK_ATTEMPTS_MOST = 10;
+
+/** Seconds Relay waits after this failed attempt: doubles from a minute, up to an hour. */
+export function webhookRetryDelaySeconds(attempt: number): number {
+  return Math.min(60 * 2 ** (attempt - 1), 3600);
+}

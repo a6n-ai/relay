@@ -185,6 +185,7 @@ export const webhook = sqliteTable(
     secretEnc: text("secret_enc").notNull(),
     events: text("events").notNull(),
     enabled: integer("enabled").notNull().default(1),
+    maxAttempts: integer("max_attempts").notNull().default(6),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },

@@ -92,6 +92,12 @@ describe("webhook URL validation", () => {
 });
 
 describe("webhooks API", () => {
+  it("takes 1 to 10 attempts and refuses anything else", () => {
+    const base = { url: "https://hooks.example.com/relay", events: ["mailbox.received"] };
+    for (const maxAttempts of [1, 10]) expect(webhookInputSchema.safeParse({ ...base, maxAttempts }).success).toBe(true);
+    for (const maxAttempts of [0, 11, 2.5, "3"]) expect(webhookInputSchema.safeParse({ ...base, maxAttempts }).success).toBe(false);
+  });
+
   it("creates a webhook with the given secret and stores it encrypted", async () => {
     const { workspaceId, appIds } = await seedWorkspace("hook-create", ["main"]);
     const key = await keyFor(workspaceId, appIds[0]);
@@ -107,6 +113,7 @@ describe("webhooks API", () => {
       url,
       events: ["mailbox.received"],
       enabled: true,
+      maxAttempts: 6,
       createdAt: expect.any(Number),
       updatedAt: expect.any(Number),
     });

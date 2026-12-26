@@ -5,67 +5,86 @@ import { useTabs } from "./use-tabs";
 
 type Way = { id: string; title: string; line: string; href: string; link: string; code: ReactNode; answer?: ReactNode };
 
-const WAYS: readonly Way[] = [
-  {
-    id: "http",
-    title: "An API key",
-    line: "Plain HTTP and JSON, from any server you run.",
-    href: `${DOCS_BASE}/api/messages/`,
-    link: "Read the messages reference",
-    code: (
-      <>
-        <b>{`curl ${SITE_ORIGIN}/api/v1/messages`}</b>
-        {` \\
-  -H "Authorization: Bearer $RELAY_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "stream": "transactional",
+const BODY = `"stream": "transactional",
     "to": "ada@northwind.test",
     "subject": "Welcome aboard",
     "html": "<p>Your account is ready.</p>",
-    "text": "Your account is ready."
-  }'`}
-      </>
-    ),
-    answer: (
-      <>
-        {"\n\n"}
-        <b>202</b>
-        {`
+    "text": "Your account is ready."`;
+const REFERENCE = { href: `${DOCS_BASE}/api/messages/`, link: "Read the messages reference" };
+const ANSWER = (
+  <>
+    {"\n\n"}
+    <em>202</em>
+    {`
 {
   "messageId": "msg_…",
   "status": "queued",
   "duplicate": false
 }`}
-      </>
-    ),
-  },
+  </>
+);
+
+const WAYS: readonly Way[] = [
   {
-    id: "binding",
-    title: "A service binding",
-    line: "For Cloudflare Workers. Same key, same checks, no HTTP request.",
-    href: `${DOCS_BASE}/worker-binding/`,
-    link: "Read the binding guide",
+    id: "curl",
+    title: "cURL",
+    line: "Try it from a terminal.",
+    ...REFERENCE,
     code: (
       <>
-        {`// wrangler.jsonc
-"services": [
-  { "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }
-]
-
-// worker.ts
-const sent = `}
-        <b>{"await env.RELAY.send(env.RELAY_API_KEY, {"}</b>
-        {`
-  stream: "transactional",
-  to: "ada@northwind.test",
-  subject: "Welcome aboard",
-  html: "<p>Your account is ready.</p>",
-  text: "Your account is ready.",
-`}
-        <b>{"});"}</b>
+        <b>curl</b>
+        {` ${SITE_ORIGIN}/api/v1/messages \\
+  -H "Authorization: Bearer $RELAY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    ${BODY}
+  }'`}
       </>
     ),
+    answer: ANSWER,
+  },
+  {
+    id: "node",
+    title: "Node.js",
+    line: "The fetch you already have.",
+    ...REFERENCE,
+    code: (
+      <>
+        {"const res = await "}
+        <b>fetch</b>
+        {`("${SITE_ORIGIN}/api/v1/messages", {
+  method: "POST",
+  headers: {
+    "Authorization": \`Bearer \${process.env.RELAY_API_KEY}\`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    ${BODY}
+  }),
+});`}
+      </>
+    ),
+    answer: ANSWER,
+  },
+  {
+    id: "python",
+    title: "Python",
+    line: "With requests, or any HTTP client.",
+    ...REFERENCE,
+    code: (
+      <>
+        {"import os, requests\n\nres = "}
+        <b>requests.post</b>
+        {`(
+  "${SITE_ORIGIN}/api/v1/messages",
+  headers={"Authorization": f"Bearer {os.environ['RELAY_API_KEY']}"},
+  json={
+    ${BODY}
+  },
+)`}
+      </>
+    ),
+    answer: ANSWER,
   },
 ];
 const IDS = WAYS.map((w) => w.id);

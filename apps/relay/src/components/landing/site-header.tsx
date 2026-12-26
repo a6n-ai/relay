@@ -6,15 +6,14 @@ import { DOCS_BASE } from "../../shared/site";
 import { RelayMark } from "../relay-mark";
 
 export const Quickstart = () => (
-  <Button variant="outline" size="lg" className={"quiet h-12 px-8 text-base"} render={<a href={`${DOCS_BASE}/quickstart/`} />}>
+  <Button variant="outline" size="lg" className={"quiet h-12 px-6 text-base"} render={<a href={`${DOCS_BASE}/quickstart/`} />}>
     Read the quickstart
   </Button>
 );
 
 export const RequestAccess = ({ hero }: { hero?: boolean }) => (
-  <Button size={hero ? "lg" : "default"} className={hero ? "go h-12 px-8 text-base" : "go px-6"} render={<Link viewTransition to="/request-access" />}>
-    <span className="run" aria-hidden />
-    <span className="label">Request access</span>
+  <Button size={hero ? "lg" : "default"} className={hero ? "go h-12 px-6 text-base" : "go px-4"} render={<Link viewTransition to="/request-access" />}>
+    Request access
   </Button>
 );
 
@@ -83,7 +82,6 @@ function SiteFooter() {
         links={[
           <a href={`${DOCS_BASE}/quickstart/`}>Quickstart</a>,
           <a href={`${DOCS_BASE}/api/`}>API reference</a>,
-          <a href={`${DOCS_BASE}/worker-binding/`}>Worker binding</a>,
           <a href={`${DOCS_BASE}/help/errors/`}>Errors</a>,
         ]}
       />

@@ -1,3 +1,4 @@
+import { AppWindowIcon, Building2Icon, ContactIcon, LayoutTemplateIcon, MailIcon, MegaphoneIcon, UsersIcon, WorkflowIcon, type LucideIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { MessageLog } from "./message-log";
 import { useTabs } from "./use-tabs";
@@ -79,6 +80,16 @@ const AREAS: readonly Area[] = [
   },
 ];
 const IDS = AREAS.map((a) => a.name.toLowerCase());
+const ICONS: Record<string, LucideIcon> = {
+  Messages: MailIcon,
+  Campaigns: MegaphoneIcon,
+  Automations: WorkflowIcon,
+  Lists: ContactIcon,
+  Templates: LayoutTemplateIcon,
+  Apps: AppWindowIcon,
+  Workspaces: Building2Icon,
+  Team: UsersIcon,
+};
 
 /** A campaign's way from draft to sent. */
 const STAGES = ["Draft", "Scheduled", "Sending", "Sent"];
@@ -127,12 +138,15 @@ export function ConsoleTour() {
   return (
     <div className="areas">
       <div role="tablist" aria-label="Areas of the console">
-        {AREAS.map((a, i) => (
-          <button key={a.name} {...tabs.tab(i)}>
-            <span className="pick" aria-hidden />
-            {a.name}
-          </button>
-        ))}
+        {AREAS.map((a, i) => {
+          const Icon = ICONS[a.name];
+          return (
+            <button key={a.name} {...tabs.tab(i)}>
+              <Icon aria-hidden />
+              {a.name}
+            </button>
+          );
+        })}
       </div>
       <div className="panels">
         {AREAS.map((a, i) => (

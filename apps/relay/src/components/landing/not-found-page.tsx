@@ -16,8 +16,7 @@ export function NotFoundPage() {
           <div className="actions">
             <Quickstart />
             <Button size="lg" className="go h-12 px-8 text-base" render={<Link viewTransition to="/" />}>
-              <span className="run" aria-hidden />
-              <span className="label">Go to the home page</span>
+              Go to the home page
             </Button>
           </div>
         </div>

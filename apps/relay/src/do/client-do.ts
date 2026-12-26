@@ -1,7 +1,7 @@
 import { fromBase64 } from "../core/crypto";
 import { DurableObject } from "cloudflare:workers";
 import { ownedBy, ownedRaw, r2Keys } from "../core/r2-keys";
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql, type SQLWrapper } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { brandDomain } from "../core/campaigns";
 import { consentPolicy } from "../shared/countries";
@@ -21,7 +21,7 @@ import { utcDay } from "../core/usage";
 import { decryptSecret, encryptSecret, newWebhookSecret, signBody } from "../core/webhook-crypto";
 import { webhookBody, webhookHeaders } from "../core/mailbox-received";
 import { deleteFailureRows, deleteHistoryRows, detachDomainSenders, domainUsage, failureBatch, historyBatch, rawKeyInUse } from "./domain-cleanup";
-import { MAX_WEBHOOK_ATTEMPTS, webhookRetryDelaySeconds, type WebhookClaim, type WebhookOutcome } from "../core/webhook-retry";
+import { type WebhookClaim, type WebhookOutcome } from "../core/webhook-retry";
 import { isPublicWebhookUrl, type WebhookInput, type WebhookPatch, type WebhookView } from "../core/webhooks";
 import type { Env } from "../env";
 import type { InboundJob } from "../core/jobs";
@@ -59,7 +59,7 @@ import { createAutomationRow, deleteAutomationRow, earliestDue, enrolAutomations
 import { RelayError, codeOf, fail } from "../shared/errors";
 import { type DeliveryView, type CampaignStats, type AudiencePreview, type CampaignView, type ListView, type MemberView, type TemplateView, type AutomationView, type BlockSummary, type BlockImportRow } from "../shared/views";
 import { MESSAGE_BOUNCED, MESSAGE_COMPLAINED, type Stream, type SuppressionReason } from "../shared/mail";
-import { DAY_MS, isSuspended } from "../shared/limits";
+import { DAY_MS, isSuspended, WEBHOOK_ATTEMPTS_DEFAULT, webhookRetryDelaySeconds } from "../shared/limits";
 
 // failed: indexes into the input whose transaction threw. They rolled back alone and must be retried.
 type SesEventResult = {
@@ -79,7 +79,7 @@ const SWEEP_INTERVAL_MS = 600_000;
 // A campaign stopped by the daily limit carries on once the next UTC day has begun; the minute is slack for clock skew.
 const DAILY_RESUME_SLACK_MS = 60_000;
 const utcDayStart = (now: number): number => now - (now % DAY_MS);
-// Longer than the largest retry backoff, so a row still waiting on a retry is never re-sent.
+// Longer than the largest message retry backoff, so a row still waiting on a retry is never re-sent.
 const STALE_MS = 1_200_000;
 const EXPIRE_MS = DAY_MS;
 const ATTACHMENT_TTL_MS = 7 * DAY_MS;
@@ -477,6 +477,7 @@ export class ClientDO extends DurableObject<Env> {
       secretEnc: await encryptSecret(this.env.WEBHOOK_SECRET_KEY, secret, `${workspaceId}:${id}`),
       events: JSON.stringify(input.events),
       enabled: input.enabled === false ? 0 : 1,
+      maxAttempts: input.maxAttempts ?? WEBHOOK_ATTEMPTS_DEFAULT,
       createdAt: now,
       updatedAt: now,
     };
@@ -518,6 +519,7 @@ export class ClientDO extends DurableObject<Env> {
         ...(patch.url !== undefined ? { url: patch.url } : {}),
         ...(patch.events !== undefined ? { events: JSON.stringify(patch.events) } : {}),
         ...(patch.enabled !== undefined ? { enabled: patch.enabled ? 1 : 0 } : {}),
+        ...(patch.maxAttempts !== undefined ? { maxAttempts: patch.maxAttempts } : {}),
         updatedAt: Date.now(),
       }),
     );
@@ -1045,7 +1047,9 @@ export class ClientDO extends DurableObject<Env> {
           .run();
         return { retryInSeconds: null };
       }
-      if (row.attempts < MAX_WEBHOOK_ATTEMPTS) {
+      // Read now, so a change made while the delivery waits counts from its next failure.
+      const hook = this.db.select({ maxAttempts: schema.webhook.maxAttempts }).from(schema.webhook).where(eq(schema.webhook.id, row.webhookId)).get();
+      if (row.attempts < (hook?.maxAttempts ?? WEBHOOK_ATTEMPTS_DEFAULT)) {
         const retryInSeconds = webhookRetryDelaySeconds(row.attempts);
         this.db
           .update(schema.webhookDelivery)
@@ -1698,6 +1702,8 @@ export class ClientDO extends DurableObject<Env> {
         and(
           eq(schema.webhookDelivery.status, "pending"),
           lt(schema.webhookDelivery.updatedAt, now - STALE_MS),
+          // Late attempts wait up to an hour, longer than STALE_MS.
+          lte(schema.webhookDelivery.nextAttemptAt, now),
           or(isNull(schema.webhookDelivery.claimedUntil), lt(schema.webhookDelivery.claimedUntil, now)),
         ),
       )

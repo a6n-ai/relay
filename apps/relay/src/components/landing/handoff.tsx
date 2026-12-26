@@ -1,3 +1,4 @@
+import { AppWindowIcon, InboxIcon, MailIcon, MailXIcon, SendIcon, ServerIcon, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 const STATIONS = ["Your app", "Relay", "Mail provider", "Inbox"] as const;
@@ -76,28 +77,37 @@ const endOf = (c: Case) => c.steps.reduce(advance, EMPTY);
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const prefersStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** The line of stations with the message on it. */
+const ICONS: readonly LucideIcon[] = [AppWindowIcon, SendIcon, ServerIcon, InboxIcon];
+
+/** The line of stations with the message on it. Each station has the color of what is recorded there. */
 export function Track({ stations, frame }: { stations: readonly string[]; frame: Frame }) {
   return (
     <div className="track" style={{ "--n": frame.at } as CSSProperties}>
       <ol>
-        {stations.map((name, i) => (
+        {stations.map((name, i) => {
+          const Icon = ICONS[i] ?? MailIcon;
+          return (
           <li key={name} data-passed={i <= frame.at ? "" : undefined}>
-            <span className="station" aria-hidden />
+            <span className="station" aria-hidden>
+              <Icon />
+            </span>
             <span className="leg" aria-hidden>
               {i === 1 && frame.tries ? Array.from({ length: frame.tries }, (_, n) => <i key={n} />) : null}
             </span>
             <span className="name">{name}</span>
             <code>{frame.records[i]}</code>
           </li>
-        ))}
+          );
+        })}
       </ol>
-      <span className="carrier" data-held={frame.held ? "" : undefined} aria-hidden>
-        <span className="disc" />
+      <span className="carrier" data-at={Math.floor(frame.at)} data-held={frame.held ? "" : undefined} aria-hidden>
+        <span className="letter">{frame.held ? <MailXIcon /> : <MailIcon />}</span>
       </span>
       {frame.second ? (
-        <span className="carrier" data-second={frame.second} aria-hidden>
-          <span className="disc" />
+        <span className="carrier" data-second={frame.second} data-at={0} aria-hidden>
+          <span className="letter">
+            <MailIcon />
+          </span>
         </span>
       ) : null}
     </div>

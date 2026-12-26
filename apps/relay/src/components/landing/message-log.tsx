@@ -59,7 +59,7 @@ export function MessageLog() {
             {open.log.map(([label, time], i) => {
               const waited = open.log[i + 1]?.[2];
               return (
-                <li key={label} style={{ gridColumn: `${at[i] + 1} / ${i + 1 < at.length ? at[i + 1] + 1 : -1}` }}>
+                <li key={label} data-kind={label} style={{ gridColumn: `${at[i] + 1} / ${i + 1 < at.length ? at[i + 1] + 1 : -1}` }}>
                   <span>{label}</span>
                   <time>{time}</time>
                   {waited ? <span className="waited">{waited}</span> : null}
@@ -67,9 +67,6 @@ export function MessageLog() {
               );
             })}
           </ol>
-          <span className="carrier" aria-hidden>
-            <span className="disc" />
-          </span>
         </div>
         <p>{open.note}</p>
       </div>

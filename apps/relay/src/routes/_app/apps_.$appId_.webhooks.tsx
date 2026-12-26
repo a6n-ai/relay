@@ -20,7 +20,8 @@ import { confirmAction, runAction } from "../../components/lib/run-action";
 import { SecretOnce } from "../../components/page/secret-once";
 import { useCan } from "../../components/lib/use-can";
 import { WEBHOOK_EVENT_LABELS, WEBHOOK_EVENT_LIST } from "../../components/webhooks/webhook-events";
-import { EditWebhookForm, WebhookEventsField, WebhookUrlField } from "../../components/webhooks/webhook-form";
+import { attemptsFrom, EditWebhookForm, WebhookAttemptsField, WebhookEventsField, WebhookUrlField } from "../../components/webhooks/webhook-form";
+import { WEBHOOK_ATTEMPTS_DEFAULT } from "../../shared/limits";
 import { createWebhookFn, deleteWebhookFn, fetchWebhooks, updateWebhookFn } from "../../console/webhooks.fns";
 import { FormError, FormBody, FormActions } from "../../components/form/form-parts";
 import { type WebhookEvent } from "../../shared/mail";
@@ -145,14 +146,16 @@ function WebhooksPage() {
 function NewWebhookForm({ appId, done, lock }: { appId: string; done: () => void; lock: (locked: boolean) => void }) {
   const [url, setUrl] = useState("");
   const [events, setEvents] = useState<WebhookEvent[]>(WEBHOOK_EVENT_LIST);
+  const [attempts, setAttempts] = useState(String(WEBHOOK_ATTEMPTS_DEFAULT));
+  const maxAttempts = attemptsFrom(attempts);
   const [created, setCreated] = useState<string | null>(null);
   const { pending, error, run } = useSubmit();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (events.length === 0) return;
+    if (events.length === 0 || maxAttempts === null) return;
     await run(async () => {
-      const result = await createWebhookFn({ data: { appId, url, events } });
+      const result = await createWebhookFn({ data: { appId, url, events, maxAttempts } });
       setCreated(result.secret);
       lock(true);
     }, "Could not create the webhook.", { success: "Webhook created" });
@@ -164,8 +167,9 @@ function NewWebhookForm({ appId, done, lock }: { appId: string; done: () => void
     <FormBody onSubmit={submit}>
       <WebhookUrlField value={url} onChange={setUrl} />
       <WebhookEventsField value={events} onChange={setEvents} />
+      <WebhookAttemptsField value={attempts} onChange={setAttempts} />
       <FormError message={error} />
-      <FormActions cancel submitLabel="Create webhook" pending={pending} pendingLabel="Creating…" disabled={events.length === 0} disabledReason="Pick at least one event." />
+      <FormActions cancel submitLabel="Create webhook" pending={pending} pendingLabel="Creating…" disabled={events.length === 0 || maxAttempts === null} disabledReason={events.length === 0 ? "Pick at least one event." : "Check the number of attempts."} />
     </FormBody>
   );
 }

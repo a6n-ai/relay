@@ -1,7 +1,20 @@
 /* Public pages: landing, pricing and request access. Everything sits under .ld, because this sheet stays loaded after a visitor signs in to the console.
-   The idea: the Relay mark is a dot, and the dot is your message. It travels, waits as a ring, marks what is chosen, and ends the page as its ground.
+   The idea: a message changes color as it is handed on. Amber is queued, blue is sent, green is delivered, red stopped. Orange is Relay itself: the mark and the one action.
    apps/relay-docs/src/styles/shared.css mirrors the link rows and footer. */
 .ld {
+	--signal: #c2410c;
+	--on-signal: #ffffff;
+	--queued: #8f5a00;
+	--sent: #1d5fd0;
+	--delivered: #0a7547;
+	--failed: #c02a22;
+	--panel: color-mix(in oklab, var(--foreground) 3%, var(--background));
+	/* Code sits on a dark ground in both themes. */
+	--code-text: #c9cbd0;
+	--code-call: #ff9a70;
+	--code-ok: #45d196;
+	--primary: var(--signal);
+	--primary-foreground: var(--on-signal);
 	--line-strong: color-mix(in oklab, var(--foreground) 50%, var(--background));
 	/* An outlined control's edge needs 3:1, as in @foundry/themes admin.css. */
 	--control-border: #8a8a8a;
@@ -201,68 +214,8 @@
 		}
 	}
 	.go {
-		--ui-primary-hover: var(--primary);
+		--ui-primary-hover: color-mix(in oklab, var(--primary) 88%, var(--foreground));
 		position: relative;
-	}
-	.go .run {
-		position: absolute;
-		inset: 0 0.625rem;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-	/* It leaves on one side of the label and arrives on the other, so it never crosses the words. */
-	.go .run::before,
-	.go .run::after {
-		content: '';
-		width: 0.4375rem;
-		height: 0.4375rem;
-		border-radius: 50%;
-		background: currentColor;
-		transition: transform 200ms var(--travel);
-	}
-	.go .run::before,
-	.go:is(:hover, :focus-visible) .run::after {
-		transition-delay: 160ms;
-	}
-	.go .run::after,
-	.go:is(:hover, :focus-visible) .run::before {
-		transform: scale(0);
-	}
-	.go:is(:hover, :focus-visible) .run::before {
-		transition-delay: 0ms;
-	}
-	.go:is(:hover, :focus-visible) .run::after {
-		transform: none;
-	}
-	/* The secondary button has no dot until it is chosen. */
-	.quiet {
-		position: relative;
-	}
-	.quiet::before {
-		content: '';
-		position: absolute;
-		top: calc(50% - 0.21875rem);
-		left: 0.75rem;
-		width: 0.4375rem;
-		height: 0.4375rem;
-		border-radius: 50%;
-		background: currentColor;
-		transform: scale(0);
-		transition: transform 260ms var(--settle);
-	}
-	.quiet:is(:hover, :focus-visible) {
-		border-color: var(--foreground);
-	}
-	.quiet:is(:hover, :focus-visible)::before {
-		transform: none;
-	}
-	.go .label {
-		transform: translateX(0.4375rem);
-		transition: transform 420ms var(--travel);
-	}
-	.go:is(:hover, :focus-visible) .label {
-		transform: translateX(-0.4375rem);
 	}
 	.disc {
 		display: block;
@@ -270,7 +223,10 @@
 		width: 1rem;
 		height: 1rem;
 		border-radius: 50%;
-		background: var(--foreground);
+		background: var(--signal);
+	}
+	.site-header [aria-label='Relay home'] > span {
+		background: var(--signal);
 	}
 
 	/* Hero */
@@ -340,14 +296,46 @@
 		width: var(--size);
 		height: var(--size);
 		margin-bottom: var(--sp-3);
-		border: 1px solid var(--line-strong);
-		border-radius: 50%;
-		transition: background-color 300ms, border-color 300ms;
+		display: grid;
+		place-items: center;
+		border: 1px solid var(--border);
+		border-radius: 22%;
+		background: var(--panel);
+		color: var(--muted-foreground);
+		transition: background-color 300ms, border-color 300ms, color 300ms;
 	}
-	/* The trail stays bright behind the message; a station it has not reached is a thin grey ring. */
+	.track li:nth-child(1),
+	.carrier[data-at='0'] {
+		--c: var(--signal);
+	}
+	.track li:nth-child(2),
+	.carrier[data-at='1'] {
+		--c: var(--queued);
+	}
+	.track li:nth-child(3),
+	.carrier[data-at='2'] {
+		--c: var(--sent);
+	}
+	.track li:nth-child(4),
+	.carrier[data-at='3'] {
+		--c: var(--delivered);
+	}
+	:is(.station, .letter) svg {
+		width: 34%;
+		height: 34%;
+		stroke-width: 1.5;
+	}
+	/* The trail keeps its color behind the message; a station it has not reached is grey. */
 	[data-passed] > .station {
-		border-color: var(--foreground);
-		background: var(--secondary);
+		border-color: color-mix(in oklab, var(--c) 45%, var(--background));
+		background: color-mix(in oklab, var(--c) 11%, var(--background));
+		color: var(--c);
+	}
+	[data-passed] > code {
+		color: var(--c);
+	}
+	[data-passed]:has(+ [data-passed]) > .leg {
+		background: color-mix(in oklab, var(--c) 60%, var(--background));
 	}
 	.leg {
 		position: absolute;
@@ -365,7 +353,7 @@
 		position: relative;
 		width: 0.625rem;
 		height: 0.625rem;
-		border: 2px solid var(--foreground);
+		border: 2px solid var(--failed);
 		border-radius: 50%;
 		background: var(--background);
 	}
@@ -403,10 +391,15 @@
 		pointer-events: none;
 		transition: transform 720ms var(--travel);
 	}
-	.carrier .disc {
+	.letter {
+		display: grid;
+		place-items: center;
 		width: var(--size);
 		height: var(--size);
-		transition: transform 420ms var(--settle), opacity 300ms, background-color 200ms, box-shadow 200ms;
+		border-radius: 22%;
+		background: var(--c);
+		color: var(--background);
+		transition: transform 420ms var(--settle), opacity 300ms, background-color 300ms;
 	}
 	[data-case='failed'] .carrier {
 		transition-duration: 360ms;
@@ -415,9 +408,8 @@
 		background: none;
 		transition: none;
 	}
-	[data-held] .disc {
-		background: none;
-		box-shadow: inset 0 0 0 clamp(6px, 1vw, 14px) var(--foreground);
+	.carrier[data-held] {
+		--c: var(--failed);
 	}
 	[data-second] {
 		--n: 0;
@@ -425,7 +417,7 @@
 	[data-second]:is([data-second='arrived'], [data-second='merged']) {
 		--n: 1;
 	}
-	[data-second='merged'] .disc {
+	[data-second='merged'] .letter {
 		transform: scale(0);
 	}
 	[data-resetting] * {
@@ -455,7 +447,7 @@
 	.cases button {
 		position: relative;
 		min-height: 2.75rem;
-		padding: 0 1.375rem;
+		padding: 0 1rem;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: transparent;
@@ -467,28 +459,13 @@
 		border-color: var(--foreground);
 		color: var(--foreground);
 	}
-	.cases button::before {
-		content: '';
-		position: absolute;
-		top: calc(50% - 0.1875rem);
-		left: 0.5rem;
-		width: 0.375rem;
-		height: 0.375rem;
-		border-radius: 50%;
-		background: currentColor;
-		transform: scale(0);
-		transition: transform 260ms var(--settle);
-	}
-	.cases button:is(:hover, :focus-visible, [aria-pressed='true'])::before {
-		transform: none;
-	}
 	.cases button:active {
 		transform: scale(0.97);
 	}
 	.cases button[aria-pressed='true'] {
 		border-color: var(--foreground);
-		background: var(--foreground);
-		color: var(--background);
+		background: var(--secondary);
+		color: var(--foreground);
 	}
 	.handoff figcaption > p {
 		flex: 1 1 20rem;
@@ -623,8 +600,8 @@
 	}
 	[aria-selected='true'] .pick,
 	[open] .pick {
-		border-color: var(--foreground);
-		background: var(--foreground);
+		border-color: var(--signal);
+		background: var(--signal);
 	}
 
 	.ways {
@@ -657,19 +634,29 @@
 		color: var(--foreground);
 	}
 	.ways pre {
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 		overflow-x: auto;
 		min-height: 24rem;
 		padding: var(--sp-8);
 		border-radius: 0.75rem;
+		border: 1px solid var(--inverse-border);
 		background: var(--inverse-background);
-		color: var(--inverse-muted);
+		color: var(--code-text);
 		font-size: var(--fs-sm);
 		line-height: 1.7;
 		tab-size: 2;
 	}
+	.ways pre code {
+		font-family: inherit;
+	}
 	.ways pre b {
-		color: var(--inverse-foreground);
-		font-weight: 600;
+		color: var(--code-call);
+		font-weight: 500;
+	}
+	.ways pre em {
+		color: var(--code-ok);
+		font-style: normal;
+		font-weight: 500;
 	}
 	.ways .after {
 		display: flex;
@@ -687,6 +674,7 @@
 		text-underline-offset: 0.2em;
 	}
 	.ways .after a:hover {
+		text-decoration: underline;
 		text-decoration-thickness: 2px;
 	}
 	@media (min-width: 60rem) {
@@ -704,7 +692,9 @@
 		.ways pre {
 			min-height: 0;
 			padding: var(--sp-4);
-			font-size: 0.8125rem;
+			font-size: 0.75rem;
+			white-space: pre-wrap;
+			overflow-wrap: anywhere;
 		}
 	}
 
@@ -741,6 +731,20 @@
 		font-weight: 500;
 		letter-spacing: -0.02em;
 		transition: color 150ms;
+	}
+	@media (max-width: 59.99rem) {
+		.log .waited {
+			background: var(--background);
+		}
+	}
+	.areas [role='tab'] svg {
+		flex: none;
+		width: 1rem;
+		height: 1rem;
+		stroke-width: 1.5;
+	}
+	.areas [role='tab'][aria-selected='true'] svg {
+		color: var(--signal);
 	}
 	.areas [role='tab']:is(:hover, [aria-selected='true']) {
 		color: var(--foreground);
@@ -817,13 +821,16 @@
 		}
 	}
 	.areas td[data-status='Sent'] {
-		color: var(--success);
+		color: var(--sent);
+	}
+	.areas td[data-status='Queued'] {
+		color: var(--queued);
 	}
 	.areas td[data-status='Suppressed'] {
-		color: var(--warning);
+		color: var(--muted-foreground);
 	}
 	.areas td[data-status='Failed'] {
-		color: var(--destructive);
+		color: var(--failed);
 	}
 	.areas [role='tabpanel'] > .example {
 		min-height: 0;
@@ -869,7 +876,7 @@
 		width: 0.625rem;
 		height: 0.625rem;
 		border-radius: 50%;
-		background: var(--foreground);
+		background: var(--signal);
 		transform: scale(0);
 		transition: transform 260ms var(--settle);
 	}
@@ -877,9 +884,9 @@
 		transform: none;
 	}
 	.log {
-		--size: 2.5rem;
-		--last: max(var(--size), 3.75rem);
-		min-height: 11.5rem;
+		--size: 0.875rem;
+		--last: 4.5rem;
+		min-height: 9rem;
 		padding-top: var(--sp-8);
 	}
 	.log .line {
@@ -896,31 +903,32 @@
 		padding-top: calc(var(--size) + var(--sp-3));
 		font-weight: 500;
 	}
+	.log li {
+		--c: var(--sent);
+	}
+	.log li[data-kind='Queued'] {
+		--c: var(--queued);
+	}
+	.log li:is([data-kind='Delivery'], [data-kind='Open']) {
+		--c: var(--delivered);
+	}
+	.log li[data-kind='Failed'] {
+		--c: var(--failed);
+	}
 	.log li::before {
 		content: '';
 		position: absolute;
 		top: 0;
 		width: var(--size);
 		height: var(--size);
-		border: 1px solid var(--line-strong);
 		border-radius: 50%;
-		background: var(--secondary);
-	}
-	.log .carrier {
-		inset: 0 var(--last) auto 0;
-		transform: translateX(calc(var(--at) * 25%));
-		transition: none;
-		animation: ld-send calc(280ms + var(--at) * 200ms) var(--travel);
-	}
-	.log [data-stopped] .disc {
-		background: var(--background);
-		box-shadow: inset 0 0 0 6px var(--foreground);
+		background: var(--c);
 	}
 	.log li:not(:last-child)::after {
 		content: '';
 		position: absolute;
 		inset: calc(var(--size) / 2) var(--sp-2) auto calc(var(--size) + var(--sp-2));
-		border-top: 1px solid var(--line-strong);
+		border-top: 1px solid color-mix(in oklab, var(--c) 50%, var(--background));
 	}
 	.log .waited {
 		position: absolute;
@@ -928,7 +936,7 @@
 		top: calc(var(--size) / 2);
 		left: calc(50% + var(--size) / 2);
 		padding-inline: var(--sp-2);
-		background: var(--background);
+		background: var(--panel);
 		white-space: nowrap;
 		transform: translate(-50%, -50%);
 	}
@@ -955,19 +963,36 @@
 		white-space: nowrap;
 	}
 	@media (min-width: 60rem) {
-		.log {
-			--size: 5.5rem;
-			min-height: 14.5rem;
-		}
 		.areas {
 			margin-top: var(--sp-12);
 		}
+		.areas {
+			grid-template-columns: 13.5rem minmax(0, 1fr);
+			gap: 0;
+			overflow: clip;
+			border: 1px solid var(--border);
+			border-radius: 0.875rem;
+			background: var(--panel);
+		}
 		.areas [role='tablist'] {
-			overflow: visible;
-			justify-content: space-between;
+			flex-direction: column;
+			gap: 0.125rem;
 			margin: 0;
-			padding: 0 0 var(--sp-3);
-			border-bottom: 1px solid var(--border);
+			padding: var(--sp-3);
+			border-right: 1px solid var(--border);
+		}
+		.areas [role='tab'] {
+			min-height: 2.25rem;
+			padding-inline: var(--sp-3);
+			border-radius: 0.5rem;
+			font-size: var(--fs-sm);
+			letter-spacing: 0;
+		}
+		.areas [role='tab'][aria-selected='true'] {
+			background: color-mix(in oklab, var(--foreground) 8%, transparent);
+		}
+		.areas .panels {
+			padding: var(--sp-6) var(--sp-8) var(--sp-8);
 		}
 		.areas [role='tabpanel'] > p {
 			min-height: 0;
@@ -1027,7 +1052,7 @@
 		position: absolute;
 		inset: 0 auto 0 var(--wall);
 		width: 2px;
-		background: var(--foreground);
+		background: var(--failed);
 	}
 	.refuses h2 {
 		margin-inline-start: var(--wall);
@@ -1057,9 +1082,18 @@
 	.halt {
 		position: absolute;
 		inset: 0 0 0 auto;
+		display: grid;
+		place-items: center;
 		width: var(--halt);
-		border-radius: 50%;
-		box-shadow: inset 0 0 0 clamp(4px, 0.55vw, 8px) var(--foreground);
+		border-radius: 22%;
+		color: var(--failed);
+		background: color-mix(in oklab, var(--failed) 14%, var(--background));
+		box-shadow: inset 0 0 0 2px var(--failed);
+	}
+	.halt svg {
+		width: 40%;
+		height: 40%;
+		stroke-width: 1.5;
 	}
 	.what,
 	.refuses code {
@@ -1104,10 +1138,65 @@
 		}
 	}
 
-	/* Retries, on one scale of 36 minutes. The slider's track is the scale itself. */
+	/* Retries, on one scale of 5 hours. The slider's track is the scale itself. */
 	.retries {
 		--dot: clamp(0.625rem, 0.2rem + 1.8vw, 1.75rem);
 		margin-top: var(--sp-16);
+	}
+	.set {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: start;
+		justify-content: space-between;
+		gap: var(--sp-4) var(--sp-8);
+	}
+	.stepper {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-1);
+		padding: var(--sp-1);
+		border: 1px solid var(--border);
+		border-radius: 0.75rem;
+		background: var(--panel);
+	}
+	.stepper > span {
+		padding-inline: var(--sp-3) var(--sp-2);
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+	}
+	.stepper output {
+		min-width: 2ch;
+		font-size: var(--fs-lg);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		text-align: center;
+	}
+	.stepper button {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 0;
+		border-radius: 0.5rem;
+		background: none;
+		color: var(--foreground);
+		cursor: pointer;
+		transition: background-color 150ms, transform 150ms var(--settle);
+	}
+	.stepper button:hover:not(:disabled) {
+		background: color-mix(in oklab, var(--foreground) 10%, transparent);
+	}
+	.stepper button:active:not(:disabled) {
+		transform: scale(0.94);
+	}
+	.stepper button:disabled {
+		color: var(--muted-foreground);
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+	.stepper svg {
+		width: 1rem;
+		height: 1rem;
 	}
 	.verdict {
 		max-width: 24ch;
@@ -1127,7 +1216,7 @@
 	.outage {
 		position: absolute;
 		inset: 0;
-		background: var(--secondary);
+		background: color-mix(in oklab, var(--failed) 12%, var(--background));
 		transform: scaleX(var(--down));
 		transform-origin: left;
 	}
@@ -1148,12 +1237,21 @@
 		transition: background-color 150ms, border-color 150ms, transform 260ms var(--settle);
 	}
 	.attempt[data-state='missed'] i {
-		border-color: var(--foreground);
+		border-color: var(--failed);
 	}
 	.attempt[data-state='landed'] i {
-		border-color: var(--foreground);
-		background: var(--foreground);
-		transform: scale(1.7);
+		border-color: var(--delivered);
+		background: var(--delivered);
+		transform: scale(1.5);
+	}
+	.attempt[data-state='landed'] b {
+		color: var(--delivered);
+	}
+	.attempt b {
+		white-space: nowrap;
+	}
+	.attempt[data-state='off'] {
+		opacity: 0;
 	}
 	.attempt[data-state='unused'] i {
 		opacity: 0.5;
@@ -1248,7 +1346,7 @@
 	.month .field > span {
 		width: calc(var(--cols) / 5 * var(--pitch));
 		height: calc(var(--rows) / 2 * var(--pitch));
-		background: radial-gradient(circle, var(--foreground) 33%, transparent 38%) 0 0 / var(--pitch) var(--pitch);
+		background: radial-gradient(circle, var(--signal) 33%, transparent 38%) 0 0 / var(--pitch) var(--pitch);
 	}
 	.month .field > span {
 		opacity: 0.22;
@@ -1298,7 +1396,7 @@
 		height: 1.75rem;
 		border: 0;
 		border-radius: 50%;
-		background: var(--foreground);
+		background: var(--signal);
 		transition: scale 220ms var(--settle);
 		-webkit-appearance: none;
 	}
@@ -1307,7 +1405,7 @@
 		height: 1.75rem;
 		border: 0;
 		border-radius: 50%;
-		background: var(--foreground);
+		background: var(--signal);
 	}
 	/* The ring goes round the dot, clear of the labels above and below. */
 	.volume input[type='range']:focus-visible {
@@ -1434,8 +1532,6 @@
 		--background: var(--inverse-background);
 		--foreground: var(--inverse-foreground);
 		--muted-foreground: var(--inverse-muted);
-		--primary: var(--inverse-foreground);
-		--primary-foreground: var(--inverse-background);
 		position: relative;
 		overflow: clip;
 		margin-top: var(--sp-section);
@@ -1454,6 +1550,7 @@
 		--rise: calc(var(--sp-rise) * 0.6);
 		transform-origin: top;
 		border-radius: 50%;
+		border-top: 2px solid var(--signal);
 		background: var(--background);
 	}
 	.finale .wrap {
@@ -1713,11 +1810,10 @@
 		place-items: center;
 		width: var(--size);
 		height: var(--size);
-		color: white;
+		color: var(--foreground);
 		font-size: var(--fs-lg);
 		font-weight: 400;
 		letter-spacing: 0;
-		mix-blend-mode: difference;
 	}
 	.route .numbered li:not(:last-child)::after {
 		content: '';
@@ -1729,6 +1825,13 @@
 		grid-column: 1;
 	}
 	/* One step short of the whole line, so its full length is the way from the first station to the last. */
+	/* A ring, so the number it stops on stays readable. */
+	.route .carrier .disc {
+		width: var(--size);
+		height: var(--size);
+		background: none;
+		box-shadow: inset 0 0 0 2px var(--signal);
+	}
 	.route .carrier {
 		inset: 0 auto calc(100% / var(--steps)) 0;
 		transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
@@ -1871,20 +1974,6 @@
 	}
 	.ask [role='combobox']:is(:hover, [aria-expanded='true']) svg {
 		transform: translateY(3px);
-	}
-	.ask [type='submit']::before {
-		content: '';
-		position: absolute;
-		top: calc(50% - 0.21875rem);
-		left: 0.625rem;
-		width: 0.4375rem;
-		height: 0.4375rem;
-		border-radius: 50%;
-		background: currentColor;
-		transition: transform 260ms var(--settle);
-	}
-	.ask [type='submit']:is(:hover, :focus-visible)::before {
-		transform: scale(1.8);
 	}
 	/* The page is the request, so the header does not ask for it again. */
 	.site-header .go[data-status='active'] {
@@ -2043,7 +2132,7 @@
 	}
 
 	/* A clear edge around the dot, or the picture the browser takes of it for a page change cuts its sides flat. */
-	.handoff .carrier .disc,
+	.handoff .carrier .letter,
 	.journey .disc {
 		box-sizing: border-box;
 		width: calc(var(--size) + 4px);
@@ -2058,7 +2147,7 @@
 		view-transition-name: site-header;
 	}
 	/* One element a page may hold this name: a second one cancels the whole transition. */
-	.handoff .carrier:not([data-second]) .disc,
+	.handoff .carrier:not([data-second]) .letter,
 	.journey .disc,
 	.month .field {
 		view-transition-name: message;
@@ -2074,10 +2163,17 @@
 	}
 }
 .dark .ld {
-	--inverse-background: #ededed;
-	--inverse-foreground: #0a0a0a;
-	--inverse-muted: #555555;
-	--inverse-border: #c4c4c4;
+	--signal: #ff7a47;
+	--on-signal: #1c0800;
+	--queued: #f0b647;
+	--sent: #6fa8ff;
+	--delivered: #45d196;
+	--failed: #ff7b70;
+	--panel: #121315;
+	--inverse-background: #121315;
+	--inverse-foreground: #ededed;
+	--inverse-muted: #a3a5a9;
+	--inverse-border: #2a2c30;
 }
 /* The header stays put, so its two versions swap instead of fading through each other. */
 ::view-transition-old(site-header) {
@@ -2092,9 +2188,7 @@
 ::view-transition-new(root) {
 	animation: 320ms cubic-bezier(0.16, 1, 0.3, 1) 170ms both ld-enter;
 }
-/* Difference keeps the words readable while the dot passes over them. */
 ::view-transition-group(message) {
-	mix-blend-mode: difference;
 	animation-duration: 460ms;
 	animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -2171,15 +2265,10 @@
 }
 @keyframes ld-halt {
 	from {
-		background: var(--foreground);
 		transform: translateX(-40vw);
 	}
-	85% {
-		background: var(--foreground);
-		transform: none;
-	}
+	85%,
 	to {
-		background: transparent;
 		transform: none;
 	}
 }

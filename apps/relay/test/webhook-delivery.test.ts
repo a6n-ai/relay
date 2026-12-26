@@ -237,6 +237,23 @@ describe("mailbox.received delivery", () => {
     expect(await deliveryRow(stub, id)).toEqual({ status: "failed", attempts: 6, last_error: "HTTP 500", response_status: 500 });
   });
 
+  it("makes the number of attempts the webhook asks for, and counts a change made while one waits", async () => {
+    const { workspaceId, appId } = await tenant("wh-attempts");
+    const stub = stubFor(workspaceId);
+    const { webhook } = await stub.createWebhook(workspaceId, appId, { url, events: ["mailbox.received"], secret: SECRET, maxAttempts: 2 });
+    expect(webhook.maxAttempts).toBe(2);
+    const { messageId } = await ingest(workspaceId, appId, stub);
+    const id = await deliveryIdFor(stub, messageId);
+    const job = { workspaceId, deliveryId: id };
+    const fetchSpy = fetchReplies(500);
+
+    expect(await deliver(job, fetchSpy)).toEqual({ kind: "retry", delaySeconds: 60 });
+    expect(await stub.updateWebhook(workspaceId, appId, webhook.id, { maxAttempts: 3 })).toMatchObject({ maxAttempts: 3 });
+    expect(await deliver(job, fetchSpy)).toEqual({ kind: "retry", delaySeconds: 120 });
+    expect(await deliver(job, fetchSpy)).toEqual({ kind: "ack" });
+    expect(await deliveryRow(stub, id)).toMatchObject({ status: "failed", attempts: 3 });
+  });
+
   it("treats a 302 as a failed attempt and never follows it", async () => {
     const { workspaceId, appId } = await tenant("wh-redirect");
     const stub = stubFor(workspaceId);
@@ -335,6 +352,21 @@ describe("mailbox.received delivery", () => {
 });
 
 describe("relay-webhooks sweep", () => {
+  it("leaves a delivery alone while its next attempt is still ahead", async () => {
+    const { workspaceId, appId } = await tenant("wh-sweep-wait");
+    const stub = stubFor(workspaceId);
+    const now = Date.now();
+    await runInDurableObject<ClientDO, void>(stub, async (inst) => {
+      await inst.listWebhooks(workspaceId, appId);
+      inst.db
+        .insert(schema.webhookDelivery)
+        .values({ webhookId: "whk_x", appId, messageId: "msg_wait", event: "mailbox.received", payloadKey: "k", attempts: 6, nextAttemptAt: now + 5 * MIN, createdAt: now - HOUR, updatedAt: now - 27 * MIN })
+        .run();
+      await inst.sweepQueued(now);
+    });
+    expect(sendBatch).not.toHaveBeenCalled();
+  });
+
   it("re-enqueues a pending delivery stale for 21 minutes and fails one older than 24 hours", async () => {
     const { workspaceId, appId } = await tenant("wh-sweep");
     const stub = stubFor(workspaceId);

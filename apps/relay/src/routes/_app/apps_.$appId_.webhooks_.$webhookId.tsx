@@ -90,15 +90,16 @@ function DeliveriesPage() {
         {(done) => (
           <EditWebhookForm
             appId={appId}
-            webhook={{ id: webhookId, url: page.webhook.url, events: page.webhook.events }}
+            webhook={{ id: webhookId, url: page.webhook.url, events: page.webhook.events, maxAttempts: page.webhook.maxAttempts }}
             done={done}
           />
         )}
       </CreateDialog>
       <div className="grid grid-cols-1 gap-4 pb-4">
-        <DescriptionList columns={3} className="px-4">
+        <DescriptionList columns={2} className="px-4">
           <Description title="URL" content={<TextWithCopyButton textToCopy={page.webhook.url} textLabel="URL" className="font-mono" />} />
           <Description title="Events" content={page.webhook.events.map((e) => WEBHOOK_EVENT_LABELS[e]).join(", ")} />
+          <Description title="Attempts" content={`Up to ${page.webhook.maxAttempts}`} />
           <Description title="State" content={<Badge variant={page.webhook.enabled ? "secondary" : "outline"}>{page.webhook.enabled ? "Enabled" : "Disabled"}</Badge>} />
         </DescriptionList>
         <ResourceTable

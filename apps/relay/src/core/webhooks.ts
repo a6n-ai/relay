@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { type WebhookEvent, WEBHOOK_EVENTS } from "../shared/mail";
-import { URL_MAX } from "../shared/limits";
+import { URL_MAX, WEBHOOK_ATTEMPTS_MOST } from "../shared/limits";
 
 export type WebhookView = {
   id: string;
@@ -8,6 +8,7 @@ export type WebhookView = {
   url: string;
   events: WebhookEvent[];
   enabled: boolean;
+  maxAttempts: number;
   createdAt: number;
   updatedAt: number;
 };
@@ -93,6 +94,7 @@ export const webhookInputSchema = z.object({
     .transform((events) => [...new Set(events)]),
   secret: z.string().min(16).max(256).optional(),
   enabled: z.boolean().optional(),
+  maxAttempts: z.number().int().min(1).max(WEBHOOK_ATTEMPTS_MOST).optional(),
 });
 export const webhookPatchSchema = webhookInputSchema.omit({ secret: true }).partial();
 export type WebhookInput = z.output<typeof webhookInputSchema>;

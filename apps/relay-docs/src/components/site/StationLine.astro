@@ -1,19 +1,21 @@
 ---
-/** The path of one message, as on the landing page. Each station opens the page that explains it. */
+/** The path of one message, with the landing page's icons (lucide) and colors. Each station opens the page that explains it. */
 const STATIONS = [
-	{ name: 'Your app', note: 'Send with a key', href: '/docs/sending/messages/' },
-	{ name: 'Relay', note: 'Checks and queues it', href: '/docs/concepts/' },
-	{ name: 'Mail provider', note: 'Sends from your domain', href: '/docs/sending/domains/' },
-	{ name: 'Inbox', note: 'Events come back to you', href: '/docs/webhooks/events/' },
+	{ name: 'Your app', color: 'signal', icon: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4M2 8h20M6 4v4"/>', note: 'Send with a key', href: '/docs/sending/messages/' },
+	{ name: 'Relay', color: 'queued', icon: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>', note: 'Checks and queues it', href: '/docs/concepts/' },
+	{ name: 'Mail provider', color: 'sent', icon: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/>', note: 'Sends from your domain', href: '/docs/sending/domains/' },
+	{ name: 'Inbox', color: 'delivered', icon: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>', note: 'Events come back to you', href: '/docs/webhooks/events/' },
 ];
 ---
 
 <ol class="station-line not-content">
 	{
 		STATIONS.map((s) => (
-			<li>
+			<li style={`--c: var(--${s.color})`}>
 				<a href={s.href}>
-					<span class="dot" aria-hidden="true" />
+					<span class="tile" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" set:html={s.icon} />
+					</span>
 					<b>{s.name}</b>{' '}
 					<small>{s.note}</small>
 				</a>
@@ -25,8 +27,6 @@ const STATIONS = [
 <style>
 	.station-line {
 		--size: 4rem;
-		/* Circles and connectors need 3:1 on either theme. */
-		--line: color-mix(in oklab, var(--foreground) 50%, var(--background));
 		display: grid;
 		gap: var(--space-4);
 		margin: var(--space-8) 0 0;
@@ -47,24 +47,25 @@ const STATIONS = [
 		color: var(--foreground);
 		text-decoration: none;
 	}
-	.dot {
+	.tile {
+		display: grid;
+		place-items: center;
 		grid-row: span 2;
 		width: var(--size);
 		height: var(--size);
-		border: 1px solid var(--line);
-		border-radius: 50%;
-		background: var(--secondary);
-		transition: background-color 260ms var(--ease);
+		border: 1px solid color-mix(in oklab, var(--c) 45%, var(--background));
+		border-radius: 22%;
+		background: color-mix(in oklab, var(--c) 11%, var(--background));
+		color: var(--c);
+		transition: background-color 260ms var(--ease), color 260ms var(--ease);
 	}
-	/* The message rests in the inbox, and moves to the station you point at. */
-	li:last-child .dot,
-	a:is(:hover, :focus-visible) .dot {
-		border-color: transparent;
-		background: var(--foreground);
+	.tile svg {
+		width: 40%;
+		height: 40%;
 	}
-	.station-line:has(a:is(:hover, :focus-visible)) li:last-child a:not(:hover, :focus-visible) .dot {
-		border-color: var(--border);
-		background: var(--secondary);
+	a:is(:hover, :focus-visible) .tile {
+		background: var(--c);
+		color: var(--background);
 	}
 	b {
 		align-self: end;
@@ -80,7 +81,7 @@ const STATIONS = [
 		content: '';
 		position: absolute;
 		inset: calc(var(--size) + 0.25rem) auto -0.75rem calc(var(--size) / 2);
-		border-inline-start: 1px solid var(--line);
+		border-inline-start: 1px solid color-mix(in oklab, var(--c) 60%, var(--background));
 	}
 	@media (min-width: 48rem) {
 		.station-line {
@@ -90,19 +91,19 @@ const STATIONS = [
 		li:not(:last-child)::after {
 			inset: calc(var(--size) / 2) 0.75rem auto calc(var(--size) + 0.75rem);
 			border: 0;
-			border-top: 1px solid var(--line);
+			border-top: 1px solid color-mix(in oklab, var(--c) 60%, var(--background));
 		}
 		a {
 			grid-template-columns: minmax(0, 1fr);
 			padding-inline-end: var(--space-4);
 		}
-		.dot {
+		.tile {
 			grid-row: auto;
 			margin-bottom: 0.75rem;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.dot {
+		.tile {
 			transition: none;
 		}
 	}

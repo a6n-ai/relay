@@ -7,7 +7,7 @@ A delivery succeeds when your URL answers with a `2xx` status within 10 seconds.
 
 ## Schedule
 
-Relay makes up to 6 attempts. After a failed attempt, it waits before the next:
+Relay makes up to 6 attempts unless you choose another number, from 1 to 10. After a failed attempt, it waits before the next:
 
 | After attempt | Wait |
 | --- | --- |
@@ -16,10 +16,18 @@ Relay makes up to 6 attempts. After a failed attempt, it waits before the next:
 | 3 | 4 minutes |
 | 4 | 8 minutes |
 | 5 | 16 minutes |
+| 6 | 32 minutes |
+| 7 to 9 | 1 hour |
 
-After the sixth failure, the delivery is marked `failed` and Relay stops trying.
+After the last failure, the delivery is marked `failed` and Relay stops trying.
 
-The wait doubles each time. Relay may deliver the same event more than once. The `id` in the body stays the same, so use it to ignore repeats.
+## Choose the number of attempts
+
+Each webhook has its own number. In the console, open the webhook, click **Edit webhook** and change **Attempts**. With the API, send `maxAttempts` when you [create or update a webhook](/docs/api/webhooks/). With 10 attempts, the last one is about 4 hours after the first.
+
+A change also applies to deliveries that are still waiting.
+
+The wait doubles each time, up to an hour. Relay may deliver the same event more than once. The `id` in the body stays the same, so use it to ignore repeats.
 
 ## Delivery statuses
 

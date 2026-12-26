@@ -14,6 +14,7 @@
           "url": "https://hooks.northwind.test/relay",
           "events": ["mailbox.received"],
           "enabled": true,
+          "maxAttempts": 6,
           "createdAt": 1795000000000,
           "updatedAt": 1795000000000
         }
@@ -32,9 +33,10 @@
       { "name": "url", "type": "string", "required": true, "description": "A public https URL, up to 2048 characters, without credentials. Private and local hosts are refused." },
       { "name": "events", "type": "array of strings", "required": true, "description": "At least one event. The only event is mailbox.received. Duplicates are merged." },
       { "name": "secret", "type": "string", "required": false, "description": "Your own signing secret, 16 to 256 characters. When omitted, Relay generates one." },
-      { "name": "enabled", "type": "boolean", "required": false, "description": "Set to false to register the webhook paused." }
+      { "name": "enabled", "type": "boolean", "required": false, "description": "Set to false to register the webhook paused." },
+      { "name": "maxAttempts", "type": "integer", "required": false, "description": "Attempts Relay makes on each delivery, 1 to 10. The default is 6." }
     ],
-    "body": { "url": "https://hooks.northwind.test/relay", "events": ["mailbox.received"], "enabled": true },
+    "body": { "url": "https://hooks.northwind.test/relay", "events": ["mailbox.received"], "enabled": true, "maxAttempts": 8 },
     "status": 201,
     "response": {
       "webhook": {
@@ -43,6 +45,7 @@
         "url": "https://hooks.northwind.test/relay",
         "events": ["mailbox.received"],
         "enabled": true,
+        "maxAttempts": 8,
         "createdAt": 1795000000000,
         "updatedAt": 1795000000000
       },
@@ -65,7 +68,8 @@
     "fields": [
       { "name": "url", "type": "string", "required": false, "description": "A public https URL." },
       { "name": "events", "type": "array of strings", "required": false, "description": "At least one event." },
-      { "name": "enabled", "type": "boolean", "required": false, "description": "Pause or resume deliveries." }
+      { "name": "enabled", "type": "boolean", "required": false, "description": "Pause or resume deliveries." },
+      { "name": "maxAttempts", "type": "integer", "required": false, "description": "Attempts Relay makes on each delivery, 1 to 10. Deliveries already waiting use the new number." }
     ],
     "body": { "enabled": false },
     "status": 200,
@@ -75,6 +79,7 @@
       "url": "https://hooks.northwind.test/relay",
       "events": ["mailbox.received"],
       "enabled": false,
+      "maxAttempts": 6,
       "createdAt": 1795000000000,
       "updatedAt": 1795000100000
     },

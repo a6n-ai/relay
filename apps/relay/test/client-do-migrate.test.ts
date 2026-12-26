@@ -183,7 +183,7 @@ describe("ClientDO migrations", () => {
 
 describe("ClientDO migration 6 (contact lists and campaigns)", () => {
   it("pins every script and creates the list, member, opt-out and campaign tables with the message columns", async () => {
-    expect(CLIENT_MIGRATIONS.length).toBe(15);
+    expect(CLIENT_MIGRATIONS.length).toBe(16);
     const stub = env.CLIENT.get(env.CLIENT.idFromName("migrate-six"));
     const result = await runInDurableObject(stub, (_instance, state) => ({
       version: state.storage.kv.get<number>("schema_version"),
@@ -208,6 +208,7 @@ describe("ClientDO migration 6 (contact lists and campaigns)", () => {
       storage.sql.exec("ALTER TABLE message DROP COLUMN reply_to");
       storage.sql.exec("INSERT INTO suppression (email, reason, stream, created_at) VALUES ('keep@x.test', 'manual', NULL, 1)");
       storage.sql.exec("ALTER TABLE suppression DROP COLUMN app_id");
+      storage.sql.exec("ALTER TABLE webhook DROP COLUMN max_attempts");
       storage.kv.put("schema_version", 5);
       const before = applied.count;
       const version = migrate(storage);
@@ -219,7 +220,7 @@ describe("ClientDO migration 6 (contact lists and campaigns)", () => {
       };
     });
     expect(result.version).toBe(CLIENT_MIGRATIONS.length);
-    expect(result.delta).toBe(10);
+    expect(result.delta).toBe(11);
     expect(result.kept).toEqual(["keep@x.test"]);
     expect(result.tables).toEqual(expect.arrayContaining(["contact_list", "contact_list_member", "campaign"]));
   });
@@ -233,7 +234,7 @@ describe("ClientDO migration 7", () => {
       tables: tables(state.storage.sql),
       campaignCols: state.storage.sql.exec<{ name: string }>("PRAGMA table_info('campaign')").toArray().map((r) => r.name),
     }));
-    expect(CLIENT_MIGRATIONS.length).toBe(15);
+    expect(CLIENT_MIGRATIONS.length).toBe(16);
     expect(result.version).toBe(CLIENT_MIGRATIONS.length);
     expect(result.tables).toEqual(expect.arrayContaining(["template", "automation", "automation_run", "audience_hook"]));
     expect(result.campaignCols).toContain("audience_kind");
@@ -258,6 +259,7 @@ describe("ClientDO migration 7", () => {
       storage.sql.exec("ALTER TABLE message DROP COLUMN reply_to");
       for (const column of ["section", "tags"]) storage.sql.exec(`ALTER TABLE campaign DROP COLUMN ${column}`);
       for (const column of ["source", "campaign_ref", "campaign_name"]) storage.sql.exec(`ALTER TABLE marketing_optout DROP COLUMN ${column}`);
+      storage.sql.exec("ALTER TABLE webhook DROP COLUMN max_attempts");
       storage.kv.put("schema_version", 6);
       storage.sql.exec("INSERT INTO campaign (id, app_id, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", "cmp_old000000001", "app_1", "Old", 1, 1);
       const version = migrate(storage);
@@ -280,6 +282,7 @@ describe("ClientDO migration 8", () => {
       for (const column of ["section", "tags"]) storage.sql.exec(`ALTER TABLE campaign DROP COLUMN ${column}`);
       for (const column of ["source", "campaign_ref", "campaign_name"]) storage.sql.exec(`ALTER TABLE marketing_optout DROP COLUMN ${column}`);
       storage.sql.exec("INSERT INTO suppression (email, reason, stream, created_at) VALUES ('keep8@x.test', 'manual', NULL, 1)");
+      storage.sql.exec("ALTER TABLE webhook DROP COLUMN max_attempts");
       storage.kv.put("schema_version", 7);
       const version = migrate(storage);
       return {

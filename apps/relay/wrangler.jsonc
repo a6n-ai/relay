@@ -82,7 +82,8 @@
         "queue": "relay-webhooks",
         "max_batch_size": 20,
         "max_batch_timeout": 5,
-        "max_retries": 10,
+        // Above the 10 attempts a webhook may ask for, with room for retries that spend no attempt.
+        "max_retries": 20,
         "dead_letter_queue": "relay-webhooks-dlq",
       },
       {

@@ -1,3 +1,4 @@
+import { MailXIcon } from "lucide-react";
 import { DOCS_BASE } from "../../shared/site";
 
 const REFUSALS = [
@@ -18,7 +19,9 @@ export function Refusals() {
           <li key={r.title}>
             <a href={r.href}>
               <span className="lane" aria-hidden>
-                <span className="halt" />
+                <span className="halt">
+                  <MailXIcon />
+                </span>
               </span>
               <span className="what">{r.title}</span>
               <code>{r.answer}</code>

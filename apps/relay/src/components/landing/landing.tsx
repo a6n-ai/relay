@@ -12,12 +12,12 @@ import { WaysIn } from "./ways-in";
 
 const FAQ = [
   {
-    q: "Do I need Cloudflare?",
-    a: "No. Any server that can make an HTTPS request can send through Relay. The service binding is there if you already run Workers.",
+    q: "What do I need to send?",
+    a: "A server that can make an HTTPS request, an API key and a domain you can add DNS records to. There is no SDK to install.",
   },
   {
     q: "Will Relay tell my server about bounces?",
-    a: "Not by webhook yet. Deliveries, bounces, complaints, opens and clicks appear on the message’s timeline in the console. The one webhook event today is a letter arriving at your address.",
+    a: "Yes. A webhook can report bounces, spam complaints and letters that arrive. Deliveries, opens and clicks appear on the message’s timeline in the console.",
   },
   {
     q: "Can receipts and campaigns share a workspace?",
@@ -47,7 +47,7 @@ export function Landing() {
       </section>
 
       <section className="wrap" aria-labelledby="send-title">
-        <h2 id="send-title">Two ways to hand one over</h2>
+        <h2 id="send-title">One request, from any server</h2>
         <WaysIn />
       </section>
 
@@ -66,7 +66,7 @@ export function Landing() {
           <h2 id="receive-title">Replies come back, even if you’re down</h2>
           <p>
             Give an app an address on your domain. Relay stores each letter that arrives, then posts it to your server with a{" "}
-            <a href={`${DOCS_BASE}/webhooks/signatures/`}>signature you can check</a>. Drag the outage and see which attempt lands.
+            <a href={`${DOCS_BASE}/webhooks/signatures/`}>signature you can check</a>. You choose how many times it tries.
           </p>
         </div>
         <Retries />
