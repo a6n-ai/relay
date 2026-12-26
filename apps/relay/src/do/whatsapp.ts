@@ -18,6 +18,7 @@ export type WhatsAppAccept = {
   recipient?: string;
   content: WhatsAppContent;
   idempotencyKey?: string;
+  sentBy?: string;
 };
 export type WhatsAppAccepted = { messageId: string; conversationId: string; duplicate: boolean };
 
@@ -112,6 +113,7 @@ export function acceptMessage(db: Db, input: WhatsAppAccept, optoutKey: string, 
         type: content.type,
         preview: previewOf(content),
         payload: JSON.stringify(content),
+        sentBy: input.sentBy ?? null,
         status: "queued",
         idempotencyKey: idempotencyKey ?? null,
         occurredAt: now,

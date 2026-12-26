@@ -123,6 +123,7 @@ export const ERRORS = {
   empty_subject: { status: 400 },
   queue_failed: { status: 503 },
   whatsapp_number_not_found: { status: 404, copy: "That WhatsApp number is not available to this app." },
+  whatsapp_assignee_no_access: { status: 422, copy: "That person cannot see this WhatsApp number. Give them access first." },
   whatsapp_opted_out: { status: 422, copy: "This customer replied STOP, so templates to them are blocked." },
   whatsapp_window_closed: { status: 422, copy: "More than 24 hours have passed since the customer's last message. Send a template instead." },
   "limits unavailable": { status: 503 },

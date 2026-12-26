@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import type { WhatsAppEvent, WhatsAppIdentity, WhatsAppIncoming, WhatsAppMoved, WhatsAppStatus } from "../core/whatsapp/events";
 import * as schema from "./client-schema";
 import { block, type Db, isBlocked, recordEvent, settle, unblock } from "./whatsapp";
+import { mergeInbox } from "./whatsapp-inbox";
 import { notifyClient } from "./whatsapp-notify";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -198,12 +199,14 @@ function mergeContact(tx: Tx, from: Contact, into: Contact, now: number): void {
     tx.update(waConversation)
       .set({
         status: kept.status === "open" || moving.status === "open" ? "open" : "solved",
+        assigneeId: kept.assigneeId ?? moving.assigneeId,
         lastInboundAt: Math.max(kept.lastInboundAt ?? 0, moving.lastInboundAt ?? 0) || null,
         lastMessageAt: Math.max(kept.lastMessageAt, moving.lastMessageAt),
         updatedAt: now,
       })
       .where(eq(waConversation.id, kept.id))
       .run();
+    mergeInbox(tx, moving.id, kept.id);
     tx.delete(waConversation).where(eq(waConversation.id, moving.id)).run();
   }
   tx.delete(waContact).where(eq(waContact.id, from.id)).run();

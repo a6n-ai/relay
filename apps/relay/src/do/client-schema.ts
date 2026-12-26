@@ -475,6 +475,8 @@ export const waConversation = sqliteTable(
     contactId: text("contact_id").notNull(),
     numberId: text("number_id").notNull(),
     status: text("status").notNull(),
+    // A Better Auth user. Checked against the number's access when shown, so losing access unassigns.
+    assigneeId: text("assignee_id"),
     // Meta's time of the customer's newest message; free text is allowed for 24 hours after it.
     lastInboundAt: integer("last_inbound_at"),
     lastMessageAt: integer("last_message_at").notNull(),
@@ -499,6 +501,8 @@ export const waMessage = sqliteTable(
     type: text("type").notNull(),
     preview: text("preview"),
     payload: text("payload").notNull(),
+    // The person who replied in the console; null for the API and for customers.
+    sentBy: text("sent_by"),
     status: text("status").notNull(),
     metaMessageId: text("meta_message_id"),
     idempotencyKey: text("idempotency_key"),
@@ -535,6 +539,29 @@ export const waMessageEvent = sqliteTable(
 );
 
 // Keyed by a keyed hash of the phone or BSUID, so a STOP outlives the deletion of the customer.
+// Private to the team: never sent to the customer or to client webhooks.
+export const waNote = sqliteTable(
+  "wa_note",
+  {
+    id: text("id").primaryKey().$defaultFn(() => newId("wno")),
+    conversationId: text("conversation_id").notNull(),
+    userId: text("user_id").notNull(),
+    body: text("body").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("wa_note_conversation").on(t.conversationId, t.createdAt)],
+);
+
+export const waRead = sqliteTable(
+  "wa_read",
+  {
+    conversationId: text("conversation_id").notNull(),
+    userId: text("user_id").notNull(),
+    readAt: integer("read_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.conversationId, t.userId] })],
+);
+
 export const waOptout = sqliteTable("wa_optout", {
   identityHash: text("identity_hash").primaryKey(),
   source: text("source").notNull(),

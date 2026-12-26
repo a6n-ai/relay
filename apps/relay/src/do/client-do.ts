@@ -20,6 +20,7 @@ import type { SesEventJob } from "../core/ses-events";
 import type { SendOutcome } from "../core/whatsapp/meta";
 import type { WhatsAppEvent } from "../core/whatsapp/events";
 import { applyEvent, type WhatsAppNumberRef } from "./whatsapp-inbound";
+import { addNote, findConversation, listConversations, markRead, readConversation, updateConversation } from "./whatsapp-inbox";
 import { whatsappPayload } from "./whatsapp-notify";
 import { whatsappNumberPhone } from "../services/whatsapp-numbers";
 import { acceptMessage, claimNext, dropUnqueued, recordOutcome, type WhatsAppAccept, type WhatsAppClaim } from "./whatsapp";
@@ -275,6 +276,37 @@ export class ClientDO extends DurableObject<Env> {
     if (row.event !== WHATSAPP_RECEIVED && row.event !== WHATSAPP_STATUS) return (await this.env.MAIL.get(row.payloadKey))?.text() ?? null;
     const built = whatsappPayload(this.db, row);
     return built && JSON.stringify({ number: await whatsappNumberPhone(this.env, built.numberId), ...built.data });
+  }
+
+  // The inbox. services/whatsapp-inbox.ts checks who may see the number before each of these.
+  async listWhatsApp(workspaceId: string, q: Parameters<typeof listConversations>[1]) {
+    await this.ready(workspaceId);
+    return listConversations(this.db, q);
+  }
+
+  async findWhatsApp(workspaceId: string, conversationId: string) {
+    await this.ready(workspaceId);
+    return findConversation(this.db, conversationId);
+  }
+
+  async readWhatsApp(workspaceId: string, conversationId: string) {
+    await this.ready(workspaceId);
+    return readConversation(this.db, conversationId);
+  }
+
+  async updateWhatsApp(workspaceId: string, conversationId: string, set: Parameters<typeof updateConversation>[2]): Promise<void> {
+    await this.ready(workspaceId);
+    updateConversation(this.db, conversationId, set, Date.now());
+  }
+
+  async noteWhatsApp(workspaceId: string, conversationId: string, userId: string, body: string): Promise<string> {
+    await this.ready(workspaceId);
+    return addNote(this.db, conversationId, userId, body, Date.now());
+  }
+
+  async markWhatsAppRead(workspaceId: string, conversationId: string, userId: string, read: boolean): Promise<void> {
+    await this.ready(workspaceId);
+    markRead(this.db, conversationId, userId, read, Date.now());
   }
 
   private async create(workspaceId: string, data: ResolvedSendInput, reply?: ReplyExtra): Promise<SendResult> {

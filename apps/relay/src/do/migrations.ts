@@ -88,6 +88,7 @@ CREATE TABLE IF NOT EXISTS wa_conversation (
   contact_id TEXT NOT NULL,
   number_id TEXT NOT NULL,
   status TEXT NOT NULL,
+  assignee_id TEXT,
   last_inbound_at INTEGER,
   last_message_at INTEGER NOT NULL,
   created_at INTEGER NOT NULL,
@@ -105,6 +106,7 @@ CREATE TABLE IF NOT EXISTS wa_message (
   type TEXT NOT NULL,
   preview TEXT,
   payload TEXT NOT NULL,
+  sent_by TEXT,
   status TEXT NOT NULL,
   meta_message_id TEXT,
   idempotency_key TEXT,
@@ -130,6 +132,20 @@ CREATE TABLE IF NOT EXISTS wa_message_event (
   occurred_at INTEGER NOT NULL,
   created_at INTEGER NOT NULL,
   PRIMARY KEY (message_id, status)
+);
+CREATE TABLE IF NOT EXISTS wa_note (
+  id TEXT PRIMARY KEY NOT NULL,
+  conversation_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS wa_note_conversation ON wa_note (conversation_id, created_at);
+CREATE TABLE IF NOT EXISTS wa_read (
+  conversation_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  read_at INTEGER NOT NULL,
+  PRIMARY KEY (conversation_id, user_id)
 );
 CREATE TABLE IF NOT EXISTS wa_optout (
   identity_hash TEXT PRIMARY KEY NOT NULL,
