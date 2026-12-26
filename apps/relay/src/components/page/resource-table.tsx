@@ -29,9 +29,12 @@ type Props<T> = {
 
 const KIND = { name: "font-medium", mono: "font-mono text-xs", url: "break-all font-mono text-xs", time: "text-xs tabular-nums" } as const;
 
-// Only real controls sit above the row's overlay link; text, names and badges fall through to it.
+// WebKit ignores `position: relative` on a table row, so one link stretched over the row would cover the whole
+// table there and every click would open the last row. Each cell carries its own link instead; only the first is
+// announced and takes focus.
+// Only real controls sit above the links; text, names and badges fall through to them.
 const ROW_LINK =
-  "relative hover:bg-muted/50 [&_td_:is(a,button,input,select,textarea,label,[role=switch],[role=checkbox],[role=combobox],[role=menuitem]):not([data-row-link])]:relative [&_td_:is(a,button,input,select,textarea,label,[role=switch],[role=checkbox],[role=combobox],[role=menuitem]):not([data-row-link])]:z-10";
+  "hover:bg-muted/50 has-[[data-row-link]:focus-visible]:bg-muted/50 [&_td:has(>[data-row-link])]:relative [&_td_:is(a,button,input,select,textarea,label,[role=switch],[role=checkbox],[role=combobox],[role=menuitem]):not([data-row-link])]:relative [&_td_:is(a,button,input,select,textarea,label,[role=switch],[role=checkbox],[role=combobox],[role=menuitem]):not([data-row-link])]:z-10";
 
 // Secondary columns drop out under sm, so a phone never cuts a cell mid-word.
 const cellClass = (c: { numeric?: boolean; secondary?: boolean }) =>
@@ -88,21 +91,27 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
               {rows.map((row, index) => {
                 const href = rowHref?.(row);
                 const action = quick?.(row);
+                const link = href ? { to: fillPath(href.to, href.params), search: href.search as Record<string, unknown> | undefined } : null;
+                const spare = link ? <ConsoleLink {...link} data-row-link aria-hidden tabIndex={-1} className="absolute inset-0 outline-none" /> : null;
                 return (
                   <TableRow key={rowKey(row)} className={href ? ROW_LINK : undefined}>
-                    <TableCell className="w-10 text-muted-foreground tabular-nums">{index + 1}</TableCell>
+                    <TableCell className="w-10 text-muted-foreground tabular-nums">
+                      {index + 1}
+                      {spare}
+                    </TableCell>
                     {columns.map((c, i) => (
                       <TableCell key={c.header} className={cellClass(c)}>
                         {cellContent(c, row)}
-                        {href && i === 0 ? (
+                        {link && i === 0 ? (
                           <ConsoleLink
-                            to={fillPath(href.to, href.params)}
-                            search={href.search as Record<string, unknown> | undefined}
+                            {...link}
                             data-row-link
                             aria-label={`Open ${rowLabel?.(row)}`}
-                            className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                            className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
                           />
-                        ) : null}
+                        ) : (
+                          spare
+                        )}
                       </TableCell>
                     ))}
                     {trailing ? (
