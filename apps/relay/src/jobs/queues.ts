@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { handleDeadLetterBatch } from "./dead-letter-consumer";
 import { handleInboundBatch } from "./inbound-consumer";
 import { handleSendBatch } from "./send-consumer";
 import { handleSesEventBatch } from "./ses-event-consumer";
@@ -10,6 +11,10 @@ const consumers = {
   "relay-ses-events": handleSesEventBatch,
   "relay-inbound-mail": handleInboundBatch,
   "relay-webhooks": handleWebhookBatch,
+  "relay-send-dlq": handleDeadLetterBatch,
+  "relay-ses-events-dlq": handleDeadLetterBatch,
+  "relay-inbound-mail-dlq": handleDeadLetterBatch,
+  "relay-webhooks-dlq": handleDeadLetterBatch,
 };
 
 export async function handleQueue(batch: MessageBatch<unknown>, env: Env): Promise<void> {

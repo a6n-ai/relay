@@ -1,12 +1,12 @@
 import { isSesRegion } from "../shared/regions";
-import { and, asc, count, eq, gte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, sql } from "drizzle-orm";
 import { INBOUND_GRACE_MS } from "../core/addresses";
 import { clientFor } from "../do/client";
 import { refreshWorkspaceLimits } from "./limits";
 import { utcDay } from "../core/usage";
 import { SELF_SERVE_QUOTA, updateWorkspaceProfile } from "../core/workspace-profile";
 import { coreDb } from "../db/core/client";
-import { usageDaily, workspaceProfile } from "../db/core/schema";
+import { deadLetter, usageDaily, workspaceProfile } from "../db/core/schema";
 import { securityDb } from "../db/security/client";
 import { app, member, workspace } from "../db/security/schema";
 import type { Env } from "../env";
@@ -184,4 +184,18 @@ export async function setAudienceBinding(
   const result = await clientFor(env, workspaceId).setAudienceHook(workspaceId, appId, { kind: "binding", binding });
   await writeAudit(env, { action: "app.audience_hook.set", actorUserId: admin.userId, workspaceId, target: appId, data: { appId } });
   return result;
+}
+
+export async function listDeadLetters(env: Env) {
+  const rows = await coreDb(env).select().from(deadLetter).orderBy(desc(deadLetter.createdAt)).limit(50);
+  if (!rows.length) return [];
+  const names = await securityDb(env).select({ id: workspace.id, name: workspace.name }).from(workspace);
+  const byId = new Map(names.map((w) => [w.id, w.name]));
+  return rows.map((r) => ({
+    id: r.id,
+    queue: r.queue,
+    workspace: r.workspaceId ? (byId.get(r.workspaceId) ?? r.workspaceId) : null,
+    reference: r.reference,
+    createdAt: r.createdAt,
+  }));
 }

@@ -1,113 +1,21 @@
 @import "tailwindcss";
 @import "@foundry/themes/tokens.css";
+@import "@foundry/themes/admin.css";
 @import "@foundry/themes/font.css";
 @source "../node_modules/@foundry/ui/src";
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-  --color-info: var(--info);
-  --duration-base: 250ms;
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* The palette comes from admin.css on <body>; the scrollbars and canvas belong to <html>, so it needs the scheme too. */
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #171717;
-  --card: #ffffff;
-  --card-foreground: #171717;
-  --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #171717;
-  --primary-foreground: #ffffff;
-  --primary-hover: color-mix(in oklch, var(--primary), var(--background) 15%);
-  --secondary: #f2f2f2;
-  --secondary-foreground: #171717;
-  --muted: #f2f2f2;
-  --muted-foreground: #666666;
-  --accent: #f2f2f2;
-  --accent-foreground: #171717;
-  --destructive: #d93036;
-  --border: #ebebeb;
-  --input: #ebebeb;
-  --ring: #006bff;
-  --radius: 0.375rem;
-  --sidebar: #fafafa;
-  --sidebar-foreground: #171717;
-  --sidebar-accent: #f2f2f2;
-  --sidebar-accent-foreground: #171717;
-  --sidebar-border: #ebebeb;
-  --sidebar-ring: #006bff;
-  --ok: #107d32;
-  --warn: #a35200;
-  --success: var(--ok);
-  --warning: var(--warn);
-  --info: #006bff;
 }
-
 .dark {
   color-scheme: dark;
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --card: #111111;
-  --card-foreground: #ededed;
-  --popover: #111111;
-  --popover-foreground: #ededed;
-  --primary: #ededed;
-  --primary-foreground: #0a0a0a;
-  --primary-hover: color-mix(in oklch, var(--primary), var(--background) 15%);
-  --secondary: #1a1a1a;
-  --secondary-foreground: #ededed;
-  --muted: #1a1a1a;
-  --muted-foreground: #a1a1a1;
-  --accent: #1a1a1a;
-  --accent-foreground: #ededed;
-  --destructive: #ff6166;
-  --border: #2e2e2e;
-  --input: #2e2e2e;
-  --ring: #52a8ff;
-  --sidebar: #0a0a0a;
-  --sidebar-foreground: #ededed;
-  --sidebar-accent: #1a1a1a;
-  --sidebar-accent-foreground: #ededed;
-  --sidebar-border: #2e2e2e;
-  --sidebar-ring: #52a8ff;
-  --ok: #3fb950;
-  --warn: #f5a524;
-  --success: var(--ok);
-  --warning: var(--warn);
-  --info: #52a8ff;
 }
 
 @keyframes route-progress-show {

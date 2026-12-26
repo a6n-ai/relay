@@ -71,6 +71,13 @@
       "when": 1798093158203,
       "tag": "0009_misty_ironclad",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798229177633,
+      "tag": "0010_quick_the_santerians",
+      "breakpoints": true
     }
   ]
 }

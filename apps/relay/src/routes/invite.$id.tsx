@@ -5,6 +5,7 @@ import { acceptInviteFn, getInviteFn } from "../console/members.fns";
 import { AuthButton, AuthCard, AuthText, AuthTitle } from "../components/auth-card";
 import { FormError } from "../components/form/form-parts";
 import { ROLE_LABEL, type OrgRole } from "../shared/roles";
+import { PASSWORD_MARKER } from "../components/shell/password-dialog";
 import { useSignOut } from "../components/shell/sign-out";
 import { useSubmit } from "../components/lib/use-submit";
 
@@ -27,7 +28,8 @@ function InvitePage() {
   async function accept() {
     await run(async () => {
       await acceptInviteFn({ data: { id } });
-      await router.navigate({ to: invite?.state === "invite" && invite.mailbox ? "/settings" : "/" });
+      if (invite?.state === "invite" && invite.mailbox) await router.navigate({ href: `/settings?${PASSWORD_MARKER}=1` });
+      else await router.navigate({ to: "/" });
     }, "Could not accept the invite.");
   }
 

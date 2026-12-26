@@ -10,10 +10,25 @@ Needs Node 22 and pnpm 11. Relay is one Cloudflare Worker (TanStack Start) with 
 
 ```bash
 pnpm install
-cp apps/relay/.dev.vars.example apps/relay/.dev.vars   # fill in the secrets you need
+cp apps/relay/.dev.vars.example apps/relay/.dev.vars   # works as is; local values only
 pnpm --filter relay db:migrate:local
-pnpm dev
+pnpm dev                                               # http://localhost:5173
 ```
+
+Create the first admin, workspace and app (safe to run again). The reply holds the app's API key, shown only the first time:
+
+```bash
+curl -X POST http://localhost:5173/api/internal/seed \
+  -H 'Authorization: Bearer local-dev-only-seed-secret' \
+  -H 'content-type: application/json' \
+  -d '{"ownerEmails":["admin@example.com"],"workspace":{"name":"Local","slug":"local"},"app":{"name":"Local app","slug":"local-app"},"domain":{"domain":"example.com","sesRegion":"ap-south-1"}}'
+```
+
+Sign in at <http://localhost:5173/sign-in> with `admin@example.com` and ask for an email code. No email is sent; read the code at <http://localhost:5173/api/dev/otp?email=admin@example.com>.
+
+### What needs AWS keys
+
+Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in `.dev.vars` for anything that talks to Amazon SES: adding, verifying or removing a sending domain, and sending mail (API, campaigns, automations). These reach the real AWS account. Sign-in, workspaces, apps, lists, templates and suppressions work without them. The seeded `example.com` domain stays unverified, so nothing can be sent from it.
 
 Checks: `pnpm typecheck` and `pnpm test`.
 

@@ -184,7 +184,7 @@ function MembersPage() {
         columns={[
           { header: "Name", kind: "name", cell: (r) => r.name || r.email },
           { header: "Email", secondary: true, cell: (r) => r.email },
-          { header: "Role", cell: (r) => (r.role ? <Badge variant="outline">{r.role}</Badge> : "—") },
+          { header: "Role", secondary: true, cell: (r) => (r.role ? <Badge variant="outline">{r.role}</Badge> : "—") },
           { header: "Status", cell: (r) => (r.status === "former" ? <Badge variant="outline">Former member</Badge> : <StatusBadge status={r.status} />) },
           ...(canManageMail
             ? [{ header: "Mailbox", secondary: true, cell: (r: Row) => (r.mailbox ? <Badge variant={r.mailbox.closed ? "neutral" : "success"}>{r.mailbox.closed ? "Closed" : "Open"}</Badge> : "—") }]

@@ -85,6 +85,34 @@
         "max_retries": 10,
         "dead_letter_queue": "relay-webhooks-dlq",
       },
+      {
+        "queue": "relay-send-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        // No further dead-letter queue: after these retries (a D1 outage) only the log line remains.
+        "max_retries": 100,
+      },
+      {
+        "queue": "relay-ses-events-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        // No further dead-letter queue: after these retries (a D1 outage) only the log line remains.
+        "max_retries": 100,
+      },
+      {
+        "queue": "relay-inbound-mail-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        // No further dead-letter queue: after these retries (a D1 outage) only the log line remains.
+        "max_retries": 100,
+      },
+      {
+        "queue": "relay-webhooks-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        // No further dead-letter queue: after these retries (a D1 outage) only the log line remains.
+        "max_retries": 100,
+      },
     ],
   },
   // Client audience entrypoints. Only a platform admin can point an app's audience hook at one.

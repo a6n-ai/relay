@@ -23,7 +23,7 @@ import { ListSkeleton } from "../../components/page/page-skeleton";
 import { ResourceTable } from "../../components/page/resource-table";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { PageHeader } from "../../components/shell/page-header";
-import { fetchWorkspaceHealth, fetchWorkspaces, rebuildMailListFn, setHealthOverrideFn, setWorkspaceDailyQuotaFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
+import { fetchDeadLetters, fetchWorkspaceHealth, fetchWorkspaces, rebuildMailListFn, setHealthOverrideFn, setWorkspaceDailyQuotaFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
 import { SES_REGIONS } from "../../shared/regions";
 import { formatDate } from "../../components/lib/format-date";
 import { Hint } from "../../components/form/text";
@@ -49,7 +49,8 @@ export const Route = createFileRoute("/_app/admin")({
   }),
   loader: async () => {
     try {
-      return await fetchWorkspaces();
+      const [workspaces, deadLetters] = await Promise.all([fetchWorkspaces(), fetchDeadLetters()]);
+      return { workspaces, deadLetters };
     } catch (err) {
       if (isNotFound(err)) throw notFound();
       throw err;
@@ -60,6 +61,41 @@ export const Route = createFileRoute("/_app/admin")({
 });
 
 type Workspace = Awaited<ReturnType<typeof fetchWorkspaces>>[number];
+
+const TASK_LABELS: Record<string, string> = {
+  "relay-send": "Sending an email",
+  "relay-ses-events": "Delivery report",
+  "relay-inbound-mail": "Incoming email",
+  "relay-webhooks": "Webhook",
+};
+
+// Hidden while nothing has failed. The list holds the latest 50; the sweep deletes rows after 30 days.
+function FailedTasks({ rows }: { rows: Awaited<ReturnType<typeof fetchDeadLetters>> }) {
+  if (rows.length === 0) return null;
+  return (
+    <SettingsCard title="Failed background tasks" description="Work that Relay stopped retrying. Unsent email and webhooks are picked up again for a while; delivery reports are not, and incoming email stays in storage without showing in Mail.">
+      <ResourceTable
+        rows={rows}
+        rowKey={(r) => r.id}
+        empty={null}
+        columns={[
+          // Workspace sits under the task so the date fits on a phone.
+          {
+            header: "Task",
+            cell: (r) => (
+              <div>
+                <div>{TASK_LABELS[r.queue] ?? r.queue}</div>
+                <Hint as="div" size="xs">{r.workspace ?? "—"}</Hint>
+              </div>
+            ),
+          },
+          { header: "Reference", secondary: true, cell: (r) => r.reference ?? "—" },
+          { header: "Failed on", cell: (r) => formatDate(r.createdAt) },
+        ]}
+      />
+    </SettingsCard>
+  );
+}
 
 function StatusCell({ w }: { w: Workspace }) {
   return isSuspended(w.status) ? (
@@ -263,7 +299,7 @@ function ManageSheet({ w, run, confirm, refresh }: { w: Workspace; run: Run; con
 }
 
 function AdminPage() {
-  const workspaces = Route.useLoaderData();
+  const { workspaces, deadLetters } = Route.useLoaderData();
   const search = Route.useSearch();
   const { ws, status } = search;
   const navigate = useNavigate({ from: "/admin" });
@@ -285,6 +321,10 @@ function AdminPage() {
           </Button>
         }
       />
+      {/* Same side inset as the toolbar and table below. */}
+      <div className="px-4 empty:hidden">
+        <FailedTasks rows={deadLetters} />
+      </div>
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search workspaces" />}
         filters={

@@ -11,6 +11,9 @@ import { TextField } from "../form/text-field";
 import { authFetch } from "../lib/auth-fetch";
 import { errorText } from "../lib/error-text";
 
+// A link that carries this opens the dialog, e.g. straight after a mailbox invite is accepted.
+export const PASSWORD_MARKER = "password";
+
 // Setting goes through a server function (setPassword has no HTTP route); changing goes through Better Auth with the current password.
 export function PasswordDialog({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   const [hasPassword, setHasPassword] = useState<boolean | null>(null);

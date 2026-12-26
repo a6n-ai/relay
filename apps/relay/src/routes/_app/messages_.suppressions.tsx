@@ -13,6 +13,8 @@ import { Hint } from "../../components/form/text";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { BanIcon } from "lucide-react";
 import { PageHeader } from "../../components/shell/page-header";
 import { ResourceTable } from "../../components/page/resource-table";
 import { useCan } from "../../components/lib/use-can";
@@ -110,7 +112,7 @@ function SuppressionsPage() {
         rows={rows}
         rowKey={(s) => `${s.email}:${s.reason}`}
         rowLabel={(s) => s.email}
-        empty={search.stream && page.nextCursor ? "None on this page" : "No suppressed addresses match."}
+        empty={search.stream && page.nextCursor ? "None on this page" : search.stream || search.prefix ? "No suppressed addresses match." : <EmptyState icon={BanIcon} title="No suppressed addresses" description="Addresses that bounced, unsubscribed or marked your mail as spam are listed here and are not mailed again." />}
         menu={(s) => [{ label: "Remove", onSelect: () => setRemoving(s), destructive: true, hidden: !canWrite || OPTED_OUT.has(s.reason) }]}
       />
       <ConfirmDialog

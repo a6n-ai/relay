@@ -95,15 +95,17 @@ function RequestsPage() {
           {
             header: "Person",
             cell: (r) => (
-              <div>
+              // One cell, so a phone still shows who is asking and why before Approve. Cells are nowrap, so it sets its own wrapping.
+              <div className="max-w-md whitespace-normal wrap-anywhere">
                 <div>{r.name}</div>
                 <Hint as="div" size="xs">{r.email}</Hint>
+                <Hint as="div" size="xs">{r.company} · {COUNTRY.get(r.country) ?? r.country}</Hint>
+                <details className="group mt-1 text-muted-foreground">
+                  <summary className="line-clamp-2 cursor-pointer group-open:line-clamp-none">{r.useCase}</summary>
+                </details>
               </div>
             ),
           },
-          { header: "Company", cell: (r) => r.company },
-          { header: "Country", secondary: true, cell: (r) => COUNTRY.get(r.country) ?? r.country },
-          { header: "Sending", secondary: true, cell: (r) => <span className="line-clamp-2 max-w-md text-muted-foreground">{r.useCase}</span> },
           { header: "Asked", secondary: true, cell: (r) => formatDate(r.createdAt) },
           { header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
         ]}

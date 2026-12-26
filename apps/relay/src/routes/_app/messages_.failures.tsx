@@ -9,6 +9,8 @@ import { FilterMenu } from "../../components/page/filter-menu";
 import { LoadMore } from "../../components/page/load-more";
 import { Toolbar } from "../../components/page/toolbar";
 import { ListSkeleton } from "../../components/page/page-skeleton";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { MailCheckIcon } from "lucide-react";
 import { PageHeader } from "../../components/shell/page-header";
 import { formatWhen } from "../../components/lib/format-date";
 import { ResourceTable } from "../../components/page/resource-table";
@@ -95,7 +97,7 @@ function FailuresPage() {
         rows={page.rows}
         rowKey={(f) => f.id}
         rowLabel={(f) => f.envelopeTo}
-        empty={search.appId ? "No failed messages match." : "Nothing failed to arrive."}
+        empty={search.appId ? "No failed messages match." : <EmptyState icon={MailCheckIcon} title="Nothing failed to arrive" description="Messages that could not be accepted appear here, ready to retry." />}
         menu={(f) => [
           { label: "Retry", onSelect: () => retry(f.id), hidden: !canManage },
           { label: "Delete", onSelect: () => setDeleting(f.id), destructive: true, hidden: !canManage },

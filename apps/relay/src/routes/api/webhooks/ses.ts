@@ -1,13 +1,25 @@
+import { readJson } from "../../../api/route";
+import { RelayError } from "../../../shared/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { sesEventJobFrom } from "../../../core/ses-events";
 import { snsHostUrl, snsMessageSchema, snsRegion, verifySnsMessage } from "../../../core/sns";
 
+const MAX_SNS_BYTES = 1024 * 1024;
+
 export const Route = createFileRoute("/api/webhooks/ses")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const parsed = snsMessageSchema.safeParse(await request.json().catch(() => undefined));
+        // Anyone can reach this URL, so the size is capped before the signature is checked. SNS messages top out at 256 KB.
+        let body: unknown;
+        try {
+          body = await readJson(request, MAX_SNS_BYTES);
+        } catch (err) {
+          if (!(err instanceof RelayError)) throw err;
+          return Response.json({ error: "body too large" }, { status: 413 });
+        }
+        const parsed = snsMessageSchema.safeParse(body);
         if (!parsed.success) return Response.json({ error: "invalid input" }, { status: 400 });
         const msg = parsed.data;
 

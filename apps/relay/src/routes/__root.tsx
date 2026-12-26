@@ -1,6 +1,6 @@
 import { InlineScript } from "@foundry/ui/inline-script";
 import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { themeBootScript } from "../components/shell/theme";
 import { StateMessage } from "../components/page/denied-state";
 import appCss from "../styles.css?url";
@@ -19,6 +19,9 @@ export const Route = createRootRoute({
 });
 
 function NotFound() {
+  useEffect(() => {
+    document.title = "Page not found · Relay";
+  }, []);
   return (
     <StateMessage as="main" title="Page not found" body="It doesn't exist or has moved.">
       <Link to="/" className="inline-flex min-h-6 items-center justify-center text-sm underline">

@@ -90,3 +90,14 @@ export const accessRequest = sqliteTable("access_request", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [check("access_request_email_lower", sql`${t.email} = lower(trim(${t.email}))`)]);
+
+// A queue message that used up its retries. queueMessageId is unique, so a redelivery adds no second row.
+export const deadLetter = sqliteTable("dead_letter", {
+  id: id("dlq"),
+  queueMessageId: text("queue_message_id").notNull().unique(),
+  queue: text("queue").notNull(),
+  workspaceId: text("workspace_id"),
+  reference: text("reference"),
+  body: text("body").notNull(),
+  createdAt: createdAt(),
+});

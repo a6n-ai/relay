@@ -1,4 +1,5 @@
 import { Badge } from "@foundry/ui/admin/badge";
+import { useIsMobile } from "@foundry/ui/use-mobile";
 import { confirmAction } from "../../components/lib/run-action";
 import { NameField, TextField } from "../../components/form/text-field";
 import { Button } from "@foundry/ui/admin/button";
@@ -76,6 +77,7 @@ function ListDetailPage() {
   const navigate = useNavigate();
   const canWrite = useCan({ list: ["write"] });
   const canImport = useCan({ list: ["import"] });
+  const isMobile = useIsMobile();
   const [query, setQuery] = useUrlFilter("q");
   const [editing, setEditing] = useState(false);
   const [editingContact, setEditingContact] = useState<MemberView | null>(null);
@@ -137,12 +139,12 @@ function ListDetailPage() {
         {/* The kit's action row does not wrap, so a phone needs this one to. */}
         <div className="flex flex-wrap items-center justify-end gap-2">
           {canImport ? (
-            <Button variant="outline" render={<a href={`/lists/${listId}/export`} download />}>
+            <Button variant="outline" className="max-md:hidden" render={<a href={`/lists/${listId}/export`} download />}>
               Export CSV
             </Button>
           ) : null}
           {canImport ? (
-            <Button variant="outline" render={<Link to="/lists/$listId/import" params={{ listId }} search={{ appId: search.appId }} />}>
+            <Button variant="outline" className="max-md:hidden" render={<Link to="/lists/$listId/import" params={{ listId }} search={{ appId: search.appId }} />}>
               Import contacts
             </Button>
           ) : null}
@@ -151,12 +153,15 @@ function ListDetailPage() {
               Add contact
             </Button>
           ) : null}
-          {canWrite ? (
+          {canWrite || (canImport && isMobile) ? (
             <RowMenu
               label="List actions"
               actions={[
-                { label: "Edit list", onSelect: () => setEditing(true) },
-                { label: "Delete", destructive: true, onSelect: () => setDeleting(true) },
+                // On a phone the two file buttons move in here, so the toolbar stays on two rows.
+                { label: "Export CSV", hidden: !(canImport && isMobile), onSelect: () => window.location.assign(`/lists/${listId}/export`) },
+                { label: "Import contacts", hidden: !(canImport && isMobile), onSelect: () => void navigate({ to: "/lists/$listId/import", params: { listId }, search: { appId: search.appId } }) },
+                { label: "Edit list", hidden: !canWrite, onSelect: () => setEditing(true) },
+                { label: "Delete", hidden: !canWrite, destructive: true, onSelect: () => setDeleting(true) },
               ]}
             />
           ) : null}

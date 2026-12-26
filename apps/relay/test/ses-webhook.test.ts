@@ -99,6 +99,11 @@ describe("POST /api/webhooks/ses", () => {
     }
   });
 
+  it("answers 413 to an oversized body without reading it as an envelope", async () => {
+    const res = await post({ Message: "x".repeat(1024 * 1024) });
+    expect(res.status).toBe(413);
+  });
+
   it("answers 400 to a body that is not an SNS envelope", async () => {
     expect((await post("{nope")).status).toBe(400);
     expect((await post({ Type: "Notification" })).status).toBe(400);

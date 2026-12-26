@@ -32,7 +32,7 @@ import { oneOf, str } from "../../components/lib/route-search";
 import type { RowAction } from "../../components/page/row-menu";
 
 export const Route = createFileRoute("/_app/domains")({
-  staticData: { title: "Domains", copy: "Domains you send from and receive on, and the addresses on them." },
+  staticData: { title: "Domains", copy: "Domains you send from and receive on. Apps send from the addresses on them, and mail sent to those addresses shows up in Mail." },
   validateSearch: (search: Record<string, unknown>) => ({
     q: str(search.q),
     status: oneOf(["verified", "pending", "failed"] as const, search.status),
@@ -157,7 +157,7 @@ function DomainsPage() {
       </Toolbar>
 
       <FormPanel className="max-w-none">
-        <EntitySection title="Domains" description="Each domain with the addresses on it. Apps send from these addresses, and mail sent to them shows up in Mail." empty={domainsEmpty}>
+        <EntitySection empty={domainsEmpty}>
           {shown.map(({ domain: d, addresses, total }) => (
             <DomainRow
               key={d.id}

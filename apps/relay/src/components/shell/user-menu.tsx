@@ -17,7 +17,7 @@ import Ellipsis from "lucide-react/icons/ellipsis";
 import { useEffect, useState } from "react";
 import { authOptionsFn } from "../../console/shell.fns";
 import { useSignOut } from "./sign-out";
-import { PasswordDialog } from "./password-dialog";
+import { PASSWORD_MARKER, PasswordDialog } from "./password-dialog";
 import { LINK_MARKER, SignInMethodsDialog } from "./sign-in-methods-dialog";
 import { resolveTheme, THEME_KEY, type ThemePref } from "./theme";
 
@@ -38,7 +38,9 @@ export function UserMenu({ email, name }: { email: string; name?: string }) {
   useEffect(() => {
     authOptionsFn().then((o) => setGoogle(o.google), () => {});
     // A failed link redirects back here with the marker and ?error=.
-    if (new URLSearchParams(window.location.search).has(LINK_MARKER)) setMethodsOpen(true);
+    const search = new URLSearchParams(window.location.search);
+    if (search.has(LINK_MARKER)) setMethodsOpen(true);
+    if (search.has(PASSWORD_MARKER)) setPasswordOpen(true);
   }, []);
 
   useEffect(() => {

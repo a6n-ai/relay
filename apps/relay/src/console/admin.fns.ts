@@ -4,6 +4,7 @@ import { z } from "zod";
 import { runAdmin } from "./guard";
 import { decideAccessRequest, listAccessRequests } from "../services/access-requests";
 import {
+  listDeadLetters,
   listWorkspaces,
   rebuildMailList,
   setAudienceBinding,
@@ -21,6 +22,8 @@ import { MAX_INVITES_PER_DAY, MAX_MONTHLY_QUOTA, WORKSPACE_STATUSES } from "../s
 import { validate } from "./schemas";
 
 export const fetchWorkspaces = createServerFn({ method: "GET" }).handler(() => runAdmin(() => listWorkspaces(env), { write: false }));
+
+export const fetchDeadLetters = createServerFn({ method: "GET" }).handler(() => runAdmin(() => listDeadLetters(env), { write: false }));
 
 export const setWorkspaceStatusFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ workspaceId: z.string().min(1), status: z.enum(WORKSPACE_STATUSES) })))

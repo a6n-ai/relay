@@ -1,10 +1,14 @@
+# Copy to .dev.vars. Every value here is for local development only; never set one of these on the deployed Worker.
+BETTER_AUTH_URL=http://localhost:5173
+BETTER_AUTH_SECRET=local-dev-only-auth-secret-replace-me
+SEED_SECRET=local-dev-only-seed-secret
 OTP_MAILER=memory
 DEV_OTP_PEEK=1
 INVITE_MAILER=console
 AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
-WEBHOOK_SECRET_KEY=
-UNSUBSCRIBE_SECRET=
+WEBHOOK_SECRET_KEY=cmVsYXktbG9jYWwtZGV2LXdlYmhvb2sta2V5LTAwMDE=
+UNSUBSCRIBE_SECRET=local-dev-only-unsubscribe-secret
 SES_MAX_SEND_RATE_AP_SOUTH_1=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=

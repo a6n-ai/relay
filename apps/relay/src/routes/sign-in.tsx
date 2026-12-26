@@ -69,7 +69,7 @@ function SignIn() {
     const res = await authFetch("/email-otp/send-verification-otp", { email, type: "sign-in" }, TOO_MANY_CODES);
     setPending(false);
     if (!res.ok) {
-      setError(res.error ?? "Could not send a code. Check the address and try again.");
+      setError(res.error ?? "Could not send a code. Try again in a minute.");
       return false;
     }
     setWait(RESEND_SECONDS);

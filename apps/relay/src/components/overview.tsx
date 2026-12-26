@@ -66,7 +66,7 @@ function Activity({ usage }: { usage: NonNullable<OverviewData["usage"]> }) {
   const { month, quota, sent, days } = usage;
   const bars = lastDays(days.map((d) => ({ day: d.day, value: d.sent })), CHART_DAYS);
   return (
-    <Card className="h-full">
+    <Card className={bars.length > 0 ? "h-full" : undefined}>
       <CardHeader>
         <CardTitle>Sent per day</CardTitle>
         <Hint>{bars.length > 0 ? `Last ${CHART_DAYS} days of ${monthName(month)}.` : `Nothing sent in ${monthName(month)} yet.`}</Hint>

@@ -2,6 +2,7 @@ import { describeError } from "../core/log";
 import { releaseStalePendingDomains } from "../services/domain-state";
 import { pruneExpiredSessions } from "../services/embed-sessions";
 import type { Env } from "../env";
+import { pruneDeadLetters } from "./dead-letter-consumer";
 import { sweepWorkspaces } from "./do-sweep";
 
 // A release or prune failure is logged, never fatal to the sweep.
@@ -17,6 +18,11 @@ export async function sweepAll(env: Env) {
     await pruneExpiredSessions(env);
   } catch (err) {
     console.error("embed session prune failed", describeError(err));
+  }
+  try {
+    await pruneDeadLetters(env);
+  } catch (err) {
+    console.error("dead letter prune failed", describeError(err));
   }
   return { ...swept, releasedDomains };
 }
