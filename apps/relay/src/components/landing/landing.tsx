@@ -1,11 +1,9 @@
 import { Button } from "@foundry/ui/admin/button";
 import { Link } from "@tanstack/react-router";
-import { DOCS_BASE } from "../../shared/site";
-import { ConsoleTour } from "./console-tour";
+import { Features } from "./features";
 import { Finale } from "./finale";
-import { Handoff } from "./handoff";
-import { Refusals } from "./refusals";
-import { Retries } from "./retries";
+import { ProductShot } from "./product-shot";
+import { RecordDrawer } from "./record-drawer";
 import { Setup } from "./setup";
 import { PublicPage, Quickstart, RequestAccess } from "./site-header";
 import { WaysIn } from "./ways-in";
@@ -34,42 +32,37 @@ const FAQ = [
 export function Landing() {
   return (
     <PublicPage inverted>
-      <section className="hero wrap" aria-labelledby="hero">
-        <h1 id="hero">Every handoff your email makes, on record</h1>
-        <div className="pitch">
-          <p>Relay sends email for your product and logs what happens to it.</p>
+      <section className="opening wrap" aria-labelledby="hero">
+        <div>
+          <h1 id="hero">Every email, on record</h1>
+          <p className="lead">Relay sends email for your product and keeps what happened to each one.</p>
           <div className="actions">
-            <Quickstart />
             <RequestAccess hero />
+            <Quickstart />
           </div>
         </div>
-        <Handoff />
-      </section>
-
-      <section className="wrap" aria-labelledby="send-title">
-        <h2 id="send-title">One request, from any server</h2>
-        <WaysIn />
+        <RecordDrawer />
       </section>
 
       <section className="wrap" aria-labelledby="console-title">
-        <div className="split">
-          <h2 id="console-title">A console for whoever answers for the email</h2>
-          <p>Support, marketing and engineering look at the same record. No one has to ask a developer whether it went out.</p>
-        </div>
-        <ConsoleTour />
+        <h2 id="console-title" className="said">
+          “Did it go out?” <span>Anyone on your team can look, without asking a developer.</span>
+        </h2>
+        <ProductShot />
       </section>
 
-      <Refusals />
+      <section className="wrap" aria-labelledby="send-title">
+        <h2 id="send-title" className="said">
+          One request sends it. <span>No SDK to install.</span>
+        </h2>
+        <WaysIn />
+      </section>
 
-      <section className="wrap" aria-labelledby="receive-title">
-        <div className="split">
-          <h2 id="receive-title">Replies come back, even if you’re down</h2>
-          <p>
-            Give an app an address on your domain. Relay stores each letter that arrives, then posts it to your server with a{" "}
-            <a href={`${DOCS_BASE}/webhooks/signatures/`}>signature you can check</a>. You choose how many times it tries.
-          </p>
-        </div>
-        <Retries />
+      <section className="wrap" aria-labelledby="more-title">
+        <h2 id="more-title" className="said">
+          It handles what comes next. <span>Replies, bounces, opt-outs and your own downtime.</span>
+        </h2>
+        <Features />
       </section>
 
       <section className="wrap" aria-labelledby="start-title">

@@ -1,4 +1,4 @@
-import alloFont from "allo-font/fonts/webfonts/AlloVariableFriendly.woff2?url";
+import alloFont from "./allo-latin.woff2?url";
 import { SITE_ORIGIN } from "../../shared/site";
 
 /** A page's link preview image, from public/landing. */

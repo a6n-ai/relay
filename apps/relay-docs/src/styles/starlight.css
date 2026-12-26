@@ -67,7 +67,19 @@ h1#_top {
 }
 
 /* Header and search: hairline bottom, icon-only search button next to the brand. */
+@view-transition {
+	navigation: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+}
+/* The marketing pages name their header the same, so going between the two keeps it in place. */
 header.header {
+	view-transition-name: site-header;
 	border-bottom: 1px solid var(--sl-color-hairline);
 }
 .rh .search site-search button[data-open-modal] {

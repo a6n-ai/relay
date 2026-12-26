@@ -1,6 +1,17 @@
 /* Public pages: landing, pricing and request access. Everything sits under .ld, because this sheet stays loaded after a visitor signs in to the console.
-   The idea: a message changes color as it is handed on. Amber is queued, blue is sent, green is delivered, red stopped. Orange is Relay itself: the mark and the one action.
+   Color is what happened to a message. Amber is queued, blue is sent, green is delivered, red stopped. Orange is Relay itself: the mark and the one action.
+   The landing page's own sections are in home.css.
    apps/relay-docs/src/styles/shared.css mirrors the link rows and footer. */
+/* Allo with only its Latin letters, from regular to semibold: 78 KB in place of 385, so the heading paints sooner. Anything else falls back to the full Allo. */
+@font-face {
+	font-family: 'Allo Latin';
+	src: url('./allo-latin.woff2') format('woff2');
+	font-weight: 400 600;
+	font-display: swap;
+}
+@view-transition {
+	navigation: auto;
+}
 .ld {
 	--signal: #c2410c;
 	--on-signal: #ffffff;
@@ -26,8 +37,8 @@
 	--fs-md: 1rem;
 	--fs-lg: 1.1875rem;
 	--fs-row: clamp(1.25rem, 0.95rem + 1.35vw, 2rem);
-	--fs-title: clamp(2.125rem, 1.35rem + 3.3vw, 4.25rem);
-	--fs-hero: clamp(2.75rem, 1.35rem + 5.6vw, 6.25rem);
+	--fs-title: clamp(2rem, 1.4rem + 2.4vw, 3.5rem);
+	--fs-hero: clamp(3rem, 1.9rem + 4.4vw, 5.75rem);
 	--sp-1: 0.25rem;
 	--sp-2: 0.5rem;
 	--sp-3: 0.75rem;
@@ -46,6 +57,7 @@
 
 	min-height: 100svh;
 	overflow-x: clip;
+	font-family: 'Allo Latin', Allo, ui-sans-serif, system-ui, sans-serif;
 	background: var(--background);
 	color: var(--foreground);
 	font-size: var(--fs-md);
@@ -213,7 +225,7 @@
 			width: 0;
 		}
 	}
-	.go {
+	:is(.go, .ask [type='submit']) {
 		--ui-primary-hover: color-mix(in oklab, var(--primary) 88%, var(--foreground));
 		position: relative;
 	}
@@ -273,275 +285,14 @@
 			display: none;
 		}
 	}
-
-	/* The hand-off track. --n is the station the message is at; the carrier is the track minus one circle, so a third of it is one station. */
-	.handoff {
-		--size: clamp(3.5rem, 11.5vw, 10rem);
-		margin-top: var(--sp-hero);
-	}
-	.track {
-		position: relative;
-	}
-	.track ol {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr)) var(--size);
-	}
-	.track li {
-		position: relative;
-		display: grid;
-		align-content: start;
-		gap: var(--sp-1);
-	}
-	.station {
-		width: var(--size);
-		height: var(--size);
-		margin-bottom: var(--sp-3);
-		display: grid;
-		place-items: center;
-		border: 1px solid var(--border);
-		border-radius: 22%;
-		background: var(--panel);
-		color: var(--muted-foreground);
-		transition: background-color 300ms, border-color 300ms, color 300ms;
-	}
-	.track li:nth-child(1),
-	.carrier[data-at='0'] {
-		--c: var(--signal);
-	}
-	.track li:nth-child(2),
-	.carrier[data-at='1'] {
-		--c: var(--queued);
-	}
-	.track li:nth-child(3),
-	.carrier[data-at='2'] {
-		--c: var(--sent);
-	}
-	.track li:nth-child(4),
-	.carrier[data-at='3'] {
-		--c: var(--delivered);
-	}
-	:is(.station, .letter) svg {
-		width: 34%;
-		height: 34%;
-		stroke-width: 1.5;
-	}
-	/* The trail keeps its color behind the message; a station it has not reached is grey. */
-	[data-passed] > .station {
-		border-color: color-mix(in oklab, var(--c) 45%, var(--background));
-		background: color-mix(in oklab, var(--c) 11%, var(--background));
-		color: var(--c);
-	}
-	[data-passed] > code {
-		color: var(--c);
-	}
-	[data-passed]:has(+ [data-passed]) > .leg {
-		background: color-mix(in oklab, var(--c) 60%, var(--background));
-	}
-	.leg {
-		position: absolute;
-		top: calc(var(--size) / 2);
-		left: calc(var(--size) + var(--sp-3));
-		right: var(--sp-3);
-		display: flex;
-		align-items: center;
-		justify-content: space-evenly;
-		height: 1px;
-		background: var(--border);
-	}
-	/* One mark for each attempt that turned back before the next station. */
-	.leg i {
-		position: relative;
-		width: 0.625rem;
-		height: 0.625rem;
-		border: 2px solid var(--failed);
-		border-radius: 50%;
-		background: var(--background);
-	}
-	.track li:last-child .leg {
-		display: none;
-	}
-	.name {
-		font-size: var(--fs-lg);
-		font-weight: 500;
-		letter-spacing: -0.015em;
-		transition: color 300ms;
-	}
-	li:not([data-passed]) > .name {
-		color: var(--muted-foreground);
-	}
-	.track code:empty {
-		opacity: 0;
-	}
-	/* A station is recorded when the message gets there, not when it sets off. */
-	@media (prefers-reduced-motion: no-preference) {
-		.track li[data-passed] > :is(.station, .name, code) {
-			transition: background-color 200ms 560ms, border-color 200ms 560ms, color 200ms 560ms, opacity 200ms 560ms;
-		}
-	}
-	.track code {
-		min-height: 1.5em;
-		color: var(--muted-foreground);
-		font-size: var(--fs-sm);
-		overflow-wrap: anywhere;
-	}
-	.carrier {
-		position: absolute;
-		inset: 0 var(--size) auto 0;
-		transform: translateX(calc(var(--n) * 100% / 3));
-		pointer-events: none;
-		transition: transform 720ms var(--travel);
-	}
-	.letter {
-		display: grid;
-		place-items: center;
-		width: var(--size);
-		height: var(--size);
-		border-radius: 22%;
-		background: var(--c);
-		color: var(--background);
-		transition: transform 420ms var(--settle), opacity 300ms, background-color 300ms;
-	}
-	[data-case='failed'] .carrier {
-		transition-duration: 360ms;
-	}
-	.track:has([data-held]) li[data-passed]:not(:has(+ [data-passed])) > .station {
-		background: none;
-		transition: none;
-	}
-	.carrier[data-held] {
-		--c: var(--failed);
-	}
 	[data-second] {
 		--n: 0;
 	}
 	[data-second]:is([data-second='arrived'], [data-second='merged']) {
 		--n: 1;
 	}
-	[data-second='merged'] .letter {
-		transform: scale(0);
-	}
 	[data-resetting] * {
 		transition: none !important;
-	}
-	.handoff figcaption {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--sp-4) var(--sp-8);
-		margin-top: var(--sp-8);
-		padding-top: var(--sp-4);
-		border-top: 1px solid var(--border);
-	}
-	.cases {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--sp-2);
-		font-size: var(--fs-sm);
-	}
-	.cases > span {
-		margin-inline-end: var(--sp-1);
-		color: var(--muted-foreground);
-	}
-	.cases button {
-		position: relative;
-		min-height: 2.75rem;
-		padding: 0 1rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: transparent;
-		color: var(--muted-foreground);
-		cursor: pointer;
-		transition: color 150ms, border-color 150ms, transform 150ms var(--settle);
-	}
-	.cases button:hover {
-		border-color: var(--foreground);
-		color: var(--foreground);
-	}
-	.cases button:active {
-		transform: scale(0.97);
-	}
-	.cases button[aria-pressed='true'] {
-		border-color: var(--foreground);
-		background: var(--secondary);
-		color: var(--foreground);
-	}
-	.handoff figcaption > p {
-		flex: 1 1 20rem;
-		max-width: 46ch;
-		min-height: 3em;
-		color: var(--foreground);
-		font-size: var(--fs-md);
-		line-height: 1.5;
-	}
-	/* On a phone the message travels down: rows instead of columns, the carrier as tall as the track. */
-	@media (max-width: 47.99rem) {
-		.handoff {
-			--size: 3rem;
-			margin-top: var(--sp-8);
-		}
-		.track ol {
-			grid-template-columns: none;
-			grid-auto-rows: 4.75rem;
-		}
-		.track li {
-			grid-template-columns: var(--size) minmax(0, 1fr);
-			grid-template-rows: auto auto;
-			column-gap: var(--sp-4);
-			align-content: start;
-		}
-		.station {
-			grid-row: 1 / 3;
-			margin: 0;
-		}
-		.name {
-			align-self: end;
-		}
-		.leg {
-			top: calc(var(--size) + var(--sp-2));
-			right: auto;
-			bottom: var(--sp-2);
-			left: calc(var(--size) / 2);
-			flex-direction: column;
-			width: 1px;
-			height: auto;
-		}
-		.leg i {
-			flex: none;
-			width: 0.375rem;
-			height: 0.375rem;
-			border-width: 1px;
-		}
-		.carrier {
-			inset: 0;
-			transform: translateY(calc(var(--n) * 25%));
-		}
-		/* On a phone the choices come first, so they and their result share the screen with the line. */
-		.handoff {
-			display: flex;
-			flex-direction: column;
-		}
-		.handoff figcaption {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr);
-			order: -1;
-			gap: var(--sp-3);
-			margin: 0 0 var(--sp-8);
-			padding-top: 0;
-			border: 0;
-		}
-		/* Two by two, so no choice is cut off and the line starts on the first screen. */
-		.cases {
-			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-		.cases > span {
-			grid-column: 1 / -1;
-		}
-		.handoff figcaption > p {
-			min-height: 4.5em;
-		}
 	}
 
 	/* Section heads */
@@ -698,346 +449,6 @@
 		}
 	}
 
-	/* Console */
-	.areas {
-		display: grid;
-		gap: var(--sp-8) var(--sp-12);
-		margin-top: var(--sp-16);
-	}
-	.areas [role='tablist'] {
-		display: flex;
-		overflow-x: auto;
-		gap: var(--sp-6);
-		margin-inline: calc(var(--gutter) * -1);
-		padding-inline: var(--gutter);
-		scrollbar-width: none;
-	}
-	/* More areas than fit on a phone: the row fades where it goes on. */
-	@media (max-width: 59.99rem) {
-		.areas [role='tablist'] {
-			padding-right: 4rem;
-			mask-image: linear-gradient(to left, transparent, #000 4rem);
-		}
-	}
-	.areas [role='tab'] {
-		display: flex;
-		flex: none;
-		align-items: center;
-		gap: var(--sp-3);
-		min-height: 2.75rem;
-		padding: 0;
-		color: var(--muted-foreground);
-		font-size: var(--fs-lg);
-		font-weight: 500;
-		letter-spacing: -0.02em;
-		transition: color 150ms;
-	}
-	@media (max-width: 59.99rem) {
-		.log .waited {
-			background: var(--background);
-		}
-	}
-	.areas [role='tab'] svg {
-		flex: none;
-		width: 1rem;
-		height: 1rem;
-		stroke-width: 1.5;
-	}
-	.areas [role='tab'][aria-selected='true'] svg {
-		color: var(--signal);
-	}
-	.areas [role='tab']:is(:hover, [aria-selected='true']) {
-		color: var(--foreground);
-	}
-	.areas [role='tabpanel'] > p {
-		min-height: 3em;
-		max-width: 44ch;
-		font-size: var(--fs-lg);
-		line-height: 1.5;
-	}
-	.areas table {
-		width: 100%;
-		margin-top: var(--sp-6);
-		border-collapse: collapse;
-		font-variant-numeric: tabular-nums;
-	}
-	.areas caption {
-		caption-side: bottom;
-		padding-top: var(--sp-3);
-		color: var(--muted-foreground);
-		font-size: var(--fs-sm);
-		text-align: start;
-	}
-	.areas :is(th, td) {
-		padding: var(--sp-4) var(--sp-4) var(--sp-4) 0;
-		border-bottom: 1px solid var(--border);
-		text-align: start;
-	}
-	.areas th {
-		color: var(--muted-foreground);
-		font-size: var(--fs-sm);
-		font-weight: 400;
-	}
-	.areas td time {
-		display: none;
-	}
-	/* The four stations a campaign passes, with the dot on the one it has reached. */
-	.stage {
-		--step: 0.875rem;
-		position: relative;
-		display: inline-flex;
-		gap: calc(var(--step) - 0.4375rem);
-		margin-inline-end: var(--sp-3);
-		vertical-align: 0.0625rem;
-	}
-	.stage > span,
-	.stage::after {
-		width: 0.4375rem;
-		height: 0.4375rem;
-		border-radius: 50%;
-	}
-	.stage > span {
-		box-shadow: inset 0 0 0 1px var(--muted-foreground);
-	}
-	.stage::after {
-		content: '';
-		position: absolute;
-		left: 0;
-		background: var(--foreground);
-	}
-	[data-active] .stage::after {
-		transform: translateX(calc(var(--at) * var(--step)));
-		transition: transform calc(var(--at) * 260ms) var(--travel) 120ms;
-	}
-	@media (max-width: 47.99rem) {
-		.stage {
-			display: flex;
-			margin-block-end: var(--sp-2);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		[data-active] .stage::after {
-			transition: none;
-		}
-	}
-	.areas td[data-status='Sent'] {
-		color: var(--sent);
-	}
-	.areas td[data-status='Queued'] {
-		color: var(--queued);
-	}
-	.areas td[data-status='Suppressed'] {
-		color: var(--muted-foreground);
-	}
-	.areas td[data-status='Failed'] {
-		color: var(--failed);
-	}
-	.areas [role='tabpanel'] > .example {
-		min-height: 0;
-		max-width: none;
-		margin-top: var(--sp-6);
-		color: var(--muted-foreground);
-		font-size: var(--fs-sm);
-	}
-	.areas td button {
-		position: relative;
-		min-height: 1.5rem;
-		padding: 0;
-		border: 0;
-		background: none;
-		font-weight: 500;
-		cursor: pointer;
-	}
-	.areas tr:has(td button) {
-		position: relative;
-		cursor: pointer;
-		transition: background-color 150ms;
-	}
-	/* The whole row opens the message, not only the address. */
-	.areas td button::after {
-		content: '';
-		position: absolute;
-		inset: calc(var(--sp-4) * -1) -100vmax;
-	}
-	.areas tbody:has(button) {
-		overflow: clip;
-	}
-	.areas tr:has(button):hover button {
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
-	}
-	.areas tr:has(button) td:first-child {
-		padding-inline-start: var(--sp-6);
-	}
-	.areas tr:has(button) td:first-child::before {
-		content: '';
-		position: absolute;
-		margin: 0.5em 0 0 calc(var(--sp-6) * -1);
-		width: 0.625rem;
-		height: 0.625rem;
-		border-radius: 50%;
-		background: var(--signal);
-		transform: scale(0);
-		transition: transform 260ms var(--settle);
-	}
-	.areas tr[data-open] td:first-child::before {
-		transform: none;
-	}
-	.log {
-		--size: 0.875rem;
-		--last: 4.5rem;
-		min-height: 9rem;
-		padding-top: var(--sp-8);
-	}
-	.log .line {
-		position: relative;
-	}
-	/* Four lengths and a last circle. A wait of minutes is two lengths, so it looks longer than a wait of seconds. */
-	.log ol {
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr)) var(--last);
-	}
-	.log li {
-		position: relative;
-		display: grid;
-		padding-top: calc(var(--size) + var(--sp-3));
-		font-weight: 500;
-	}
-	.log li {
-		--c: var(--sent);
-	}
-	.log li[data-kind='Queued'] {
-		--c: var(--queued);
-	}
-	.log li:is([data-kind='Delivery'], [data-kind='Open']) {
-		--c: var(--delivered);
-	}
-	.log li[data-kind='Failed'] {
-		--c: var(--failed);
-	}
-	.log li::before {
-		content: '';
-		position: absolute;
-		top: 0;
-		width: var(--size);
-		height: var(--size);
-		border-radius: 50%;
-		background: var(--c);
-	}
-	.log li:not(:last-child)::after {
-		content: '';
-		position: absolute;
-		inset: calc(var(--size) / 2) var(--sp-2) auto calc(var(--size) + var(--sp-2));
-		border-top: 1px solid color-mix(in oklab, var(--c) 50%, var(--background));
-	}
-	.log .waited {
-		position: absolute;
-		z-index: 1;
-		top: calc(var(--size) / 2);
-		left: calc(50% + var(--size) / 2);
-		padding-inline: var(--sp-2);
-		background: var(--panel);
-		white-space: nowrap;
-		transform: translate(-50%, -50%);
-	}
-	.log :is(time, .waited) {
-		color: var(--muted-foreground);
-		font-size: var(--fs-sm);
-		font-weight: 400;
-		font-variant-numeric: tabular-nums;
-	}
-	.log p {
-		margin-top: var(--sp-4);
-		color: var(--muted-foreground);
-	}
-	@media (max-width: 30rem) {
-		.log li > span:first-child {
-			font-size: var(--fs-sm);
-		}
-		.log :is(time, .waited) {
-			font-size: 0.75rem;
-		}
-	}
-	.areas td:first-child {
-		font-weight: 500;
-		white-space: nowrap;
-	}
-	@media (min-width: 60rem) {
-		.areas {
-			margin-top: var(--sp-12);
-		}
-		.areas {
-			grid-template-columns: 13.5rem minmax(0, 1fr);
-			gap: 0;
-			overflow: clip;
-			border: 1px solid var(--border);
-			border-radius: 0.875rem;
-			background: var(--panel);
-		}
-		.areas [role='tablist'] {
-			flex-direction: column;
-			gap: 0.125rem;
-			margin: 0;
-			padding: var(--sp-3);
-			border-right: 1px solid var(--border);
-		}
-		.areas [role='tab'] {
-			min-height: 2.25rem;
-			padding-inline: var(--sp-3);
-			border-radius: 0.5rem;
-			font-size: var(--fs-sm);
-			letter-spacing: 0;
-		}
-		.areas [role='tab'][aria-selected='true'] {
-			background: color-mix(in oklab, var(--foreground) 8%, transparent);
-		}
-		.areas .panels {
-			padding: var(--sp-6) var(--sp-8) var(--sp-8);
-		}
-		.areas [role='tabpanel'] > p {
-			min-height: 0;
-			max-width: none;
-		}
-	}
-	@media (max-width: 40rem) {
-		.areas :is(th, td) {
-			padding: var(--sp-3) var(--sp-2) var(--sp-3) 0;
-			font-size: var(--fs-sm);
-		}
-		.areas :is(th, td):nth-child(4) {
-			display: none;
-		}
-		.areas td time {
-			display: block;
-			color: var(--muted-foreground);
-		}
-		/* A message is two lines: who and what happened, then the subject and the time. */
-		.areas table:has(td button) thead {
-			position: absolute;
-			clip-path: inset(50%);
-		}
-		.areas tr:has(td button) {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr) auto;
-			gap: var(--sp-1) var(--sp-4);
-			padding-block: var(--sp-3);
-			border-bottom: 1px solid var(--border);
-		}
-		.areas tr:has(td button) td {
-			padding-block: 0;
-			padding-inline-end: 0;
-			border: 0;
-		}
-		.areas tr:has(td button) td:nth-child(2) {
-			grid-area: 2 / 1 / auto / span 2;
-			display: flex;
-			justify-content: space-between;
-			gap: var(--sp-4);
-			padding-inline-start: var(--sp-6);
-			color: var(--muted-foreground);
-		}
-	}
-
 	/* What Relay won't send: messages come in from the edge of the screen and stop at one line. */
 	main > .refuses {
 		--wall: 40%;
@@ -1068,33 +479,6 @@
 	.refuses a:focus-visible {
 		outline-offset: -4px;
 	}
-	.lane {
-		position: relative;
-		grid-row: span 2;
-		height: var(--halt);
-	}
-	.lane::before {
-		content: '';
-		position: absolute;
-		inset: 50% calc(var(--halt) + var(--sp-3)) auto 0;
-		border-top: 1px solid var(--border);
-	}
-	.halt {
-		position: absolute;
-		inset: 0 0 0 auto;
-		display: grid;
-		place-items: center;
-		width: var(--halt);
-		border-radius: 22%;
-		color: var(--failed);
-		background: color-mix(in oklab, var(--failed) 14%, var(--background));
-		box-shadow: inset 0 0 0 2px var(--failed);
-	}
-	.halt svg {
-		width: 40%;
-		height: 40%;
-		stroke-width: 1.5;
-	}
 	.what,
 	.refuses code {
 		padding-inline: clamp(1.25rem, 3vw, 3rem) var(--gutter);
@@ -1117,24 +501,12 @@
 		text-decoration-thickness: 2px;
 		text-underline-offset: 0.18em;
 	}
-	.refuses a:hover .lane {
-		animation: ld-bump 420ms var(--settle);
-	}
 	@media (max-width: 47.99rem) {
 		main > .refuses {
 			--wall: 24%;
 		}
 		.refuses li {
 			padding-block: var(--sp-3);
-		}
-	}
-	@supports (animation-timeline: view()) {
-		@media (prefers-reduced-motion: no-preference) {
-			.halt {
-				animation: ld-halt linear both;
-				animation-timeline: view();
-				animation-range: entry 0% cover 42%;
-			}
 		}
 	}
 
@@ -1329,7 +701,6 @@
 		font-size: var(--fs-sm);
 	}
 
-	/* Pricing */
 	/* Columns times rows is 10,000 at every width, in ten blocks of 1,000. Pitches are whole pixels so the dots stay even. */
 	.month {
 		--pitch: 3px;
@@ -1732,14 +1103,14 @@
 			.setup :is(.added, .disc) {
 				animation: ld-join linear both;
 				animation-timeline: --row;
-				animation-range: cover 8% cover 18%;
+				animation-range: cover 3% cover 10%;
 			}
 		}
 		@media (min-width: 60rem) and (prefers-reduced-motion: no-preference) {
 			.setup .carried {
 				animation: ld-carry linear both;
 				animation-timeline: --row;
-				animation-range: cover 2% cover 16%;
+				animation-range: cover 0% cover 10%;
 			}
 		}
 	}
@@ -1824,37 +1195,21 @@
 	.route .numbered li p {
 		grid-column: 1;
 	}
-	/* One step short of the whole line, so its full length is the way from the first station to the last. */
 	/* A ring, so the number it stops on stays readable. */
-	.route .carrier .disc {
+	.route .disc {
 		width: var(--size);
 		height: var(--size);
 		background: none;
 		box-shadow: inset 0 0 0 2px var(--signal);
 	}
+	/* One step short of the whole line, so its full length is the way from the first station to the last. */
 	.route .carrier {
+		position: absolute;
 		inset: 0 auto calc(100% / var(--steps)) 0;
 		transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
-		transition: none;
+		pointer-events: none;
 	}
 	@media (min-width: 60rem) {
-		.route {
-			--size: 4.5rem;
-			--x: 1;
-			--y: 0;
-			margin-top: var(--sp-16);
-		}
-		.route .numbered {
-			grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
-		}
-		.route .numbered li {
-			padding: calc(var(--size) + var(--sp-6)) var(--sp-8) 0 0;
-		}
-		.route .numbered li:not(:last-child)::after {
-			inset: calc(var(--size) / 2) var(--sp-3) auto calc(var(--size) + var(--sp-3));
-			border: 0;
-			border-top: 1px solid var(--border);
-		}
 		.route .carrier {
 			inset: 0 calc(100% / var(--steps)) auto 0;
 		}
@@ -1874,6 +1229,25 @@
 			.route .carrier {
 				animation-range: contain 0% contain 62%;
 			}
+		}
+	}
+	@media (min-width: 60rem) {
+		.route {
+			--size: 4.5rem;
+			--x: 1;
+			--y: 0;
+			margin-top: var(--sp-16);
+		}
+		.route .numbered {
+			grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+		}
+		.route .numbered li {
+			padding: calc(var(--size) + var(--sp-6)) var(--sp-8) 0 0;
+		}
+		.route .numbered li:not(:last-child)::after {
+			inset: calc(var(--size) / 2) var(--sp-3) auto calc(var(--size) + var(--sp-3));
+			border: 0;
+			border-top: 1px solid var(--border);
 		}
 	}
 
@@ -1902,9 +1276,6 @@
 	/* Pricing and request access */
 	main > .page-head {
 		padding-top: var(--sp-hero);
-	}
-	.pad-end {
-		padding-bottom: var(--sp-section);
 	}
 	.ask {
 		display: grid;
@@ -2123,16 +1494,7 @@
 		}
 	}
 
-	/* Page not found: the message stops at Relay. */
-	.missing {
-		padding-block: var(--sp-hero) var(--sp-section);
-	}
-	.missing .handoff {
-		padding-bottom: 0;
-	}
-
 	/* A clear edge around the dot, or the picture the browser takes of it for a page change cuts its sides flat. */
-	.handoff .carrier .letter,
 	.journey .disc {
 		box-sizing: border-box;
 		width: calc(var(--size) + 4px);
@@ -2147,7 +1509,6 @@
 		view-transition-name: site-header;
 	}
 	/* One element a page may hold this name: a second one cancels the whole transition. */
-	.handoff .carrier:not([data-second]) .letter,
 	.journey .disc,
 	.month .field {
 		view-transition-name: message;
@@ -2211,6 +1572,28 @@
 		translate: 0 -100%;
 	}
 }
+@keyframes ld-leave {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes ld-enter {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes ld-rise {
+	from {
+		transform: translateY(var(--rise)) scale(0.8);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+}
 @keyframes ld-route {
 	0%,
 	10% {
@@ -2241,52 +1624,5 @@
 	86%,
 	100% {
 		transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
-	}
-}
-@keyframes ld-send {
-	from {
-		transform: translateX(0);
-	}
-}
-@keyframes ld-leave {
-	to {
-		opacity: 0;
-	}
-}
-@keyframes ld-enter {
-	from {
-		opacity: 0;
-	}
-}
-@keyframes ld-rise {
-	from {
-		transform: translateY(var(--rise)) scale(0.8);
-	}
-}
-@keyframes ld-halt {
-	from {
-		transform: translateX(-40vw);
-	}
-	85%,
-	to {
-		transform: none;
-	}
-}
-@keyframes ld-bump {
-	40% {
-		transform: translateX(-0.875rem);
-	}
-}
-@keyframes ld-arrive {
-	from {
-		opacity: 0;
-		transform: translateX(-1.25rem);
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	::view-transition-group(*),
-	::view-transition-old(*),
-	::view-transition-new(*) {
-		animation: none !important;
 	}
 }

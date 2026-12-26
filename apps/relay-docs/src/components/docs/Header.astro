@@ -30,7 +30,7 @@ const isCurrent = (href: string) => (href === `${BASE}/` ? !path.startsWith(`${B
 	<div class="actions">
 		<ThemeToggle />
 		<a class="sign-in" href="/sign-in">Sign in</a>
-		<a class="btn" href="/request-access"><span class="dot" aria-hidden="true"></span>Request access</a>
+		<a class="btn" href="/request-access">Request access</a>
 	</div>
 </div>
 
@@ -100,18 +100,6 @@ const isCurrent = (href: string) => (href === `${BASE}/` ? !path.startsWith(`${B
 		color: var(--sl-color-gray-3);
 		font-size: 0.875rem;
 		white-space: nowrap;
-	}
-	/* The same dot as the landing page's request button. It grows when the button is chosen. */
-	.btn .dot {
-		width: 0.4375rem;
-		height: 0.4375rem;
-		margin-inline-end: 0.5rem;
-		border-radius: 50%;
-		background: currentColor;
-		transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
-	}
-	.btn:is(:hover, :focus-visible) .dot {
-		transform: scale(1.8);
 	}
 	.sign-in {
 		font-size: 0.875rem;

@@ -2,6 +2,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import "./landing.css";
+import "./home.css";
 import { DOCS_BASE } from "../../shared/site";
 import { RelayMark } from "../relay-mark";
 
