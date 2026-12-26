@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { canReadApps } from "../../components/lib/scoped-load";
 import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -7,16 +8,16 @@ import { ResourceTable } from "../../components/page/resource-table";
 import { Hint } from "../../components/form/text";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { useCan } from "../../components/lib/use-can";
+import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
-import { ListSkeleton } from "../../components/page/page-skeleton";
 import { PageHeader } from "../../components/shell/page-header";
 import { fetchLists } from "../../console/lists.fns";
 import { str } from "../../components/lib/route-search";
 import { appName, liveApps } from "../../shared/scope";
-import { loaded, ScopedDenied } from "../../components/page/scoped-page";
+import { denied, ScopedDenied } from "../../components/page/scoped-page";
 
 type ListsSearch = { appId?: string; q?: string; consent?: string };
 
@@ -39,23 +40,24 @@ export const Route = createFileRoute("/_app/lists")({
     const results = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
     if (results.some((r) => !r)) return null;
     const lists = results.flatMap((r) => (r && !("missing" in r) ? r : []));
-    return { apps, appId: deps.appId, lists, failed: rejected.length };
+    return { lists, failed: rejected.length };
   },
-  pendingComponent: () => <ListSkeleton columns={4} search filter action />,
+  pendingComponent: loadingState(ListsPage),
   component: ListsPage,
 });
 
-function ListsPage() {
-  const page = Route.useLoaderData();
+function ListsPage(): ReactNode {
+  const page = whileLoading(Route.useLoaderData());
+  const { apps } = Route.useRouteContext().shell;
   const canWrite = useCan({ list: ["write"] });
   const [query, setQuery] = useUrlFilter("q");
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/lists" });
-  if (!loaded(page)) return <ScopedDenied page={page} />;
-  const { apps, appId, lists, failed } = page;
+  if (denied(page)) return <ScopedDenied page={page} />;
+  const { appId } = search;
   const canCreate = canWrite && liveApps(apps).length > 0;
   const q = query.trim().toLowerCase();
-  const shown = lists.filter((l) => (!q || l.name.toLowerCase().includes(q)) && (!search.consent || l.consentSource === search.consent));
+  const shown = page?.lists.filter((l) => (!q || l.name.toLowerCase().includes(q)) && (!search.consent || l.consentSource === search.consent));
   const facets = [
     {
       key: "consent",
@@ -77,7 +79,7 @@ function ListsPage() {
       }
     />
   );
-  const href = (l: (typeof lists)[number]) => ({ to: "/lists/$listId" as const, params: { listId: l.id }, search: { appId: l.appId } });
+  const href = (l: NonNullable<typeof shown>[number]) => ({ to: "/lists/$listId" as const, params: { listId: l.id }, search: { appId: l.appId } });
   return (
     <>
       <PageHeader />
@@ -87,7 +89,7 @@ function ListsPage() {
       >
         {canCreate ? <Button render={<Link to="/lists/new" search={{ appId }} />}>New list</Button> : null}
       </Toolbar>
-      {failed ? <Hint>Lists from some apps could not be loaded. Refresh to try again.</Hint> : null}
+      {page?.failed ? <Hint>Lists from some apps could not be loaded. Refresh to try again.</Hint> : null}
       <ResourceTable
         columns={[
           { header: "Name", kind: "name", cell: (l) => l.name },

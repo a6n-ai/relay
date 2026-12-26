@@ -1,4 +1,5 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { navigationCodeSplitting } from "@foundry/navigation/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { defineConfig } from "vitest/config";
 
@@ -9,7 +10,8 @@ export default defineConfig({
   // The first request in each file cold-starts the Worker bundle (about 7s locally, three times that on a loaded CI runner running 100+ files), so 5s and 20s were both too tight.
   test: { testTimeout: 60_000, hookTimeout: 60_000 },
   plugins: [
-    tanstackStart(),
+    // Same split as vite.config.ts: a page that is its own loading state breaks without it.
+    tanstackStart({ router: { codeSplittingOptions: navigationCodeSplitting } }),
     cloudflareTest({
       wrangler: { configPath: "./wrangler.jsonc" },
       miniflare: {

@@ -48,6 +48,7 @@ overrides:
   "@foundry/database": "github:a6n-ai/foundry#path:packages/database"
   "@foundry/design-system": "github:a6n-ai/foundry#path:packages/design-system"
   "@foundry/eslint-config": "github:a6n-ai/foundry#path:tooling/eslint-config"
+  "@foundry/navigation": "github:a6n-ai/foundry#path:packages/navigation"
   "@foundry/realtime": "github:a6n-ai/foundry#path:packages/realtime"
   "@foundry/storage": "github:a6n-ai/foundry#path:packages/storage"
   "@foundry/themes": "github:a6n-ai/foundry#path:packages/themes"

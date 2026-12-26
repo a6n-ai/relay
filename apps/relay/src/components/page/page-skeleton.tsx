@@ -110,23 +110,6 @@ function Rows({ rows, nested }: { rows: number; nested?: boolean }) {
     </div>
   );
 }
-// The card grid a ResourceGrid page opens on.
-function GridCards({ count }: { count: number }) {
-  return (
-    <div role="status" aria-label="Loading" className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
-      {Array.from({ length: count }, (_, i) => (
-        <Card key={i}>
-          <div className="grid gap-2 px-(--card-spacing)">
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-3 w-24" />
-          </div>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
 // Toolbar plus one framed block per section (`entity` for row lists, a table otherwise); `sections` are the real section titles.
 export function ListSkeleton({
   crumbs,
@@ -136,10 +119,9 @@ export function ListSkeleton({
   card,
   entity,
   nested,
-  grid,
   description,
   ...toolbar
-}: Props & { columns: number; rows?: number; sections?: string[]; card?: boolean; entity?: boolean; nested?: boolean; grid?: boolean; description?: string; search?: boolean; filter?: boolean; view?: boolean; action?: boolean }) {
+}: Props & { columns: number; rows?: number; sections?: string[]; card?: boolean; entity?: boolean; nested?: boolean; description?: string; search?: boolean; filter?: boolean; view?: boolean; action?: boolean }) {
   return (
     <>
       <PageHeader crumbs={crumbs} description={description} />
@@ -149,8 +131,7 @@ export function ListSkeleton({
           <CardSkeleton />
         </div>
       ) : null}
-      {grid ? <GridCards count={6} /> : null}
-      {(grid ? [] : (sections ?? [null])).map((title, i) => (
+      {(sections ?? [null]).map((title, i) => (
         <Fragment key={title ?? i}>
           {title ? <h2 className={`px-4 pb-2 text-sm font-medium ${i > 0 ? "pt-6" : ""}`}>{title}</h2> : null}
           {entity ? <Rows rows={title ? Math.min(rows, 3) : Math.min(rows, 4)} nested={nested} /> : <Frame columns={columns} rows={title ? Math.min(rows, 3) : rows} />}
