@@ -1,6 +1,7 @@
 import { describeError } from "../core/log";
 import { measureStorage } from "../core/storage";
 import { releaseStalePendingDomains } from "../services/domain-state";
+import { pruneAiClients } from "../services/ai-clients";
 import { pruneExpiredSessions } from "../services/embed-sessions";
 import type { Env } from "../env";
 import { pruneDeadLetters } from "./dead-letter-consumer";
@@ -19,6 +20,11 @@ export async function sweepAll(env: Env) {
     await pruneExpiredSessions(env);
   } catch (err) {
     console.error("embed session prune failed", describeError(err));
+  }
+  try {
+    await pruneAiClients(env);
+  } catch (err) {
+    console.error("AI client prune failed", describeError(err));
   }
   try {
     await pruneDeadLetters(env);

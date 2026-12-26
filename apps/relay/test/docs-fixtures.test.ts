@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ZodType } from "zod";
 import { campaignCreateInput, campaignPatch, listInput, membersImportInput, listPatch, sessionCreateInput, templateInput, templatePatch } from "../src/services/schemas";
 import { automationInput, automationPatch } from "../src/console/schemas";
+import { accessRequestInput } from "../src/services/access-requests";
 import { addBody } from "../src/routes/api/v1/suppressions";
 import { hookInputSchema } from "../src/core/audience-hook";
 import { memberInput } from "../src/shared/schemas";
@@ -31,6 +32,7 @@ const SCHEMAS: Record<string, { route: string; schema: ZodType }> = {
   automationCreate: { route: "automations.ts", schema: automationInput },
   automationPatch: { route: "automations.$id.ts", schema: automationPatch },
   audienceHook: { route: "audience-hook.ts", schema: hookInputSchema },
+  accessRequest: { route: "access-requests.ts", schema: accessRequestInput },
 };
 
 const files = import.meta.glob<Endpoint[]>("../../relay-docs/src/fixtures/*.json", { eager: true, import: "default" });

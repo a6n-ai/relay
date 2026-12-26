@@ -3,6 +3,7 @@ import handler from "@tanstack/react-start/server-entry";
 import { DOCS_404_PATH, isDocsMiss } from "./docs-404";
 import { throughEdgeCache } from "./edge-cache";
 import { receiveEmail } from "./jobs/email-worker";
+import { createAuth } from "./auth";
 import { handleQueue } from "./jobs/queues";
 import { sweepAll } from "./jobs/sweep-all";
 import type { Env } from "./env";
@@ -14,6 +15,8 @@ export { RelayRpc } from "./rpc/relay-rpc";
 
 // A path under /docs that no static file matched shows the docs 404 page, not the console's.
 async function fetchWithDocs404(...args: Parameters<typeof handler.fetch>): Promise<Response> {
+  // AI clients find the sign-in server at these fixed addresses, which sit outside /api/auth.
+  if (new URL((args[0] as Request).url).pathname.startsWith("/.well-known/oauth-")) return createAuth(env).handler(args[0] as Request);
   const res = await handler.fetch(...args);
   const request = args[0] as Request;
   if (!isDocsMiss(new URL(request.url).pathname, res.status)) return res;

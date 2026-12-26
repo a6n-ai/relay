@@ -1,0 +1,68 @@
+[
+  {
+    "route": "access-requests.ts",
+    "title": "Ask for access",
+    "method": "POST",
+    "path": "/api/v1/access-requests",
+    "public": true,
+    "summary": "Asks for a Relay account during the closed beta. An AI app can call it for someone who has no account yet, after that person agrees.",
+    "schema": "accessRequest",
+    "fields": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": true,
+        "description": "The person's name, up to 100 characters."
+      },
+      {
+        "name": "email",
+        "type": "string",
+        "required": true,
+        "description": "Where the answer goes, and the address the account will use."
+      },
+      {
+        "name": "company",
+        "type": "string",
+        "required": true,
+        "description": "The company's name, up to 120 characters."
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "CA, US, IN or AE."
+      },
+      {
+        "name": "useCase",
+        "type": "string",
+        "required": true,
+        "description": "What they will send, up to 1000 characters."
+      }
+    ],
+    "body": {
+      "name": "Ada Park",
+      "email": "ada@example.com",
+      "company": "Northwind",
+      "country": "IN",
+      "useCase": "Order receipts for our shop"
+    },
+    "status": 202,
+    "response": {
+      "status": "received",
+      "next": "A person reviews each request. Relay emails the address when it is approved."
+    },
+    "responseNote": "The answer is the same whether or not that email has asked before.",
+    "errors": [
+      {
+        "status": 400,
+        "message": "country: ...",
+        "when": "A field is missing or not allowed. The message names the field."
+      },
+      {
+        "status": 429,
+        "message": "access_busy",
+        "when": "Too many requests arrived in the last hour. Try again later."
+      }
+    ]
+  }
+]

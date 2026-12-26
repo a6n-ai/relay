@@ -39,6 +39,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Overview', slug: 'index' },
 						{ label: 'Quickstart', slug: 'quickstart' },
+						{ label: 'AI apps', slug: 'ai' },
 						{ label: 'Concepts', slug: 'concepts' },
 						{ label: 'Mailboxes', slug: 'team/mailboxes' },
 					],
@@ -92,6 +93,7 @@ export default defineConfig({
 						{ label: 'Automations', slug: 'api/automations' },
 						{ label: 'Suppressions', slug: 'api/suppressions' },
 						{ label: 'Sessions', slug: 'api/sessions' },
+						{ label: 'Access requests', slug: 'api/access-requests' },
 					],
 				},
 				{

@@ -11,6 +11,8 @@ export type Principal = {
   appId: string | null;
   userId: string | null;
   keyId: string | null;
+  // Set when an AI client acts for the user, so the audit log says so.
+  aiClientId?: string;
   platformAdmin?: boolean;
   roles?: OrgRole[];
   grants?: Grants;
@@ -34,7 +36,7 @@ export const audit = (env: Env, p: Principal, action: string, target: string, da
     actorUserId: p.userId,
     workspaceId: p.workspaceId,
     target,
-    data: p.keyId ? { ...data, keyId: p.keyId, ...(isToken(p) ? { subjectId: p.subject.id, tokenId: p.tokenId } : {}) } : data,
+    data: p.keyId ? { ...data, keyId: p.keyId, ...(isToken(p) ? { subjectId: p.subject.id, tokenId: p.tokenId } : {}) } : p.aiClientId ? { ...data, aiClientId: p.aiClientId } : data,
   });
 
 // A row of another app is a 404, the same as a missing one. A console principal has no app, so any row of the workspace passes.

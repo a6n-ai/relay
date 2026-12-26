@@ -16,6 +16,10 @@ const FAQ = [
     a: "A server that can make an HTTPS request, an API key and a domain you can add DNS records to. There is no SDK to install.",
   },
   {
+    q: "Can my AI set Relay up for me?",
+    a: "Yes. Connect Claude, Cursor or another AI app that supports MCP and sign in. It can add your domain, write templates, send email and read replies, within your role. Your account needs our approval first.",
+  },
+  {
     q: "How many mailboxes can we have?",
     a: "Up to 100 while Relay is in beta. You pay for the storage your mail uses, in GB, and not for each person.",
   },

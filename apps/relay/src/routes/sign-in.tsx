@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { AuthButton, AuthCard, AuthField, AuthForm, AuthLink, AuthText, authLink } from "../components/auth-card";
 import { FormError } from "../components/form/form-parts";
 import { authOptionsFn } from "../console/shell.fns";
+import { aiRequestTarget } from "../shared/ai-connect";
 import { safeRedirect } from "../shared/redirect";
 import { signInErrorText } from "../shared/sign-in";
 import { PASSWORD_MAX } from "../shared/limits";
@@ -76,10 +77,17 @@ function SignIn() {
     return true;
   }
 
+  // An AI client's request continues on the server; everything else stays in the app.
+  async function goOn() {
+    const ai = aiRequestTarget(window.location.search);
+    if (ai) return window.location.assign(ai);
+    await router.navigate({ href: safeRedirect(redirect) });
+  }
+
   async function signInWithGoogle() {
     setPending(true);
     setError(null);
-    const target = safeRedirect(redirect);
+    const target = aiRequestTarget(window.location.search) ?? safeRedirect(redirect);
     const res = await authFetch<{ url?: string }>("/sign-in/social", {
       provider: "google",
       callbackURL: target,
@@ -107,7 +115,7 @@ function SignIn() {
       setPending(false);
       return setError(res.error ?? "Wrong email or password.");
     }
-    await router.navigate({ href: safeRedirect(redirect) });
+    await goOn();
   }
 
   async function verify(code: string) {
@@ -122,7 +130,7 @@ function SignIn() {
       setOtp("");
       return setError(res.error ?? "That code is not right. Try again.");
     }
-    await router.navigate({ href: safeRedirect(redirect) });
+    await goOn();
   }
 
   return (

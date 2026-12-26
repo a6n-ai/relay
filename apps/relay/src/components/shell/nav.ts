@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import AppWindow from "lucide-react/icons/app-window";
 import Globe from "lucide-react/icons/globe";
 import Ban from "lucide-react/icons/ban";
+import Bot from "lucide-react/icons/bot";
 import FileText from "lucide-react/icons/file-text";
 import KeyRound from "lucide-react/icons/key-round";
 import Inbox from "lucide-react/icons/inbox";
@@ -97,6 +98,7 @@ const NAV: RawGroup[] = [
           { id: "members", icon: Users, to: "/settings/members" },
           { id: "teams", icon: UsersRound, to: "/settings/teams" },
           { id: "roles", icon: KeyRound, to: "/settings/roles", need: { ac: ["read"] } },
+          { id: "ai", icon: Bot, label: "AI apps", to: "/settings/ai" },
         ],
       },
     ],

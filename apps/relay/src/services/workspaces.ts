@@ -24,6 +24,17 @@ export async function createWorkspace(env: Env, { headers }: Session, input: { n
 }
 
 // The slug stays: it is the workspace's address.
+// For an AI client, which has no browser session. The creation caps in beforeCreateOrganization still apply.
+export async function createWorkspaceFor(env: Env, userId: string, input: { name: string; slug: string }): Promise<{ id: string }> {
+  try {
+    const org = await createAuth(env).api.createOrganization({ body: { ...input, userId } });
+    if (!org) throw new RelayError("could not create workspace");
+    return { id: org.id };
+  } catch (err) {
+    throw authError(err, "create");
+  }
+}
+
 export async function renameWorkspace(env: Env, p: Principal, headers: Headers, name: string): Promise<void> {
   try {
     await createAuth(env).api.updateOrganization({ headers, body: { organizationId: p.workspaceId, data: { name } } });

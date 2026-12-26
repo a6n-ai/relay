@@ -18,7 +18,16 @@ export async function requireActor(
   if (need.write) assertSameOrigin(env, headers);
   const { userId, platformAdmin, activeWorkspaceId } = await requireSession(env, headers);
   if (!activeWorkspaceId) throw new RelayError("no workspace");
+  return memberActor(env, { userId, platformAdmin }, activeWorkspaceId, need);
+}
 
+// The membership, role and suspension checks, read fresh each time. The console and AI clients share them, so an AI client never holds more than its person.
+export async function memberActor(
+  env: Env,
+  { userId, platformAdmin }: Pick<Session, "userId" | "platformAdmin">,
+  activeWorkspaceId: string,
+  need: Need = {},
+): Promise<Principal> {
   const [row] = await securityDb(env)
     .select({ role: member.role, status: workspace.status })
     .from(member)

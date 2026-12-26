@@ -4,7 +4,7 @@ import { address } from "../db/core/schema";
 import { securityDb } from "../db/security/client";
 import { app } from "../db/security/schema";
 import type { Env } from "../env";
-import type { KeyPrincipal } from "./principal";
+import type { Principal, KeyPrincipal } from "./principal";
 import { clientFor } from "../do/client";
 import { loadWorkspaceLimits } from "../core/limits";
 import { contactValues, hasMergeToken } from "../shared/merge";
@@ -13,7 +13,10 @@ import { RelayError } from "../shared/errors";
 import { type MessageStatus, type Stream } from "../shared/mail";
 
 // The default is an address id in relay-core; whether it can send is checked by the client DO like any explicit from.
-export async function defaultSender(env: Env, p: KeyPrincipal, stream: Stream): Promise<string> {
+// Sending needs an app, not a key: an API key brings one, an AI client names one.
+type AppPrincipal = Principal & { appId: string };
+
+export async function defaultSender(env: Env, p: AppPrincipal, stream: Stream): Promise<string> {
   const [row] = await securityDb(env)
     .select({ transactional: app.defaultTransactionalAddressId, marketing: app.defaultMarketingAddressId })
     .from(app)
@@ -29,7 +32,7 @@ export async function defaultSender(env: Env, p: KeyPrincipal, stream: Stream): 
   return found.email;
 }
 
-export async function sendMessage(env: Env, p: KeyPrincipal, input: Omit<SendInput, "appId">) {
+export async function sendMessage(env: Env, p: AppPrincipal, input: Omit<SendInput, "appId">) {
   // CASL: marketing mail must carry the opt-out in both bodies, or the recipient has no way to stop it.
   if (input.stream === "marketing" && !(hasMergeToken(input.html, "unsubscribe_url") && hasMergeToken(input.text, "unsubscribe_url"))) {
     throw new RelayError("unsubscribe link required");
@@ -38,7 +41,7 @@ export async function sendMessage(env: Env, p: KeyPrincipal, input: Omit<SendInp
   return clientFor(env, p.workspaceId).send(p.workspaceId, { ...input, from, appId: p.appId });
 }
 
-export async function sendTemplateMessage(env: Env, p: KeyPrincipal, input: TemplateSendInput) {
+export async function sendTemplateMessage(env: Env, p: AppPrincipal, input: TemplateSendInput) {
   const data = templateSendSchema.parse(input);
   const { postalAddress } = await loadWorkspaceLimits(env, p.workspaceId);
   const values = contactValues(

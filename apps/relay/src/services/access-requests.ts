@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { z } from "zod";
 import { createAuth } from "../auth";
 import { writeAudit } from "../auth/audit";
 import { pickMailer } from "../auth/mailers";
@@ -8,9 +9,17 @@ import { securityDb } from "../db/security/client";
 import { user } from "../db/security/schema";
 import { normalizeEmail } from "../core/mask-emails";
 import type { Env } from "../env";
-import { isCountry } from "../shared/countries";
+import { COUNTRIES, isCountry } from "../shared/countries";
 import { RelayError } from "../shared/errors";
+import { emailSchema } from "../shared/schemas";
 
+export const accessRequestInput = z.object({
+  name: z.string().trim().min(1).max(100),
+  email: emailSchema,
+  company: z.string().trim().min(1).max(120),
+  country: z.enum(COUNTRIES),
+  useCase: z.string().trim().min(1).max(1000),
+});
 export type AccessInput = { name: string; email: string; company: string; country: string; useCase: string };
 
 // Per hour. The global cap is a backstop; the per-address one stops a single source filling the queue with made-up emails.

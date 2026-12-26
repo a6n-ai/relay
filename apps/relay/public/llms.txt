@@ -1,0 +1,25 @@
+# Relay
+
+> Relay sends email for apps, records what happened to each one, and puts the replies in shared mailboxes. It is in closed beta: a person approves each new account.
+
+AI apps can use all of Relay through its MCP server at https://relay.a6n.ai/mcp (Streamable HTTP, sign-in with OAuth).
+
+- Claude Code: `claude mcp add --transport http relay https://relay.a6n.ai/mcp`
+- No account yet: `POST https://relay.a6n.ai/api/v1/access-requests` with JSON `name`, `email`, `company`, `country` (CA, US, IN or AE) and `useCase`. Ask the person first.
+
+## Start here
+
+- [Skill for AI agents](https://relay.a6n.ai/skills/relay/SKILL.md): how to set up Relay and add it to an app correctly
+- [AI apps](https://relay.a6n.ai/docs/ai): connecting, what an AI can do, and how to disconnect it
+- [Quickstart](https://relay.a6n.ai/docs/quickstart): send a first email
+
+## Documentation
+
+- [Concepts](https://relay.a6n.ai/docs/concepts)
+- [API reference](https://relay.a6n.ai/docs/api)
+- [Messages API](https://relay.a6n.ai/docs/api/messages)
+- [Domains](https://relay.a6n.ai/docs/sending/domains)
+- [Campaigns](https://relay.a6n.ai/docs/campaigns/campaigns)
+- [Mailboxes](https://relay.a6n.ai/docs/team/mailboxes)
+- [Webhook signatures](https://relay.a6n.ai/docs/webhooks/signatures)
+- [Errors](https://relay.a6n.ai/docs/help/errors)

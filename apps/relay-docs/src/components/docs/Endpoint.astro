@@ -19,6 +19,8 @@ type Fixture = {
 	responseText?: string;
 	responseNote?: string;
 	errors: { status: number; message: string; when: string }[];
+	/** The endpoint takes no API key. */
+	public?: boolean;
 };
 
 interface Props {
@@ -55,7 +57,7 @@ const indentBy = (s: string, pad: string) => s.replace(/\n/g, `\n${pad}`);
 
 const curl = [
 	`curl -X ${e.method} ${url}`,
-	`  -H "Authorization: Bearer ${KEY}"`,
+	...(e.public ? [] : [`  -H "Authorization: Bearer ${KEY}"`]),
 	...(hasBody ? ['  -H "Content-Type: application/json"', `  -d '${indentBy(swapNow(json(exampleBody).replace(/'/g, `'\\''`), (ms) => `'"$(( $(date +%s) * 1000 + ${ms} ))"'`), '  ')}'`] : []),
 ].join(' \\\n');
 
@@ -64,7 +66,7 @@ const node = [
 	`const res = await fetch("${url}", {`,
 	`  method: "${e.method}",`,
 	`  headers: {`,
-	`    Authorization: "Bearer ${KEY}",`,
+	...(e.public ? [] : [`    Authorization: "Bearer ${KEY}",`]),
 	...(hasBody ? ['    "Content-Type": "application/json",'] : []),
 	`  },`,
 	...(hasBody ? [`  body: JSON.stringify(${indentBy(swapNow(json(exampleBody), (ms) => `Date.now() + ${ms}`), '  ')}),`] : []),
@@ -79,7 +81,7 @@ const python = [
 	'',
 	`res = requests.${e.method.toLowerCase()}(`,
 	`    "${url}",`,
-	`    headers={"Authorization": "Bearer ${KEY}"},`,
+	...(e.public ? [] : [`    headers={"Authorization": "Bearer ${KEY}"},`]),
 	...(hasBody ? [`    json=${swapNow(py(exampleBody, '    '), (ms) => `int(time.time() * 1000) + ${ms}`)},`] : []),
 	')',
 	pyRead,
@@ -94,7 +96,7 @@ const params = [
 <div class="endpoint">
 	<p><code>{e.method}</code> <code>{e.path}</code></p>
 	<p>{e.summary}</p>
-	<p>Send the header <code>Authorization: Bearer rk_…</code> with every request.</p>
+	{e.public ? <p>This endpoint needs no API key.</p> : <p>Send the header <code>Authorization: Bearer rk_…</code> with every request.</p>}
 
 	{
 		params.length > 0 && (

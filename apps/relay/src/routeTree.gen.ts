@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as NoWorkspaceRouteImport } from './routes/no-workspace'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as RequestAccessRouteImport } from './routes/request-access'
@@ -44,6 +46,7 @@ import { Route as AppMailNewRouteImport } from './routes/_app/mail_.new'
 import { Route as AppMessagesMessageIdRouteImport } from './routes/_app/messages_.$messageId'
 import { Route as AppMessagesFailuresRouteImport } from './routes/_app/messages_.failures'
 import { Route as AppMessagesSuppressionsRouteImport } from './routes/_app/messages_.suppressions'
+import { Route as AppSettingsAiRouteImport } from './routes/_app/settings_.ai'
 import { Route as AppSettingsInvitesRouteImport } from './routes/_app/settings_.invites'
 import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings_.members'
 import { Route as AppSettingsRolesRouteImport } from './routes/_app/settings_.roles'
@@ -53,6 +56,7 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDevOtpRouteImport } from './routes/api/dev/otp'
 import { Route as ApiInternalDoSweepRouteImport } from './routes/api/internal/do-sweep'
 import { Route as ApiInternalSeedRouteImport } from './routes/api/internal/seed'
+import { Route as ApiV1AccessRequestsRouteImport } from './routes/api/v1/access-requests'
 import { Route as ApiV1AudienceHookRouteImport } from './routes/api/v1/audience-hook'
 import { Route as ApiV1AutomationsRouteImport } from './routes/api/v1/automations'
 import { Route as ApiV1CampaignsRouteImport } from './routes/api/v1/campaigns'
@@ -101,9 +105,19 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NoWorkspaceRoute = NoWorkspaceRouteImport.update({
@@ -266,6 +280,11 @@ const AppMessagesSuppressionsRoute = AppMessagesSuppressionsRouteImport.update({
   path: '/messages/suppressions',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsAiRoute = AppSettingsAiRouteImport.update({
+  id: '/settings_/ai',
+  path: '/settings/ai',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsInvitesRoute = AppSettingsInvitesRouteImport.update({
   id: '/settings_/invites',
   path: '/settings/invites',
@@ -309,6 +328,11 @@ const ApiInternalDoSweepRoute = ApiInternalDoSweepRouteImport.update({
 const ApiInternalSeedRoute = ApiInternalSeedRouteImport.update({
   id: '/api/internal/seed',
   path: '/api/internal/seed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AccessRequestsRoute = ApiV1AccessRequestsRouteImport.update({
+  id: '/api/v1/access-requests',
+  path: '/api/v1/access-requests',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1AudienceHookRoute = ApiV1AudienceHookRouteImport.update({
@@ -514,7 +538,9 @@ const ApiV1ListsIdMembersMemberIdRoute =
 export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/': typeof AppIndexRoute
+  '/connect': typeof ConnectRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/mcp': typeof McpRoute
   '/no-workspace': typeof NoWorkspaceRoute
   '/pricing': typeof PricingRoute
   '/request-access': typeof RequestAccessRoute
@@ -546,6 +572,7 @@ export interface FileRoutesByFullPath {
   '/messages/$messageId': typeof AppMessagesMessageIdRoute
   '/messages/failures': typeof AppMessagesFailuresRoute
   '/messages/suppressions': typeof AppMessagesSuppressionsRoute
+  '/settings/ai': typeof AppSettingsAiRoute
   '/settings/invites': typeof AppSettingsInvitesRoute
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/roles': typeof AppSettingsRolesRoute
@@ -555,6 +582,7 @@ export interface FileRoutesByFullPath {
   '/api/dev/otp': typeof ApiDevOtpRoute
   '/api/internal/do-sweep': typeof ApiInternalDoSweepRoute
   '/api/internal/seed': typeof ApiInternalSeedRoute
+  '/api/v1/access-requests': typeof ApiV1AccessRequestsRoute
   '/api/v1/audience-hook': typeof ApiV1AudienceHookRoute
   '/api/v1/automations': typeof ApiV1AutomationsRouteWithChildren
   '/api/v1/campaigns': typeof ApiV1CampaignsRouteWithChildren
@@ -596,7 +624,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/$': typeof SplatRoute
+  '/connect': typeof ConnectRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/mcp': typeof McpRoute
   '/no-workspace': typeof NoWorkspaceRoute
   '/pricing': typeof PricingRoute
   '/request-access': typeof RequestAccessRoute
@@ -629,6 +659,7 @@ export interface FileRoutesByTo {
   '/messages/$messageId': typeof AppMessagesMessageIdRoute
   '/messages/failures': typeof AppMessagesFailuresRoute
   '/messages/suppressions': typeof AppMessagesSuppressionsRoute
+  '/settings/ai': typeof AppSettingsAiRoute
   '/settings/invites': typeof AppSettingsInvitesRoute
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/roles': typeof AppSettingsRolesRoute
@@ -638,6 +669,7 @@ export interface FileRoutesByTo {
   '/api/dev/otp': typeof ApiDevOtpRoute
   '/api/internal/do-sweep': typeof ApiInternalDoSweepRoute
   '/api/internal/seed': typeof ApiInternalSeedRoute
+  '/api/v1/access-requests': typeof ApiV1AccessRequestsRoute
   '/api/v1/audience-hook': typeof ApiV1AudienceHookRoute
   '/api/v1/automations': typeof ApiV1AutomationsRouteWithChildren
   '/api/v1/campaigns': typeof ApiV1CampaignsRouteWithChildren
@@ -681,7 +713,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/$': typeof SplatRoute
   '/_app': typeof AppRouteWithChildren
+  '/connect': typeof ConnectRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/mcp': typeof McpRoute
   '/no-workspace': typeof NoWorkspaceRoute
   '/pricing': typeof PricingRoute
   '/request-access': typeof RequestAccessRoute
@@ -714,6 +748,7 @@ export interface FileRoutesById {
   '/_app/messages_/$messageId': typeof AppMessagesMessageIdRoute
   '/_app/messages_/failures': typeof AppMessagesFailuresRoute
   '/_app/messages_/suppressions': typeof AppMessagesSuppressionsRoute
+  '/_app/settings_/ai': typeof AppSettingsAiRoute
   '/_app/settings_/invites': typeof AppSettingsInvitesRoute
   '/_app/settings_/members': typeof AppSettingsMembersRoute
   '/_app/settings_/roles': typeof AppSettingsRolesRoute
@@ -723,6 +758,7 @@ export interface FileRoutesById {
   '/api/dev/otp': typeof ApiDevOtpRoute
   '/api/internal/do-sweep': typeof ApiInternalDoSweepRoute
   '/api/internal/seed': typeof ApiInternalSeedRoute
+  '/api/v1/access-requests': typeof ApiV1AccessRequestsRoute
   '/api/v1/audience-hook': typeof ApiV1AudienceHookRoute
   '/api/v1/automations': typeof ApiV1AutomationsRouteWithChildren
   '/api/v1/campaigns': typeof ApiV1CampaignsRouteWithChildren
@@ -767,7 +803,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/$'
     | '/'
+    | '/connect'
     | '/forgot-password'
+    | '/mcp'
     | '/no-workspace'
     | '/pricing'
     | '/request-access'
@@ -799,6 +837,7 @@ export interface FileRouteTypes {
     | '/messages/$messageId'
     | '/messages/failures'
     | '/messages/suppressions'
+    | '/settings/ai'
     | '/settings/invites'
     | '/settings/members'
     | '/settings/roles'
@@ -808,6 +847,7 @@ export interface FileRouteTypes {
     | '/api/dev/otp'
     | '/api/internal/do-sweep'
     | '/api/internal/seed'
+    | '/api/v1/access-requests'
     | '/api/v1/audience-hook'
     | '/api/v1/automations'
     | '/api/v1/campaigns'
@@ -849,7 +889,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/$'
+    | '/connect'
     | '/forgot-password'
+    | '/mcp'
     | '/no-workspace'
     | '/pricing'
     | '/request-access'
@@ -882,6 +924,7 @@ export interface FileRouteTypes {
     | '/messages/$messageId'
     | '/messages/failures'
     | '/messages/suppressions'
+    | '/settings/ai'
     | '/settings/invites'
     | '/settings/members'
     | '/settings/roles'
@@ -891,6 +934,7 @@ export interface FileRouteTypes {
     | '/api/dev/otp'
     | '/api/internal/do-sweep'
     | '/api/internal/seed'
+    | '/api/v1/access-requests'
     | '/api/v1/audience-hook'
     | '/api/v1/automations'
     | '/api/v1/campaigns'
@@ -933,7 +977,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/$'
     | '/_app'
+    | '/connect'
     | '/forgot-password'
+    | '/mcp'
     | '/no-workspace'
     | '/pricing'
     | '/request-access'
@@ -966,6 +1012,7 @@ export interface FileRouteTypes {
     | '/_app/messages_/$messageId'
     | '/_app/messages_/failures'
     | '/_app/messages_/suppressions'
+    | '/_app/settings_/ai'
     | '/_app/settings_/invites'
     | '/_app/settings_/members'
     | '/_app/settings_/roles'
@@ -975,6 +1022,7 @@ export interface FileRouteTypes {
     | '/api/dev/otp'
     | '/api/internal/do-sweep'
     | '/api/internal/seed'
+    | '/api/v1/access-requests'
     | '/api/v1/audience-hook'
     | '/api/v1/automations'
     | '/api/v1/campaigns'
@@ -1018,7 +1066,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   AppRoute: typeof AppRouteWithChildren
+  ConnectRoute: typeof ConnectRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  McpRoute: typeof McpRoute
   NoWorkspaceRoute: typeof NoWorkspaceRoute
   PricingRoute: typeof PricingRoute
   RequestAccessRoute: typeof RequestAccessRoute
@@ -1031,6 +1081,7 @@ export interface RootRouteChildren {
   ApiDevOtpRoute: typeof ApiDevOtpRoute
   ApiInternalDoSweepRoute: typeof ApiInternalDoSweepRoute
   ApiInternalSeedRoute: typeof ApiInternalSeedRoute
+  ApiV1AccessRequestsRoute: typeof ApiV1AccessRequestsRoute
   ApiV1AudienceHookRoute: typeof ApiV1AudienceHookRoute
   ApiV1AutomationsRoute: typeof ApiV1AutomationsRouteWithChildren
   ApiV1CampaignsRoute: typeof ApiV1CampaignsRouteWithChildren
@@ -1061,11 +1112,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/forgot-password': {
       id: '/forgot-password'
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/no-workspace': {
@@ -1292,6 +1357,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMessagesSuppressionsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings_/ai': {
+      id: '/_app/settings_/ai'
+      path: '/settings/ai'
+      fullPath: '/settings/ai'
+      preLoaderRoute: typeof AppSettingsAiRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings_/invites': {
       id: '/_app/settings_/invites'
       path: '/settings/invites'
@@ -1353,6 +1425,13 @@ declare module '@tanstack/react-router' {
       path: '/api/internal/seed'
       fullPath: '/api/internal/seed'
       preLoaderRoute: typeof ApiInternalSeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/access-requests': {
+      id: '/api/v1/access-requests'
+      path: '/api/v1/access-requests'
+      fullPath: '/api/v1/access-requests'
+      preLoaderRoute: typeof ApiV1AccessRequestsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/audience-hook': {
@@ -1649,6 +1728,7 @@ interface AppRouteChildren {
   AppMessagesMessageIdRoute: typeof AppMessagesMessageIdRoute
   AppMessagesFailuresRoute: typeof AppMessagesFailuresRoute
   AppMessagesSuppressionsRoute: typeof AppMessagesSuppressionsRoute
+  AppSettingsAiRoute: typeof AppSettingsAiRoute
   AppSettingsInvitesRoute: typeof AppSettingsInvitesRoute
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
   AppSettingsRolesRoute: typeof AppSettingsRolesRoute
@@ -1692,6 +1772,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMessagesMessageIdRoute: AppMessagesMessageIdRoute,
   AppMessagesFailuresRoute: AppMessagesFailuresRoute,
   AppMessagesSuppressionsRoute: AppMessagesSuppressionsRoute,
+  AppSettingsAiRoute: AppSettingsAiRoute,
   AppSettingsInvitesRoute: AppSettingsInvitesRoute,
   AppSettingsMembersRoute: AppSettingsMembersRoute,
   AppSettingsRolesRoute: AppSettingsRolesRoute,
@@ -1851,7 +1932,9 @@ const ApiV1WebhooksRouteWithChildren = ApiV1WebhooksRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   AppRoute: AppRouteWithChildren,
+  ConnectRoute: ConnectRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  McpRoute: McpRoute,
   NoWorkspaceRoute: NoWorkspaceRoute,
   PricingRoute: PricingRoute,
   RequestAccessRoute: RequestAccessRoute,
@@ -1864,6 +1947,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDevOtpRoute: ApiDevOtpRoute,
   ApiInternalDoSweepRoute: ApiInternalDoSweepRoute,
   ApiInternalSeedRoute: ApiInternalSeedRoute,
+  ApiV1AccessRequestsRoute: ApiV1AccessRequestsRoute,
   ApiV1AudienceHookRoute: ApiV1AudienceHookRoute,
   ApiV1AutomationsRoute: ApiV1AutomationsRouteWithChildren,
   ApiV1CampaignsRoute: ApiV1CampaignsRouteWithChildren,

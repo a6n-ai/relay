@@ -11,7 +11,15 @@ import {
   account,
   apiKey,
   invitation,
+  jwks,
   member,
+  oauthAccessToken,
+  oauthClient,
+  oauthClientAssertion,
+  oauthClientResource,
+  oauthConsent,
+  oauthRefreshToken,
+  oauthResource,
   session,
   team,
   teamMember,
@@ -25,6 +33,7 @@ import type { Env } from "../env";
 import { newId } from "../shared/ids";
 import { googleConfig } from "./google";
 import { auditAfterRequest, requestMeta, userAuditHooks } from "./hooks/audit";
+import { aiClientPlugins } from "./ai-clients";
 import { accountCreateBefore } from "./hooks/oauth-link";
 import { organizationHooks } from "./hooks/org";
 import { guardRequest } from "./hooks/request-guards";
@@ -54,6 +63,13 @@ const ID_PREFIX: Record<string, string> = {
   rateLimit: "rtl",
   apikey: "key",
   organizationRole: "rol",
+  jwks: "jwk",
+  oauthClient: "oac",
+  oauthResource: "oar",
+  oauthClientResource: "ocr",
+  oauthRefreshToken: "ort",
+  oauthAccessToken: "oat",
+  oauthConsent: "ocn",
 };
 
 const DAY_S = 24 * 60 * 60;
@@ -76,7 +92,7 @@ export function createAuth(env: Env) {
     onAPIError: { errorURL: "/sign-in" },
     database: drizzleAdapter(securityDb(env), {
       provider: "sqlite",
-      schema: { user, session, account, verification, workspace, member, invitation, team, teamMember, organizationRole, rateLimit, apikey: apiKey },
+      schema: { user, session, account, verification, workspace, member, invitation, team, teamMember, organizationRole, rateLimit, apikey: apiKey, jwks, oauthClient, oauthResource, oauthClientResource, oauthRefreshToken, oauthAccessToken, oauthConsent, oauthClientAssertion },
     }),
     // Invite-only: Google never creates a user (disableSignUp), and a Google email with no user row is refused with signup_disabled.
     // google is deliberately not in trustedProviders: that would link on an unverified Google email. Without it, linking needs Google's email_verified.
@@ -134,7 +150,10 @@ export function createAuth(env: Env) {
       expiresIn: 30 * DAY_S,
       cookieCache: { enabled: true, maxAge: 5 * 60 },
     },
+    // The JWT plugin would otherwise turn a browser session into a token signed with the AI clients' key.
+    disabledPaths: ["/token"],
     plugins: [
+      ...aiClientPlugins(env),
       admin({ ac: platformAc, roles: platformRoles }),
       // Org-owned keys: referenceId is the workspace. Verified against D1 on every call, so revocation is immediate.
       apiKeyPlugin({ references: "organization", defaultPrefix: "rk_", enableMetadata: true, rateLimit: { enabled: false } }),
