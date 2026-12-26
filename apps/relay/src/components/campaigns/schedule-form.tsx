@@ -4,54 +4,21 @@ import { type FormEvent, useState } from "react";
 import { scheduleCampaignFn } from "../../console/campaigns.fns";
 import { ChoiceControl } from "../form/choice-field";
 import { Field } from "../form/field";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { FormError, FormBody, FormActions } from "../form/form-parts";
 import { useSubmit } from "../lib/use-submit";
 
-export function ScheduleDialog({
-  campaignId,
-  recipients,
-  beforeSubmit,
-  onDone,
-}: {
-  campaignId: string;
-  recipients: number | null;
-  beforeSubmit: () => Promise<string | null>;
-  onDone: () => void;
-}) {
-  return (
-    <CreateDialog trigger="Send campaign" title="Send campaign">
-      {(done) => (
-        <ScheduleForm
-          campaignId={campaignId}
-          recipients={recipients}
-          beforeSubmit={beforeSubmit}
-          done={() => {
-            done();
-            onDone();
-          }}
-        />
-      )}
-    </CreateDialog>
-  );
-}
-
 // The datetime-local value is read as the browser's local time, so Date gives the UTC instant the server stores.
-function ScheduleForm({
+export function ScheduleForm({
   campaignId,
-  recipients,
-  beforeSubmit,
   done,
 }: {
   campaignId: string;
-  recipients: number | null;
-  beforeSubmit: () => Promise<string | null>;
   done: () => void;
 }) {
   const [mode, setMode] = useState<"now" | "at">("now");
   const [when, setWhen] = useState("");
   const [whenError, setWhenError] = useState<string | null>(null);
-  const { pending, error, setError, run } = useSubmit();
+  const { pending, error, run } = useSubmit();
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -65,11 +32,6 @@ function ScheduleForm({
       return;
     }
     await run(async () => {
-      const saveError = await beforeSubmit();
-      if (saveError) {
-        setError(saveError);
-        return;
-      }
       await scheduleCampaignFn({ data: { id: campaignId, at } });
       toast.success(mode === "now" ? "Campaign sending" : "Campaign scheduled");
       done();
@@ -106,14 +68,9 @@ function ScheduleForm({
           required
           onChange={(e) => setWhen(e.target.value)}
         />
-      ) : recipients !== null ? (
-        <p className="text-sm text-muted-foreground tabular-nums">
-          Sends to {recipients} {recipients === 1 ? "recipient" : "recipients"} now.
-        </p>
       ) : null}
       <FormError message={error} />
       <FormActions
-        cancel
         pending={pending}
         pendingLabel={mode === "now" ? "Sending…" : "Scheduling…"}
         submitLabel={mode === "now" ? "Send campaign" : "Schedule campaign"}

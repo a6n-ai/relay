@@ -15,7 +15,6 @@ describe("sectionTabs keeps the section sidebar on pages below a tab", () => {
 
   it.each([
     ["/campaigns/cmp_1", "campaigns", "campaigns"],
-    ["/campaigns/templates/tpl_1", "campaigns", "templates"],
     ["/campaigns/automations/aut_1", "campaigns", "automations"],
   ])("%s stays in its section", (path, id, active) => {
     expect(at(path)).toMatchObject({ id, active });

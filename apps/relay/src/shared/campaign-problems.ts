@@ -1,4 +1,4 @@
-import { hasMergeToken } from "./merge";
+import { hasMergeToken, unknownMergeFields } from "./merge";
 
 // Pure and free of tldts, so the console can import it: the client bundle must not carry the domain parser.
 export type CampaignProblem =
@@ -9,6 +9,7 @@ export type CampaignProblem =
   | "audience_empty"
   | "audience_hook_missing"
   | "data_fields_need_hook"
+  | "unknown_fields"
   | "unsubscribe_missing"
   | "postal_address_missing";
 
@@ -35,6 +36,7 @@ export function campaignProblems(
   if (c.audienceKind === "hook" && !c.hookReady) problems.push("audience_hook_missing");
   const bodies = [c.html, c.text];
   if (c.audienceKind === "lists" && bodies.some(hasDataToken)) problems.push("data_fields_need_hook");
+  if ([c.subject, ...bodies].some((b) => unknownMergeFields(b, { data: true }).length > 0)) problems.push("unknown_fields");
   if (bodies.some((b) => !hasMergeToken(b, "unsubscribe_url"))) problems.push("unsubscribe_missing");
   if (!postalAddress?.trim() || bodies.some((b) => !hasMergeToken(b, "postal_address"))) problems.push("postal_address_missing");
   return problems;

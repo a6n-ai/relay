@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { campaignProblems } from "../src/shared/campaign-problems";
-import { contactValues, fillUnsubscribe, MERGE_SAMPLES, parseMergeData, renderMerge, unknownMergeFields } from "../src/shared/merge";
+import { contactValues, fillUnsubscribe, hasMergeToken, MERGE_SAMPLES, parseMergeData, renderMerge, unknownMergeFields } from "../src/shared/merge";
 
 describe("merge fields", () => {
   it("escapes html values and leaves text values alone", () => {
@@ -28,6 +28,20 @@ describe("merge fields", () => {
     expect(rendered).toContain("{{unsubscribe_url}}");
     expect(fillUnsubscribe(rendered, "https://u.test/x")).toBe('<a href="https://u.test/x">x</a>');
     expect(fillUnsubscribe("{{ unsubscribe_url }}", "#")).toBe("#");
+  });
+
+  it("sends the fallback only when the contact has no value", () => {
+    const hi = "Hi {{contact.first_name|there}}";
+    expect(renderMerge(hi, { "contact.first_name": "Asha" }, "text")).toBe("Hi Asha");
+    expect(renderMerge(hi, { "contact.first_name": "" }, "subject")).toBe("Hi there");
+    expect(renderMerge("{{ data.plan | the &amp; plan }}", {}, "html")).toBe("the &amp; plan");
+    expect(renderMerge("{{nope|x}}", {}, "text")).toBe("{{nope|x}}");
+  });
+
+  it("sees unknown and unsubscribe fields that carry a fallback", () => {
+    expect(unknownMergeFields("{{nope|x}} {{contact.name|you}}")).toEqual(["nope"]);
+    expect(hasMergeToken("{{unsubscribe_url|x}}", "unsubscribe_url")).toBe(true);
+    expect(fillUnsubscribe("{{unsubscribe_url|x}}", "https://u.test")).toBe("https://u.test");
   });
 
   it("reports only unknown fields", () => {

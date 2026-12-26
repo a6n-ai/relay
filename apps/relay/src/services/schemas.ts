@@ -1,3 +1,4 @@
+import type { EditorContent } from "@foundry/editor/content";
 import { z } from "zod";
 import { decodeCursor } from "../core/cursor";
 import { RelayError } from "../shared/errors";
@@ -41,6 +42,12 @@ export const templateInput = z.object({
   enabled: z.boolean().optional(),
 });
 export const templatePatch = templateInput.partial();
+// The editor Worker checks the content itself; this only makes sure there is an object to check.
+export const emailValue = z.object({
+  subject: subjectSchema,
+  previewText: z.string().max(500),
+  content: z.custom<EditorContent>((v) => typeof v === "object" && v !== null),
+});
 export const campaignCreateInput = z.object({
   name,
   templateId: idSchema.optional(),

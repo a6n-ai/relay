@@ -11,10 +11,10 @@ describe("scopeLabel", () => {
 });
 
 describe("isAppScoped", () => {
-  it.each(["/messages", "/campaigns", "/campaigns/templates", "/campaigns/automations", "/lists", "/lists/"])("matches %s", (p) =>
+  it.each(["/messages", "/campaigns", "/templates", "/campaigns/automations", "/lists", "/lists/"])("matches %s", (p) =>
     expect(isAppScoped(p, pageOf)).toBe(true),
   );
-  it.each(["/", "/apps/a1", "/messagesx", "/messages/failures", "/messages/suppressions", "/messages/m1", "/lists/l1", "/campaigns/c1", "/campaigns/templates/t1"])(
+  it.each(["/", "/apps/a1", "/messagesx", "/messages/failures", "/messages/suppressions", "/messages/m1", "/lists/l1", "/campaigns/c1", "/templates/t1"])(
     "rejects %s",
     (p) => expect(isAppScoped(p, pageOf)).toBe(false),
   );
@@ -28,7 +28,7 @@ describe("pickApp", () => {
     expect(pickApp(two, undefined, showsAllApps("/messages", pageOf))).toBeUndefined();
   });
   it("falls back to the first app on Campaigns, Templates and Automations", () => {
-    for (const p of ["/campaigns", "/campaigns/templates", "/campaigns/automations"]) expect(pickApp(two, undefined, showsAllApps(p, pageOf))).toBe("a");
+    for (const p of ["/campaigns", "/templates", "/campaigns/automations"]) expect(pickApp(two, undefined, showsAllApps(p, pageOf))).toBe("a");
   });
   it("falls back when the id is unknown", () => expect(pickApp(two, "zzz", false)).toBe("a"));
   it("has no app when there are none", () => expect(pickApp([], undefined, false)).toBeUndefined());
@@ -37,7 +37,7 @@ describe("pickApp", () => {
 describe("navSearch", () => {
   it("adds appId to scoped targets and keeps their search", () => {
     expect(navSearch("/messages", { dir: "in" }, "a", pageOf)).toEqual({ dir: "in", appId: "a" });
-    expect(navSearch("/campaigns/templates", undefined, "a", pageOf)).toEqual({ appId: "a" });
+    expect(navSearch("/templates", undefined, "a", pageOf)).toEqual({ appId: "a" });
   });
   it("leaves other targets and unset scope alone", () => {
     expect(navSearch("/messages/suppressions", undefined, "a", pageOf)).toBeUndefined();

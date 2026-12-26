@@ -7,6 +7,8 @@ import { brandDomain } from "../core/campaigns";
 import { consentPolicy } from "../shared/countries";
 import { HEALTH_OVERRIDE_KEY, HEALTH_OVERRIDE_MS, HEALTH_WINDOW_MS, type PauseReason, unhealthyReason } from "../core/reputation";
 import { withFooter } from "@relay/email/footer";
+import type { EmailValue } from "@foundry/editor/protocol";
+import { type CampaignEditState, campaignEditState, saveCampaignDraftRow, undoCampaignConversionRow } from "./campaign-drafts";
 import { campaignProblems, type CampaignProblem } from "../shared/campaign-problems";
 import { CHUNK_SIZE, ENQUEUE_BATCH } from "../core/campaign-run";
 import { contactValues, fillUnsubscribe, hasMergeToken, MERGE_SAMPLES, renderMerge, type MergeData } from "../shared/merge";
@@ -42,6 +44,21 @@ import { CLIENT_MIGRATIONS, migrate } from "./migrations";
 import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, updateMemberRow, updateListRow, type ImportResult, type ListInput } from "./lists";
 import { maskEmails } from "../core/mask-emails";
 import { createTemplateRow, deleteTemplateRow, getTemplateRow, listTemplateRows, templateOverrideRows, updateTemplateRow, type TemplateInput, type RenderedTemplate, type TemplateOverride } from "./templates";
+import {
+  getVersionRow,
+  listVersionRows,
+  publishDraftRow,
+  saveDraftRow,
+  saveVersionRow,
+  templateEditState,
+  type EmailDraft,
+  type PublishResult,
+  type RenderedDraft,
+  type TemplateEditState,
+  type TemplateVersion,
+  type TemplateVersionSummary,
+  type VersionReason,
+} from "./template-drafts";
 import { deleteWebhookRow, failDeliveryRow, listWebhookRows, toWebhookView, updateWebhookRow, type WebhookRow } from "./webhooks";
 import {
   audienceCallFor,
@@ -701,9 +718,59 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     this.ctx.storage.transactionSync(() => deleteTemplateRow(this.ctx.storage.sql, id));
   }
+  async templateEditState(workspaceId: string, id: string): Promise<TemplateEditState> {
+    await this.ready(workspaceId);
+    return templateEditState(this.ctx.storage.sql, id);
+  }
+  /** `keep` first saves what was there as a version, so a session or a conversion can be undone. */
+  async saveTemplateDraft(
+    workspaceId: string,
+    id: string,
+    input: { rev: number; draft: EmailDraft; keep?: VersionReason; by: string },
+  ): Promise<{ rev: number }> {
+    await this.ready(workspaceId);
+    const { sql } = this.ctx.storage;
+    return this.ctx.storage.transactionSync(() => {
+      if (input.keep) saveVersionRow(sql, id, input.keep, input.by);
+      return saveDraftRow(sql, id, input.rev, input.draft);
+    });
+  }
+  async publishTemplateDraft(
+    workspaceId: string,
+    id: string,
+    input: { rev: number; rendered: RenderedDraft; confirmed: string[]; by: string },
+    postalAddress: string | null,
+  ): Promise<PublishResult> {
+    await this.ready(workspaceId);
+    return this.ctx.storage.transactionSync(() => publishDraftRow(this.ctx.storage.sql, id, input, postalAddress));
+  }
+  async listTemplateVersions(workspaceId: string, id: string): Promise<TemplateVersionSummary[]> {
+    await this.ready(workspaceId);
+    return listVersionRows(this.ctx.storage.sql, id);
+  }
+  async getTemplateVersion(workspaceId: string, id: string, versionId: string): Promise<TemplateVersion> {
+    await this.ready(workspaceId);
+    return getVersionRow(this.ctx.storage.sql, id, versionId);
+  }
   async templateOverrides(workspaceId: string, appId: string): Promise<TemplateOverride[]> {
     await this.ready(workspaceId);
     return templateOverrideRows(this.ctx.storage.sql, appId);
+  }
+  async campaignEditState(workspaceId: string, id: string): Promise<CampaignEditState> {
+    await this.ready(workspaceId);
+    return campaignEditState(this.ctx.storage.sql, id);
+  }
+  async saveCampaignDraft(
+    workspaceId: string,
+    id: string,
+    input: { rev: number; value: EmailValue; rendered: RenderedDraft; converted: boolean },
+  ): Promise<{ rev: number }> {
+    await this.ready(workspaceId);
+    return this.ctx.storage.transactionSync(() => saveCampaignDraftRow(this.ctx.storage.sql, id, input));
+  }
+  async undoCampaignConversion(workspaceId: string, id: string, rev: number): Promise<{ rev: number }> {
+    await this.ready(workspaceId);
+    return this.ctx.storage.transactionSync(() => undoCampaignConversionRow(this.ctx.storage.sql, id, rev));
   }
   // The From's display name, for the footer. A campaign still schedules without it.
   private async senderName(workspaceId: string, from: string | null | undefined): Promise<string | null> {
@@ -733,7 +800,7 @@ export class ClientDO extends DurableObject<Env> {
       if (problems.length > 0) return { problems };
       const runSeq = row.runSeq + 1;
       this.ctx.storage.sql.exec(
-        "UPDATE campaign SET status = 'scheduled', scheduled_at = ?, run_seq = ?, postal_address = ?, html = ?, text = ?, cursor = NULL, recipients = 0, error = NULL, updated_at = ? WHERE id = ?",
+        "UPDATE campaign SET status = 'scheduled', scheduled_at = ?, run_seq = ?, postal_address = ?, sent_html = ?, sent_text = ?, cursor = NULL, recipients = 0, error = NULL, updated_at = ? WHERE id = ?",
         at,
         runSeq,
         postalAddress,
@@ -751,7 +818,7 @@ export class ClientDO extends DurableObject<Env> {
       const head = this.campaignHead(id);
       if (!head) throw new RelayError("not found");
       if (head.status !== "scheduled") throw new RelayError("campaign not scheduled");
-      this.ctx.storage.sql.exec("UPDATE campaign SET status = 'draft', scheduled_at = NULL, updated_at = ? WHERE id = ?", Date.now(), id);
+      this.ctx.storage.sql.exec("UPDATE campaign SET status = 'draft', scheduled_at = NULL, sent_html = NULL, sent_text = NULL, updated_at = ? WHERE id = ?", Date.now(), id);
     });
   }
   // Retries of the start step land here with status already sending, so they return go too.

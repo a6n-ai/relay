@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { coreDb } from "../db/core/client";
 import { address } from "../db/core/schema";
 import { securityDb } from "../db/security/client";
-import { app } from "../db/security/schema";
+import { app, user } from "../db/security/schema";
 import type { Env } from "../env";
 import type { Principal, KeyPrincipal } from "./principal";
 import { clientFor } from "../do/client";
@@ -30,6 +30,14 @@ export async function defaultSender(env: Env, p: AppPrincipal, stream: Stream): 
     : [];
   if (!found) throw new RelayError("no_default_sender");
   return found.email;
+}
+
+/** Where a test email goes: only ever the signed-in user's own address. */
+export async function ownEmail(env: Env, p: Principal): Promise<string> {
+  if (!p.userId) throw new RelayError("forbidden");
+  const [me] = await securityDb(env).select({ email: user.email }).from(user).where(eq(user.id, p.userId));
+  if (!me) throw new RelayError("forbidden");
+  return me.email;
 }
 
 export async function sendMessage(env: Env, p: AppPrincipal, input: Omit<SendInput, "appId">) {

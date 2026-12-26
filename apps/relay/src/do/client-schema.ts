@@ -312,6 +312,11 @@ export const campaign = sqliteTable(
     recipients: integer("recipients").notNull().default(0),
     error: text("error"),
     postalAddress: text("postal_address"),
+    content: text("content"),
+    rev: integer("rev").notNull().default(0),
+    undo: text("undo"),
+    sentHtml: text("sent_html"),
+    sentText: text("sent_text"),
     section: text("section"),
     tags: text("tags").notNull().default("[]"),
     queued: integer("queued").notNull().default(0),
@@ -351,6 +356,11 @@ export const template = sqliteTable(
     text: text("text").notNull().default(""),
     enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
     importRef: text("import_ref"),
+    content: text("content"),
+    draft: text("draft"),
+    rev: integer("rev").notNull().default(0),
+    publishedAt: integer("published_at"),
+    publishedVersionId: text("published_version_id"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
@@ -361,6 +371,21 @@ export const template = sqliteTable(
     uniqueIndex("template_import_ref").on(t.appId, t.importRef).where(sql`${t.importRef} IS NOT NULL`),
     index("template_app_created").on(t.appId, t.createdAt, t.id),
   ],
+);
+
+export const templateVersion = sqliteTable(
+  "template_version",
+  {
+    id: text("id").primaryKey(),
+    templateId: text("template_id").notNull(),
+    reason: text("reason").notNull(),
+    subject: text("subject").notNull(),
+    html: text("html"),
+    value: text("value"),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("template_version_template").on(t.templateId, t.createdAt)],
 );
 
 export const automation = sqliteTable(

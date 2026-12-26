@@ -102,7 +102,7 @@ describe("campaign, template, automation, list and import pages", { timeout: 60_
 
     for (const [path, heading, form] of [
       ["/campaigns/new", "New campaign", 'id="campaign-name"'],
-      ["/campaigns/templates/new", "New template", 'id="template-name"'],
+      ["/templates/new", "New template", 'id="template-name"'],
       ["/campaigns/automations/new", "New automation", 'id="automation-name"'],
       ["/lists/new", "New list", 'id="list-name"'],
     ] as const) {
@@ -153,7 +153,7 @@ describe("campaign, template, automation, list and import pages", { timeout: 60_
   it("sends an owner with no app to create one first", async () => {
     const cookie = await cookieFor("create-pages-t4-empty@example.com", "admin");
     await setActive(cookie, await createWorkspace(cookie, "Create Pages T4 Empty"));
-    for (const path of ["/campaigns/new", "/campaigns/templates/new", "/campaigns/automations/new", "/lists/new"]) {
+    for (const path of ["/campaigns/new", "/templates/new", "/campaigns/automations/new", "/lists/new"]) {
       expect(await (await get(path, cookie)).text(), path).toContain("Create an app first");
     }
   });

@@ -7,6 +7,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { DangerCard } from "../../components/page/danger-card";
 import { ContentFields, type ContentValue } from "../../components/campaigns/content-fields";
 import { PageDenied } from "../../components/page/page-denied";
+import { TemplateEditor } from "../../components/templates/template-editor";
 import { orMissing } from "../../components/lib/scoped-load";
 import { FixedField } from "../../components/form/fixed-field";
 import { NameField, TextField } from "../../components/form/text-field";
@@ -16,7 +17,7 @@ import { Hint } from "../../components/form/text";
 import { PageHeader } from "../../components/shell/page-header";
 import { UnsavedGuard } from "../../components/page/unsaved-guard";
 import { useCan } from "../../components/lib/use-can";
-import { deleteTemplateFn, fetchTemplate, updateTemplateFn } from "../../console/templates.fns";
+import { deleteTemplateFn, openTemplateEditorFn, updateTemplateFn } from "../../console/templates.fns";
 import { FormError, FormPanel, FormBody } from "../../components/form/form-parts";
 import { FormSkeleton } from "../../components/page/page-skeleton";
 import { type TemplateView } from "../../shared/views";
@@ -26,15 +27,17 @@ import { useSubmit } from "../../components/lib/use-submit";
 import { confirmAction } from "../../components/lib/run-action";
 import type { Crumb } from "../../components/shell/page-header";
 
-export const Route = createFileRoute("/_app/campaigns_/templates_/$templateId")({
-  loader: ({ params }) => orMissing(fetchTemplate({ data: { id: params.templateId } })),
-  pendingComponent: () => <FormSkeleton crumbs={[{ label: "Campaigns", to: "/campaigns" }, { label: "Templates", to: "/campaigns/templates" }, { label: "Template" }]} cards={2} action />,
+export const Route = createFileRoute("/_app/templates_/$templateId")({
+  loader: ({ params }) => orMissing(openTemplateEditorFn({ data: { id: params.templateId } })),
+  // The editor starts from this data and saves against its revision, so an earlier copy must never be shown first.
+  gcTime: 0,
+  preload: false,
+  pendingComponent: () => <FormSkeleton crumbs={[{ label: "Templates", to: "/templates" }, { label: "Template" }]} cards={2} action />,
   component: TemplatePage,
 });
 
 const crumbs = (appId: string | undefined, label: string): Crumb[] => [
-  { label: "Campaigns", to: "/campaigns", search: { appId } },
-  { label: "Templates", to: "/campaigns/templates", search: { appId } },
+  { label: "Templates", to: "/templates", search: { appId } },
   { label },
 ];
 
@@ -43,13 +46,28 @@ function TemplatePage() {
   const page = Route.useLoaderData();
   const { shell } = Route.useRouteContext();
   const canWrite = useCan({ template: ["write"] });
+  const router = useRouter();
+  const [reloads, setReloads] = useState(0);
+  const [outdated, setOutdated] = useState<typeof page | null>(null);
+  // Restart the editor only once the new data is here; the old data would bring the old revision back.
+  if (outdated && page !== outdated) {
+    setOutdated(null);
+    setReloads(reloads + 1);
+  }
   if (!page) {
     return <PageDenied crumbs={crumbs(appId, "Template")} />;
   }
   if ("missing" in page) {
     return <PageDenied crumbs={crumbs(appId, "Template")} reason="not-found" label="Template not found" />;
   }
-  return <TemplateForm template={page} canWrite={canWrite} appName={appName(shell.apps, page.appId, "—")} />;
+  const { template } = page;
+  // A template tied to an app event keeps its form: the app adds its own content around the intro.
+  if (template.event !== null) return <TemplateForm key={template.id} template={template} canWrite={canWrite} appName={appName(shell.apps, template.appId, "—")} />;
+  const reload = () => {
+    setOutdated(page);
+    void router.invalidate();
+  };
+  return <TemplateEditor key={`${template.id}:${reloads}`} opened={page} crumbs={crumbs(template.appId, template.name)} canWrite={canWrite} onReload={reload} />;
 }
 
 function TemplateForm({ template, canWrite, appName }: { template: TemplateView; canWrite: boolean; appName: string }) {
@@ -91,7 +109,7 @@ function TemplateForm({ template, canWrite, appName }: { template: TemplateView;
   async function remove() {
     await confirmAction(() => deleteTemplateFn({ data: { id: template.id } }), "Template deleted", () => {
       leaving.current = true;
-      return navigate({ to: "/campaigns/templates", search: { appId: template.appId } });
+      return navigate({ to: "/templates", search: { appId: template.appId } });
     });
   }
 

@@ -3,6 +3,7 @@ import type { CampaignRunParams } from "./core/campaign-run";
 import type { InboundJob, SendJob, WebhookJob } from "./core/jobs";
 import type { OpsParams } from "./core/ops-params";
 import type { SesEventJob } from "./core/ses-events";
+import type { EditorBinding } from "@foundry/editor/server";
 import type { ClientDO } from "./do/client-do";
 
 // Ambient, so the ClientDO type does not make env.ts and the files ClientDO imports a cycle.
@@ -11,10 +12,12 @@ declare global {
   namespace Cloudflare {
     interface Env {
       ASSETS: Fetcher;
+      EDITOR: EditorBinding;
       SECURITY_DB: D1Database;
       CORE_DB: D1Database;
       CLIENT: DurableObjectNamespace<ClientDO>;
       MAIL: R2Bucket;
+      IMAGES: R2Bucket;
       SEND: Queue<SendJob>;
       SES_EVENTS: Queue<SesEventJob>;
       INBOUND: Queue<InboundJob>;

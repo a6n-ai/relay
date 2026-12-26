@@ -51,11 +51,27 @@ describe("templates console", () => {
 });
 
 describe("template page", () => {
+  it("opens a template in the editor, and sends the old address to the new one", async () => {
+    const { owner, cookie } = await workspaceFor("tpl-editor-page@example.com", "Tpl Editor Page Co");
+    const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
+    const made = await createTemplate(env, owner, appId, { name: "Menu" });
+    const html = await (await SELF.fetch(`${ORIGIN}/templates/${made.id}`, { headers: { cookie } })).text();
+    expect(html).toContain("Publish template");
+    // Nothing is live yet in a new, empty template.
+    expect(html).toContain(">Draft<");
+    expect(html).not.toContain(">Live<");
+    for (const [from, to] of [[`/campaigns/templates/${made.id}?appId=${appId}`, `/templates/${made.id}?appId=${appId}`], ["/campaigns/templates", "/templates"], ["/campaigns/templates/new", "/templates/new"]]) {
+      const old = await SELF.fetch(`${ORIGIN}${from}`, { headers: { cookie }, redirect: "manual" });
+      expect(old.status).toBe(307);
+      expect(new URL(old.headers.get("location")!, ORIGIN).pathname + new URL(old.headers.get("location")!, ORIGIN).search).toBe(to);
+    }
+  });
+
   it("keeps Intro and Enabled in the content fieldset and Save in the title row", async () => {
     const { owner, cookie } = await workspaceFor("tpl-page@example.com", "Tpl Page Co");
     const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
-    const made = await createTemplate(env, owner, appId, { name: "Welcome", subject: "Hello {{data.plan}}", html: "<p>Hi</p>" });
-    const html = await (await SELF.fetch(`${ORIGIN}/campaigns/templates/${made.id}`, { headers: { cookie } })).text();
+    const made = await createTemplate(env, owner, appId, { name: "Welcome", event: "welcome", subject: "Hello {{data.plan}}", html: "<p>Hi</p>" });
+    const html = await (await SELF.fetch(`${ORIGIN}/templates/${made.id}`, { headers: { cookie } })).text();
     expect(html).not.toMatch(/data-slot="fieldset-title"[^>]*>\s*<h3[^>]*>(Intro|Enabled)</);
     const actions = html.indexOf('data-slot="page-actions"');
     expect(actions).toBeGreaterThan(-1);

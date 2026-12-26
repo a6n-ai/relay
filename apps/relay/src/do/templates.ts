@@ -29,8 +29,8 @@ export function createTemplateRow(sql: SqlStorage, appId: string, input: Templat
   const id = newId("tpl");
   const now = Date.now();
   sql.exec(
-    `INSERT INTO template (id, app_id, name, event, locale, subject, intro, html, text, enabled, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO template (id, app_id, name, event, locale, subject, intro, html, text, enabled, created_at, updated_at, published_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
     appId,
     input.name,
@@ -41,6 +41,7 @@ export function createTemplateRow(sql: SqlStorage, appId: string, input: Templat
     input.html ?? "",
     input.text ?? "",
     (input.enabled ?? true) ? 1 : 0,
+    now,
     now,
     now,
   );
@@ -68,12 +69,58 @@ export function listTemplateRows(sql: SqlStorage, cursor?: string, appId?: strin
   return { rows: page.map(view), nextCursor };
 }
 
+function keepReplaced(sql: SqlStorage, id: string): void {
+  const row = sql
+    .exec<{ subject: string; html: string; content: string | null; draft: string | null; versionId: string | null }>(
+      "SELECT subject, html, content, draft, published_version_id AS versionId FROM template WHERE id = ?",
+      id,
+    )
+    .one();
+  const keep = (subject: string, html: string | null, value: string | null) =>
+    sql.exec(
+      "INSERT INTO template_version (id, template_id, reason, subject, html, value, created_by, created_at) VALUES (?, ?, 'replaced', ?, ?, ?, 'api', ?)",
+      newId("tpv"),
+      id,
+      subject,
+      html,
+      value,
+      Date.now(),
+    );
+  // A published version is already in the history.
+  if (row.versionId === null && row.html !== "") keep(row.subject, row.html, null);
+  if (row.draft !== null) keep((JSON.parse(row.draft) as { subject: string }).subject, null, row.draft);
+  pruneVersions(sql, id);
+}
+
+const VERSIONS_KEPT = 50;
+
+/** The live version is kept however old it is. */
+export function pruneVersions(sql: SqlStorage, id: string): void {
+  sql.exec(
+    `DELETE FROM template_version WHERE template_id = ?1
+       AND id IS NOT (SELECT published_version_id FROM template WHERE id = ?1)
+       AND id NOT IN (SELECT id FROM template_version WHERE template_id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT ?2)`,
+    id,
+    VERSIONS_KEPT,
+  );
+}
+
 export function updateTemplateRow(sql: SqlStorage, id: string, patch: Partial<TemplateInput>): TemplateView {
   const current = getTemplateRow(sql, id);
   if (!current) throw new RelayError("not found");
   const defined = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
   const next = { ...current, ...defined } as TemplateView;
   if (next.event !== null && eventTaken(sql, current.appId, next.event, next.locale, id)) throw new RelayError("template event taken");
+  // Writing the email itself goes live at once and replaces what the editor held, so that is kept as versions first.
+  const rewritten = next.subject !== current.subject || next.html !== current.html || next.text !== current.text;
+  if (rewritten) {
+    keepReplaced(sql, id);
+    sql.exec(
+      "UPDATE template SET content = NULL, draft = NULL, rev = rev + 1, published_at = ?, published_version_id = NULL WHERE id = ?",
+      Date.now(),
+      id,
+    );
+  }
   sql.exec(
     `UPDATE template SET name = ?, event = ?, locale = ?, subject = ?, intro = ?, html = ?, text = ?, enabled = ?, updated_at = ? WHERE id = ?`,
     next.name,
@@ -94,6 +141,7 @@ export function updateTemplateRow(sql: SqlStorage, id: string, patch: Partial<Te
 export function deleteTemplateRow(sql: SqlStorage, id: string): void {
   if (sql.exec("SELECT id FROM template WHERE id = ?", id).toArray().length === 0) throw new RelayError("not found");
   if (sql.exec("SELECT id FROM automation WHERE template_id = ? LIMIT 1", id).toArray().length > 0) throw new RelayError("template in use");
+  sql.exec("DELETE FROM template_version WHERE template_id = ?", id);
   sql.exec("DELETE FROM template WHERE id = ?", id);
 }
 

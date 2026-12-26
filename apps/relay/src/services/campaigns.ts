@@ -1,11 +1,8 @@
 import { loadWorkspaceLimits } from "../core/limits";
 import { describeError } from "../core/log";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { decodeCursor } from "../core/cursor";
 import { getWorkspaceProfile, updateWorkspaceProfile } from "../core/workspace-profile";
-import { securityDb } from "../db/security/client";
-import { user as securityUser } from "../db/security/schema";
 import type { CampaignPatch, CampaignSummary } from "../do/campaigns";
 import { clientFor } from "../do/client";
 import type { SendResult } from "../do/types";
@@ -17,7 +14,7 @@ import { unknownMergeFields } from "../shared/merge";
 import { type AudiencePreview, type CampaignStats, type CampaignView, type ListView } from "../shared/views";
 import { startCampaignRun, stopRun, verifiedSenders } from "./campaign-run";
 import { refreshWorkspaceLimits } from "./limits";
-import { defaultSender } from "./messages";
+import { defaultSender, ownEmail } from "./messages";
 import { audit, owned, type KeyPrincipal, type Principal } from "./principal";
 import { ownApp, ownWritableApp } from "./apps";
 import { campaignListInput, type campaignCreateInput } from "./schemas";
@@ -190,11 +187,9 @@ export async function cancelCampaign(env: Env, p: Principal, id: string): Promis
 
 // The test goes only to the signed-in user's own address; the request names no recipient.
 export async function testSendCampaign(env: Env, p: Principal, id: string): Promise<SendResult> {
-  if (!p.userId) throw new RelayError("forbidden");
-  const [me] = await securityDb(env).select({ email: securityUser.email }).from(securityUser).where(eq(securityUser.id, p.userId));
-  if (!me) throw new RelayError("forbidden");
+  const to = await ownEmail(env, p);
   const profile = await getWorkspaceProfile(env, p.workspaceId);
-  const result = await clientFor(env, p.workspaceId).testSendCampaign(p.workspaceId, id, me.email, profile.physicalAddress ?? null);
+  const result = await clientFor(env, p.workspaceId).testSendCampaign(p.workspaceId, id, to, profile.physicalAddress ?? null);
   await audit(env, p, "campaign.test", id);
   return result;
 }

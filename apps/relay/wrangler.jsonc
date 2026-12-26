@@ -47,7 +47,11 @@
     "bindings": [{ "name": "CLIENT", "class_name": "ClientDO" }],
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ClientDO"] }],
-  "r2_buckets": [{ "binding": "MAIL", "bucket_name": "relay-mail" }],
+  "r2_buckets": [
+    { "binding": "MAIL", "bucket_name": "relay-mail" },
+    // Images inside emails, served publicly at /i/<name>. Never put private mail here.
+    { "binding": "IMAGES", "bucket_name": "relay-assets" },
+  ],
   "queues": {
     "producers": [
       { "binding": "SEND", "queue": "relay-send" },
@@ -118,6 +122,8 @@
   },
   // Client audience entrypoints. Only a platform admin can point an app's audience hook at one.
   "services": [
+    // foundry/services/editor. It must be deployed before a Relay version that binds it.
+    { "binding": "EDITOR", "service": "editor" },
     { "binding": "TIFFIN_AUDIENCE", "service": "tiffin-grab", "entrypoint": "RelayAudience" },
     { "binding": "GHARKA_AUDIENCE", "service": "gharka", "entrypoint": "RelayAudience" },
   ],

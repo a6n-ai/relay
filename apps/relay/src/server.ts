@@ -1,3 +1,4 @@
+import { forwardEditor } from "@foundry/editor/server";
 import { env } from "cloudflare:workers";
 import handler from "@tanstack/react-start/server-entry";
 import { DOCS_404_PATH, isDocsMiss } from "./docs-404";
@@ -17,8 +18,11 @@ export { RelayRpc } from "./rpc/relay-rpc";
 async function fetchWithDocs404(...args: Parameters<typeof handler.fetch>): Promise<Response> {
   // AI clients find the sign-in server at these fixed addresses, which sit outside /api/auth.
   if (new URL((args[0] as Request).url).pathname.startsWith("/.well-known/oauth-")) return createAuth(env).handler(args[0] as Request);
-  const res = await handler.fetch(...args);
   const request = args[0] as Request;
+  // The editor is its own Worker, served from this address so the console can frame it.
+  const editor = forwardEditor(request, env.EDITOR);
+  if (editor) return editor;
+  const res = await handler.fetch(...args);
   if (!isDocsMiss(new URL(request.url).pathname, res.status)) return res;
   const page = await env.ASSETS.fetch(new URL(DOCS_404_PATH, request.url));
   return page.status === 200 ? new Response(page.body, { status: 404, headers: page.headers }) : res;
