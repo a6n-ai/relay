@@ -41,47 +41,159 @@
 	opacity: 1;
 }
 /* Sidebar */
-.scene .sc-side {
+.scene .sc-app {
 	display: grid;
-	gap: 2px;
-	padding: 8px 10px;
+	grid-template-columns: 206px minmax(0, 1fr);
+	height: 500px;
+}
+/* The console's page is a rounded panel beside the sidebar. */
+.scene .sc-main {
+	min-width: 0;
+	margin: 8px 8px 8px 0;
+	overflow: hidden;
+	border-radius: 12px;
+	box-shadow: inset 0 0 0 1px var(--rule);
+}
+.scene .ss-stage[data-layout='compact'] .sc-app {
+	display: block;
+	height: 100%;
+}
+.scene .ss-stage[data-layout='compact'] .sc-main {
+	height: 100%;
+	margin: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+.scene .sc-side {
+	display: flex;
+	flex-direction: column;
+	height: 500px;
+	padding: 8px 10px 6px;
 	font-size: 13px;
+}
+.scene .sc-side svg {
+	flex: none;
+	width: 15px;
+	height: 15px;
+	stroke-width: 1.75;
 }
 .scene .sc-org {
 	display: flex;
 	align-items: center;
-	gap: 9px;
-	padding: 4px 8px 14px;
-	font-weight: 500;
+	gap: 8px;
+	height: 44px;
+	padding: 0 8px;
+	border-radius: 6px;
+	background: var(--raised);
+}
+.scene .sc-org-name {
+	display: grid;
+	flex: 1;
+	gap: 1px;
+	justify-items: start;
+	line-height: 1.3;
+}
+.scene .sc-role {
+	padding: 1px 7px;
+	border-radius: 99px;
+	background: color-mix(in oklab, var(--ink) 16%, var(--ground));
+	font-size: 10px;
 }
 .scene .sc-tile {
 	display: grid;
 	place-items: center;
-	width: 22px;
-	height: 22px;
+	width: 24px;
+	height: 24px;
 	border-radius: 5px;
 	background: var(--ink);
 	color: var(--ground);
+	font-size: 11px;
+	font-weight: 500;
+}
+.scene :is(.sc-find, .sc-pick) {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 32px;
+	padding: 0 8px;
+	border-radius: 6px;
+	box-shadow: inset 0 0 0 1px var(--rule);
+}
+.scene .sc-find {
+	margin-top: 8px;
+	color: var(--quiet);
+}
+.scene .sc-find kbd {
+	margin-left: auto;
+	padding: 2px 6px;
+	border-radius: 4px;
+	background: var(--raised);
+	font: inherit;
 	font-size: 10px;
-	font-weight: 600;
+}
+.scene .sc-pick {
+	margin-block: 8px 6px;
+	background: color-mix(in oklab, var(--ink) 6%, var(--ground));
+}
+.scene .sc-pick svg:last-child {
+	margin-left: auto;
+}
+.scene .sc-back {
+	margin-top: 6px;
+}
+.scene .sc-back + .sc-pick {
+	position: relative;
+	margin-top: 15px;
+}
+.scene .sc-back + .sc-pick::before {
+	position: absolute;
+	inset: -8px 0 auto;
+	height: 1px;
+	background: var(--rule);
+	content: '';
+}
+.scene .sc-group + .sc-group {
+	margin-top: 7px;
+	padding-top: 7px;
+	border-top: 1px solid var(--rule);
 }
 .scene .sc-nav {
 	display: flex;
 	align-items: center;
 	gap: 9px;
-	height: 32px;
+	height: 31px;
 	padding: 0 8px;
 	border-radius: 6px;
-	color: var(--quiet);
 }
 .scene .sc-nav[data-on] {
 	background: var(--raised);
-	color: var(--ink);
 }
-.scene .sc-nav svg {
-	width: 15px;
-	height: 15px;
-	stroke-width: 1.75;
+.scene .sc-count {
+	margin-left: auto;
+	font-size: 12px;
+}
+.scene .sc-account {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: auto;
+	padding: 6px 8px;
+	font-size: 12px;
+	white-space: nowrap;
+}
+.scene .sc-account span {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: var(--raised);
+	color: var(--quiet);
+	font-size: 10px;
+}
+.scene .sc-account svg {
+	margin-left: auto;
 }
 .scene .sc-who {
 	overflow: hidden;

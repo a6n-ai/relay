@@ -88,77 +88,82 @@ export function SentScene({ still, onEnd }: SceneProps) {
       className="scene sent-scene"
     >
       {(s, _rect, layout) => (
-        <Window url="relay.a6n.ai/messages" className="sc-win" sidebarWidth={188} sidebar={layout === 'compact' ? undefined : <Side on="Sent" />}>
-          <div className="sc-pane">
-            <div className="sc-view" data-on={!s.open || undefined} style={{ ['--off' as string]: '-24px' }}>
-              <div className="sc-head">
-                <div className="sc-title">Sent</div>
-                <div className="sc-search" data-target="search" data-cursor="ibeam" data-focus={s.focus || undefined}>
-                  <Search />
-                  <span className="sc-hint" data-on={(!s.focus && !s.q) || undefined}>
-                    From or to address
-                  </span>
-                  <span>{s.q}</span>
-                  {s.focus && <span className="sc-caret" />}
-                </div>
-              </div>
-              {ROWS.map(([who, subject, status, when], i) => (
-                <Collapse key={i} open={who.startsWith(s.q)}>
-                  <div className="sc-row" data-target={i === PICK ? 'pick' : undefined} data-cursor={i === PICK ? 'pointer' : undefined}>
-                    <span className="sc-who">{who}</span>
-                    <span className="sc-subject">{subject}</span>
-                    <span className="sc-status" data-s={status}>
-                      <CircleCheck />
-                      {status}
-                    </span>
-                    <span className="sc-when">{when}</span>
+        <Window url="relay.a6n.ai/messages" className="sc-win">
+          <div className="sc-app">
+            {layout === 'wide' && <Side on="Sent" />}
+            <div className="sc-main">
+              <div className="sc-pane">
+                <div className="sc-view" data-on={!s.open || undefined} style={{ ['--off' as string]: '-24px' }}>
+                  <div className="sc-head">
+                    <div className="sc-title">Sent</div>
+                    <div className="sc-search" data-target="search" data-cursor="ibeam" data-focus={s.focus || undefined}>
+                      <Search />
+                      <span className="sc-hint" data-on={(!s.focus && !s.q) || undefined}>
+                        From or to address
+                      </span>
+                      <span>{s.q}</span>
+                      {s.focus && <span className="sc-caret" />}
+                    </div>
                   </div>
-                </Collapse>
-              ))}
-            </div>
-            <div className="sc-view" data-on={s.open || undefined} style={{ ['--off' as string]: '24px' }}>
-              <div className="sc-crumb">
-                <ChevronLeft />
-                Sent
-              </div>
-              <div className="sc-subject-line">Your receipt for order 4185</div>
-              <div className="sc-message">
-                <div className="sc-letter">
-                  <b>Thanks for your order, Mia</b>
-                  We’re packing it now and will write again when it ships.
-                  <div className="sc-item">
-                    <span>Desk lamp, brass</span>
-                    <span>€84.00</span>
-                  </div>
-                  <div className="sc-item">
-                    <span>Delivery</span>
-                    <span>€6.00</span>
-                  </div>
-                  <div className="sc-item" data-total>
-                    <span>Total</span>
-                    <span>€90.00</span>
-                  </div>
-                  <span className="sc-track">Track your order</span>
-                </div>
-                <div className="sc-facts">
-                  <div className="sc-answer" data-target="answer">
-                    <CircleCheck />
-                    Opened
-                  </div>
-                  <div className="sc-to">by mia@harbor.test</div>
-                  <div className="sc-events">
-                    {EVENTS.map(([label, at], i) => (
-                      <div key={label} className="sc-event" data-in={s.events > i || undefined}>
-                        <span>{label}</span>
-                        <span>{at}</span>
+                  {ROWS.map(([who, subject, status, when], i) => (
+                    <Collapse key={i} open={who.startsWith(s.q)}>
+                      <div className="sc-row" data-target={i === PICK ? 'pick' : undefined} data-cursor={i === PICK ? 'pointer' : undefined}>
+                        <span className="sc-who">{who}</span>
+                        <span className="sc-subject">{subject}</span>
+                        <span className="sc-status" data-s={status}>
+                          <CircleCheck />
+                          {status}
+                        </span>
+                        <span className="sc-when">{when}</span>
                       </div>
-                    ))}
+                    </Collapse>
+                  ))}
+                </div>
+                <div className="sc-view" data-on={s.open || undefined} style={{ ['--off' as string]: '24px' }}>
+                  <div className="sc-crumb">
+                    <ChevronLeft />
+                    Sent
                   </div>
-                  <div className="sc-from">
-                    <span className="sc-faint">From</span>
-                    <span>orders@northwind.test</span>
-                    <span className="sc-faint">App</span>
-                    <span>Shop</span>
+                  <div className="sc-subject-line">Your receipt for order 4185</div>
+                  <div className="sc-message">
+                    <div className="sc-letter">
+                      <b>Thanks for your order, Mia</b>
+                      We’re packing it now and will write again when it ships.
+                      <div className="sc-item">
+                        <span>Desk lamp, brass</span>
+                        <span>€84.00</span>
+                      </div>
+                      <div className="sc-item">
+                        <span>Delivery</span>
+                        <span>€6.00</span>
+                      </div>
+                      <div className="sc-item" data-total>
+                        <span>Total</span>
+                        <span>€90.00</span>
+                      </div>
+                      <span className="sc-track">Track your order</span>
+                    </div>
+                    <div className="sc-facts">
+                      <div className="sc-answer" data-target="answer">
+                        <CircleCheck />
+                        Opened
+                      </div>
+                      <div className="sc-to">by mia@harbor.test</div>
+                      <div className="sc-events">
+                        {EVENTS.map(([label, at], i) => (
+                          <div key={label} className="sc-event" data-in={s.events > i || undefined}>
+                            <span>{label}</span>
+                            <span>{at}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="sc-from">
+                        <span className="sc-faint">From</span>
+                        <span>orders@northwind.test</span>
+                        <span className="sc-faint">App</span>
+                        <span>Shop</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

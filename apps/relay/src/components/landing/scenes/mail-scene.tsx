@@ -70,72 +70,77 @@ export function MailScene({ still, onEnd }: SceneProps) {
       className="scene mail-scene"
     >
       {(s, _rect, layout) => (
-        <Window url="relay.a6n.ai/mail" className="sc-win" sidebarWidth={176} sidebar={layout === 'compact' ? undefined : <Side on="Inbox" />}>
-          <div className="sc-mail">
-            <div className="sc-threads">
-              <div className="sc-box">
-                <Mail />
-                support@northwind.test
-              </div>
-              <div className="sc-thread" data-on>
-                <div className="sc-line">
-                  <span className="sc-who">Mia Laurent</span>
-                  <span>{s.sent ? '10:58' : '10:39'}</span>
-                </div>
-                <div className="sc-preview">
-                  <span data-on={!s.sent || undefined}>Can you send it to 12 Quay Street?</span>
-                  <span data-on={(s.sent && !s.thanks) || undefined}>You: {REPLY}</span>
-                  <span data-on={s.thanks || undefined}>{THANKS}</span>
-                </div>
-              </div>
-              {OTHERS.map(([who, line, at]) => (
-                <div key={who} className="sc-thread">
-                  <div className="sc-line">
-                    <span className="sc-who">{who}</span>
-                    <span>{at}</span>
+        <Window url="relay.a6n.ai/mail" className="sc-win">
+          <div className="sc-app">
+            {layout === 'wide' && <Side on="Inbox" />}
+            <div className="sc-main">
+              <div className="sc-mail">
+                <div className="sc-threads">
+                  <div className="sc-box">
+                    <Mail />
+                    support@northwind.test
                   </div>
-                  <div className="sc-preview">
-                    <span data-on>{line}</span>
+                  <div className="sc-thread" data-on>
+                    <div className="sc-line">
+                      <span className="sc-who">Mia Laurent</span>
+                      <span>{s.sent ? '10:58' : '10:39'}</span>
+                    </div>
+                    <div className="sc-preview">
+                      <span data-on={!s.sent || undefined}>Can you send it to 12 Quay Street?</span>
+                      <span data-on={(s.sent && !s.thanks) || undefined}>You: {REPLY}</span>
+                      <span data-on={s.thanks || undefined}>{THANKS}</span>
+                    </div>
                   </div>
+                  {OTHERS.map(([who, line, at]) => (
+                    <div key={who} className="sc-thread">
+                      <div className="sc-line">
+                        <span className="sc-who">{who}</span>
+                        <span>{at}</span>
+                      </div>
+                      <div className="sc-preview">
+                        <span data-on>{line}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <div className="sc-talk">
-              <header>
-                <span className="sc-who">Can I change the delivery address?</span>
-                {layout === 'wide' && <span className="sc-faint">mia@harbor.test</span>}
-              </header>
-              <div className="sc-feed">
-                <div className="sc-say">
-                  <p>Hello, I typed my old address. Can you send order 4185 to 12 Quay Street instead?</p>
-                  <span className="sc-by">Mia Laurent, 10:39</span>
-                </div>
-                <Collapse open={s.sent} reveal="drop" from="below">
-                  <div className="sc-say" data-mine>
-                    <p>{REPLY}</p>
-                    <span className="sc-by">You, 10:58</span>
+                <div className="sc-talk">
+                  <header>
+                    <span className="sc-who">Can I change the delivery address?</span>
+                    {layout === 'wide' && <span className="sc-faint">mia@harbor.test</span>}
+                  </header>
+                  <div className="sc-feed">
+                    <div className="sc-say">
+                      <p>Hello, I typed my old address. Can you send order 4185 to 12 Quay Street instead?</p>
+                      <span className="sc-by">Mia Laurent, 10:39</span>
+                    </div>
+                    <Collapse open={s.sent} reveal="drop" from="below">
+                      <div className="sc-say" data-mine>
+                        <p>{REPLY}</p>
+                        <span className="sc-by">You, 10:58</span>
+                      </div>
+                    </Collapse>
+                    <Collapse open={s.thanks} reveal="drop" from="below">
+                      <div className="sc-say">
+                        <p>{THANKS}</p>
+                        <span className="sc-by">Mia Laurent, 10:58</span>
+                      </div>
+                    </Collapse>
                   </div>
-                </Collapse>
-                <Collapse open={s.thanks} reveal="drop" from="below">
-                  <div className="sc-say">
-                    <p>{THANKS}</p>
-                    <span className="sc-by">Mia Laurent, 10:58</span>
+                  <div className="sc-composer" data-focus={s.focus || undefined}>
+                    <div className="sc-draft" data-target="draft" data-cursor="ibeam">
+                      <span className="sc-hint" data-on={(!s.focus && !s.draft) || undefined}>
+                        Write a reply
+                      </span>
+                      {s.draft}
+                      {s.focus && <span className="sc-caret" />}
+                    </div>
+                    <div className="sc-foot">
+                      <span>From support@northwind.test</span>
+                      <span className="sc-send" data-target="send" data-cursor="pointer" data-ready={s.draft ? '' : undefined}>
+                        Send reply
+                      </span>
+                    </div>
                   </div>
-                </Collapse>
-              </div>
-              <div className="sc-composer" data-focus={s.focus || undefined}>
-                <div className="sc-draft" data-target="draft" data-cursor="ibeam">
-                  <span className="sc-hint" data-on={(!s.focus && !s.draft) || undefined}>
-                    Write a reply
-                  </span>
-                  {s.draft}
-                  {s.focus && <span className="sc-caret" />}
-                </div>
-                <div className="sc-foot">
-                  <span>From support@northwind.test</span>
-                  <span className="sc-send" data-target="send" data-cursor="pointer" data-ready={s.draft ? '' : undefined}>
-                    Send reply
-                  </span>
                 </div>
               </div>
             </div>

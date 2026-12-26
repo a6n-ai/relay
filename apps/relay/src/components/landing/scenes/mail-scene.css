@@ -1,6 +1,6 @@
 .mail-scene .sc-mail {
 	display: grid;
-	grid-template-columns: 252px minmax(0, 1fr);
+	grid-template-columns: 238px minmax(0, 1fr);
 	height: 100%;
 }
 .mail-scene .sc-threads {
@@ -61,7 +61,7 @@
 .mail-scene .sc-talk {
 	display: grid;
 	grid-template-rows: 56px minmax(0, 1fr) auto;
-	height: 499px;
+	height: 484px;
 }
 .mail-scene .sc-talk header {
 	display: flex;

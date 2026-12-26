@@ -298,21 +298,51 @@
 	}
 
 	/* The story. The room takes the full color of what just happened, and one record gathers every line. */
+	/* Each chapter has its own sky: three colors, light at the top, the status color at the foot. */
 	.story {
+		--sky: #b7a4f2;
+		--mid: #f2b0a0;
 		--room: #f0b647;
 		--ink: #14100a;
-		padding-block: var(--sp-section);
+		position: relative;
+		isolation: isolate;
+		overflow: clip;
 		background: var(--room);
 		color: var(--ink);
-		transition: background-color 700ms var(--settle);
+		transition:
+			--sky 900ms var(--settle),
+			--mid 900ms var(--settle),
+			--room 900ms var(--settle);
+	}
+	/* One screen tall and stuck to the window, so the whole sky is in view all the way down. */
+	.story::before {
+		position: sticky;
+		top: 0;
+		z-index: -1;
+		display: block;
+		height: 100lvh;
+		margin-bottom: -100lvh;
+		background:
+			radial-gradient(70% 80% at 88% 8%, color-mix(in oklab, var(--sky) 45%, white), transparent 70%),
+			linear-gradient(168deg in oklab, var(--sky), var(--mid) 48%, var(--room) 88%);
+		content: '';
+	}
+	.story > * {
+		padding-block: var(--sp-section);
 	}
 	.story[data-chapter='delivered'] {
+		--sky: #94a2f0;
+		--mid: #7cc7dc;
 		--room: #45d196;
 	}
 	.story[data-chapter='reply'] {
+		--sky: #99a0f0;
+		--mid: #cda8f1;
 		--room: #ff7a47;
 	}
 	.story[data-chapter='failed'] {
+		--sky: #c9a6f0;
+		--mid: #f59ab4;
 		--room: #ff7b70;
 	}
 	.reel {
@@ -798,4 +828,20 @@
 	from {
 		transform: translate3d(0, -2.5rem, 0) rotate(-2deg);
 	}
+}
+/* Registered so a chapter's colors can fade into the next one's. */
+@property --sky {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #b7a4f2;
+}
+@property --mid {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #f2b0a0;
+}
+@property --room {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #f0b647;
 }
