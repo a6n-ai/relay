@@ -32,6 +32,24 @@ Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in `.dev.vars` for anything 
 
 Checks: `pnpm typecheck` and `pnpm test`.
 
+## Webhooks
+
+Add a webhook per app, in the console or with `POST /api/v1/webhooks` (`url`, `events`). Events:
+
+| Event | When | `data` |
+| --- | --- | --- |
+| `mailbox.received` | A letter arrives in an inbox | the message |
+| `message.bounced` | Amazon SES reports a bounce, once per message | `messageId`, `from`, `to`, `subject`, `idempotencyKey`, `campaignId`, `bounceType`, `recipients`, `occurredAt` |
+| `message.complained` | A recipient marks the message as spam, once per message | the same fields; `bounceType` is null |
+
+Each request body is `{"id","type","createdAt","data"}` and is signed with the webhook's secret. Personal mailboxes send no events.
+
+## Holds and blocks
+
+Marketing sends stop for a workspace when recent bounces pass 5% or spam reports pass 0.1% (200 messages minimum), for campaigns and API sends alike. The API answers with `bounce_rate_high` or `complaint_rate_high`. Transactional and tracked mail keeps flowing.
+
+In a workspace with several apps, an API key can lift only blocks its own app created. Older blocks, blocks added by the team and blocks created by two apps get `403`; lift them in the console.
+
 ## Deploy
 
 Push to `main` runs [`deploy-relay.yml`](.github/workflows/deploy-relay.yml): typecheck, test, build, D1 migrations, then `wrangler deploy` of the Worker `relay` at `https://relay.a6n.ai`. Set the repo variable `RELAY_DEPLOY` to `0` to pause deploys.

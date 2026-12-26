@@ -336,6 +336,8 @@ MAIL_THREADS,
 THREAD_SUMMARY,
 CAMPAIGN_LABELS,
 CUSTOMER_LABELS,
+// Which app a block came from; NULL for older rows and ones added by the team.
+"ALTER TABLE suppression ADD COLUMN app_id TEXT;",
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.

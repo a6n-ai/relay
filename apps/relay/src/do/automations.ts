@@ -225,6 +225,8 @@ function sendRefusal(err: unknown): { defer: true } | { skip: string } {
     case "daily_limit":
     case "limits unavailable":
     case "queue_failed":
+    case "bounce_rate_high":
+    case "complaint_rate_high":
       return { defer: true };
     case "sender_not_verified":
     case "empty_subject":

@@ -58,7 +58,7 @@ import type { AudiencePage, HookCall } from "../core/audience-protocol";
 import { createAutomationRow, deleteAutomationRow, earliestDue, enrolAutomations, listAutomationRows, nextAutomationAlarm, runDueAutomationRows, setAutomationEnabledRow, updateAutomationRow, type AutomationInput, type AutomationPatch } from "./automations";
 import { RelayError, codeOf, fail } from "../shared/errors";
 import { type DeliveryView, type CampaignStats, type AudiencePreview, type CampaignView, type ListView, type MemberView, type TemplateView, type AutomationView, type BlockSummary, type BlockImportRow } from "../shared/views";
-import { type Stream, type SuppressionReason } from "../shared/mail";
+import { MESSAGE_BOUNCED, MESSAGE_COMPLAINED, type Stream, type SuppressionReason } from "../shared/mail";
 import { DAY_MS, isSuspended } from "../shared/limits";
 
 // failed: indexes into the input whose transaction threw. They rolled back alone and must be retried.
@@ -112,6 +112,7 @@ function claimGate<R extends { status: string; sesMessageId: string | null; clai
 const suppressionKey = (email: string, reason: SuppressionReason) => and(eq(schema.suppression.email, email), eq(schema.suppression.reason, reason));
 
 type Totals = { sent: number; bounced: number; complained: number };
+type EventNotice = { event: string; webhookIds: string[]; appId: string; payloadKey: string };
 
 export class ClientDO extends DurableObject<Env> {
   readonly db: DrizzleSqliteDODatabase<typeof schema>;
@@ -168,6 +169,9 @@ export class ClientDO extends DurableObject<Env> {
     const sender = limits.senders[data.from];
     // An address belongs to one app: another app's key in the same workspace may not send from it.
     if (!sender || sender.appId !== data.appId) throw new RelayError("sender_not_verified");
+    // Transactional and tracked mail keeps flowing: a hold must not stop sign-in codes or receipts.
+    const held = data.stream === "marketing" ? this.healthBlock(null) : null;
+    if (held) throw new RelayError(held);
     const id = newId("msg");
     const preSuppressed = this.suppressed(data.to, data.stream, data.from);
     // shortcut: an R2 object orphaned by a crash between the put and the insert is never swept, add a sweeper when storage cost shows up.
@@ -1254,12 +1258,12 @@ export class ClientDO extends DurableObject<Env> {
     });
   }
 
-  async addSuppression(workspaceId: string, email: string, reason: SuppressionReason, stream?: Stream, source?: "admin"): Promise<{ created: boolean }> {
+  async addSuppression(workspaceId: string, email: string, reason: SuppressionReason, stream?: Stream, source?: "admin", appId?: string): Promise<{ created: boolean }> {
     await this.ready(workspaceId);
     return this.ctx.storage.transactionSync(() => {
       const key = email.trim().toLowerCase();
       const had = this.db.select({ email: schema.suppression.email }).from(schema.suppression).where(suppressionKey(key, reason)).get() !== undefined;
-      this.writeSuppression(key, reason, stream, source && { source });
+      this.writeSuppression(key, reason, stream, { source, appId });
       return { created: !had };
     });
   }
@@ -1279,18 +1283,20 @@ export class ClientDO extends DurableObject<Env> {
     return blockSummaryRows(this.ctx.storage.sql, Date.now());
   }
 
-  async importBlocks(workspaceId: string, rows: BlockImportRow[]): Promise<void> {
+  async importBlocks(workspaceId: string, rows: BlockImportRow[], appId: string): Promise<void> {
     await this.ready(workspaceId);
     this.ctx.storage.transactionSync(() => {
-      for (const { email, reason, stream, ...meta } of rows) this.writeSuppression(email, reason, stream ?? undefined, meta);
+      for (const { email, reason, stream, ...meta } of rows) this.writeSuppression(email, reason, stream ?? undefined, { ...meta, appId });
     });
   }
 
   // The person's own opt-back-in: bounce, complaint and manual blocks stay.
-  async resubscribe(workspaceId: string, email: string, from: string): Promise<{ removed: boolean }> {
+  // `onlyApp` limits the lift to that app's own blocks; null is unrestricted.
+  async resubscribe(workspaceId: string, email: string, from: string, onlyApp: string | null): Promise<{ removed: boolean }> {
     await this.ready(workspaceId);
     return this.ctx.storage.transactionSync(() => {
-      const blocks = this.db.delete(schema.suppression).where(suppressionKey(email, "unsubscribe")).returning().all();
+      const own = onlyApp === null ? undefined : eq(schema.suppression.appId, onlyApp);
+      const blocks = this.db.delete(schema.suppression).where(and(suppressionKey(email, "unsubscribe"), own)).returning().all();
       const optOuts = this.db
         .delete(schema.marketingOptout)
         .where(and(eq(schema.marketingOptout.email, email), eq(schema.marketingOptout.domain, brandDomain(from))))
@@ -1333,11 +1339,13 @@ export class ClientDO extends DurableObject<Env> {
   async applySesEvents(workspaceId: string, events: SesEventJob[]): Promise<SesEventResult> {
     await this.ready(workspaceId);
     const result: SesEventResult = { applied: 0, ignored: 0, failed: [], usage: [] };
+    const deliveryIds: string[] = [];
     const days = new Map<string, { delivered: number; bounced: number; sent: number }>();
     for (const [index, job] of events.entries()) {
-      let delta: { delivered: number; bounced: number; sent: number } | null;
+      let delta: ReturnType<ClientDO["applySesEvent"]>;
       try {
-        delta = this.ctx.storage.transactionSync(() => this.applySesEvent(workspaceId, job));
+        const notice = await this.prepareEventWebhooks(workspaceId, job);
+        delta = this.ctx.storage.transactionSync(() => this.applySesEvent(workspaceId, job, notice));
       } catch (err) {
         // Only this event rolls back; the rest of the group still commits.
         console.error("ClientDO: ses event failed, retrying", job.snsMessageId, describeError(err));
@@ -1349,6 +1357,7 @@ export class ClientDO extends DurableObject<Env> {
         continue;
       }
       result.applied++;
+      deliveryIds.push(...delta.deliveryIds);
       const day = utcDay(job.occurredAt);
       const usage = days.get(day) ?? { delivered: 0, bounced: 0, sent: 0 };
       usage.sent += delta.sent;
@@ -1359,17 +1368,75 @@ export class ClientDO extends DurableObject<Env> {
     result.usage = [...days]
       .filter(([, u]) => u.delivered || u.bounced || u.sent)
       .map(([day, { sent, ...u }]) => ({ day, ...u, ...(sent ? { sent } : {}) }));
+    // The rows are committed; a failed enqueue is picked up by the sweep, as for inbound mail.
+    for (let i = 0; i < deliveryIds.length; i += 100) {
+      const part = deliveryIds.slice(i, i + 100);
+      try {
+        await this.env.WEBHOOKS.sendBatch(part.map((deliveryId) => ({ body: { workspaceId, deliveryId } })));
+      } catch (err) {
+        console.error("ClientDO: event webhook enqueue failed", part.join(","), describeError(err));
+      }
+    }
     return result;
   }
 
+  // Writes the payload before the event's transaction, which cannot await. Null when no webhook wants this event.
+  private async prepareEventWebhooks(workspaceId: string, job: SesEventJob): Promise<EventNotice | null> {
+    const event = job.type === "Bounce" ? MESSAGE_BOUNCED : job.type === "Complaint" ? MESSAGE_COMPLAINED : null;
+    if (!event || job.workspaceId !== workspaceId) return null;
+    const row = this.db.select().from(schema.message).where(eq(schema.message.id, job.messageId)).get();
+    if (!row || (row.sesMessageId && row.sesMessageId !== job.sesMessageId)) return null;
+    const webhookIds = listWebhookRows(this.db, row.appId)
+      .map(toWebhookView)
+      .filter((w) => w.enabled && w.events.includes(event))
+      .map((w) => w.id);
+    if (webhookIds.length === 0) return null;
+    // Personal mail never reaches an app integration.
+    const sender = (await this.limitsOrThrow(workspaceId, { forSender: row.fromEmail ?? undefined })).senders[row.fromEmail ?? ""];
+    if (!sender || sender.personal) return null;
+    const payloadKey = r2Keys.eventPayload(workspaceId, row.id, event);
+    await this.env.MAIL.put(
+      payloadKey,
+      JSON.stringify({
+        messageId: row.id,
+        from: row.fromEmail,
+        to: row.toEmail,
+        subject: row.subject,
+        idempotencyKey: row.idempotencyKey,
+        campaignId: row.campaignId,
+        bounceType: job.bounceType ?? null,
+        recipients: job.recipients,
+        occurredAt: job.occurredAt,
+      }),
+    );
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + SWEEP_INTERVAL_MS);
+    return { event, webhookIds, appId: row.appId, payloadKey };
+  }
+
+  // Must run inside transactionSync.
+  private insertDeliveries(notice: EventNotice | null, messageId: string): string[] {
+    if (!notice) return [];
+    const now = Date.now();
+    return notice.webhookIds.flatMap((webhookId) =>
+      this.db
+        .insert(schema.webhookDelivery)
+        .values({ webhookId, appId: notice.appId, messageId, event: notice.event, payloadKey: notice.payloadKey, nextAttemptAt: now, createdAt: now, updatedAt: now })
+        .onConflictDoNothing()
+        .returning({ id: schema.webhookDelivery.id })
+        .all()
+        .map((r) => r.id),
+    );
+  }
+
   // Returns the usage this event adds, or null when it is ignored. Must run inside transactionSync.
-  private applySesEvent(workspaceId: string, job: SesEventJob): { delivered: number; bounced: number; sent: number } | null {
+  private applySesEvent(workspaceId: string, job: SesEventJob, notice: EventNotice | null): { delivered: number; bounced: number; sent: number; deliveryIds: string[] } | null {
     if (job.workspaceId !== workspaceId) return null;
     const row = this.db
       .select({
         sesMessageId: schema.message.sesMessageId,
         status: schema.message.status,
         campaignId: schema.message.campaignId,
+        appId: schema.message.appId,
         opens: schema.message.opens,
         clicks: schema.message.clicks,
       })
@@ -1407,7 +1474,7 @@ export class ClientDO extends DurableObject<Env> {
         )
         .limit(1)
         .get();
-    const usage = { delivered: 0, bounced: 0, sent: 0 };
+    const usage = { delivered: 0, bounced: 0, sent: 0, deliveryIds: [] as string[] };
     // Any of these proves SES accepted the message. When the send consumer lost its markSent, the first one to arrive
     // marks the queued row sent (so the sweeper cannot re-send it) and counts it once. Rows the consumer already
     // marked sent or failed are left alone.
@@ -1448,16 +1515,18 @@ export class ClientDO extends DurableObject<Env> {
         usage.bounced = 1;
         if (firstOf("Bounce")) {
           bumpCampaign(this.ctx.storage.sql, row.campaignId, { bounced: 1 });
+          usage.deliveryIds.push(...this.insertDeliveries(notice, job.messageId));
           this.pauseIfUnhealthy(row.campaignId);
         }
-        if (job.bounceType === "Permanent") for (const r of job.recipients) this.writeSuppression(r, "bounce");
+        if (job.bounceType === "Permanent") for (const r of job.recipients) this.writeSuppression(r, "bounce", undefined, { appId: row.appId });
         break;
       case "Complaint":
         if (firstOf("Complaint")) {
           bumpCampaign(this.ctx.storage.sql, row.campaignId, { complained: 1 });
+          usage.deliveryIds.push(...this.insertDeliveries(notice, job.messageId));
           this.pauseIfUnhealthy(row.campaignId);
         }
-        for (const r of job.recipients) this.writeSuppression(r, "complaint");
+        for (const r of job.recipients) this.writeSuppression(r, "complaint", undefined, { appId: row.appId });
         break;
     }
     return usage;
@@ -1467,7 +1536,7 @@ export class ClientDO extends DurableObject<Env> {
     email: string,
     reason: SuppressionReason,
     stream?: Stream,
-    meta?: Partial<Pick<BlockImportRow, "source" | "campaignRef" | "campaignName" | "createdAt">>,
+    meta?: Partial<Pick<BlockImportRow, "source" | "campaignRef" | "campaignName" | "createdAt">> & { appId?: string },
   ): void {
     // Widen on conflict: an all-streams row must never be narrowed by a later stream-scoped one.
     this.db
@@ -1478,6 +1547,8 @@ export class ClientDO extends DurableObject<Env> {
         set: {
           stream: sql`CASE WHEN ${schema.suppression.stream} IS NULL OR excluded.stream IS NULL OR ${schema.suppression.stream} <> excluded.stream THEN NULL ELSE excluded.stream END`,
           createdAt: sql`min(${schema.suppression.createdAt}, excluded.created_at)`,
+          // Two owners, or one unknown, make it nobody's: then no single app may lift it.
+          appId: sql`CASE WHEN ${schema.suppression.appId} IS excluded.app_id THEN excluded.app_id ELSE NULL END`,
           source: sql`coalesce(${schema.suppression.source}, excluded.source)`,
           campaignRef: sql`coalesce(${schema.suppression.campaignRef}, excluded.campaign_ref)`,
           campaignName: sql`coalesce(${schema.suppression.campaignName}, excluded.campaign_name)`,
@@ -1521,13 +1592,14 @@ export class ClientDO extends DurableObject<Env> {
     return listSuppressionRows(this.db, { prefix: q.prefix?.trim().toLowerCase(), cursor: q.cursor });
   }
   // Unsubscribe and complaint rows are kept: a recipient who opted out cannot be re-enabled from the console.
-  async removeSuppression(workspaceId: string, email: string, reason: SuppressionReason): Promise<void> {
+  async removeSuppression(workspaceId: string, email: string, reason: SuppressionReason, onlyApp: string | null): Promise<void> {
     await this.ready(workspaceId);
     if (reason !== "bounce" && reason !== "manual") throw new RelayError("recipient opted out");
     const where = suppressionKey(email.trim().toLowerCase(), reason);
     this.ctx.storage.transactionSync(() => {
-      const row = this.db.select({ email: schema.suppression.email }).from(schema.suppression).where(where).get();
+      const row = this.db.select({ appId: schema.suppression.appId }).from(schema.suppression).where(where).get();
       if (!row) throw new RelayError("not found");
+      if (onlyApp !== null && row.appId !== onlyApp) throw new RelayError("forbidden");
       this.db.delete(schema.suppression).where(where).run();
     });
   }
@@ -1870,7 +1942,7 @@ export class ClientDO extends DurableObject<Env> {
     return head !== undefined && head.status === "sending" && head.runSeq === runSeq;
   }
 
-  private healthTotals(campaignId: string | null, now: number): { own: Totals | null; recent: Totals; live: Totals[]; combined: Totals } {
+  private healthTotals(campaignId: string | null, now: number): { own: Totals | null; recent: Totals; live: Totals[]; combined: Totals; api: Totals[] } {
     const sql = this.ctx.storage.sql;
     const own = campaignId ? (sql.exec<Totals>("SELECT sent, bounced, complained FROM campaign WHERE id = ?", campaignId).toArray()[0] ?? null) : null;
     const recent = sql
@@ -1888,23 +1960,38 @@ export class ClientDO extends DurableObject<Env> {
         now - HEALTH_WINDOW_MS,
       )
       .one();
-    return { own, recent, live, combined };
+    // Mail sent outside a campaign, judged per app and all together. Never added to the campaign totals: healthy volume must not dilute them.
+    // shortcut: scans a week of sent rows per marketing claim, keep counters when daily volume reaches the tens of thousands.
+    const perApp = sql
+      .exec<Totals>(
+        `SELECT COUNT(*) AS sent,
+           COALESCE(SUM(EXISTS (SELECT 1 FROM message_event e WHERE e.message_id = m.id AND e.type = 'Bounce')), 0) AS bounced,
+           COALESCE(SUM(EXISTS (SELECT 1 FROM message_event e WHERE e.message_id = m.id AND e.type = 'Complaint')), 0) AS complained
+         FROM message m WHERE m.status = 'sent' AND m.created_at >= ? AND m.campaign_id IS NULL AND m.direction = 'out' GROUP BY m.app_id`,
+        now - HEALTH_WINDOW_MS,
+      )
+      .toArray();
+    const all = perApp.reduce((a, b) => ({ sent: a.sent + b.sent, bounced: a.bounced + b.bounced, complained: a.complained + b.complained }), { sent: 0, bounced: 0, complained: 0 });
+    return { own, recent, live, combined, api: [...perApp, all] };
+  }
+
+  private heldReason({ own, recent, live, combined, api }: ReturnType<ClientDO["healthTotals"]>): PauseReason | null {
+    return (own && unhealthyReason(own)) ?? unhealthyReason(recent) ?? unhealthyReason(combined) ?? [...live, ...api].map(unhealthyReason).find((r) => r !== null) ?? null;
   }
 
   // Why marketing sends are held, or null. The campaign's own rate, the workspace's recent rate and any live campaign's rate all count; a super admin's override ends the hold for a day.
   private healthBlock(campaignId: string | null, now = Date.now()): PauseReason | null {
     const until = this.ctx.storage.kv.get<number>(HEALTH_OVERRIDE_KEY);
     if (until && until > now) return null;
-    const { own, recent, live, combined } = this.healthTotals(campaignId, now);
-    return (own && unhealthyReason(own)) ?? unhealthyReason(recent) ?? unhealthyReason(combined) ?? live.map(unhealthyReason).find((r) => r !== null) ?? null;
+    return this.heldReason(this.healthTotals(campaignId, now));
   }
 
   async healthSummary(workspaceId: string, now = Date.now()) {
     await this.ready(workspaceId);
-    const { recent, live, combined } = this.healthTotals(null, now);
+    const totals = this.healthTotals(null, now);
     const until = this.ctx.storage.kv.get<number>(HEALTH_OVERRIDE_KEY);
     const overrideUntil = until && until > now ? until : null;
-    return { ...recent, reason: unhealthyReason(recent) ?? unhealthyReason(combined) ?? live.map(unhealthyReason).find((r) => r !== null) ?? null, overrideUntil };
+    return { ...totals.recent, reason: this.heldReason(totals), overrideUntil };
   }
 
   async setHealthOverride(workspaceId: string, on: boolean, now = Date.now()): Promise<number | null> {

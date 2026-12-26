@@ -8,7 +8,9 @@ export const SUPPRESSION_REASONS = ["unsubscribe", "bounce", "complaint", "manua
 export type SuppressionReason = (typeof SUPPRESSION_REASONS)[number];
 
 export const MAILBOX_RECEIVED = "mailbox.received";
-export const WEBHOOK_EVENTS = [MAILBOX_RECEIVED] as const;
+export const MESSAGE_BOUNCED = "message.bounced";
+export const MESSAGE_COMPLAINED = "message.complained";
+export const WEBHOOK_EVENTS = [MAILBOX_RECEIVED, MESSAGE_BOUNCED, MESSAGE_COMPLAINED] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
 
 export const MAIL_TABS = ["all", "unread", "sent", "campaigns"] as const;

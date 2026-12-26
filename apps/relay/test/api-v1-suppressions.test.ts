@@ -94,3 +94,19 @@ describe("suppression routes are server-only", () => {
     expect(pre.headers.get("access-control-allow-origin")).toBeNull();
   });
 });
+
+describe("a key lifts only its own app's blocks", () => {
+  const del = (email: string, key: string) => call("DELETE", `/suppressions/${encodeURIComponent(email)}?reason=manual`, key);
+
+  it("answers 403 for another app's block and for an ownerless one, and 204 for its own", async () => {
+    const t = await seed("sup-owner");
+    const keyB = (await createApiKey(env, { workspaceId: t.ws.id, appId: t.appB, name: "kb" })).secret;
+    await call("POST", "/suppressions", t.keyA, undefined, { email: "mine@x.com" });
+    await call("POST", "/suppressions", t.keyA, undefined, { email: "shared@x.com" });
+    await call("POST", "/suppressions", keyB, undefined, { email: "shared@x.com" });
+    expect((await del("mine@x.com", keyB)).status).toBe(403);
+    expect((await del("shared@x.com", t.keyA)).status).toBe(403);
+    expect((await del("shared@x.com", keyB)).status).toBe(403);
+    expect((await del("mine@x.com", t.keyA)).status).toBe(204);
+  });
+});

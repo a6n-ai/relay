@@ -148,6 +148,7 @@ export const suppression = sqliteTable(
     campaignRef: text("campaign_ref"),
     campaignName: text("campaign_name"),
     createdAt: integer("created_at").notNull(),
+    appId: text("app_id"),
   },
   (t) => [
     primaryKey({ columns: [t.email, t.reason] }),

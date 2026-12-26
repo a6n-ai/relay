@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Env } from "../env";
 import { audit, type KeyPrincipal } from "./principal";
-import { removeSuppression } from "./suppressions";
+import { liftScope, removeSuppression } from "./suppressions";
 import { maskEmails } from "../core/mask-emails";
 import { clientFor } from "../do/client";
 import { brandDomain } from "../core/campaigns";
@@ -67,7 +67,7 @@ export async function suppressionStatus(env: Env, p: KeyPrincipal, input: unknow
 
 export async function suppress(env: Env, p: KeyPrincipal, input: unknown): Promise<{ created: boolean }> {
   const data = parseInput(suppressSchema, input);
-  const result = await clientFor(env, p.workspaceId).addSuppression(p.workspaceId, data.email, data.reason, data.stream ?? undefined);
+  const result = await clientFor(env, p.workspaceId).addSuppression(p.workspaceId, data.email, data.reason, data.stream ?? undefined, undefined, p.appId);
   await audit(env, p, "suppression.add", p.appId, { created: result.created });
   return result;
 }
@@ -91,7 +91,7 @@ export async function resubscribe(env: Env, p: KeyPrincipal, input: unknown) {
   const { email, from } = parseInput(resubscribeSchema, input);
   const senders = await verifiedSenders(env, p.workspaceId, p.appId);
   if (!senders.some((s) => brandDomain(s) === brandDomain(from))) throw new RelayError("sender not verified");
-  const result = await clientFor(env, p.workspaceId).resubscribe(p.workspaceId, email, from);
+  const result = await clientFor(env, p.workspaceId).resubscribe(p.workspaceId, email, from, await liftScope(env, p));
   await audit(env, p, "suppression.resubscribe", maskEmails(email), { removed: result.removed });
   return result;
 }
@@ -104,7 +104,7 @@ export async function importBlocks(env: Env, p: KeyPrincipal, input: unknown) {
     if (parsed.success) accepted.push(parsed.data);
     else rejected.push(index);
   });
-  await clientFor(env, p.workspaceId).importBlocks(p.workspaceId, accepted);
+  await clientFor(env, p.workspaceId).importBlocks(p.workspaceId, accepted, p.appId);
   await audit(env, p, "suppression.import", p.appId, { accepted: accepted.length, rejected: rejected.length });
   return { accepted: accepted.length, rejected };
 }

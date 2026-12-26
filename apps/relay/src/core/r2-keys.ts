@@ -3,6 +3,7 @@ const root = (workspaceId: string) => `ws/${workspaceId}/`;
 
 export const r2Keys = {
   msgHtml: (workspaceId: string, messageId: string) => `${root(workspaceId)}msg/${messageId}.html`,
+  eventPayload: (workspaceId: string, messageId: string, event: string) => `${root(workspaceId)}msg/${messageId}.${event}.json`,
   payload: (workspaceId: string, messageId: string) => `${root(workspaceId)}msg/${messageId}.received.json`,
   attachment: (workspaceId: string, messageId: string, position: number, filename: string) =>
     `${root(workspaceId)}att/${messageId}/${position}-${filename}`,

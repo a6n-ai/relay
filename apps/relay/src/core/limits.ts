@@ -22,7 +22,7 @@ export type WorkspaceLimits = {
   // Missing in snapshots written before country existed: readers fall back to CA, the rule every workspace had.
   country?: string;
   status: WorkspaceStatus;
-  senders: Record<string, { appId: string; name: string | null; replyTo?: string | null; sesRegion: string }>;
+  senders: Record<string, { appId: string; name: string | null; replyTo?: string | null; sesRegion: string; personal?: boolean }>;
   fetchedAt: number;
 };
 
@@ -39,7 +39,7 @@ export async function loadWorkspaceLimits(env: Env, workspaceId: string): Promis
     (await securityDb(env).select({ id: app.id }).from(app).where(and(eq(app.workspaceId, workspaceId), isNotNull(app.archivedAt)))).map((a) => a.id),
   );
   const rows = (await coreDb(env)
-    .select({ email: address.email, appId: address.appId, name: address.displayName, replyTo: address.replyTo, sesRegion: sendingDomain.sesRegion })
+    .select({ email: address.email, appId: address.appId, name: address.displayName, replyTo: address.replyTo, sesRegion: sendingDomain.sesRegion, kind: address.kind })
     .from(address)
     .innerJoin(sendingDomain, senderDomainJoin)
     .where(verifiedSenderWhere(workspaceId))).filter((r) => !archived.has(r.appId));
@@ -49,7 +49,7 @@ export async function loadWorkspaceLimits(env: Env, workspaceId: string): Promis
     postalAddress: profile?.postalAddress ?? null,
     country: profile?.country ?? "CA",
     status: ws?.status ?? "suspended",
-    senders: Object.fromEntries(rows.map((r) => [r.email, { appId: r.appId, name: r.name, replyTo: r.replyTo, sesRegion: r.sesRegion }])),
+    senders: Object.fromEntries(rows.map((r) => [r.email, { appId: r.appId, name: r.name, replyTo: r.replyTo, sesRegion: r.sesRegion, personal: r.kind === "personal" }])),
     fetchedAt: Date.now(),
   };
 }
