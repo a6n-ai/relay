@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { requireActor } from "../src/console/actor";
 import domainsFns from "../src/console/domains.fns.ts?raw";
-import { createPersonalAddress, inboxForRecipient } from "../src/core/addresses";
+import { createAddress, createPersonalAddress, inboxForRecipient } from "../src/core/addresses";
 import { updateWorkspaceProfile } from "../src/core/workspace-profile";
 import { coreDb } from "../src/db/core/client";
 import { address } from "../src/db/core/schema";
@@ -42,6 +42,19 @@ describe("personal mailboxes service", () => {
     expect(rows.map((r) => r.id)).toEqual([t.id]);
     expect(rows[0]).toMatchObject({ email: t.email, recoveryEmail: "r***@gmail.com", closed: false, canRead: true });
     expect(rows.map((r) => r.id)).not.toContain(other.id);
+  });
+
+  it("stops at 100 mailboxes, and does not count send-only addresses", async () => {
+    const t = await setup("pm-limit");
+    const [a] = await db.select({ id: app.id }).from(app).where(eq(app.workspaceId, t.workspaceId));
+    const add = (name: string, kind: "inbox" | "sender") => createAddress(env, { workspaceId: t.workspaceId, appId: a.id, email: `${name}@pm-limit.test`, kind });
+    await add("news", "sender");
+    for (let i = 2; i <= 100; i++) await add(`box${i}`, "inbox");
+    await expect(add("box101", "inbox")).rejects.toMatchObject({ status: 409, message: "mailbox limit reached" });
+    await expect(
+      createPersonalAddress(env, { workspaceId: t.workspaceId, appId: a.id, email: "mia@pm-limit.test", ownerUserId: "usr_other", displayName: "Mia" }),
+    ).rejects.toMatchObject({ message: "mailbox limit reached" });
+    await add("alerts", "sender");
   });
 
   it("refuses a member", async () => {

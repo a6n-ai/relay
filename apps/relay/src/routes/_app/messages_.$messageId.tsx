@@ -11,6 +11,7 @@ import { fetchMessage } from "../../console/messages.fns";
 import { Hint, SectionTitle } from "../../components/form/text";
 import { DetailSkeleton } from "../../components/page/page-skeleton";
 import { appName } from "../../shared/scope";
+import { shownStatus } from "../../shared/mail";
 import { flag } from "../../components/lib/route-search";
 import { Description, DescriptionList } from "@foundry/ui/admin/description";
 import type { Crumb } from "../../components/shell/page-header";
@@ -85,7 +86,7 @@ function MessagePage() {
             <Description title="From" content={m.fromEmail} />
             <Description title="To" content={m.toEmail} />
             <Description title="App" content={appLabel} />
-            <Description title="Status" content={<StatusBadge status={m.status} direction={m.direction} />} />
+            <Description title="Status" content={<StatusBadge status={shownStatus({ status: m.status, opened: m.opens > 0 || m.clicks > 0 })} direction={m.direction} />} />
           </DescriptionList>
           <section aria-label="Timeline">
             <EventTimeline items={timeline} />

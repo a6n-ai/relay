@@ -23,6 +23,7 @@ export type MessageSummary = {
   appId: string;
   direction: "in" | "out";
   status: MessageStatus;
+  opened: boolean;
   fromEmail: string | null;
   toEmail: string | null;
   subject: string | null;
@@ -35,6 +36,8 @@ export type MessageQuery = {
   direction: "in" | "out";
   appId?: string;
   status?: MessageStatus;
+  // Unset returns both.
+  opened?: boolean;
   // Exact match on to_email for out, from_email for in.
   email?: string;
   addressId?: string;
@@ -263,6 +266,8 @@ export function listMessageRows(
   access: MessageAccess,
 ): { rows: MessageSummary[]; nextCursor: string | null } {
   const m = schema.message;
+  // A click proves an open even when the reader blocks the tracking image.
+  const opened = sql<number>`(${m.opens} > 0 OR ${m.clicks} > 0)`;
   const cursor = parseCursor(q.cursor);
   const rows = db
     .select({
@@ -270,6 +275,7 @@ export function listMessageRows(
       appId: m.appId,
       direction: m.direction,
       status: m.status,
+      opened,
       fromEmail: m.fromEmail,
       toEmail: m.toEmail,
       subject: m.subject,
@@ -284,6 +290,7 @@ export function listMessageRows(
         eq(m.direction, q.direction),
         q.appId ? eq(m.appId, q.appId) : undefined,
         q.status ? eq(m.status, q.status) : undefined,
+        q.opened === undefined ? undefined : q.opened ? opened : sql`NOT ${opened}`,
         q.addressId
           ? sql`(${m.addressId} = ${q.addressId} OR EXISTS (SELECT 1 FROM ${schema.messageMailbox} mm WHERE mm.message_id = ${m.id} AND mm.address_id = ${q.addressId}))`
           : undefined,
@@ -294,7 +301,7 @@ export function listMessageRows(
     .orderBy(desc(m.createdAt), desc(m.id))
     .limit(PAGE_SIZE + 1)
     .all()
-    .map((r): MessageSummary => ({ ...r, direction: r.direction as "in" | "out", status: r.status as MessageStatus }));
+    .map((r): MessageSummary => ({ ...r, opened: Boolean(r.opened), direction: r.direction as "in" | "out", status: r.status as MessageStatus }));
   const { page, nextCursor } = keysetSlice(rows, PAGE_SIZE);
   return { rows: page, nextCursor };
 }

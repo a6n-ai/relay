@@ -23,8 +23,6 @@ export const Route = createFileRoute("/request-access")({
   component: RequestAccess,
 });
 
-const JOURNEY = ["You tell us", "We read it", "We reply by email", "You sign in"] as const;
-
 function RequestAccess() {
   return (
     <PublicPage>
@@ -33,18 +31,7 @@ function RequestAccess() {
           <h1>Tell us what you send</h1>
           <p className="lead">Relay is in closed beta. Say what you send and from where, and we will set up your workspace.</p>
         </div>
-        <div className="form">
-          <RequestAccessForm />
-        </div>
-        {/* The dot moves on as the form fills. landing.css reads the fields' own validity, so the form knows nothing about it. */}
-        <div className="journey">
-          <ol>
-            {JOURNEY.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-          <span className="disc" aria-hidden />
-        </div>
+        <RequestAccessForm />
       </div>
     </PublicPage>
   );

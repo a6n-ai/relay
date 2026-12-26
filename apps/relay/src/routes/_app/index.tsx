@@ -10,7 +10,7 @@ const OverviewSkeleton = lazy(() =>
   import("../../components/page/page-skeleton").then(({ CardsSkeleton }) => ({ default: () => <CardsSkeleton /> })),
 );
 
-const DESCRIPTION = "Relay sends email for your product and logs what happens to it. Send with an API key, and run it from a console. In closed beta.";
+const DESCRIPTION = "Relay sends your product’s email, gives your team mailboxes on your domain, and keeps a record of every message. In closed beta.";
 
 const landingHead = () => ({
   meta: [

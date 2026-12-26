@@ -1,7 +1,7 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import { coreDb } from "../db/core/client";
 import { address, sendingDomain } from "../db/core/schema";
-import { createPersonalAddress } from "../core/addresses";
+import { createPersonalAddress, requireMailboxRoom } from "../core/addresses";
 import { refreshWorkspaceLimits } from "./limits";
 import { securityDb } from "../db/security/client";
 import { account, app, invitation, member, organizationRole, session, team, teamMember, user, workspace } from "../db/security/schema";
@@ -136,6 +136,7 @@ export async function inviteMember(env: Env, p: Principal, headers: Headers, inp
   if (mailbox) {
     await checkMailboxTarget(env, p.workspaceId, email, mailbox.appId);
     if (!(await mailboxFree(env, email))) throw new RelayError("mailbox taken");
+    await requireMailboxRoom(env, p.workspaceId);
   }
   const auth = createAuth(env);
   const cancel = (invitationId: string) => authCall(() => auth.api.cancelInvitation({ headers, body: { invitationId } }));

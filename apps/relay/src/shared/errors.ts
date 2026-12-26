@@ -37,6 +37,7 @@ export const ERRORS = {
   "domain cannot be released": { status: 409 },
   "domain name does not match": { status: 400, copy: "Type the domain name exactly to confirm the delete." },
   "invite limit reached": { status: 429, copy: "This workspace has reached its daily invite limit. Try again tomorrow." },
+  "mailbox limit reached": { status: 409, copy: "This workspace has 100 mailboxes, the most during the beta. Remove one to add another." },
   "mailbox taken": { status: 409, copy: "That mailbox address is already in use. Pick another." },
   "role in use": { status: 409, copy: "Someone still has this role, or a pending invite uses it. Change their role or cancel the invite first." },
   "role name taken": { status: 409, copy: "A role with that name already exists." },

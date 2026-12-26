@@ -23,6 +23,8 @@ export const PASSWORD_MAX = 128;
 
 export const PAGE_SIZE = 50;
 
+/** Addresses a workspace can receive mail on during the beta, closed ones included. */
+export const MAILBOXES_MAX = 100;
 export const DEFAULT_MONTHLY_QUOTA = 10_000;
 export const MAX_MONTHLY_QUOTA = 100_000_000;
 export const DEFAULT_DAILY_QUOTA = 500;

@@ -6,6 +6,7 @@ export const STATUS = {
   failed: { tone: "danger", label: "Failed" },
   queued: { tone: "info", label: "Queued" },
   sent: { tone: "success", label: "Sent" },
+  opened: { tone: "success", label: "Opened" },
   suppressed: { tone: "neutral", label: "Suppressed" },
   subscribed: { tone: "success", label: "Subscribed" },
   draft: { tone: "neutral", label: "Draft" },

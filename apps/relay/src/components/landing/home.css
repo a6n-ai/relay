@@ -297,6 +297,313 @@
 		}
 	}
 
+	/* The story. The room takes the full color of what just happened, and one record gathers every line. */
+	.story {
+		--room: #f0b647;
+		--ink: #14100a;
+		padding-block: var(--sp-section);
+		background: var(--room);
+		color: var(--ink);
+		transition: background-color 700ms var(--settle);
+	}
+	.story[data-chapter='delivered'] {
+		--room: #45d196;
+	}
+	.story[data-chapter='reply'] {
+		--room: #ff7a47;
+	}
+	.story[data-chapter='failed'] {
+		--room: #ff7b70;
+	}
+	.reel {
+		display: grid;
+		gap: var(--sp-12);
+	}
+	.chapters > li {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		min-width: 0;
+	}
+	.chapters h3 {
+		font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem);
+		font-weight: 500;
+		letter-spacing: -0.035em;
+		line-height: 1.08;
+	}
+	.chapters > li > p {
+		max-width: 38ch;
+		margin-top: var(--sp-4);
+		font-size: var(--fs-lg);
+		line-height: 1.45;
+		text-wrap: pretty;
+	}
+	.chapters > li > a {
+		margin-top: var(--sp-6);
+		padding-block: 0.125rem;
+		font-weight: 500;
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.25em;
+	}
+	.chapters > li > a:hover {
+		text-decoration-thickness: 2px;
+	}
+	.story :is(a, button, pre):focus-visible {
+		outline-color: var(--ink);
+	}
+	/* Exhibits and the record are the page's own dark cards, in both themes. */
+	.exhibit,
+	.sheet {
+		--background: #0a0a0a;
+		--foreground: #ededed;
+		--muted-foreground: #a3a3a3;
+		--border: #2b2d30;
+		--control-border: #6b6e73;
+		--signal: #ff7a47;
+		--on-signal: #1c0800;
+		--queued: #f0b647;
+		--sent: #6fa8ff;
+		--delivered: #45d196;
+		--failed: #ff7b70;
+		--panel: #121315;
+		border-radius: 1rem;
+		background: var(--background);
+		color: var(--foreground);
+	}
+	.exhibit {
+		width: 100%;
+		min-width: 0;
+		margin-top: var(--sp-8);
+		padding: clamp(1.25rem, 0.75rem + 1.6vw, 2rem);
+	}
+	/* The times are the picture, so they stand on the color itself. */
+	.exhibit:has(.spans) {
+		padding: 0;
+		background: none;
+		color: inherit;
+	}
+	.spans {
+		display: grid;
+		gap: var(--sp-6);
+	}
+	.spans div {
+		display: flex;
+		flex-direction: column-reverse;
+	}
+	.spans dd {
+		font-size: clamp(3.25rem, 1.5rem + 6.4vw, 7rem);
+		font-weight: 500;
+		letter-spacing: -0.055em;
+		line-height: 0.95;
+	}
+	.spans dt {
+		margin-top: var(--sp-2);
+		font-size: var(--fs-lg);
+	}
+	.exhibit pre {
+		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+		font-size: 0.8125rem;
+		line-height: 1.8;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.exhibit pre code {
+		font-family: inherit;
+	}
+	.exhibit .retries {
+		margin-top: 0;
+	}
+	.sheet {
+		padding: var(--sp-6);
+		box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.28);
+	}
+	.sheet .who {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--sp-4);
+		font-size: var(--fs-sm);
+	}
+	.sheet .who span:last-child {
+		color: var(--muted-foreground);
+	}
+	.sheet .subject {
+		margin-top: var(--sp-4);
+		font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+		font-weight: 500;
+		letter-spacing: -0.03em;
+		line-height: 1.15;
+	}
+	.sheet ol {
+		margin-top: var(--sp-6);
+	}
+	.sheet li {
+		display: grid;
+		grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+		gap: var(--sp-4);
+		align-items: center;
+		padding-block: var(--sp-3);
+		border-top: 1px solid var(--border);
+	}
+	.sheet li[data-tone='reply'] {
+		--c: var(--signal);
+	}
+	.sheet li::before {
+		content: '';
+		width: 0.75rem;
+		height: 0.75rem;
+		border-radius: 50%;
+		background: var(--c);
+		transition: background-color 320ms;
+	}
+	.sheet li strong {
+		font-weight: 500;
+	}
+	.sheet time {
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+		font-variant-numeric: tabular-nums;
+	}
+	@media (min-width: 60rem) {
+		.reel {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+			gap: var(--sp-16);
+		}
+		.chapters > li {
+			justify-content: center;
+			min-height: 82svh;
+		}
+		.running {
+			position: sticky;
+			top: calc(var(--header-height) + 12svh);
+			align-self: start;
+			margin-top: 12svh;
+		}
+		/* Not written yet: the line keeps its place, so the sheet never changes size. */
+		.sheet li :is(strong, time) {
+			transition: opacity 320ms, translate 480ms var(--settle);
+		}
+		.sheet li[data-due] :is(strong, time) {
+			opacity: 0;
+			translate: 0 0.5rem;
+		}
+		.sheet li[data-due]::before {
+			background: var(--border);
+		}
+	}
+	/* On a phone the record closes the story, complete. */
+	@media (max-width: 59.99rem) {
+		.chapters {
+			display: grid;
+			gap: var(--sp-16);
+			margin-top: var(--sp-12);
+		}
+	}
+
+	/* Mailboxes */
+	.mailboxes {
+		margin-top: var(--sp-12);
+	}
+	.kinds {
+		display: grid;
+		gap: var(--sp-8);
+		margin-top: var(--sp-8);
+	}
+	.kinds h3 {
+		font-size: var(--fs-lg);
+		letter-spacing: -0.015em;
+	}
+	.kinds p,
+	.terms {
+		color: var(--muted-foreground);
+	}
+	.kinds p {
+		max-width: 36ch;
+		margin-top: var(--sp-1);
+		overflow-wrap: break-word;
+	}
+	.terms {
+		margin-top: var(--sp-8);
+		padding-top: var(--sp-6);
+		border-top: 1px solid var(--border);
+	}
+	.terms strong {
+		color: var(--foreground);
+		font-weight: 500;
+	}
+	.terms a {
+		display: inline-block;
+		padding-block: 0.125rem;
+		color: var(--foreground);
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+	@media (min-width: 48rem) {
+		.kinds {
+			grid-template-columns: 5fr 4fr 4fr;
+		}
+	}
+	@media (max-width: 47.99rem) {
+		.mailboxes .shot {
+			aspect-ratio: 1;
+		}
+		.mailboxes .shot img {
+			width: 378%;
+			max-width: none;
+			margin: -18% 0 0 -76%;
+		}
+	}
+
+	/* The request, written onto a card as it is typed. */
+	.filing .card {
+		position: relative;
+		inset: auto;
+		height: auto;
+		min-height: 22rem;
+		--d: 0;
+		transform: none;
+		cursor: auto;
+	}
+	.filing .body {
+		height: auto;
+		min-height: 19.25rem;
+	}
+	.filing .note {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 4;
+		margin-block: var(--sp-4) var(--sp-8);
+		overflow-wrap: anywhere;
+	}
+	.filing .subject {
+		overflow-wrap: anywhere;
+	}
+	.filing .steps li:not([data-tone]) {
+		--c: var(--line-strong);
+		color: var(--muted-foreground);
+	}
+	.filing .steps li {
+		padding-right: var(--sp-2);
+	}
+	.filing .card[data-filed] {
+		animation: ld-file 700ms var(--settle);
+	}
+	@media (max-width: 59.99rem) {
+		/* Above the fields and short, so it is in view while they fill. */
+		.ask:not(:has([role='status'])) .filing {
+			order: -1;
+		}
+		.filing .card,
+		.filing .body {
+			min-height: 0;
+		}
+		.filing .note {
+			-webkit-line-clamp: 1;
+			margin-block: var(--sp-2) var(--sp-6);
+		}
+	}
+
 	/* A heading, then the same thought in grey. */
 	.said {
 		max-width: 21em;
@@ -377,71 +684,6 @@
 		}
 	}
 
-	/* What it does */
-	.features {
-		display: grid;
-		margin-top: var(--sp-12);
-		border: 1px solid var(--border);
-		border-radius: 1rem;
-	}
-	.feature {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		padding: clamp(1.25rem, 0.75rem + 1.6vw, 2rem);
-	}
-	.feature + .feature {
-		border-top: 1px solid var(--border);
-	}
-	.feature .show {
-		flex: 1;
-		min-width: 0;
-		padding-bottom: var(--sp-8);
-	}
-	.feature h3 {
-		font-size: var(--fs-lg);
-		letter-spacing: -0.015em;
-	}
-	.feature h3 a {
-		display: inline-block;
-		padding-block: 0.125rem;
-		background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
-		transition: background-size 260ms var(--settle);
-	}
-	.feature h3 a:hover {
-		background-size: 100% 1px;
-	}
-	.feature > p {
-		max-width: 52ch;
-		margin-top: var(--sp-1);
-		color: var(--muted-foreground);
-	}
-	.feature .retries {
-		margin-top: 0;
-	}
-	@media (min-width: 60rem) {
-		.features {
-			grid-template-columns: repeat(12, minmax(0, 1fr));
-		}
-		.feature[data-span='wide'] {
-			grid-column: span 7;
-		}
-		.feature[data-span='half'] {
-			grid-column: span 5;
-		}
-		.feature[data-span='full'] {
-			grid-column: 1 / -1;
-		}
-		.feature:nth-child(2) {
-			border-top: 0;
-		}
-		.feature:nth-child(2),
-		.feature:nth-child(5) {
-			border-left: 1px solid var(--border);
-		}
-	}
-
 	.thread {
 		display: grid;
 		gap: var(--sp-3);
@@ -464,62 +706,41 @@
 		font-size: var(--fs-sm);
 		font-weight: 500;
 	}
-	.streams {
-		display: grid;
-		gap: var(--sp-3);
+	/* What Relay stops, on the color a stopped email has in the drawer. */
+	.refusals {
+		--ink: #14100a;
+		padding-block: var(--sp-section);
+		background: #ff7b70;
+		color: var(--ink);
 	}
-	.streams li {
-		display: grid;
-		gap: var(--sp-1);
-		padding: var(--sp-3) var(--sp-4);
-		border: 1px solid color-mix(in oklab, var(--c) 35%, var(--background));
-		border-radius: 0.5rem;
-		background: color-mix(in oklab, var(--c) 8%, var(--background));
+	.refusals :is(.said span, .terms, .terms a) {
+		color: inherit;
 	}
-	.streams code {
-		color: var(--c);
-		font-weight: 500;
+	.refusals .terms {
+		border-color: var(--ink);
 	}
-	.streams span {
-		color: var(--muted-foreground);
-		font-size: var(--fs-sm);
+	.refusals a:focus-visible {
+		outline-color: var(--ink);
 	}
-	.signed {
-		padding: var(--sp-6);
-		border: 1px solid var(--inverse-border);
-		border-radius: 0.75rem;
-		background: var(--inverse-background);
-		color: var(--code-text);
-		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-		font-size: 0.8125rem;
-		line-height: 1.8;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-	}
-	.signed code {
-		font-family: inherit;
-	}
-	.signed b {
-		color: var(--code-call);
-		font-weight: 400;
-	}
-	.signed em {
-		color: var(--code-ok);
-		font-style: normal;
+	.refused {
+		margin-top: var(--sp-12);
 	}
 	.refused li {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: baseline;
 		justify-content: space-between;
-		gap: 0 var(--sp-6);
-		padding-block: var(--sp-3);
-	}
-	.refused li + li {
-		border-top: 1px solid var(--border);
+		gap: var(--sp-1) var(--sp-6);
+		padding-block: var(--sp-4);
+		border-top: 1px solid var(--ink);
+		font-size: var(--fs-row);
+		font-weight: 500;
+		letter-spacing: -0.03em;
+		line-height: 1.2;
 	}
 	.refused code {
-		color: var(--failed);
-		font-size: var(--fs-sm);
+		font-size: var(--fs-md);
+		letter-spacing: 0;
 	}
 
 	/* Buttons lift like a card, and show the edge they were standing on. */
@@ -559,5 +780,11 @@
 @keyframes ld-pull {
 	from {
 		transform: translateY(6rem);
+	}
+}
+
+@keyframes ld-file {
+	from {
+		transform: translate3d(0, -2.5rem, 0) rotate(-2deg);
 	}
 }

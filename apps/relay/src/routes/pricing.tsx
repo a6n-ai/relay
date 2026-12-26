@@ -46,6 +46,12 @@ function Pricing() {
         <Month />
       </div>
 
+      <section className="wrap" aria-labelledby="mailboxes">
+        <h2 id="mailboxes" className="said">
+          Mailboxes are priced by the GB. <span>Not by the seat, so adding a teammate costs nothing. Up to 100 in beta.</span>
+        </h2>
+      </section>
+
       <section className="wrap" aria-labelledby="how">
         <h2 id="how">From first email to first invoice</h2>
         <Numbered steps={STEPS} />

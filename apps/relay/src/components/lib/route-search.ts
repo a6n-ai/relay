@@ -1,4 +1,4 @@
-import { MESSAGE_STATUSES, type MessageStatus } from "../../shared/mail";
+import { SHOWN_STATUSES, type ShownStatus } from "../../shared/mail";
 
 // Route `validateSearch` parsers: a garbage value is dropped rather than failing the page. The server validates again at the fn boundary.
 export const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
@@ -8,4 +8,4 @@ export const trimmed = (v: unknown): string | undefined => (typeof v === "string
 export const flag = (v: unknown, ...accepted: unknown[]): true | undefined => (accepted.includes(v) ? true : undefined);
 export const posInt = (v: unknown): number | undefined => (typeof v === "number" && v > 0 ? Math.floor(v) : undefined);
 export const oneOf = <T extends string>(allowed: readonly T[], v: unknown): T | undefined => allowed.find((a) => a === v);
-export const status = (v: unknown): MessageStatus | undefined => oneOf(MESSAGE_STATUSES, v);
+export const status = (v: unknown): ShownStatus | undefined => oneOf(SHOWN_STATUSES, v);

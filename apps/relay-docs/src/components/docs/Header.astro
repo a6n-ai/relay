@@ -23,12 +23,12 @@ const isCurrent = (href: string) => (href === `${BASE}/` ? !path.startsWith(`${B
 		<nav class="crumbs" aria-label="Breadcrumb">
 			{crumbs.map((c, i) => (i < crumbs.length - 1 ? <><span>{c}</span><span class="slash" aria-hidden="true">/</span></> : <span aria-current="page">{c}</span>))}
 		</nav>
-		<nav class="links" aria-label="Site">
-			{NAV.map((l) => <a href={l.href} aria-current={isCurrent(l.href) ? 'true' : undefined}>{l.label}</a>)}
-		</nav>
 	</div>
 	<div class="actions">
 		<ThemeToggle />
+		<nav class="links" aria-label="Site">
+			{NAV.map((l) => <a href={l.href} aria-current={isCurrent(l.href) ? 'true' : undefined}>{l.label}</a>)}
+		</nav>
 		<a class="sign-in" href="/sign-in">Sign in</a>
 		<a class="btn" href="/request-access">Request access</a>
 	</div>
@@ -102,6 +102,7 @@ const isCurrent = (href: string) => (href === `${BASE}/` ? !path.startsWith(`${B
 		white-space: nowrap;
 	}
 	.sign-in {
+		margin-inline: 0.65rem;
 		font-size: 0.875rem;
 	}
 	/* On a phone both are in the menu. */

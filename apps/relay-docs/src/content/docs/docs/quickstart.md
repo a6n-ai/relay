@@ -79,6 +79,8 @@ Relay answers with status `202`:
 
 Open **Messages**, then **Sent**. Your message is the newest row. Click it to see its timeline: Queued, then Sent, then delivery events as they arrive.
 
+The status changes from **Sent** to **Opened** when the recipient opens the message or clicks a link in it. To record opens on one-to-one mail, send it with the `tracked` [stream](/docs/sending/streams/).
+
 The status is **Suppressed** if the address was blocked before sending. See [Suppressions](/docs/audiences/suppressions/).
 
 </div>

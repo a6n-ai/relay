@@ -1,10 +1,10 @@
 import { status, str, trimmed } from "../lib/route-search";
-import type { MessageStatus } from "../../shared/mail";
+import type { ShownStatus } from "../../shared/mail";
 
 export type MessagesSearch = {
   dir: "out" | "in";
   appId?: string;
-  status?: MessageStatus;
+  status?: ShownStatus;
   email?: string;
   addressId?: string;
   cursor?: string;

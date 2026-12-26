@@ -6,7 +6,7 @@ import { READ } from "./needs";
 import { getMessage, listMessages } from "../services/inbox";
 import { appId, validate } from "./schemas";
 import { id } from "../services/schemas";
-import { MESSAGE_STATUSES } from "../shared/mail";
+import { SHOWN_STATUSES } from "../shared/mail";
 import { allows } from "../shared/permissions";
 import { RelayError } from "../shared/errors";
 
@@ -20,7 +20,7 @@ export const fetchMessages = createServerFn({ method: "GET" })
       z.object({
         dir: z.enum(["in", "out"]),
         app: appId.optional(),
-        status: z.enum(MESSAGE_STATUSES).optional(),
+        status: z.enum(SHOWN_STATUSES).optional(),
         email: z.string().max(254).optional(),
         addressId: id.optional(),
         cursor: z.string().max(64).optional(),
@@ -32,7 +32,8 @@ export const fetchMessages = createServerFn({ method: "GET" })
       listMessages(env, p, {
         direction: data.dir,
         appId: data.app,
-        status: data.status,
+        status: data.status === "opened" ? "sent" : data.status,
+        opened: data.status === "opened" ? true : data.status === "sent" ? false : undefined,
         email: data.email,
         addressId: data.addressId,
         cursor: data.cursor,

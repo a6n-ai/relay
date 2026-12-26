@@ -14,7 +14,7 @@ import { PageHeader } from "../../components/shell/page-header";
 import { STATUS, StatusBadge } from "../../components/page/status-badge";
 import { fetchMessages } from "../../console/messages.fns";
 import { formatWhen } from "../../components/lib/format-date";
-import { MESSAGE_STATUSES } from "../../shared/mail";
+import { SHOWN_STATUSES, shownStatus } from "../../shared/mail";
 import { status } from "../../components/lib/route-search";
 
 export const Route = createFileRoute("/_app/messages")({
@@ -69,7 +69,7 @@ function MessagesPage() {
               value={search.status ?? ""}
               onValueChange={(next) => navigate({ search: (prev) => ({ ...prev, status: status(next), cursor: undefined }), replace: true })}
             >
-              {MESSAGE_STATUSES.map((s) => (
+              {SHOWN_STATUSES.map((s) => (
                 <ToggleGroupItem key={s} value={s}>
                   {STATUS[s].label}
                 </ToggleGroupItem>
@@ -83,7 +83,7 @@ function MessagesPage() {
           { header: "When", kind: "time", cell: (m) => formatWhen(m.createdAt) },
           { header: "From / To", secondary: true, cell: (m) => (m.direction === "out" ? m.toEmail : m.fromEmail) ?? "—" },
           { header: "Subject", kind: "name", cell: (m) => m.subject || "(no subject)" },
-          { header: "Status", cell: (m) => <StatusBadge status={m.status} direction={m.direction} /> },
+          { header: "Status", cell: (m) => <StatusBadge status={shownStatus(m)} direction={m.direction} /> },
         ]}
         rows={page.rows}
         rowKey={(m) => m.id}

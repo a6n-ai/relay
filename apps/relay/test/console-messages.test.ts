@@ -10,6 +10,7 @@ import { clientFor } from "../src/do/client";
 import { securityDb } from "../src/db/security/client";
 import { addressGrant, app, member, team, teamMember, user } from "../src/db/security/schema";
 import { parseMessagesSearch } from "../src/components/messages/messages-search";
+import { shownStatus } from "../src/shared/mail";
 import { newId } from "../src/shared/ids";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
@@ -33,6 +34,8 @@ type Row = {
   rfcMessageId?: string;
   inReplyTo?: string;
   rfcReferences?: string;
+  opens?: number;
+  clicks?: number;
 };
 
 // Rows go straight into the workspace's DO, so each test controls created_at and the reply headers exactly.
@@ -41,7 +44,7 @@ async function seed(workspaceId: string, rows: Row[]): Promise<string[]> {
   await runInDurableObject(clientFor(env, workspaceId), (_instance, state) => {
     rows.forEach((r, i) => {
       state.storage.sql.exec(
-        "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, error, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at) VALUES (?, ?, ?, 'transactional', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, error, address_id, rfc_message_id, in_reply_to, rfc_references, opens, clicks, created_at, updated_at) VALUES (?, ?, ?, 'transactional', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ids[i],
         r.appId,
         r.direction,
@@ -54,6 +57,8 @@ async function seed(workspaceId: string, rows: Row[]): Promise<string[]> {
         r.rfcMessageId ?? null,
         r.inReplyTo ?? null,
         r.rfcReferences ?? null,
+        r.opens ?? 0,
+        r.clicks ?? 0,
         r.createdAt,
         r.createdAt,
       );
@@ -137,6 +142,28 @@ describe("message reads", () => {
     expect(appB.rows.map((r) => r.createdAt)).toEqual([3]);
     const byEmail = await listMessages(env, t.owner, { direction: "out", email: "Cust@Example.com " });
     expect(byEmail.rows.map((r) => r.createdAt)).toEqual([2, 1]);
+  });
+
+  it("splits sent mail into opened and not opened, and counts a click as an open", async () => {
+    const t = await tenant("opened");
+    const base = { appId: t.appA, direction: "out", toEmail: "cust@example.com" } as const;
+    const [unopened, opened, clicked, failed] = await seed(t.workspaceId, [
+      { ...base, status: "sent", createdAt: 1 },
+      { ...base, status: "sent", opens: 2, createdAt: 2 },
+      { ...base, status: "sent", clicks: 1, createdAt: 3 },
+      { ...base, status: "failed", opens: 1, createdAt: 4 },
+    ]);
+    const ids = async (q: { status?: "sent"; opened?: boolean }) => (await listMessages(env, t.owner, { direction: "out", ...q })).rows.map((r) => r.id);
+    expect(await ids({ status: "sent", opened: true })).toEqual([clicked, opened]);
+    expect(await ids({ status: "sent", opened: false })).toEqual([unopened]);
+    expect(await ids({ status: "sent" })).toEqual([clicked, opened, unopened]);
+    const all = await listMessages(env, t.owner, { direction: "out" });
+    expect(all.rows.map((r) => [r.id, shownStatus(r)])).toEqual([
+      [failed, "failed"],
+      [clicked, "opened"],
+      [opened, "opened"],
+      [unopened, "sent"],
+    ]);
   });
 
   it("shows a member only the inboxes granted to them, directly or through a team", async () => {

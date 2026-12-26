@@ -11,6 +11,33 @@ import { FormActions, FormBody, FormError } from "../form/form-parts";
 import { TextField } from "../form/text-field";
 import { errorText } from "../lib/error-text";
 
+const NEXT = ["You tell us", "We read it", "We reply", "You sign in"] as const;
+
+/** The request as a card from the drawer. It only repeats what is in the fields, so screen readers skip it. */
+function RequestCard({ company, email, useCase, filed }: { company: string; email: string; useCase: string; filed: boolean }) {
+  return (
+    <div className="filing" aria-hidden>
+      <div className="card" data-front data-tone={filed ? "delivered" : "queued"} data-filed={filed || undefined}>
+        <p className="tab">
+          <span>{email || "you@yourcompany.com"}</span>
+          <b>{filed ? "Received" : "Not sent yet"}</b>
+        </p>
+        <div className="body">
+          <p className="subject">{company || "Your company"}</p>
+          <p className="note">{useCase || "What you send, in your own words."}</p>
+          <ol className="steps">
+            {NEXT.map((step, i) => (
+              <li key={step} data-tone={i === 0 ? (filed ? "delivered" : "queued") : undefined}>
+                <strong>{step}</strong>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // On a phone the form is longer than the screen, so its last button sits far below where the confirmation starts.
 const showConfirmation = (el: HTMLElement | null) => el?.scrollIntoView();
 
@@ -41,6 +68,7 @@ export function RequestAccessForm() {
     }
   }
 
+  const card = <RequestCard company={company} email={email} useCase={useCase} filed={sent} />;
   if (sent) {
     return (
       <>
@@ -58,12 +86,15 @@ export function RequestAccessForm() {
             Back to the home page
           </Link>
         </div>
+        {card}
       </>
     );
   }
 
   const missing = new Intl.ListFormat("en").format([!name && "name", !email && "email", !company && "company", !country && "country", !useCase && "what you will send"].filter((m) => m !== false));
   return (
+    <>
+    <div className="form">
     <FormBody onSubmit={submit} className="gap-4">
       <TextField id="ra-name" label="Your name" required maxLength={100} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
       <TextField id="ra-email" label="Work email" hint="We reply here, and it becomes your sign-in." type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -88,5 +119,8 @@ export function RequestAccessForm() {
         </Button>
       </FormActions>
     </FormBody>
+    </div>
+    {card}
+    </>
   );
 }

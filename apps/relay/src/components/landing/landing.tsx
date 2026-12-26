@@ -1,17 +1,23 @@
 import { Button } from "@foundry/ui/admin/button";
 import { Link } from "@tanstack/react-router";
-import { Features } from "./features";
 import { Finale } from "./finale";
+import { Mailboxes } from "./mailboxes";
 import { ProductShot } from "./product-shot";
 import { RecordDrawer } from "./record-drawer";
+import { Refusals } from "./refusals";
 import { Setup } from "./setup";
 import { PublicPage, Quickstart, RequestAccess } from "./site-header";
+import { Story } from "./story";
 import { WaysIn } from "./ways-in";
 
 const FAQ = [
   {
     q: "What do I need to send?",
     a: "A server that can make an HTTPS request, an API key and a domain you can add DNS records to. There is no SDK to install.",
+  },
+  {
+    q: "How many mailboxes can we have?",
+    a: "Up to 100 while Relay is in beta. You pay for the storage your mail uses, in GB, and not for each person.",
   },
   {
     q: "Will Relay tell my server about bounces?",
@@ -35,13 +41,22 @@ export function Landing() {
       <section className="opening wrap" aria-labelledby="hero">
         <div>
           <h1 id="hero">Every email, on record</h1>
-          <p className="lead">Relay sends email for your product and keeps what happened to each one.</p>
+          <p className="lead">Relay sends your product’s email, gives your team mailboxes, and keeps what happened to each message.</p>
           <div className="actions">
             <RequestAccess hero />
             <Quickstart />
           </div>
         </div>
         <RecordDrawer />
+      </section>
+
+      <Story />
+
+      <section className="wrap" aria-labelledby="mail-title">
+        <h2 id="mail-title" className="said">
+          Mailboxes for your team. <span>On your domain, beside the mail your product sends.</span>
+        </h2>
+        <Mailboxes />
       </section>
 
       <section className="wrap" aria-labelledby="console-title">
@@ -53,16 +68,18 @@ export function Landing() {
 
       <section className="wrap" aria-labelledby="send-title">
         <h2 id="send-title" className="said">
-          One request sends it. <span>No SDK to install.</span>
+          Bring your own language. <span>Any HTTP client will do.</span>
         </h2>
         <WaysIn />
       </section>
 
-      <section className="wrap" aria-labelledby="more-title">
-        <h2 id="more-title" className="said">
-          It handles what comes next. <span>Replies, bounces, opt-outs and your own downtime.</span>
-        </h2>
-        <Features />
+      <section className="refusals" aria-labelledby="no-title">
+        <div className="wrap">
+          <h2 id="no-title" className="said">
+            It says no, and says why. <span>Mail that would hurt your domain stops here.</span>
+          </h2>
+          <Refusals />
+        </div>
       </section>
 
       <section className="wrap" aria-labelledby="start-title">

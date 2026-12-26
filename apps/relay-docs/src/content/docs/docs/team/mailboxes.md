@@ -25,3 +25,7 @@ On the sign-in page they enter the mailbox address. Relay says "Check your email
 - Receive mail and send from the mailbox.
 - A personal mailbox cannot send campaigns or API mail. Those use shared sender addresses.
 - Owners and admins can read personal mailboxes unless the platform admin turns that off for your workspace.
+
+## How many you can have
+
+A workspace can have up to 100 mailboxes during the beta. You pay for the storage your mail uses, in GB, not for each person.

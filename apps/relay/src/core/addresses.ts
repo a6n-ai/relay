@@ -1,11 +1,17 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { coreDb } from "../db/core/client";
 import { address } from "../db/core/schema";
 import { securityDb } from "../db/security/client";
 import { addressGrant, app, member, team } from "../db/security/schema";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
-import { DAY_MS } from "../shared/limits";
+import { DAY_MS, MAILBOXES_MAX } from "../shared/limits";
+
+// Send-only addresses hold no mail, so they do not count. Closed mailboxes do: they keep their mail and can reopen.
+export async function requireMailboxRoom(env: Env, workspaceId: string): Promise<void> {
+  const used = await coreDb(env).$count(address, and(eq(address.workspaceId, workspaceId), ne(address.kind, "sender")));
+  if (used >= MAILBOXES_MAX) throw new RelayError("mailbox limit reached");
+}
 
 // relay-core and relay-security cannot foreign-key each other, so these checks are the only guard on those ids.
 export async function createAddress(
@@ -17,6 +23,7 @@ export async function createAddress(
     .from(app)
     .where(and(eq(app.id, input.appId), eq(app.workspaceId, input.workspaceId)));
   if (!owner) throw new RelayError("app does not belong to workspace");
+  if (input.kind !== "sender") await requireMailboxRoom(env, input.workspaceId);
   const [row] = await coreDb(env)
     .insert(address)
     .values({ ...input, email: input.email.trim().toLowerCase() })
@@ -29,6 +36,7 @@ export async function createPersonalAddress(
   env: Env,
   input: { workspaceId: string; appId: string; email: string; ownerUserId: string; displayName: string },
 ): Promise<string> {
+  await requireMailboxRoom(env, input.workspaceId);
   try {
     const [row] = await coreDb(env)
       .insert(address)

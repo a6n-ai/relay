@@ -79,10 +79,12 @@ export function unsubscribeMessage(env: Env, workspaceId: string, messageId: str
 }
 
 // The caller's route has already checked log.read (tokens) or holds an app-wide key, so the read access is the app's outbound log only.
-export function listAppMessages(env: Env, p: KeyPrincipal, q: { status?: MessageStatus; email?: string; cursor?: string }) {
-  return clientFor(env, p.workspaceId).listMessages(
+export async function listAppMessages(env: Env, p: KeyPrincipal, q: { status?: MessageStatus; email?: string; cursor?: string }) {
+  const { rows, nextCursor } = await clientFor(env, p.workspaceId).listMessages(
     p.workspaceId,
     { direction: "out", appId: p.appId, status: q.status, email: q.email?.trim().toLowerCase() || undefined, cursor: q.cursor },
     { out: true, inbound: [] },
   );
+  // `opened` is the console's own split of "sent"; the public response keeps its shape.
+  return { rows: rows.map(({ opened: _opened, ...row }) => row), nextCursor };
 }

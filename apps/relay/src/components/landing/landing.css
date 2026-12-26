@@ -444,7 +444,8 @@
 			min-height: 0;
 			padding: var(--sp-4);
 			font-size: 0.75rem;
-			white-space: pre-wrap;
+			white-space: pre;
+			overflow-x: auto;
 			overflow-wrap: anywhere;
 		}
 	}
@@ -1282,38 +1283,6 @@
 		gap: var(--sp-12) var(--sp-16);
 		padding-block: var(--sp-hero) var(--sp-section);
 	}
-	/* The dot leans towards the next step with each field that is filled, and only gets there once the request is sent. */
-	.ask {
-		--a: 0;
-		--b: 0;
-		--c: 0;
-		--d: 0;
-		--e: 0;
-	}
-	.ask:has(#ra-name:valid) {
-		--a: 0.17;
-	}
-	.ask:has(#ra-email:valid) {
-		--b: 0.17;
-	}
-	.ask:has(#ra-company:valid) {
-		--c: 0.17;
-	}
-	.ask:has([type='submit']):not(:has(#ra-missing)) {
-		--d: 0.17;
-	}
-	.ask:has(#ra-use:valid) {
-		--e: 0.17;
-	}
-	.journey {
-		--size: 3.5rem;
-		--n: calc(0.35 * (var(--a) + var(--b) + var(--c) + var(--d) + var(--e)));
-		position: relative;
-	}
-	.journey ol {
-		display: grid;
-		grid-auto-rows: 6rem;
-	}
 	/* The form's fields fill the column, and its button carries the same dot as every other request button. */
 	.ask .form .max-w-96 {
 		max-width: none;
@@ -1395,49 +1364,6 @@
 	.meanwhile p {
 		color: var(--muted-foreground);
 	}
-	.ask:has([role='status']) .journey {
-		--n: 1;
-	}
-	.ask:has([role='status']) .journey li:nth-child(2) {
-		color: var(--foreground);
-	}
-	.journey li {
-		position: relative;
-		padding: calc((var(--size) - 1.4em) / 2) 0 0 calc(var(--size) + var(--sp-6));
-		font-size: var(--fs-row);
-		font-weight: 500;
-		letter-spacing: -0.025em;
-		line-height: 1.4;
-		color: var(--muted-foreground);
-	}
-	.journey li:first-child {
-		color: var(--foreground);
-	}
-	.journey li::before {
-		content: '';
-		position: absolute;
-		inset: 0 auto auto 0;
-		width: var(--size);
-		height: var(--size);
-		border: 1px solid var(--line-strong);
-		border-radius: 50%;
-		background: var(--secondary);
-	}
-	.journey li:not(:last-child)::after {
-		content: '';
-		position: absolute;
-		inset: calc(var(--size) + var(--sp-2)) auto var(--sp-2) calc(var(--size) / 2);
-		border-left: 1px solid var(--line-strong);
-	}
-	.journey .disc {
-		position: absolute;
-		z-index: 1;
-		inset: 0 auto auto 0;
-		width: var(--size);
-		height: var(--size);
-		transform: translateY(calc(var(--n) * 6rem));
-		transition: transform 700ms var(--travel);
-	}
 	.ask h1 {
 		font-size: var(--fs-title);
 	}
@@ -1462,54 +1388,24 @@
 		}
 	}
 
-	/* On a phone the line lies above the first field, so it is in view while the form fills. */
 	@media (max-width: 59.99rem) {
 		.ask {
 			row-gap: var(--sp-8);
 		}
-		.ask:not(:has([role='status'])) :is(.intro, .journey) {
-			order: -1;
+		.ask:not(:has([role='status'])) .intro {
+			order: -2;
 		}
-		.journey {
-			--size: 1.75rem;
-			container-type: inline-size;
-		}
-		.journey ol {
-			grid-auto-rows: auto;
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-		}
-		.journey li {
-			padding: calc(var(--size) + var(--sp-2)) var(--sp-3) 0 0;
-			font-size: 0.8125rem;
-			letter-spacing: 0;
-			line-height: 1.3;
-		}
-		.journey li:not(:last-child)::after {
-			inset: calc(var(--size) / 2) var(--sp-1) auto calc(var(--size) + var(--sp-1));
-			border: 0;
-			border-top: 1px solid var(--line-strong);
-		}
-		.journey .disc {
-			transform: translateX(calc(var(--n) * 25cqw));
-		}
-	}
-
-	/* A clear edge around the dot, or the picture the browser takes of it for a page change cuts its sides flat. */
-	.journey .disc {
-		box-sizing: border-box;
-		width: calc(var(--size) + 4px);
-		height: calc(var(--size) + 4px);
-		margin: -2px;
-		border: 2px solid transparent;
-		background-clip: padding-box;
 	}
 
 	/* One page hands over to the next: the old one leaves, the dot runs ahead, and the new page arrives around it. */
 	.site-header {
 		view-transition-name: site-header;
 	}
+	/* The docs header gives its dot the same name, so the dot travels between the two. */
+	.site-header [aria-label='Relay home'] > span {
+		view-transition-name: relay-dot;
+	}
 	/* One element a page may hold this name: a second one cancels the whole transition. */
-	.journey .disc,
 	.month .field {
 		view-transition-name: message;
 	}
