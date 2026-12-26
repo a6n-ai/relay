@@ -11,6 +11,7 @@ import { securityDb } from "../db/security/client";
 import { app, member, workspace } from "../db/security/schema";
 import type { Env } from "../env";
 import { writeAudit } from "../auth/audit";
+import { storageByWorkspace } from "../core/storage";
 import { INVITES_PER_DAY } from "../core/workspace-profile";
 import { RelayError } from "../shared/errors";
 import { DEFAULT_DAILY_QUOTA, isSuspended, MAX_INVITES_PER_DAY, MAX_MONTHLY_QUOTA, type WorkspaceStatus } from "../shared/limits";
@@ -24,7 +25,7 @@ type PlatformAdmin = { userId: string };
 export async function listWorkspaces(env: Env, now = Date.now()) {
   const d = new Date(now);
   const monthStart = utcDay(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
-  const [rows, members, profiles, usage] = await Promise.all([
+  const [rows, members, profiles, usage, storage] = await Promise.all([
     securityDb(env)
       .select({ id: workspace.id, name: workspace.name, slug: workspace.slug, status: workspace.status, suspendedAt: workspace.suspendedAt })
       .from(workspace)
@@ -49,6 +50,7 @@ export async function listWorkspaces(env: Env, now = Date.now()) {
       .from(usageDaily)
       .where(gte(usageDaily.day, monthStart))
       .groupBy(usageDaily.workspaceId),
+    storageByWorkspace(env, now),
   ]);
   const membersBy = new Map(members.map((m) => [m.workspaceId, m.n]));
   const quotaBy = new Map(profiles.map((p) => [p.workspaceId, p.quota]));
@@ -73,6 +75,8 @@ export async function listWorkspaces(env: Env, now = Date.now()) {
     adminsReadPersonal: personalBy.get(ws.id) ?? true,
     sesRegion: regionBy.get(ws.id) ?? null,
     sentThisMonth: sentBy.get(ws.id) ?? 0,
+    storedBytes: storage.get(ws.id)?.stored ?? null,
+    storedLastMonth: storage.get(ws.id)?.lastMonth ?? null,
     members: membersBy.get(ws.id) ?? 0,
   }));
 }

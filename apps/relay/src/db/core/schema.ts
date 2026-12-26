@@ -56,6 +56,19 @@ export const address = sqliteTable("address", {
   uniqueIndex("address_owner_user").on(t.workspaceId, t.ownerUserId).where(sql`${t.ownerUserId} IS NOT NULL`),
 ]);
 
+// Bytes of mail a workspace had stored when the nightly sweep measured it. The average over a month is what it is billed for.
+export const storageDaily = sqliteTable(
+  "storage_daily",
+  {
+    workspaceId: text("workspace_id").notNull(),
+    day: text("day").notNull(),
+    bytes: integer("bytes").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.day] })],
+);
+
 export const usageDaily = sqliteTable(
   "usage_daily",
   {

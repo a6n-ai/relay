@@ -66,6 +66,8 @@ function MessagesPage() {
               type="single"
               variant="outline"
               aria-label="Status"
+              // Five statuses: tighter on a phone, and it scrolls by itself on the narrowest ones instead of moving the page.
+              className="max-w-full overflow-x-auto max-sm:*:shrink-0 max-sm:*:px-2"
               value={search.status ?? ""}
               onValueChange={(next) => navigate({ search: (prev) => ({ ...prev, status: status(next), cursor: undefined }), replace: true })}
             >

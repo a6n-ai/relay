@@ -21,7 +21,7 @@ const landingHead = () => ({
     { property: "og:title", content: "Relay: email for your product, on record" },
     { property: "og:description", content: DESCRIPTION },
     { property: "og:url", content: SITE_ORIGIN },
-    ...shareImage("og.png", "Relay: every handoff your email makes, on record."),
+    ...shareImage("og.png", "Relay: every email, on record."),
     { name: "twitter:title", content: "Relay: email for your product, on record" },
     { name: "twitter:description", content: DESCRIPTION },
   ],

@@ -178,7 +178,7 @@ function SignIn() {
           )}
           <button
             type="button"
-            className={authLink}
+            className={`${authLink} min-h-11`}
             onClick={() => {
               setUsePassword(!usePassword);
               setPassword("");

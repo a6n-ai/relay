@@ -12,5 +12,9 @@ export const r2Keys = {
   rawPrefix: (workspaceId: string) => `${root(workspaceId)}raw/`,
 };
 
+export const workspacePrefix = root;
+/** Copies kept for webhook delivery, not mail the customer stores. */
+export const isWebhookPayload = (key: string) => key.includes("/msg/") && key.endsWith(".json");
+
 export const ownedBy = (workspaceId: string, key: string) => key.startsWith(root(workspaceId));
 export const ownedRaw = (workspaceId: string, key: string) => key.startsWith(r2Keys.rawPrefix(workspaceId));

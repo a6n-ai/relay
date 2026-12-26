@@ -24,6 +24,7 @@ import { ResourceTable } from "../../components/page/resource-table";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { PageHeader } from "../../components/shell/page-header";
 import { fetchDeadLetters, fetchWorkspaceHealth, fetchWorkspaces, rebuildMailListFn, setHealthOverrideFn, setWorkspaceDailyQuotaFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
+import { formatStorage } from "../../shared/bytes";
 import { SES_REGIONS } from "../../shared/regions";
 import { formatDate } from "../../components/lib/format-date";
 import { Hint } from "../../components/form/text";
@@ -360,6 +361,8 @@ function AdminPage() {
           { header: "Status", cell: (w) => <StatusCell w={w} /> },
           { header: "Members", numeric: true, cell: (w) => w.members },
           { header: "Sent this month", secondary: true, numeric: true, cell: (w) => w.sentThisMonth },
+          { header: "Stored", secondary: true, numeric: true, cell: (w) => formatStorage(w.storedBytes) },
+          { header: "Stored, last month average", secondary: true, numeric: true, cell: (w) => formatStorage(w.storedLastMonth) },
           { header: "Region", secondary: true, cell: (w) => w.sesRegion ?? "—" },
           { header: "Quota", secondary: true, numeric: true, cell: (w) => (w.quota === 0 ? "Unlimited" : w.quota) },
           { header: "Invites/day", secondary: true, numeric: true, cell: (w) => w.invitesPerDay },

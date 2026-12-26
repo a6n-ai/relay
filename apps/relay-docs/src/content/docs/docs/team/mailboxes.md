@@ -29,3 +29,5 @@ On the sign-in page they enter the mailbox address. Relay says "Check your email
 ## How many you can have
 
 A workspace can have up to 100 mailboxes during the beta. You pay for the storage your mail uses, in GB, not for each person.
+
+Relay measures your stored mail once a day and shows it on the Overview page as **Mail stored**. It counts every file kept for your workspace: received mail, the HTML of sent mail, and attachments. The HTML and attachments of a received email count twice: once inside the original email, and once as the copies Relay shows you. Copies kept for webhook delivery are not counted. One GB is 1,000,000,000 bytes.

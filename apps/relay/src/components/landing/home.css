@@ -630,59 +630,11 @@
 	.shot .on-dark {
 		display: none;
 	}
-	.product .back {
-		width: 88%;
-	}
-	.product .over {
-		position: absolute;
-		right: 0;
-		bottom: 0;
-		width: 30%;
-		box-shadow: 0 2rem 5rem rgb(0 0 0 / 0.45);
-	}
 	.product figcaption {
 		margin-top: var(--sp-4);
 		color: var(--muted-foreground);
 		font-size: var(--fs-sm);
 	}
-	@media (min-width: 48rem) {
-		.product {
-			padding-bottom: 7rem;
-		}
-		.product figcaption {
-			position: absolute;
-			bottom: 0;
-			left: 0;
-		}
-	}
-	/* A whole window is unreadable at phone width, so the shots are cropped to the part that matters. */
-	@media (max-width: 47.99rem) {
-		.product .back {
-			width: 100%;
-			aspect-ratio: 46 / 52;
-		}
-		.product .back img {
-			width: 278%;
-			max-width: none;
-			margin: -52% 0 0 -156%;
-		}
-		.product .over {
-			position: static;
-			width: 100%;
-			margin-top: var(--sp-3);
-			box-shadow: none;
-		}
-	}
-	@supports (animation-timeline: view()) {
-		@media (prefers-reduced-motion: no-preference) and (min-width: 48rem) {
-			.product .over {
-				animation: ld-pull linear both;
-				animation-timeline: view();
-				animation-range: entry 10% cover 45%;
-			}
-		}
-	}
-
 	.thread {
 		display: grid;
 		gap: var(--sp-3);
@@ -774,11 +726,6 @@
 @keyframes ld-draw {
 	from {
 		transform: scaleX(0);
-	}
-}
-@keyframes ld-pull {
-	from {
-		transform: translateY(6rem);
 	}
 }
 

@@ -1,4 +1,5 @@
 import { and, asc, count, eq, gte, lt, ne } from "drizzle-orm";
+import { latestStorage } from "../core/storage";
 import { utcDay } from "../core/usage";
 import { getWorkspaceProfile } from "../core/workspace-profile";
 import { coreDb } from "../db/core/client";
@@ -18,6 +19,7 @@ export type Usage = {
   delivered: number;
   bounced: number;
   inbound: number;
+  storedBytes: number | null;
   days: { day: string; sent: number; inbound: number }[];
 };
 
@@ -85,7 +87,7 @@ async function getUsage(env: Env, p: Principal, now: number): Promise<Usage> {
   const d = new Date(now);
   const monthStart = utcDay(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
   const nextMonthStart = utcDay(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
-  const [rows, profile] = await Promise.all([
+  const [rows, profile, storedBytes] = await Promise.all([
     coreDb(env)
       .select({
         day: usageDaily.day,
@@ -104,6 +106,7 @@ async function getUsage(env: Env, p: Principal, now: number): Promise<Usage> {
       )
       .orderBy(asc(usageDaily.day)),
     getWorkspaceProfile(env, p.workspaceId),
+    latestStorage(env, p.workspaceId),
   ]);
 
   const total = { sent: 0, delivered: 0, bounced: 0, inbound: 0 };
@@ -116,6 +119,7 @@ async function getUsage(env: Env, p: Principal, now: number): Promise<Usage> {
   return {
     month: monthStart.slice(0, 7),
     quota: profile.monthlyMessageQuota,
+    storedBytes,
     ...total,
     days: rows.map((r) => ({ day: r.day, sent: r.sent, inbound: r.inbound })),
   };

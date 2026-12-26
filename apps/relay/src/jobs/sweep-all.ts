@@ -1,11 +1,12 @@
 import { describeError } from "../core/log";
+import { measureStorage } from "../core/storage";
 import { releaseStalePendingDomains } from "../services/domain-state";
 import { pruneExpiredSessions } from "../services/embed-sessions";
 import type { Env } from "../env";
 import { pruneDeadLetters } from "./dead-letter-consumer";
 import { sweepWorkspaces } from "./do-sweep";
 
-// A release or prune failure is logged, never fatal to the sweep.
+// A release, prune or measurement failure is logged, never fatal to the sweep.
 export async function sweepAll(env: Env) {
   const swept = await sweepWorkspaces(env);
   let releasedDomains = 0;
@@ -23,6 +24,11 @@ export async function sweepAll(env: Env) {
     await pruneDeadLetters(env);
   } catch (err) {
     console.error("dead letter prune failed", describeError(err));
+  }
+  try {
+    await measureStorage(env);
+  } catch (err) {
+    console.error("storage measurement failed", describeError(err));
   }
   return { ...swept, releasedDomains };
 }

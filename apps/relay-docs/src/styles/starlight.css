@@ -212,6 +212,13 @@ starlight-toc h2 {
 .sl-markdown-content :is(th, td) {
 	border-color: var(--sl-color-hairline);
 }
+/* On the narrowest phones a long code value breaks instead of pushing the table sideways. */
+@media (max-width: 24rem) {
+	.sl-markdown-content :is(th, td) :not(pre) > code,
+	.sl-markdown-content :is(th, td) > code {
+		overflow-wrap: anywhere;
+	}
+}
 /* API tables wrap their Description column and scroll sideways only when a code cell is too wide. */
 .table-scroll {
 	overflow-x: auto;

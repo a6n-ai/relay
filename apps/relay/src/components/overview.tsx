@@ -13,6 +13,7 @@ import { StatStrip } from "./page/stat-tile";
 import { rate } from "./campaigns/rate";
 import { monthName } from "./lib/format-date";
 import { BarChart, lastDays } from "./page/bar-chart";
+import { formatStorage } from "../shared/bytes";
 import { type Shell } from "../shared/views";
 import { isSuspended } from "../shared/limits";
 
@@ -63,7 +64,7 @@ function Stats({ usage }: { usage: NonNullable<OverviewData["usage"]> }) {
 }
 
 function Activity({ usage }: { usage: NonNullable<OverviewData["usage"]> }) {
-  const { month, quota, sent, days } = usage;
+  const { month, quota, sent, storedBytes, days } = usage;
   const bars = lastDays(days.map((d) => ({ day: d.day, value: d.sent })), CHART_DAYS);
   return (
     <Card className={bars.length > 0 ? "h-full" : undefined}>
@@ -79,6 +80,10 @@ function Activity({ usage }: { usage: NonNullable<OverviewData["usage"]> }) {
             <span className="tabular-nums">{quota === 0 ? `${fmt(sent)} sent, unlimited` : `${fmt(sent)} of ${fmt(quota)}`}</span>
           </div>
           {quota === 0 ? null : <MeterBar percent={(sent / quota) * 100} />}
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="text-muted-foreground">Mail stored</span>
+            <span className="tabular-nums">{formatStorage(storedBytes)}</span>
+          </div>
         </div>
       </CardContent>
     </Card>
