@@ -1,4 +1,5 @@
 import { createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { CheckIcon, InboxIcon, XIcon } from "lucide-react";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { type Facet } from "@foundry/ui/admin/filters";
@@ -9,7 +10,7 @@ import { formatDate } from "../../components/lib/format-date";
 import { isNotFound } from "../../components/lib/scoped-load";
 import { oneOf, str } from "../../components/lib/route-search";
 import { runAction } from "../../components/lib/run-action";
-import { ListSkeleton } from "../../components/page/page-skeleton";
+import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { ResourceTable } from "../../components/page/resource-table";
 import { type RowAction } from "../../components/page/row-menu";
 import { StatusBadge } from "../../components/page/status-badge";
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/_app/admin_/requests")({
       throw err;
     }
   },
-  pendingComponent: () => <ListSkeleton columns={5} search filter />,
+  pendingComponent: loadingState(RequestsPage),
   component: RequestsPage,
 });
 
@@ -47,14 +48,14 @@ type Request = Awaited<ReturnType<typeof fetchAccessRequests>>[number];
 
 const COUNTRY = new Map<string, string>(countryOptions.map((c) => [c.value, c.label]));
 
-function RequestsPage() {
-  const requests = Route.useLoaderData();
+function RequestsPage(): ReactNode {
+  const requests = whileLoading(Route.useLoaderData());
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/admin/requests" });
   const router = useRouter();
   const [query, setQuery] = useUrlFilter("q");
   const needle = query.trim().toLowerCase();
-  const rows = requests.filter(
+  const rows = requests?.filter(
     (r) =>
       (!search.status || r.status === search.status) &&
       (!needle || `${r.name} ${r.email} ${r.company}`.toLowerCase().includes(needle)),
@@ -87,8 +88,8 @@ function RequestsPage() {
         empty={
           <EmptyState
             icon={InboxIcon}
-            title={requests.length === 0 ? "No requests yet" : "No matching requests"}
-            description={requests.length === 0 ? "Requests from the public site appear here." : "Try a different search or clear the filter."}
+            title={requests?.length === 0 ? "No requests yet" : "No matching requests"}
+            description={requests?.length === 0 ? "Requests from the public site appear here." : "Try a different search or clear the filter."}
           />
         }
         columns={[

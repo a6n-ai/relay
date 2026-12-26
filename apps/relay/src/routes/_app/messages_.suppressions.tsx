@@ -1,14 +1,14 @@
 import { confirmAction } from "../../components/lib/run-action";
 import { TextField } from "../../components/form/text-field";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
 import { ChoiceField } from "../../components/form/choice-field";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { LoadMore } from "../../components/page/load-more";
-import { ListSkeleton } from "../../components/page/page-skeleton";
+import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { Hint } from "../../components/form/text";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/_app/messages_/suppressions")({
   }),
   loaderDeps: ({ search }) => ({ prefix: search.prefix, cursor: search.cursor }),
   loader: ({ deps }) => fetchSuppressions({ data: deps }),
-  pendingComponent: () => <ListSkeleton columns={4} search filter />,
+  pendingComponent: loadingState(SuppressionsPage),
   component: SuppressionsPage,
 });
 
@@ -54,21 +54,21 @@ const REASON_LABEL: Record<string, string> = {
 };
 const OPTED_OUT = new Set(["unsubscribe", "complaint"]);
 
-function SuppressionsPage() {
-  const page = Route.useLoaderData();
+function SuppressionsPage(): ReactNode {
+  const page = whileLoading(Route.useLoaderData());
   const search = Route.useSearch();
   const router = useRouter();
   const navigate = useNavigate();
   const canWrite = useCan({ sending: ["write"] });
   const [removing, setRemoving] = useState<Blocked | null>(null);
-  if (!page) {
+  if (page === null) {
     return <PageDenied />;
   }
   async function remove({ email, reason }: Blocked) {
     await confirmAction(() => removeSuppressionFn({ data: { email, reason } }), "Suppression removed", () => router.invalidate());
   }
   // The server has no stream filter, so the facet narrows the rows loaded on this page.
-  const rows = search.stream ? page.rows.filter((s) => (search.stream === "all" ? !s.stream : s.stream === search.stream)) : page.rows;
+  const rows = search.stream ? page?.rows.filter((s) => (search.stream === "all" ? !s.stream : s.stream === search.stream)) : page?.rows;
   return (
     <>
       <PageHeader />
@@ -91,7 +91,7 @@ function SuppressionsPage() {
       {search.stream ? (
         <Hint>
           Showing {streamLabel(search.stream)} suppressions on this page only.
-          {page.nextCursor ? " Use Show older to see more." : null}
+          {page?.nextCursor ? " Use Show older to see more." : null}
         </Hint>
       ) : null}
       <ResourceTable
@@ -112,7 +112,7 @@ function SuppressionsPage() {
         rows={rows}
         rowKey={(s) => `${s.email}:${s.reason}`}
         rowLabel={(s) => s.email}
-        empty={search.stream && page.nextCursor ? "None on this page" : search.stream || search.prefix ? "No suppressed addresses match." : <EmptyState icon={BanIcon} title="No suppressed addresses" description="Addresses that bounced, unsubscribed or marked your mail as spam are listed here and are not mailed again." />}
+        empty={search.stream && page?.nextCursor ? "None on this page" : search.stream || search.prefix ? "No suppressed addresses match." : <EmptyState icon={BanIcon} title="No suppressed addresses" description="Addresses that bounced, unsubscribed or marked your mail as spam are listed here and are not mailed again." />}
         menu={(s) => [{ label: "Remove", onSelect: () => setRemoving(s), destructive: true, hidden: !canWrite || OPTED_OUT.has(s.reason) }]}
       />
       <ConfirmDialog
@@ -128,9 +128,9 @@ function SuppressionsPage() {
         }}
       />
       <LoadMore
-        hasMore={Boolean(page.nextCursor)}
+        hasMore={Boolean(page?.nextCursor)}
         to="/messages/suppressions"
-        search={{ prefix: search.prefix, stream: search.stream, cursor: page.nextCursor }}
+        search={{ prefix: search.prefix, stream: search.stream, cursor: page?.nextCursor }}
         resetTo={search.cursor ? "/messages/suppressions" : undefined}
         resetSearch={{ prefix: search.prefix, stream: search.stream }}
       />

@@ -35,6 +35,7 @@ overrides:
   '@foundry/database': github:a6n-ai/foundry#path:packages/database
   '@foundry/design-system': github:a6n-ai/foundry#path:packages/design-system
   '@foundry/eslint-config': github:a6n-ai/foundry#path:tooling/eslint-config
+  '@foundry/navigation': github:a6n-ai/foundry#path:packages/navigation
   '@foundry/realtime': github:a6n-ai/foundry#path:packages/realtime
   '@foundry/storage': github:a6n-ai/foundry#path:packages/storage
   '@foundry/themes': github:a6n-ai/foundry#path:packages/themes
@@ -76,6 +77,9 @@ importers:
       '@foundry/commons':
         specifier: github:a6n-ai/foundry#path:packages/commons
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/4db9014652c3f21dadf9d396102222324c2c73c9#path:packages/commons
+      '@foundry/navigation':
+        specifier: github:a6n-ai/foundry#path:packages/navigation
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc#path:packages/navigation(react@19.3.1)
       '@foundry/themes':
         specifier: github:a6n-ai/foundry#path:packages/themes
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/4db9014652c3f21dadf9d396102222324c2c73c9#path:packages/themes(react@19.3.1)
@@ -1398,6 +1402,12 @@ packages:
 
   '@foundry/design-system@https://codeload.github.com/a6n-ai/foundry/tar.gz/4db9014652c3f21dadf9d396102222324c2c73c9#path:packages/design-system':
     resolution: {gitHosted: true, integrity: sha512-8MQzKEOsTuI4w5YP712+nkVAmjAU/DK4bagoHtpraMU7n6J7zwyxmJkoi030+FdQvTUmKYe+ckP4bt0AOejzWw==, path: packages/design-system, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/4db9014652c3f21dadf9d396102222324c2c73c9}
+    version: 0.0.0
+    peerDependencies:
+      react: ^19
+
+  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc#path:packages/navigation':
+    resolution: {gitHosted: true, path: packages/navigation, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc}
     version: 0.0.0
     peerDependencies:
       react: ^19
@@ -6452,6 +6462,10 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - react-dom
+
+  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc#path:packages/navigation(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
 
   '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/4db9014652c3f21dadf9d396102222324c2c73c9#path:packages/themes(react@19.3.1)':
     dependencies:

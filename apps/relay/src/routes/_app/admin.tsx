@@ -4,7 +4,7 @@ import { toast } from "@foundry/ui/admin/toast";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@foundry/ui/sheet";
 import { createFileRoute, Link, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { BuildingIcon } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { useLoad } from "../../components/lib/use-load";
 import { isNotFound } from "../../components/lib/scoped-load";
@@ -19,7 +19,7 @@ import { changedLimits, type Limits, saveLimits, wholeNumber } from "../../compo
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
-import { ListSkeleton } from "../../components/page/page-skeleton";
+import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { ResourceTable } from "../../components/page/resource-table";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { PageHeader } from "../../components/shell/page-header";
@@ -57,7 +57,7 @@ export const Route = createFileRoute("/_app/admin")({
       throw err;
     }
   },
-  pendingComponent: () => <ListSkeleton columns={7} search filter />,
+  pendingComponent: loadingState(AdminPage),
   component: AdminPage,
 });
 
@@ -299,8 +299,8 @@ function ManageSheet({ w, run, confirm, refresh }: { w: Workspace; run: Run; con
   );
 }
 
-function AdminPage() {
-  const { workspaces, deadLetters } = Route.useLoaderData();
+function AdminPage(): ReactNode {
+  const { workspaces, deadLetters = [] } = whileLoading(Route.useLoaderData()) ?? {};
   const search = Route.useSearch();
   const { ws, status } = search;
   const navigate = useNavigate({ from: "/admin" });
@@ -309,9 +309,9 @@ function AdminPage() {
   const run = (action: () => Promise<unknown>, success: string) => runAction(action, success, () => router.invalidate());
   const confirm = (action: () => Promise<unknown>, success: string) => confirmAction(action, success, () => router.invalidate());
   const q = query.trim().toLowerCase();
-  const byStatus = status ? workspaces.filter((w) => w.status === status) : workspaces;
-  const rows = q ? byStatus.filter((w) => w.name.toLowerCase().includes(q) || w.slug.toLowerCase().includes(q)) : byStatus;
-  const selected = ws ? workspaces.find((w) => w.id === ws) : undefined;
+  const byStatus = status ? workspaces?.filter((w) => w.status === status) : workspaces;
+  const rows = q ? byStatus?.filter((w) => w.name.toLowerCase().includes(q) || w.slug.toLowerCase().includes(q)) : byStatus;
+  const selected = ws ? workspaces?.find((w) => w.id === ws) : undefined;
 
   return (
     <>
@@ -344,8 +344,8 @@ function AdminPage() {
         empty={
           <EmptyState
             icon={BuildingIcon}
-            title={workspaces.length === 0 ? "No workspaces yet" : "No matching workspaces"}
-            description={workspaces.length === 0 ? undefined : "Try a different name or slug."}
+            title={workspaces?.length === 0 ? "No workspaces yet" : "No matching workspaces"}
+            description={workspaces?.length === 0 ? undefined : "Try a different name or slug."}
           />
         }
         columns={[
