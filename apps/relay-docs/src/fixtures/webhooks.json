@@ -11,7 +11,7 @@
         {
           "id": "whk_Example0001",
           "appId": "app_Example0001",
-          "url": "https://hooks.example.com/relay",
+          "url": "https://hooks.northwind.test/relay",
           "events": ["mailbox.received"],
           "enabled": true,
           "createdAt": 1795000000000,
@@ -34,13 +34,13 @@
       { "name": "secret", "type": "string", "required": false, "description": "Your own signing secret, 16 to 256 characters. When omitted, Relay generates one." },
       { "name": "enabled", "type": "boolean", "required": false, "description": "Set to false to register the webhook paused." }
     ],
-    "body": { "url": "https://hooks.example.com/relay", "events": ["mailbox.received"], "enabled": true },
+    "body": { "url": "https://hooks.northwind.test/relay", "events": ["mailbox.received"], "enabled": true },
     "status": 201,
     "response": {
       "webhook": {
         "id": "whk_Example0001",
         "appId": "app_Example0001",
-        "url": "https://hooks.example.com/relay",
+        "url": "https://hooks.northwind.test/relay",
         "events": ["mailbox.received"],
         "enabled": true,
         "createdAt": 1795000000000,
@@ -72,7 +72,7 @@
     "response": {
       "id": "whk_Example0001",
       "appId": "app_Example0001",
-      "url": "https://hooks.example.com/relay",
+      "url": "https://hooks.northwind.test/relay",
       "events": ["mailbox.received"],
       "enabled": false,
       "createdAt": 1795000000000,

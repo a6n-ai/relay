@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { codeThemes } from './code-themes.mjs';
 import { BASE, SITE } from './site.mjs';
 
 // Served by apps/relay at relay.a6n.ai/docs: its build copies dist into public/docs (apps/relay/scripts/lib/docs.ts).
@@ -12,93 +13,100 @@ export default defineConfig({
 			description: 'Docs for Relay: send email, manage audiences and campaigns, and receive webhooks through one API.',
 			favicon: '/favicon.svg',
 			customCss: ['./src/styles/starlight.css'],
+			expressiveCode: { themes: codeThemes, useStarlightUiThemeColors: true },
 			editLink: { baseUrl: 'https://github.com/a6n-ai/relay/edit/main/apps/relay-docs/' },
 			lastUpdated: false,
 			head: [
 				{ tag: 'meta', attrs: { property: 'og:site_name', content: 'Relay' } },
-				{ tag: 'meta', attrs: { property: 'og:image', content: `${SITE}/landing/og.png` } },
+				{ tag: 'meta', attrs: { property: 'og:image', content: `${SITE}/landing/og-docs.png` } },
 				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'Relay docs' } },
 				{ tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
 				{ tag: 'link', attrs: { rel: 'alternate', type: 'text/plain', href: `${BASE}/llms.txt`, title: 'LLM summary' } },
 			],
 			components: {
+				Footer: './src/components/docs/Footer.astro',
+				Head: './src/components/docs/Head.astro',
 				Header: './src/components/docs/Header.astro',
+				PageTitle: './src/components/docs/PageTitle.astro',
 				Sidebar: './src/components/docs/Sidebar.astro',
+				TableOfContents: './src/components/docs/TableOfContents.astro',
 				ThemeProvider: './src/components/docs/ThemeProvider.astro',
+				// Starlight's own picker reads another key and follows the system, which would undo the choice above.
+				ThemeSelect: './src/components/docs/ThemeToggle.astro',
 			},
 			sidebar: [
 				{
 					label: 'Getting started',
 					items: [
-						{ label: 'Overview', slug: 'index', attrs: { 'data-icon': 'home' } },
-						{ label: 'Quickstart', slug: 'quickstart', attrs: { 'data-icon': 'start' } },
-						{ label: 'Concepts', slug: 'concepts', attrs: { 'data-icon': 'grid' } },
-						{ label: 'Mailboxes', slug: 'team/mailboxes', attrs: { 'data-icon': 'mail' } },
+						{ label: 'Overview', slug: 'index' },
+						{ label: 'Quickstart', slug: 'quickstart' },
+						{ label: 'Concepts', slug: 'concepts' },
+						{ label: 'Mailboxes', slug: 'team/mailboxes' },
 					],
 				},
 				{
 					label: 'Sending',
 					items: [
-						{ label: 'Messages', slug: 'sending/messages', attrs: { 'data-icon': 'mail' } },
-						{ label: 'Templates', slug: 'sending/templates', attrs: { 'data-icon': 'paste' } },
-						{ label: 'Domains', slug: 'sending/domains', attrs: { 'data-icon': 'cloud' } },
-						{ label: 'Streams', slug: 'sending/streams', attrs: { 'data-icon': 'queues' } },
-						{ label: 'Limits', slug: 'sending/limits', attrs: { 'data-icon': 'speed' } },
+						{ label: 'Messages', slug: 'sending/messages' },
+						{ label: 'Templates', slug: 'sending/templates' },
+						{ label: 'Domains', slug: 'sending/domains' },
+						{ label: 'Streams', slug: 'sending/streams' },
+						{ label: 'Limits', slug: 'sending/limits' },
 					],
 				},
 				{
 					label: 'Audiences',
 					items: [
-						{ label: 'Lists', slug: 'audiences/lists', attrs: { 'data-icon': 'queues' } },
-						{ label: 'Contacts', slug: 'audiences/contacts', attrs: { 'data-icon': 'folder' } },
-						{ label: 'Consent', slug: 'audiences/consent', attrs: { 'data-icon': 'verify' } },
-						{ label: 'Suppressions', slug: 'audiences/suppressions', attrs: { 'data-icon': 'shield' } },
-						{ label: 'Audience hook', slug: 'audiences/audience-hook', attrs: { 'data-icon': 'link' } },
+						{ label: 'Lists', slug: 'audiences/lists' },
+						{ label: 'Contacts', slug: 'audiences/contacts' },
+						{ label: 'Consent', slug: 'audiences/consent' },
+						{ label: 'Suppressions', slug: 'audiences/suppressions' },
+						{ label: 'Audience hook', slug: 'audiences/audience-hook' },
 					],
 				},
 				{
 					label: 'Campaigns',
 					items: [
-						{ label: 'Campaigns', slug: 'campaigns/campaigns', attrs: { 'data-icon': 'share' } },
-						{ label: 'Automations', slug: 'campaigns/automations', attrs: { 'data-icon': 'refresh' } },
-						{ label: 'Stats', slug: 'campaigns/stats', attrs: { 'data-icon': 'chart' } },
+						{ label: 'Campaigns', slug: 'campaigns/campaigns' },
+						{ label: 'Automations', slug: 'campaigns/automations' },
+						{ label: 'Stats', slug: 'campaigns/stats' },
 					],
 				},
 				{
 					label: 'Webhooks',
 					items: [
-						{ label: 'Events', slug: 'webhooks/events', attrs: { 'data-icon': 'calendar' } },
-						{ label: 'Signatures', slug: 'webhooks/signatures', attrs: { 'data-icon': 'verify' } },
-						{ label: 'Retries', slug: 'webhooks/retries', attrs: { 'data-icon': 'resume' } },
+						{ label: 'Events', slug: 'webhooks/events' },
+						{ label: 'Signatures', slug: 'webhooks/signatures' },
+						{ label: 'Retries', slug: 'webhooks/retries' },
 					],
 				},
 				{
 					label: 'API reference',
 					items: [
-						{ label: 'Overview', slug: 'api', attrs: { 'data-icon': 'code' } },
-						{ label: 'Messages', slug: 'api/messages', attrs: { 'data-icon': 'mail' } },
-						{ label: 'Templates', slug: 'api/templates', attrs: { 'data-icon': 'paste' } },
-						{ label: 'Lists', slug: 'api/lists', attrs: { 'data-icon': 'queues' } },
-						{ label: 'Campaigns', slug: 'api/campaigns', attrs: { 'data-icon': 'share' } },
-						{ label: 'Webhooks', slug: 'api/webhooks', attrs: { 'data-icon': 'link' } },
-						{ label: 'Audience hook', slug: 'api/audience-hook', attrs: { 'data-icon': 'filter' } },
-						{ label: 'Automations', slug: 'api/automations', attrs: { 'data-icon': 'resume' } },
-						{ label: 'Suppressions', slug: 'api/suppressions', attrs: { 'data-icon': 'verify' } },
-						{ label: 'Sessions', slug: 'api/sessions', attrs: { 'data-icon': 'link' } },
+						{ label: 'Overview', slug: 'api' },
+						{ label: 'Messages', slug: 'api/messages' },
+						{ label: 'Templates', slug: 'api/templates' },
+						{ label: 'Lists', slug: 'api/lists' },
+						{ label: 'Campaigns', slug: 'api/campaigns' },
+						{ label: 'Webhooks', slug: 'api/webhooks' },
+						{ label: 'Audience hook', slug: 'api/audience-hook' },
+						{ label: 'Automations', slug: 'api/automations' },
+						{ label: 'Suppressions', slug: 'api/suppressions' },
+						{ label: 'Sessions', slug: 'api/sessions' },
 					],
 				},
 				{
 					label: 'Worker binding',
 					items: [
-						{ label: 'Worker binding', slug: 'worker-binding', attrs: { 'data-icon': 'engine' } },
+						{ label: 'Worker binding', slug: 'worker-binding' },
 					],
 				},
 				{
 					label: 'Help',
 					items: [
-						{ label: 'Errors', slug: 'help/errors', attrs: { 'data-icon': 'help' } },
-						{ label: 'Troubleshooting', slug: 'help/troubleshooting', attrs: { 'data-icon': 'settings' } },
-						{ label: 'Support', slug: 'help/support', attrs: { 'data-icon': 'mail' } },
+						{ label: 'Errors', slug: 'help/errors' },
+						{ label: 'Troubleshooting', slug: 'help/troubleshooting' },
+						{ label: 'Support', slug: 'help/support' },
 					],
 				},
 			],

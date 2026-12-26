@@ -3,21 +3,53 @@ title: Relay documentation
 description: Send email, manage audiences and campaigns, and receive webhooks through one API.
 ---
 
+import LinkRows from '../../../components/site/LinkRows.astro';
+import StationLine from '../../../components/site/StationLine.astro';
+
 Relay sends your app's email. Call the API to send a message. Use the console to manage the rest: domains, senders, lists and campaigns.
+
+<StationLine />
 
 ## Start here
 
-- [Quickstart](/docs/quickstart/) takes you from an API key to a first message in Messages.
-- [Concepts](/docs/concepts/) names the pieces: workspace, app, key, sender and stream.
-- [API reference](/docs/api/) lists every endpoint with request and response examples.
+<LinkRows
+	rows={[
+		{ title: 'Quickstart', note: 'From an API key to a first message in Messages', href: '/docs/quickstart/' },
+		{ title: 'Concepts', note: 'The pieces: workspace, app, key, sender and stream', href: '/docs/concepts/' },
+		{ title: 'API reference', note: 'Every endpoint, with request and response examples', href: '/docs/api/' },
+	]}
+/>
 
 ## Guides
 
-- **Sending.** [Messages](/docs/sending/messages/), [templates](/docs/sending/templates/), [domains](/docs/sending/domains/), [streams](/docs/sending/streams/) and [limits](/docs/sending/limits/).
-- **Audiences.** [Lists](/docs/audiences/lists/), [contacts](/docs/audiences/contacts/), [consent](/docs/audiences/consent/), [suppressions](/docs/audiences/suppressions/) and the [audience hook](/docs/audiences/audience-hook/).
-- **Campaigns.** [Campaigns](/docs/campaigns/campaigns/), [automations](/docs/campaigns/automations/) and [stats](/docs/campaigns/stats/).
-- **Webhooks.** [Events](/docs/webhooks/events/), [signatures](/docs/webhooks/signatures/) and [retries](/docs/webhooks/retries/).
-- **Help.** [Errors](/docs/help/errors/), [troubleshooting](/docs/help/troubleshooting/) and [support](/docs/help/support/).
+<div class="guide-rows">
+
+- **Sending**
+  - [Messages](/docs/sending/messages/)
+  - [Templates](/docs/sending/templates/)
+  - [Domains](/docs/sending/domains/)
+  - [Streams](/docs/sending/streams/)
+  - [Limits](/docs/sending/limits/)
+- **Audiences**
+  - [Lists](/docs/audiences/lists/)
+  - [Contacts](/docs/audiences/contacts/)
+  - [Consent](/docs/audiences/consent/)
+  - [Suppressions](/docs/audiences/suppressions/)
+  - [Audience hook](/docs/audiences/audience-hook/)
+- **Campaigns**
+  - [Campaigns](/docs/campaigns/campaigns/)
+  - [Automations](/docs/campaigns/automations/)
+  - [Stats](/docs/campaigns/stats/)
+- **Webhooks**
+  - [Events](/docs/webhooks/events/)
+  - [Signatures](/docs/webhooks/signatures/)
+  - [Retries](/docs/webhooks/retries/)
+- **Help**
+  - [Errors](/docs/help/errors/)
+  - [Troubleshooting](/docs/help/troubleshooting/)
+  - [Support](/docs/help/support/)
+
+</div>
 
 ## API or console
 

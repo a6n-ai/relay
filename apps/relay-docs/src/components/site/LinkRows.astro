@@ -1,0 +1,20 @@
+---
+/** Large rows that link into the docs: a title on the left, what it covers on the right. */
+interface Props {
+	rows: { title: string; note: string; href: string }[];
+}
+const { rows } = Astro.props;
+---
+
+<ul class="link-rows not-content">
+	{
+		rows.map((r) => (
+			<li>
+				<a href={r.href}>
+					<span>{r.title}</span>{' '}
+					<small>{r.note}</small>
+				</a>
+			</li>
+		))
+	}
+</ul>

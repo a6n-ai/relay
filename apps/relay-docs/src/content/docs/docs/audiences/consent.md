@@ -1,6 +1,6 @@
 ---
 title: Consent
-description: Record where each list's consent came from.
+description: Record where each list's consent came from, with a note to keep as proof.
 ---
 
 **Done in the console.** You set consent on a list when you create or edit it. Relay keeps it with the list as your record.

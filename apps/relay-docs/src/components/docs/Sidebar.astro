@@ -1,19 +1,25 @@
 ---
-// Starlight's sidebar plus an icon per link, chosen by the item's data-icon attribute in astro.config.mjs.
+// Starlight's sidebar with the site links above it.
 import Default from '@astrojs/starlight/components/Sidebar.astro';
-import { ICONS, maskUrl } from './icons';
 import { NAV } from './nav-links';
-
-const css = Object.keys(ICONS)
-	.map((n) => `.sidebar-content a[data-icon='${n}']::before{-webkit-mask-image:${maskUrl(n)};mask-image:${maskUrl(n)}}`)
-	.join('\n');
 ---
 
 <nav class="site-links" aria-label="Site">
 	{NAV.map((l) => <a href={l.href}>{l.label}</a>)}
+	<a href="/sign-in">Sign in</a>
 </nav>
 <Default />
-<style is:global set:html={css}></style>
+<script is:inline>
+	// The list is longer than the screen. Runs before first paint, so the list never jumps.
+	(() => {
+		const pane = document.getElementById('starlight__sidebar');
+		const here = pane?.querySelector('.sidebar-content [aria-current="page"]');
+		if (!here) return;
+		const box = pane.getBoundingClientRect();
+		const row = here.getBoundingClientRect();
+		if (row.top < box.top || row.bottom > box.bottom) pane.scrollTop += row.top - box.top - box.height / 2;
+	})();
+</script>
 <style>
 	/* The header carries these from 64rem up; below that they sit at the top of the sidebar and the mobile menu. */
 	.site-links {

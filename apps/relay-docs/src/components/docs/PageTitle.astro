@@ -1,0 +1,84 @@
+---
+// The page's title, with a button beside it that copies the page as markdown.
+const { title } = Astro.locals.starlightRoute.entry.data;
+---
+
+<div class="title">
+	<h1 id="_top">{title}</h1>
+	<button type="button" class="copy" data-copy-page>
+		<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
+		<span data-copy-label>Copy page</span>
+	</button>
+</div>
+
+<script>
+	// Copies the page as markdown from the index.md that scripts/markdown.mjs writes next to each page.
+	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-page]')) {
+		const label = button.querySelector('[data-copy-label]')!;
+		button.addEventListener('click', async () => {
+			try {
+				const res = await fetch(`${location.pathname.replace(/\/?$/, '/')}index.md`);
+				if (!res.ok) throw new Error('no markdown');
+				await navigator.clipboard.writeText(await res.text());
+				label.textContent = 'Copied';
+			} catch {
+				label.textContent = 'Copy failed';
+			}
+			setTimeout(() => (label.textContent = 'Copy page'), 2000);
+		});
+	}
+</script>
+
+<style>
+	.title {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: 1rem 1.5rem;
+	}
+	h1 {
+		margin-top: 1rem;
+		font-size: var(--sl-text-h1);
+		overflow-wrap: anywhere;
+	}
+	.copy {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: 0.4rem;
+		height: 2rem;
+		padding: 0 0.75rem;
+		border: 1px solid light-dark(#8a8a8a, #666666);
+		border-radius: var(--radius);
+		background: transparent;
+		color: var(--sl-color-gray-2);
+		font: 500 0.8125rem var(--sl-font);
+		cursor: pointer;
+		transition: color 150ms, border-color 150ms;
+	}
+	.copy:hover {
+		color: var(--sl-color-white);
+		border-color: var(--sl-color-gray-4);
+	}
+	/* The two sheets come apart, which is what the button does. */
+	.copy svg {
+		overflow: visible;
+	}
+	.copy :is(rect, path) {
+		transition: transform 220ms var(--ease);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.copy:is(:hover, :focus-visible) rect {
+			transform: translate(2px, 2px);
+		}
+		.copy:is(:hover, :focus-visible) path {
+			transform: translate(-2px, -2px);
+		}
+	}
+	@media (max-width: 899px), (pointer: coarse) {
+		.copy {
+			height: 2.75rem;
+		}
+	}
+</style>

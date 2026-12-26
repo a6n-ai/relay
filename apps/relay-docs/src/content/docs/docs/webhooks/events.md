@@ -33,17 +33,17 @@ Relay sends a `POST` with a JSON body:
   "type": "mailbox.received",
   "createdAt": 1767225600000,
   "data": {
-    "to": "support@example.com",
-    "from": "ada@acme.test",
+    "to": "support@northwind.test",
+    "from": "ada@northwind.test",
     "html": "<p>Hello</p>",
     "text": "Hello",
     "subject": "Question about my order",
     "fromName": "Ada",
-    "messageId": "<abc123@acme.test>",
-    "envelopeTo": "support@example.com",
+    "messageId": "<abc123@northwind.test>",
+    "envelopeTo": "support@northwind.test",
     "receivedAt": 1767225599000,
     "authResults": null,
-    "envelopeFrom": "ada@acme.test"
+    "envelopeFrom": "ada@northwind.test"
   }
 }
 ```

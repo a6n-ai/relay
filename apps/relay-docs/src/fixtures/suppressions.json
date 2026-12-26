@@ -24,7 +24,7 @@
     "response": {
       "data": [
         {
-          "email": "ann@example.com",
+          "email": "ann@northwind.test",
           "reason": "unsubscribe",
           "stream": "marketing",
           "createdAt": 1795000000000
@@ -63,7 +63,7 @@
       }
     ],
     "body": {
-      "email": "ann@example.com",
+      "email": "ann@northwind.test",
       "stream": "marketing"
     },
     "status": 204,
@@ -85,7 +85,7 @@
     "pathParams": [
       {
         "name": "email",
-        "example": "ann%40example.com",
+        "example": "ann%40northwind.test",
         "description": "The URL-encoded address."
       }
     ],

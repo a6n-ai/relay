@@ -1,0 +1,22 @@
+---
+// Starlight's head, plus what the page is and where it sits, for search engines.
+import Default from '@astrojs/starlight/components/Head.astro';
+import { BASE, SITE } from '../../../site.mjs';
+
+const { entry } = Astro.locals.starlightRoute;
+const url = SITE + Astro.url.pathname;
+const docs = `${SITE}${BASE}/`;
+const crumbs = [{ name: 'Relay', item: `${SITE}/` }, { name: 'Docs', item: docs }];
+if (url !== docs) crumbs.push({ name: entry.data.title, item: url });
+
+const schema = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		{ '@type': 'TechArticle', headline: entry.data.title, description: entry.data.description, url, isPartOf: { '@type': 'WebSite', name: 'Relay docs', url: docs } },
+		{ '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, ...c })) },
+	],
+};
+---
+
+<Default />
+<script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />

@@ -1,0 +1,109 @@
+---
+/** The path of one message, as on the landing page. Each station opens the page that explains it. */
+const STATIONS = [
+	{ name: 'Your app', note: 'Send with a key', href: '/docs/sending/messages/' },
+	{ name: 'Relay', note: 'Checks and queues it', href: '/docs/concepts/' },
+	{ name: 'Mail provider', note: 'Sends from your domain', href: '/docs/sending/domains/' },
+	{ name: 'Inbox', note: 'Events come back to you', href: '/docs/webhooks/events/' },
+];
+---
+
+<ol class="station-line not-content">
+	{
+		STATIONS.map((s) => (
+			<li>
+				<a href={s.href}>
+					<span class="dot" aria-hidden="true" />
+					<b>{s.name}</b>{' '}
+					<small>{s.note}</small>
+				</a>
+			</li>
+		))
+	}
+</ol>
+
+<style>
+	.station-line {
+		--size: 4rem;
+		/* Circles and connectors need 3:1 on either theme. */
+		--line: color-mix(in oklab, var(--foreground) 50%, var(--background));
+		display: grid;
+		gap: var(--space-4);
+		margin: var(--space-8) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		position: relative;
+	}
+	a {
+		display: grid;
+		grid-template-columns: var(--size) minmax(0, 1fr);
+		align-items: center;
+		column-gap: var(--space-4);
+	}
+	/* The docs colour every content link blue; these are places on a line. */
+	.station-line.not-content a {
+		color: var(--foreground);
+		text-decoration: none;
+	}
+	.dot {
+		grid-row: span 2;
+		width: var(--size);
+		height: var(--size);
+		border: 1px solid var(--line);
+		border-radius: 50%;
+		background: var(--secondary);
+		transition: background-color 260ms var(--ease);
+	}
+	/* The message rests in the inbox, and moves to the station you point at. */
+	li:last-child .dot,
+	a:is(:hover, :focus-visible) .dot {
+		border-color: transparent;
+		background: var(--foreground);
+	}
+	.station-line:has(a:is(:hover, :focus-visible)) li:last-child a:not(:hover, :focus-visible) .dot {
+		border-color: var(--border);
+		background: var(--secondary);
+	}
+	b {
+		align-self: end;
+		font-size: 1.0625rem;
+		font-weight: 500;
+	}
+	small {
+		align-self: start;
+		color: var(--muted-foreground);
+		font-size: var(--text-sm);
+	}
+	li:not(:last-child)::after {
+		content: '';
+		position: absolute;
+		inset: calc(var(--size) + 0.25rem) auto -0.75rem calc(var(--size) / 2);
+		border-inline-start: 1px solid var(--line);
+	}
+	@media (min-width: 48rem) {
+		.station-line {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 0;
+		}
+		li:not(:last-child)::after {
+			inset: calc(var(--size) / 2) 0.75rem auto calc(var(--size) + 0.75rem);
+			border: 0;
+			border-top: 1px solid var(--line);
+		}
+		a {
+			grid-template-columns: minmax(0, 1fr);
+			padding-inline-end: var(--space-4);
+		}
+		.dot {
+			grid-row: auto;
+			margin-bottom: 0.75rem;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.dot {
+			transition: none;
+		}
+	}
+</style>

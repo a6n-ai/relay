@@ -1,0 +1,23 @@
+---
+// Same groups and links as the marketing footer (apps/relay/src/components/landing/site-header.tsx).
+import { BASE } from '../../../site.mjs';
+import { HOME } from '../docs/nav-links';
+
+const GROUPS = [
+	{ title: 'Product', links: [['Relay', HOME], ['Pricing', '/pricing'], ['Request access', '/request-access'], ['Sign in', '/sign-in']] },
+	{ title: 'Docs', links: [['Quickstart', `${BASE}/quickstart/`], ['API reference', `${BASE}/api/`], ['Worker binding', `${BASE}/worker-binding/`], ['Errors', `${BASE}/help/errors/`]] },
+	{ title: 'Contact', links: [['sales@a6n.ai', 'mailto:sales@a6n.ai'], ['support@a6n.ai', 'mailto:support@a6n.ai']] },
+];
+---
+
+<footer class="site-footer">
+	<p class="by"><span class="disc" aria-hidden="true"></span>Relay by a6n</p>
+	{
+		GROUPS.map((g) => (
+			<nav aria-label={g.title}>
+				<p>{g.title}</p>
+				<ul>{g.links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul>
+			</nav>
+		))
+	}
+</footer>

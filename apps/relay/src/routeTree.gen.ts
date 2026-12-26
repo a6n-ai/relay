@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SplatRouteImport } from './routes/$'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as NoWorkspaceRouteImport } from './routes/no-workspace'
@@ -91,6 +92,11 @@ import { Route as ApiV1ListsIdImportRouteImport } from './routes/api/v1/lists.$i
 import { Route as ApiV1ListsIdMembersRouteImport } from './routes/api/v1/lists.$id.members'
 import { Route as ApiV1ListsIdMembersMemberIdRouteImport } from './routes/api/v1/lists.$id.members.$memberId'
 
+const SplatRoute = SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
@@ -506,6 +512,7 @@ const ApiV1ListsIdMembersMemberIdRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
+  '/$': typeof SplatRoute
   '/': typeof AppIndexRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/no-workspace': typeof NoWorkspaceRoute
@@ -588,6 +595,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/lists/$id/members/$memberId': typeof ApiV1ListsIdMembersMemberIdRoute
 }
 export interface FileRoutesByTo {
+  '/$': typeof SplatRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/no-workspace': typeof NoWorkspaceRoute
   '/pricing': typeof PricingRoute
@@ -671,6 +679,7 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/$': typeof SplatRoute
   '/_app': typeof AppRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/no-workspace': typeof NoWorkspaceRoute
@@ -756,6 +765,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/$'
     | '/'
     | '/forgot-password'
     | '/no-workspace'
@@ -838,6 +848,7 @@ export interface FileRouteTypes {
     | '/api/v1/lists/$id/members/$memberId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/$'
     | '/forgot-password'
     | '/no-workspace'
     | '/pricing'
@@ -920,6 +931,7 @@ export interface FileRouteTypes {
     | '/api/v1/lists/$id/members/$memberId'
   id:
     | '__root__'
+    | '/$'
     | '/_app'
     | '/forgot-password'
     | '/no-workspace'
@@ -1004,6 +1016,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  SplatRoute: typeof SplatRoute
   AppRoute: typeof AppRouteWithChildren
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   NoWorkspaceRoute: typeof NoWorkspaceRoute
@@ -1034,6 +1047,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app': {
       id: '/_app'
       path: ''
@@ -1829,6 +1849,7 @@ const ApiV1WebhooksRouteWithChildren = ApiV1WebhooksRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
+  SplatRoute: SplatRoute,
   AppRoute: AppRouteWithChildren,
   ForgotPasswordRoute: ForgotPasswordRoute,
   NoWorkspaceRoute: NoWorkspaceRoute,

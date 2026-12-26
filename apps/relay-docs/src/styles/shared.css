@@ -1,0 +1,174 @@
+/* The marketing pages' mark, button, link rows and footer (apps/relay/src/components/landing/landing.css), for the docs. */
+.disc {
+	display: block;
+	flex: none;
+	width: 1rem;
+	height: 1rem;
+	border-radius: 50%;
+	background: var(--foreground);
+}
+.mark {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	min-height: 2.75rem;
+	color: var(--foreground);
+	font-weight: 600;
+	letter-spacing: -0.015em;
+	text-decoration: none;
+	white-space: nowrap;
+}
+.mark .disc {
+	transition: background-color 150ms, box-shadow 150ms;
+}
+/* Hover empties the dot into a ring: a message about to leave. */
+.mark:hover .disc {
+	background: transparent;
+	box-shadow: inset 0 0 0 2px var(--foreground);
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.25rem;
+	padding: 0 var(--space-4);
+	border: 1px solid var(--foreground);
+	border-radius: var(--radius);
+	background: var(--foreground);
+	color: var(--background);
+	font: 500 var(--text-sm) / 1 var(--font-text);
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: transform 180ms var(--ease), background-color 150ms, color 150ms, border-color 150ms;
+}
+.btn:hover {
+	background: transparent;
+	color: var(--foreground);
+}
+.btn:active {
+	transform: scale(0.97);
+}
+@media (pointer: coarse) {
+	.btn {
+		min-height: 2.75rem;
+	}
+}
+
+.link-rows {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.link-rows li {
+	margin: 0;
+	border-top: 1px solid var(--border);
+}
+.link-rows li:last-child {
+	border-bottom: 1px solid var(--border);
+}
+/* The docs colour every content link blue; these rows are titles. */
+.link-rows.not-content a {
+	color: var(--foreground);
+	text-decoration: none;
+}
+.link-rows a {
+	position: relative;
+	display: grid;
+	gap: var(--space-2) var(--space-8);
+	align-items: center;
+	padding-block: var(--space-6);
+	transition: transform 260ms var(--ease);
+}
+.link-rows a::before {
+	content: '';
+	position: absolute;
+	top: calc(50% - 0.375rem);
+	left: -1.75rem;
+	width: 0.75rem;
+	height: 0.75rem;
+	border-radius: 50%;
+	background: var(--foreground);
+	transform: scale(0);
+	transition: transform 260ms var(--ease);
+}
+.link-rows span {
+	font-size: var(--text-row);
+	font-weight: 500;
+	letter-spacing: -0.025em;
+	line-height: 1.2;
+}
+.link-rows small {
+	color: var(--muted-foreground);
+	font-size: var(--text-sm);
+	line-height: 1.5;
+}
+@media (min-width: 48rem) {
+	.link-rows a {
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+	}
+	/* The dot takes the row's place in line, and the row makes room for it. */
+	.link-rows a:is(:hover, :focus-visible) {
+		transform: translateX(1.75rem);
+	}
+	.link-rows a:is(:hover, :focus-visible)::before {
+		transform: none;
+	}
+}
+
+.site-footer {
+	display: grid;
+	gap: var(--space-8);
+	padding-block: var(--space-12);
+	border-top: 1px solid var(--border);
+	color: var(--muted-foreground);
+	font-size: var(--text-sm);
+}
+.site-footer p {
+	margin: 0;
+}
+.site-footer .by {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	align-self: start;
+	color: var(--foreground);
+	font-weight: 500;
+}
+.site-footer ul {
+	margin: var(--space-2) 0 0;
+	padding: 0;
+	list-style: none;
+}
+.site-footer a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2rem;
+	color: var(--foreground);
+	text-decoration: none;
+}
+.site-footer a:hover {
+	text-decoration: underline;
+	text-underline-offset: 0.25em;
+}
+@media (max-width: 39.99rem) {
+	.site-footer {
+		grid-template-columns: 1fr 1fr;
+	}
+	.site-footer .by {
+		grid-column: 1 / -1;
+	}
+}
+@media (min-width: 40rem) {
+	.site-footer {
+		grid-template-columns: 2fr repeat(3, 1fr);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.link-rows a,
+	.link-rows a::before,
+	.btn {
+		transition: none;
+	}
+}

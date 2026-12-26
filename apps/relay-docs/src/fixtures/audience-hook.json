@@ -6,7 +6,7 @@
     "path": "/api/v1/audience-hook",
     "summary": "Returns the audience hook of your app. The signing secret is never returned.",
     "status": 200,
-    "response": { "data": { "kind": "https", "url": "https://hooks.example.com/audience", "enabled": true } },
+    "response": { "data": { "kind": "https", "url": "https://hooks.northwind.test/audience", "enabled": true } },
     "responseNote": "kind is https, or binding when a platform admin set the hook up for you.",
     "errors": [{ "status": 404, "message": "not found", "when": "The app has no audience hook." }]
   },
@@ -22,7 +22,7 @@
       { "name": "secret", "type": "string", "required": false, "description": "Your own signing secret, 16 to 256 characters. When omitted, Relay keeps the existing secret, or generates one for a new hook." },
       { "name": "enabled", "type": "boolean", "required": false, "description": "Set to false to switch the hook off." }
     ],
-    "body": { "url": "https://hooks.example.com/audience", "enabled": true },
+    "body": { "url": "https://hooks.northwind.test/audience", "enabled": true },
     "status": 200,
     "response": { "data": { "secret": "test-signing-value-0123456789" } },
     "responseNote": "secret is returned only when Relay generated a new one. Otherwise it is null. Store it now: no endpoint returns it again.",

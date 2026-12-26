@@ -11,7 +11,7 @@ Relay sends only from addresses on a verified domain. If you send from an addres
 
 1. Open **Domains**.
 2. Click **Add domain**.
-3. Enter the domain, for example `example.com`. Do not add `https://` or a path.
+3. Enter the domain, for example `northwind.test`. Do not add `https://` or a path.
 4. Click **Add domain**.
 
 You need write access to sending.

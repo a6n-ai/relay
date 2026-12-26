@@ -3,19 +3,20 @@
 import Search from 'virtual:starlight/components/Search';
 import ThemeToggle from './ThemeToggle.astro';
 import { BASE } from '../../../site.mjs';
-import { NAV } from './nav-links';
+import { HOME, NAV } from './nav-links';
 
 const { sidebar, entry } = Astro.locals.starlightRoute;
 type Item = { type: string; label: string; isCurrent?: boolean; entries?: Item[] };
 const group = (sidebar as Item[]).find((g) => g.type === 'group' && g.entries?.some((e) => e.isCurrent));
 const crumbs = (entry.id === 'index' ? ['Home'] : [group?.label, entry.data.title].filter(Boolean)) as string[];
 const path = Astro.url.pathname;
-const isCurrent = (href: string) => (href === `${BASE}/` ? path.startsWith(`${BASE}/`) && !path.startsWith(`${BASE}/api/`) : path.startsWith(href));
+const isCurrent = (href: string) => (href === `${BASE}/` ? !path.startsWith(`${BASE}/api/`) : href.startsWith(BASE) && path.startsWith(href));
 ---
 
 <div class="rh">
 	<div class="brand">
-		<a href="/" class="logo" aria-label="Relay home"><span class="dot" aria-hidden="true"></span><span>Relay</span></a>
+		<a href={HOME} class="mark" aria-label="Relay home"><span class="disc" aria-hidden="true"></span>Relay</a>
+		<span class="stage">Closed beta</span>
 		<div class="search"><Search /></div>
 	</div>
 	<div class="mid">
@@ -28,31 +29,10 @@ const isCurrent = (href: string) => (href === `${BASE}/` ? path.startsWith(`${BA
 	</div>
 	<div class="actions">
 		<ThemeToggle />
-		<button type="button" class="copy" data-copy-page>
-			<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
-			<span data-copy-label>Copy page</span>
-		</button>
-		<a class="get" href="/sign-in">Sign in</a>
+		<a class="sign-in" href="/sign-in">Sign in</a>
+		<a class="btn" href="/request-access"><span class="dot" aria-hidden="true"></span>Request access</a>
 	</div>
 </div>
-
-<script>
-	// Copies the page as markdown from the index.md that scripts/markdown.mjs writes next to each page.
-	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-page]')) {
-		const label = button.querySelector('[data-copy-label]')!;
-		button.addEventListener('click', async () => {
-			try {
-				const res = await fetch(`${location.pathname.replace(/\/?$/, '/')}index.md`);
-				if (!res.ok) throw new Error('no markdown');
-				await navigator.clipboard.writeText(await res.text());
-				label.textContent = 'Copied';
-			} catch {
-				label.textContent = 'Copy failed';
-			}
-			setTimeout(() => (label.textContent = 'Copy page'), 2000);
-		});
-	}
-</script>
 
 <style>
 	.rh {
@@ -67,26 +47,6 @@ const isCurrent = (href: string) => (href === `${BASE}/` ? path.startsWith(`${BA
 		gap: 0.65rem;
 		min-width: 0;
 	}
-	.logo {
-		display: flex;
-		align-items: center;
-		gap: 0.55rem;
-		color: var(--sl-color-white);
-		font-weight: 600;
-		font-size: 1rem;
-		text-decoration: none;
-		white-space: nowrap;
-	}
-		.dot {
-		width: 1rem;
-		height: 1rem;
-		border-radius: 9999px;
-		background: var(--sl-color-white);
-	}
-	.logo:hover .dot {
-		background: var(--sl-color-black);
-		box-shadow: inset 0 0 0 2px var(--sl-color-white);
-	}
 	.mid {
 		display: none;
 		align-items: center;
@@ -99,14 +59,19 @@ const isCurrent = (href: string) => (href === `${BASE}/` ? path.startsWith(`${BA
 		margin-inline-start: auto;
 		font-size: 0.875rem;
 	}
-	.links a {
+	.links a,
+	.sign-in {
+		padding-block: 0.4rem;
+		background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
 		color: var(--sl-color-gray-3);
 		text-decoration: none;
 		white-space: nowrap;
-		transition: color 150ms;
+		transition: background-size 220ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms;
 	}
 	.links a:hover,
+	.sign-in:hover,
 	.links a[aria-current] {
+		background-size: 100% 1px;
 		color: var(--sl-color-white);
 	}
 	.crumbs {
@@ -130,39 +95,33 @@ const isCurrent = (href: string) => (href === `${BASE}/` ? path.startsWith(`${BA
 		gap: 0.6rem;
 		margin-inline-start: auto;
 	}
-	.copy {
+	.stage {
 		display: none;
-		align-items: center;
-		gap: 0.4rem;
-		height: 2rem;
-		padding: 0 0.75rem;
-		border: 1px solid var(--sl-color-gray-5);
-		border-radius: var(--radius);
-		background: transparent;
-		color: var(--sl-color-gray-2);
-		font: 500 0.8125rem var(--sl-font);
-		cursor: pointer;
-		transition: color 150ms, border-color 150ms;
+		color: var(--sl-color-gray-3);
+		font-size: 0.875rem;
+		white-space: nowrap;
 	}
-	.copy:hover {
-		color: var(--sl-color-white);
-		border-color: var(--sl-color-gray-4);
+	/* The same dot as the landing page's request button. It grows when the button is chosen. */
+	.btn .dot {
+		width: 0.4375rem;
+		height: 0.4375rem;
+		margin-inline-end: 0.5rem;
+		border-radius: 50%;
+		background: currentColor;
+		transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
 	}
-	.get {
-		display: inline-flex;
-		align-items: center;
-		height: 2rem;
-		padding: 0 0.9rem;
-		border-radius: var(--radius);
-		background: var(--sl-color-white);
-		color: var(--sl-color-black);
-		font-size: 0.8125rem;
-		font-weight: 600;
-		text-decoration: none;
-		transition: opacity 150ms;
+	.btn:is(:hover, :focus-visible) .dot {
+		transform: scale(1.8);
 	}
-	.get:hover {
-		opacity: 0.88;
+	.sign-in {
+		font-size: 0.875rem;
+	}
+	/* On a phone both are in the menu. */
+	@media (max-width: 49.99rem) {
+		.sign-in,
+		.actions > :global([data-theme-toggle]) {
+			display: none;
+		}
 	}
 	@media (min-width: 50rem) {
 		.rh {
@@ -173,9 +132,11 @@ const isCurrent = (href: string) => (href === `${BASE}/` ? path.startsWith(`${BA
 		.search {
 			margin-inline-start: auto;
 		}
-		.mid,
-		.copy {
+		.mid {
 			display: flex;
+		}
+		.stage {
+			display: inline;
 		}
 	}
 	@media (min-width: 64rem) {
@@ -184,8 +145,7 @@ const isCurrent = (href: string) => (href === `${BASE}/` ? path.startsWith(`${BA
 		}
 	}
 	@media (max-width: 899px), (pointer: coarse) {
-		.get,
-		.copy {
+		.btn {
 			height: 2.75rem;
 		}
 	}

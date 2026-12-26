@@ -7,7 +7,8 @@ import type { ComponentProps, ReactNode } from "react";
 import { DOCS_BASE } from "../shared/site";
 import { RelayMark } from "./relay-mark";
 
-const authControl = "h-11 w-full text-base";
+const focusOutline = "focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+const authControl = `h-11 w-full text-base ${focusOutline}`;
 
 export function AuthTitle({ className, ...props }: ComponentProps<"h1">) {
   return <h1 className={cn("text-balance text-center text-title-1 font-semibold tracking-tight", className)} {...props} />;
@@ -41,7 +42,7 @@ export function AuthField({ label, id, ...props }: ComponentProps<typeof Input> 
   );
 }
 
-export const authLink = "text-center text-sm text-muted-foreground hover:text-foreground";
+export const authLink = `rounded-sm text-center text-sm text-muted-foreground hover:text-foreground ${focusOutline}`;
 
 export function AuthLink({ className, ...props }: ComponentProps<typeof Link>) {
   return <Link className={cn(authLink, className)} {...props} />;

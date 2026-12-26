@@ -126,7 +126,11 @@ function SignIn() {
   }
 
   return (
-    <AuthCard title={step === "email" ? "Sign in to Relay" : "Check your email"} footer="Access is by invite. Ask your workspace owner.">
+    <AuthCard title={step === "email" ? "Sign in to Relay" : "Check your email"} footer={
+        <>
+          Access is by invite. Ask your workspace owner, or <AuthLink to="/request-access" className="underline underline-offset-4">request access</AuthLink>.
+        </>
+      }>
       {step === "email" ? (
         <AuthForm onSubmit={usePassword ? signInWithPassword : sendCode}>
           {google ? (

@@ -1,96 +1,110 @@
 import { Button } from "@foundry/ui/admin/button";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import "./landing.css";
 import { DOCS_BASE } from "../../shared/site";
 import { RelayMark } from "../relay-mark";
 
-export const Wrap = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <div className={`mx-auto w-full max-w-6xl px-4 sm:px-8 ${className}`}>{children}</div>
-);
-
-export const big = (hero?: boolean) => (hero ? "h-11 px-5 text-base" : "");
-
-export const Docs = ({ href = `${DOCS_BASE}/`, hero }: { href?: string; hero?: boolean }) => (
-  <Button variant="outline" size={hero ? "lg" : "default"} className={`ld-docs ${big(hero)}`} render={<a href={href} />}>
-    Docs
-  </Button>
-);
-
-export const SignIn = ({ hero }: { hero?: boolean }) => (
-  <Button variant="outline" size={hero ? "lg" : "default"} className={`ld-signin ${big(hero)}`} render={<Link to="/sign-in" search={{ redirect: undefined }} />}>
-    Sign in
+export const Quickstart = () => (
+  <Button variant="outline" size="lg" className={"quiet h-12 px-8 text-base"} render={<a href={`${DOCS_BASE}/quickstart/`} />}>
+    Read the quickstart
   </Button>
 );
 
 export const RequestAccess = ({ hero }: { hero?: boolean }) => (
-  <Button size={hero ? "lg" : "default"} className={big(hero)} render={<Link to="/request-access" />}>
-    Request access
+  <Button size={hero ? "lg" : "default"} className={hero ? "go h-12 px-8 text-base" : "go px-6"} render={<Link viewTransition to="/request-access" />}>
+    <span className="run" aria-hidden />
+    <span className="label">Request access</span>
   </Button>
 );
 
-export function SiteHeader() {
+const SignIn = () => (
+  <Link viewTransition to="/sign-in" search={{ redirect: undefined }}>
+    Sign in
+  </Link>
+);
+
+const SiteLinks = () => (
+  <>
+    <a href={`${DOCS_BASE}/`}>Docs</a>
+    <Link viewTransition to="/pricing">Pricing</Link>
+    <SignIn />
+  </>
+);
+
+function SiteHeader() {
+  const [open, setOpen] = useState(false);
   return (
-    <header className="border-b">
-      <Wrap className="flex h-14 items-center justify-between">
+    <header className="site-header">
+      <div className="wrap bar">
         <RelayMark />
-        <nav aria-label="Primary" className="flex items-center gap-2">
-          <Button variant="ghost" className="hidden sm:inline-flex" render={<a href={`${DOCS_BASE}/`} />}>
-            Docs
-          </Button>
-          <Button variant="ghost" className="hidden sm:inline-flex" render={<Link to="/pricing" />}>
-            Pricing
-          </Button>
-          <SignIn />
-          <RequestAccess />
+        <span className="stage-note">Closed beta</span>
+        <nav className="wide" aria-label="Primary">
+          <SiteLinks />
         </nav>
-      </Wrap>
+        <RequestAccess />
+        <Button variant="outline" className="menu-button" popoverTarget="site-menu">
+          {open ? "Close" : "Menu"}
+        </Button>
+      </div>
+      <nav id="site-menu" popover="auto" aria-label="Menu" onToggle={(e) => setOpen(e.newState === "open")}>
+        <SiteLinks />
+      </nav>
     </header>
   );
 }
 
-const footerLink = "ld-link inline-flex min-h-6 items-center hover:text-foreground";
-
-export function SiteFooter() {
+function FooterGroup({ title, links }: { title: string; links: readonly ReactNode[] }) {
   return (
-    <footer>
-      <Wrap className="flex flex-col gap-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <span>Relay by a6n. © {new Date().getFullYear()}</span>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-1">
-          <a href={`${DOCS_BASE}/`} className={footerLink}>
-            Docs
-          </a>
-          <Link to="/pricing" className={footerLink}>
-            Pricing
-          </Link>
-          <Link to="/sign-in" search={{ redirect: undefined }} className={footerLink}>
-            Sign in
-          </Link>
-          <Link to="/request-access" className={footerLink}>
-            Request access
-          </Link>
-          <a href="mailto:support@a6n.ai" className={footerLink}>
-            support@a6n.ai
-          </a>
-          <a href="mailto:sales@a6n.ai" className={footerLink}>
-            sales@a6n.ai
-          </a>
-        </nav>
-      </Wrap>
+    <nav aria-label={title}>
+      <p>{title}</p>
+      <ul>
+        {links.map((link, i) => (
+          <li key={i}>{link}</li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function SiteFooter() {
+  return (
+    <footer className="site-footer">
+      <p className="by">
+        <span className="disc" aria-hidden />
+        Relay by a6n
+      </p>
+      <FooterGroup
+        title="Product"
+        links={[<Link viewTransition to="/">Relay</Link>, <Link viewTransition to="/pricing">Pricing</Link>, <Link viewTransition to="/request-access">Request access</Link>, <SignIn />]}
+      />
+      <FooterGroup
+        title="Docs"
+        links={[
+          <a href={`${DOCS_BASE}/quickstart/`}>Quickstart</a>,
+          <a href={`${DOCS_BASE}/api/`}>API reference</a>,
+          <a href={`${DOCS_BASE}/worker-binding/`}>Worker binding</a>,
+          <a href={`${DOCS_BASE}/help/errors/`}>Errors</a>,
+        ]}
+      />
+      <FooterGroup title="Contact" links={[<a href="mailto:sales@a6n.ai">sales@a6n.ai</a>, <a href="mailto:support@a6n.ai">support@a6n.ai</a>]} />
     </footer>
   );
 }
 
-// The frame for a public page that is not the landing page: header, one main region, footer.
-export function PublicPage({ children }: { children: ReactNode }) {
+/** The frame for every public page. `inverted` puts the footer on the ground the landing page ends on. */
+export function PublicPage({ children, inverted }: { children: ReactNode; inverted?: boolean }) {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="ld">
+      <a href="#main" className="skip">
+        Skip to content
+      </a>
       <SiteHeader />
-      <div className="mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-6xl flex-col border-x">
-        <main id="main" className="flex-1">
-          {children}
-        </main>
-        <SiteFooter />
+      <main id="main">{children}</main>
+      <div className={inverted ? "foot" : undefined}>
+        <div className="wrap">
+          <SiteFooter />
+        </div>
       </div>
     </div>
   );

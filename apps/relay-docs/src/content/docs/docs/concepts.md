@@ -25,7 +25,7 @@ Keys are created and revoked in the console. Revoking a key stops its requests r
 
 ## Domain and sender address
 
-A domain is one you own, such as `example.com`. You verify it with DNS records. A sender address, such as `hello@example.com`, lives on a verified domain and belongs to an app. Mail sends only from addresses on verified domains. See [Domains](/docs/sending/domains/).
+A domain is one you own, such as `northwind.test`. You verify it with DNS records. A sender address, such as `hello@northwind.test`, lives on a verified domain and belongs to an app. Mail sends only from addresses on verified domains. See [Domains](/docs/sending/domains/).
 
 ## Stream
 

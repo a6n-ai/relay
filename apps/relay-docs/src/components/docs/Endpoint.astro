@@ -56,7 +56,7 @@ const indentBy = (s: string, pad: string) => s.replace(/\n/g, `\n${pad}`);
 const curl = [
 	`curl -X ${e.method} ${url}`,
 	`  -H "Authorization: Bearer ${KEY}"`,
-	...(hasBody ? ['  -H "Content-Type: application/json"', `  -d '${swapNow(json(exampleBody).replace(/'/g, `'\\''`), (ms) => `'"$(( $(date +%s) * 1000 + ${ms} ))"'`)}'`] : []),
+	...(hasBody ? ['  -H "Content-Type: application/json"', `  -d '${indentBy(swapNow(json(exampleBody).replace(/'/g, `'\\''`), (ms) => `'"$(( $(date +%s) * 1000 + ${ms} ))"'`), '  ')}'`] : []),
 ].join(' \\\n');
 
 const readBack = e.status === 204 ? 'console.log(res.status);' : e.responseText ? 'console.log(await res.text());' : 'console.log(res.status, await res.json());';
@@ -98,7 +98,7 @@ const params = [
 
 	{
 		params.length > 0 && (
-			<div class="table-scroll"><table>
+			<div class="table-scroll" role="region" tabindex="0" aria-label={`Parameters, ${e.method} ${e.path}`}><table>
 				<thead>
 					<tr><th>Parameter</th><th>In</th><th>Description</th></tr>
 				</thead>
@@ -113,13 +113,13 @@ const params = [
 
 	{
 		e.fields && (
-			<div class="table-scroll"><table>
+			<div class="table-scroll" role="region" tabindex="0" aria-label={`Request fields, ${e.method} ${e.path}`}><table>
 				<thead>
 					<tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr>
 				</thead>
 				<tbody>
 					{e.fields.map((f) => (
-						<tr><td><code>{f.name}</code></td><td>{f.type}</td><td>{f.required ? 'Yes' : 'No'}</td><td>{f.description}</td></tr>
+						<tr><td><code>{f.name}</code></td><td>{f.type}</td><td class="required">{f.required ? 'Yes' : 'No'}</td><td>{f.description}</td></tr>
 					))}
 				</tbody>
 			</table></div>
@@ -138,7 +138,7 @@ const params = [
 
 	{
 		e.errors.length > 0 && (
-			<div class="table-scroll"><table>
+			<div class="table-scroll" role="region" tabindex="0" aria-label={`Errors, ${e.method} ${e.path}`}><table>
 				<thead>
 					<tr><th>Status</th><th>Message</th><th>When</th></tr>
 				</thead>
