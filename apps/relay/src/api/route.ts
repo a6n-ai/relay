@@ -18,7 +18,7 @@ export const data = (value: unknown, status = 200) => Response.json({ data: valu
 // Fits three 5 MB attachments as base64 plus the bodies. A chunked body has no length, so the cap is counted while reading.
 const MAX_API_BODY_BYTES = 25 * 1024 * 1024;
 
-export async function readJson(request: Request, max = MAX_API_BODY_BYTES): Promise<unknown> {
+export async function readBytes(request: Request, max: number): Promise<Uint8Array<ArrayBuffer> | undefined> {
   if (Number(request.headers.get("content-length") ?? 0) > max) throw new RelayError("body too large");
   if (!request.body) return undefined;
   const chunks: Uint8Array[] = [];
@@ -38,6 +38,12 @@ export async function readJson(request: Request, max = MAX_API_BODY_BYTES): Prom
     bytes.set(c, at);
     at += c.byteLength;
   }
+  return bytes;
+}
+
+export async function readJson(request: Request, max = MAX_API_BODY_BYTES): Promise<unknown> {
+  const bytes = await readBytes(request, max);
+  if (!bytes) return undefined;
   try {
     return JSON.parse(new TextDecoder().decode(bytes));
   } catch {

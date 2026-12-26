@@ -18,7 +18,7 @@ import { PageHeader } from "../../components/shell/page-header";
 import { runAction } from "../../components/lib/run-action";
 import { StatusBadge } from "../../components/page/status-badge";
 import { useCan } from "../../components/lib/use-can";
-import { deliveryActions } from "../../components/webhooks/webhook-delivery-actions";
+import { deliveryActions, hasMessagePage } from "../../components/webhooks/webhook-delivery-actions";
 import { WEBHOOK_EVENT_LABELS } from "../../components/webhooks/webhook-events";
 import { EditWebhookForm } from "../../components/webhooks/webhook-form";
 import { fetchDeliveries, retryDeliveryFn } from "../../console/webhooks.fns";
@@ -108,9 +108,15 @@ function DeliveriesPage() {
             {
               header: "Message",
               cell: (d) => (
-                <Link to="/messages/$messageId" params={{ messageId: d.messageId }} className="flex w-24 font-mono text-xs hover:underline sm:w-48">
-                  <MiddleTruncate value={d.messageId} />
-                </Link>
+                hasMessagePage(d.event) ? (
+                  <Link to="/messages/$messageId" params={{ messageId: d.messageId }} className="flex w-24 font-mono text-xs hover:underline sm:w-48">
+                    <MiddleTruncate value={d.messageId} />
+                  </Link>
+                ) : (
+                  <span className="flex w-24 font-mono text-xs sm:w-48">
+                    <MiddleTruncate value={d.messageId} />
+                  </span>
+                )
               ),
             },
             { header: "Status", cell: (d) => <StatusBadge status={d.status} /> },

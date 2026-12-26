@@ -17,6 +17,12 @@ import type { SesAttachment, SesSendRequest } from "../core/ses";
 import { LIMITS_KEY, LIMITS_TTL_MS, loadWorkspaceLimits, SENDER_RETRY_MS, type WorkspaceLimits } from "../core/limits";
 import { resolvedSendSchema, type MemberInput, type ResolvedSendInput } from "../shared/schemas";
 import type { SesEventJob } from "../core/ses-events";
+import type { SendOutcome } from "../core/whatsapp/meta";
+import type { WhatsAppEvent } from "../core/whatsapp/events";
+import { applyEvent, type WhatsAppNumberRef } from "./whatsapp-inbound";
+import { whatsappPayload } from "./whatsapp-notify";
+import { whatsappNumberPhone } from "../services/whatsapp-numbers";
+import { acceptMessage, claimNext, dropUnqueued, recordOutcome, type WhatsAppAccept, type WhatsAppClaim } from "./whatsapp";
 import { listUnsubscribeHeaders, unsubscribeToken, unsubscribeUrl } from "../core/unsubscribe";
 import { recordDoState } from "../core/workspace-profile";
 import { utcDay } from "../core/usage";
@@ -75,7 +81,7 @@ import type { AudiencePage, HookCall } from "../core/audience-protocol";
 import { createAutomationRow, deleteAutomationRow, earliestDue, enrolAutomations, listAutomationRows, nextAutomationAlarm, runDueAutomationRows, setAutomationEnabledRow, updateAutomationRow, type AutomationInput, type AutomationPatch } from "./automations";
 import { RelayError, codeOf, fail } from "../shared/errors";
 import { type DeliveryView, type CampaignStats, type AudiencePreview, type CampaignView, type ListView, type MemberView, type TemplateView, type AutomationView, type BlockSummary, type BlockImportRow } from "../shared/views";
-import { MESSAGE_BOUNCED, MESSAGE_COMPLAINED, type Stream, type SuppressionReason } from "../shared/mail";
+import { MESSAGE_BOUNCED, MESSAGE_COMPLAINED, WHATSAPP_RECEIVED, WHATSAPP_STATUS, type Stream, type SuppressionReason } from "../shared/mail";
 import { DAY_MS, isSuspended, WEBHOOK_ATTEMPTS_DEFAULT, webhookRetryDelaySeconds } from "../shared/limits";
 
 // failed: indexes into the input whose transaction threw. They rolled back alone and must be retried.
@@ -131,12 +137,15 @@ const suppressionKey = (email: string, reason: SuppressionReason) => and(eq(sche
 type Totals = { sent: number; bounced: number; complained: number };
 type EventNotice = { event: string; webhookIds: string[]; appId: string; payloadKey: string };
 
+type WhatsAppSendResult = { messageId: string; status: "queued"; duplicate: boolean };
+
 export class ClientDO extends DurableObject<Env> {
   readonly db: DrizzleSqliteDODatabase<typeof schema>;
   // Public so tests can force the failure path; a failed migration must never serve data.
   migrateError: Error | undefined;
   // Same-key sends share one in-flight promise, so a second caller never sees a row that is about to be rolled back.
   private readonly inFlight = new Map<string, Promise<SendResult>>();
+  private readonly whatsappInFlight = new Map<string, Promise<WhatsAppSendResult>>();
   // shortcut: in memory, so an evicted DO forgets it and a run gets one more sender retry; persist on the run row if that matters.
   private readonly senderRetried = new Set<string>();
   private readonly unknownFailures = new Map<string, number>();
@@ -178,6 +187,94 @@ export class ClientDO extends DurableObject<Env> {
     const created = this.create(workspaceId, data, reply).finally(() => this.inFlight.delete(key));
     this.inFlight.set(key, created);
     return created;
+  }
+
+  async sendWhatsApp(workspaceId: string, input: WhatsAppAccept): Promise<WhatsAppSendResult> {
+    await this.ready(workspaceId);
+    if (!input.idempotencyKey) return this.acceptWhatsApp(workspaceId, input);
+    const key = JSON.stringify([input.appId, input.idempotencyKey]);
+    const pending = this.whatsappInFlight.get(key);
+    if (pending) return { ...(await pending), duplicate: true };
+    const run = this.acceptWhatsApp(workspaceId, input).finally(() => this.whatsappInFlight.delete(key));
+    this.whatsappInFlight.set(key, run);
+    return run;
+  }
+
+  private async acceptWhatsApp(workspaceId: string, input: WhatsAppAccept): Promise<WhatsAppSendResult> {
+    if (isSuspended((await this.limitsOrThrow(workspaceId)).status)) throw new RelayError("workspace_suspended");
+    const accepted = acceptMessage(this.db, input, this.optoutKey(), Date.now());
+    const { messageId, conversationId, duplicate } = accepted;
+    if (duplicate) return { messageId, status: "queued", duplicate };
+    try {
+      await this.env.WHATSAPP_SEND.send({ workspaceId, numberId: input.numberId, conversationId });
+    } catch (err) {
+      if (dropUnqueued(this.db, accepted)) throw new RelayError("queue_failed", undefined, undefined, { cause: err });
+    }
+    return { messageId, status: "queued", duplicate };
+  }
+
+  // Not the token key: replacing that key must never forget who said STOP.
+  private optoutKey(): string {
+    if (!this.env.UNSUBSCRIBE_SECRET) throw new RelayError("whatsapp key not configured");
+    return this.env.UNSUBSCRIBE_SECRET;
+  }
+
+  // Safe to repeat: every event is recognised by Meta's message ID.
+  async applyWhatsAppEvents(workspaceId: string, number: WhatsAppNumberRef, events: WhatsAppEvent[]): Promise<void> {
+    await this.ready(workspaceId);
+    const key = this.optoutKey();
+    const started = Date.now();
+    const waiting = new Map<string, string>();
+    for (const event of events) {
+      for (const w of applyEvent(this.db, number, event, key, Date.now())) waiting.set(w.conversationId, w.numberId);
+    }
+    await this.enqueueWhatsAppDeliveries(workspaceId, started);
+    for (const [conversationId, numberId] of waiting) await this.env.WHATSAPP_SEND.send({ workspaceId, numberId, conversationId });
+  }
+
+  async claimWhatsApp(workspaceId: string, conversationId: string, hasSender: boolean): Promise<WhatsAppClaim> {
+    await this.ready(workspaceId);
+    const suspended = isSuspended((await this.limitsOrThrow(workspaceId)).status);
+    const refusal = suspended ? "workspace_suspended" : hasSender ? null : "whatsapp_number_not_found";
+    const now = Date.now();
+    const claim = claimNext(this.db, conversationId, refusal, this.optoutKey(), now);
+    await this.enqueueWhatsAppDeliveries(workspaceId, now);
+    return claim;
+  }
+
+  async recordWhatsApp(workspaceId: string, messageId: string, attempt: number, outcome: SendOutcome): Promise<{ retryInSeconds: number | null }> {
+    await this.ready(workspaceId);
+    const now = Date.now();
+    const result = recordOutcome(this.db, messageId, attempt, outcome, now);
+    await this.enqueueWhatsAppDeliveries(workspaceId, now);
+    return result;
+  }
+
+  // The rows are committed; a failed enqueue is picked up by the sweep, as for inbound mail.
+  private async enqueueWhatsAppDeliveries(workspaceId: string, since: number): Promise<void> {
+    const { id, event, status, attempts, createdAt } = schema.webhookDelivery;
+    const ids = this.db
+      .select({ id })
+      .from(schema.webhookDelivery)
+      .where(and(eq(status, "pending"), gte(createdAt, since), eq(attempts, 0), inArray(event, [WHATSAPP_RECEIVED, WHATSAPP_STATUS])))
+      .all()
+      .map((r) => r.id);
+    if (ids.length === 0) return;
+    try {
+      if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + SWEEP_INTERVAL_MS);
+      for (let i = 0; i < ids.length; i += 100) {
+        await this.env.WEBHOOKS.sendBatch(ids.slice(i, i + 100).map((deliveryId) => ({ body: { workspaceId, deliveryId } })));
+      }
+    } catch (err) {
+      // Not thrown: a claimed message must still go to Meta.
+      console.error("ClientDO: WhatsApp webhook enqueue failed", ids.length, describeError(err));
+    }
+  }
+
+  private async deliveryPayload(row: typeof schema.webhookDelivery.$inferSelect): Promise<string | null> {
+    if (row.event !== WHATSAPP_RECEIVED && row.event !== WHATSAPP_STATUS) return (await this.env.MAIL.get(row.payloadKey))?.text() ?? null;
+    const built = whatsappPayload(this.db, row);
+    return built && JSON.stringify({ number: await whatsappNumberPhone(this.env, built.numberId), ...built.data });
   }
 
   private async create(workspaceId: string, data: ResolvedSendInput, reply?: ReplyExtra): Promise<SendResult> {
@@ -1060,8 +1157,8 @@ export class ClientDO extends DurableObject<Env> {
       this.failDelivery(deliveryId, "URL not public", now);
       return { kind: "skip" };
     }
-    const payload = await this.env.MAIL.get(row.payloadKey);
-    if (!payload) {
+    const payload = await this.deliveryPayload(row);
+    if (payload === null) {
       this.failDelivery(deliveryId, "Payload missing", now);
       return { kind: "skip" };
     }
@@ -1074,7 +1171,7 @@ export class ClientDO extends DurableObject<Env> {
       this.failDelivery(deliveryId, "Secret unreadable", now);
       return { kind: "skip" };
     }
-    const body = webhookBody(row.id, row.event, row.createdAt, await payload.text());
+    const body = webhookBody(row.id, row.event, row.createdAt, payload);
     const headers = webhookHeaders(row.event, await signBody(secret, body));
 
     // Re-read inside the transaction: a concurrent claim may have taken the lease while the reads above awaited.

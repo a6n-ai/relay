@@ -69,6 +69,78 @@ CREATE TABLE IF NOT EXISTS customer_label (
 );
 `;
 
+const WHATSAPP = `
+CREATE TABLE IF NOT EXISTS wa_contact (
+  id TEXT PRIMARY KEY NOT NULL,
+  account_id TEXT NOT NULL,
+  phone TEXT,
+  bsuid TEXT,
+  username TEXT,
+  profile_name TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CONSTRAINT wa_contact_identity CHECK (phone IS NOT NULL OR bsuid IS NOT NULL)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS wa_contact_phone ON wa_contact (account_id, phone) WHERE phone IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS wa_contact_bsuid ON wa_contact (account_id, bsuid) WHERE bsuid IS NOT NULL;
+CREATE TABLE IF NOT EXISTS wa_conversation (
+  id TEXT PRIMARY KEY NOT NULL,
+  contact_id TEXT NOT NULL,
+  number_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  last_inbound_at INTEGER,
+  last_message_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CONSTRAINT wa_conversation_status CHECK (status IN ('open', 'solved'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS wa_conversation_unique ON wa_conversation (contact_id, number_id);
+CREATE INDEX IF NOT EXISTS wa_conversation_list ON wa_conversation (number_id, status, last_message_at);
+CREATE TABLE IF NOT EXISTS wa_message (
+  id TEXT PRIMARY KEY NOT NULL,
+  conversation_id TEXT NOT NULL,
+  number_id TEXT NOT NULL,
+  app_id TEXT NOT NULL,
+  direction TEXT NOT NULL,
+  type TEXT NOT NULL,
+  preview TEXT,
+  payload TEXT NOT NULL,
+  status TEXT NOT NULL,
+  meta_message_id TEXT,
+  idempotency_key TEXT,
+  error TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  claimed_until INTEGER,
+  not_before INTEGER,
+  retry_until INTEGER,
+  occurred_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CONSTRAINT wa_message_direction CHECK (direction IN ('out', 'in')),
+  CONSTRAINT wa_message_status CHECK (status IN ('queued', 'sent', 'delivered', 'read', 'failed', 'unknown', 'received'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS wa_message_idempotency ON wa_message (app_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS wa_message_meta ON wa_message (number_id, meta_message_id) WHERE meta_message_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS wa_message_conversation ON wa_message (conversation_id, occurred_at, id);
+CREATE INDEX IF NOT EXISTS wa_message_status ON wa_message (status, updated_at);
+CREATE TABLE IF NOT EXISTS wa_message_event (
+  message_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  error TEXT,
+  occurred_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (message_id, status)
+);
+CREATE TABLE IF NOT EXISTS wa_optout (
+  identity_hash TEXT PRIMARY KEY NOT NULL,
+  source TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  CONSTRAINT wa_optout_source CHECK (source IN ('customer', 'team'))
+);
+DROP INDEX IF EXISTS webhook_delivery_unique;
+CREATE UNIQUE INDEX webhook_delivery_unique ON webhook_delivery (webhook_id, message_id, event, payload_key);
+`;
+
 export const CLIENT_MIGRATIONS: readonly string[] = [
   `
 CREATE TABLE message (
@@ -359,6 +431,7 @@ ALTER TABLE campaign ADD COLUMN rev INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE campaign ADD COLUMN undo TEXT;
 ALTER TABLE campaign ADD COLUMN sent_html TEXT;
 ALTER TABLE campaign ADD COLUMN sent_text TEXT;`,
+WHATSAPP,
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.

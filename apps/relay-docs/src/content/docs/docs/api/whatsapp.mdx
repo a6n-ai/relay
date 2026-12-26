@@ -1,0 +1,26 @@
+---
+title: WhatsApp
+description: WhatsApp endpoint of the Relay API, with curl, Node and Python examples.
+---
+
+import Endpoint from '../../../../components/docs/Endpoint.astro';
+
+Send WhatsApp messages from a number that belongs to your app. Clients cannot connect a number themselves yet: Relay adds it for you.
+
+Every request needs an API key. See the [overview](/docs/api/) for authentication, limits and the error format.
+
+## Text or template
+
+- **Text** works only within 24 hours of the customer's last message to you. After that, Relay answers `whatsapp_window_closed`.
+- **Templates** work at any time. Meta must approve the template first.
+- A customer who replies `STOP` gets no more templates until they reply `START`. Relay answers `whatsapp_opted_out`.
+
+## Send a WhatsApp message
+
+<Endpoint file="whatsapp" title="Send a WhatsApp message" />
+
+## Delivery and replies
+
+Subscribe a webhook to `whatsapp.status` and `whatsapp.received`. See [events](/docs/webhooks/events/).
+
+The status `unknown` means Relay got no clear answer from Meta. Relay does not send the message again, because the customer may already have it.

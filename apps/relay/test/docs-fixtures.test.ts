@@ -8,6 +8,7 @@ import { hookInputSchema } from "../src/core/audience-hook";
 import { memberInput } from "../src/shared/schemas";
 import { sendBody, templateSendSchema } from "../src/shared/schemas";
 import { webhookInputSchema, webhookPatchSchema } from "../src/core/webhooks";
+import { whatsappSendSchema } from "../src/services/whatsapp-messages";
 import { scheduleBody } from "../src/routes/api/v1/campaigns.$id.$action";
 
 type Endpoint = { route: string; title: string; method: string; path: string; schema?: string; body?: unknown };
@@ -33,6 +34,7 @@ const SCHEMAS: Record<string, { route: string; schema: ZodType }> = {
   automationPatch: { route: "automations.$id.ts", schema: automationPatch },
   audienceHook: { route: "audience-hook.ts", schema: hookInputSchema },
   accessRequest: { route: "access-requests.ts", schema: accessRequestInput },
+  whatsappSend: { route: "whatsapp.messages.ts", schema: whatsappSendSchema },
 };
 
 const files = import.meta.glob<Endpoint[]>("../../relay-docs/src/fixtures/*.json", { eager: true, import: "default" });

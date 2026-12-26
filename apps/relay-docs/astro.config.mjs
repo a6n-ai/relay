@@ -85,6 +85,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Overview', slug: 'api' },
 						{ label: 'Messages', slug: 'api/messages' },
+						{ label: 'WhatsApp', slug: 'api/whatsapp' },
 						{ label: 'Templates', slug: 'api/templates' },
 						{ label: 'Lists', slug: 'api/lists' },
 						{ label: 'Campaigns', slug: 'api/campaigns' },

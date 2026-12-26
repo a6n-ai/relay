@@ -60,6 +60,8 @@
       { "binding": "SES_EVENTS", "queue": "relay-ses-events" },
       { "binding": "INBOUND", "queue": "relay-inbound-mail" },
       { "binding": "WEBHOOKS", "queue": "relay-webhooks" },
+      { "binding": "WHATSAPP_SEND", "queue": "relay-whatsapp-send" },
+      { "binding": "WHATSAPP_EVENTS", "queue": "relay-whatsapp-events" },
     ],
     "consumers": [
       {
@@ -91,6 +93,34 @@
         // Above the 10 attempts a webhook may ask for, with room for retries that spend no attempt.
         "max_retries": 20,
         "dead_letter_queue": "relay-webhooks-dlq",
+      },
+      {
+        "queue": "relay-whatsapp-send",
+        "max_batch_size": 10,
+        "max_batch_timeout": 0,
+        "max_retries": 20,
+        "dead_letter_queue": "relay-whatsapp-send-dlq",
+      },
+      {
+        "queue": "relay-whatsapp-events",
+        "max_batch_size": 10,
+        "max_batch_timeout": 0,
+        // Meta does not resend what it was told arrived. With hourly waits these retries span about 4 days.
+        "max_retries": 100,
+        "dead_letter_queue": "relay-whatsapp-events-dlq",
+      },
+      {
+        "queue": "relay-whatsapp-events-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 100,
+      },
+      {
+        "queue": "relay-whatsapp-send-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        // No further dead-letter queue: after these retries (a D1 outage) only the log line remains.
+        "max_retries": 100,
       },
       {
         "queue": "relay-send-dlq",

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, integer, uniqueIndex, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, integer, uniqueIndex, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { createdAt, flag, id, timestamp, updatedAt } from "../columns";
 
 // workspaceId and appId point at relay-security and are checked in code: D1 cannot foreign-key across databases.
@@ -114,3 +114,26 @@ export const deadLetter = sqliteTable("dead_letter", {
   body: text("body").notNull(),
   createdAt: createdAt(),
 });
+
+// tokenEnc is encrypted under WHATSAPP_TOKEN_KEY and opened only to call Meta.
+export const whatsappAccount = sqliteTable("whatsapp_account", {
+  id: id("waa"),
+  workspaceId: text("workspace_id").notNull(),
+  wabaId: text("waba_id").notNull().unique(),
+  tokenEnc: text("token_enc").notNull(),
+  status: text("status", { enum: ["connected", "disconnected"] }).notNull().default("connected"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const whatsappNumber = sqliteTable("whatsapp_number", {
+  id: id("wan"),
+  accountId: text("account_id").notNull().references(() => whatsappAccount.id),
+  workspaceId: text("workspace_id").notNull(),
+  appId: text("app_id").notNull(),
+  phoneNumberId: text("phone_number_id").notNull().unique(),
+  phone: text("phone").notNull(),
+  status: text("status", { enum: ["active", "disabled"] }).notNull().default("active"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [index("whatsapp_number_workspace").on(t.workspaceId)]);

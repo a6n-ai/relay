@@ -1,6 +1,6 @@
 import type { AudienceRequest } from "./core/audience-protocol";
 import type { CampaignRunParams } from "./core/campaign-run";
-import type { InboundJob, SendJob, WebhookJob } from "./core/jobs";
+import type { InboundJob, SendJob, WebhookJob, WhatsAppEventJob, WhatsAppSendJob } from "./core/jobs";
 import type { OpsParams } from "./core/ops-params";
 import type { SesEventJob } from "./core/ses-events";
 import type { EditorBinding } from "@foundry/editor/server";
@@ -19,6 +19,8 @@ declare global {
       MAIL: R2Bucket;
       IMAGES: R2Bucket;
       SEND: Queue<SendJob>;
+      WHATSAPP_SEND: Queue<WhatsAppSendJob>;
+      WHATSAPP_EVENTS: Queue<WhatsAppEventJob>;
       SES_EVENTS: Queue<SesEventJob>;
       INBOUND: Queue<InboundJob>;
       WEBHOOKS: Queue<WebhookJob>;
@@ -46,6 +48,11 @@ declare global {
       // Comma-separated; new sending_domain rows for these are inserted protected. Defaults to the list in core/protected-domains.ts.
       PROTECTED_DOMAINS?: string;
       WEBHOOK_SECRET_KEY?: string;
+      // Base64 of 32 random bytes; encrypts WhatsApp access tokens at rest.
+      WHATSAPP_TOKEN_KEY?: string;
+      // From Relay's Meta app: the secret signs its webhooks; the verify token is a random string also entered in its webhook settings.
+      WHATSAPP_APP_SECRET?: string;
+      WHATSAPP_VERIFY_TOKEN?: string;
       UNSUBSCRIBE_SECRET?: string;
       // Optional so a deploy works without the client Workers bound.
       TIFFIN_AUDIENCE?: { resolveAudience(request: AudienceRequest): Promise<unknown> };

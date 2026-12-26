@@ -1,0 +1,36 @@
+[
+  {
+    "route": "whatsapp.messages.ts",
+    "title": "Send a WhatsApp message",
+    "method": "POST",
+    "path": "/api/v1/whatsapp/messages",
+    "summary": "Queues one WhatsApp message. Relay returns as soon as the message is stored, not when it is delivered.",
+    "schema": "whatsappSend",
+    "fields": [
+      { "name": "from", "type": "string", "required": true, "description": "The app's WhatsApp number, with + and the country code." },
+      { "name": "to", "type": "string", "required": false, "description": "The customer's phone number, with + and the country code. Give exactly one of to and recipient." },
+      { "name": "recipient", "type": "string", "required": false, "description": "The customer's WhatsApp user ID, for a customer whose phone number is hidden. It is customer.userId in webhooks." },
+      { "name": "type", "type": "string", "required": true, "description": "One of text or template." },
+      { "name": "text", "type": "object", "required": false, "description": "Required when type is text. body holds up to 4,096 characters." },
+      { "name": "template", "type": "object", "required": false, "description": "Required when type is template. name and language of a template approved by Meta, and variables, the body values in order." },
+      { "name": "idempotencyKey", "type": "string", "required": false, "description": "Up to 255 characters. A repeat with the same key returns the first message with duplicate set to true." }
+    ],
+    "body": {
+      "from": "+6580000001",
+      "to": "+6580000002",
+      "type": "template",
+      "template": { "name": "order_shipped", "language": "en", "variables": ["1042"] },
+      "idempotencyKey": "order-1042-shipped"
+    },
+    "status": 202,
+    "response": { "messageId": "wam_Example0001", "status": "queued", "duplicate": false },
+    "errors": [
+      { "status": 400, "message": "invalid input", "when": "The body is not valid JSON or fails validation, or gives both or neither of to and recipient." },
+      { "status": 403, "message": "workspace_suspended", "when": "The workspace is suspended." },
+      { "status": 404, "message": "whatsapp_number_not_found", "when": "from is not an active WhatsApp number of this app." },
+      { "status": 422, "message": "whatsapp_window_closed", "when": "A text is sent more than 24 hours after the customer's last message." },
+      { "status": 422, "message": "whatsapp_opted_out", "when": "A template is sent to a customer who replied STOP." },
+      { "status": 503, "message": "queue_failed", "when": "The message could not be queued and was not stored. Send it again." }
+    ]
+  }
+]

@@ -48,6 +48,7 @@ Every endpoint can return these two:
 | Page | Endpoints |
 | --- | --- |
 | [Messages](/docs/api/messages/) | `POST /messages`, `GET /messages/{id}` |
+| [WhatsApp](/docs/api/whatsapp/) | `POST /whatsapp/messages` |
 | [Templates](/docs/api/templates/) | `GET` and `POST /templates`, `GET`, `PATCH` and `DELETE /templates/{id}`, `POST /templates/send` |
 | [Lists](/docs/api/lists/) | `GET` and `POST /lists`, `GET`, `PATCH` and `DELETE /lists/{id}`, members, member import and export |
 | [Campaigns](/docs/api/campaigns/) | `GET` and `POST /campaigns`, `GET`, `PATCH` and `DELETE /campaigns/{id}`, schedule, pause, resume, cancel and stats |

@@ -41,8 +41,10 @@ Add a webhook per app, in the console or with `POST /api/v1/webhooks` (`url`, `e
 | `mailbox.received` | A letter arrives in an inbox | the message |
 | `message.bounced` | Amazon SES reports a bounce, once per message | `messageId`, `from`, `to`, `subject`, `idempotencyKey`, `campaignId`, `bounceType`, `recipients`, `occurredAt` |
 | `message.complained` | A recipient marks the message as spam, once per message | the same fields; `bounceType` is null |
+| `whatsapp.received` | A customer writes to the app's WhatsApp number | `number`, `messageId`, `conversationId`, `customer`, `type`, `text`, `message` (Meta's own object), `occurredAt` |
+| `whatsapp.status` | A WhatsApp message is `sent`, `delivered`, `read`, `failed` or `unknown`, once per status | `number`, `messageId`, `conversationId`, `customer`, `idempotencyKey`, `status`, `error`, `occurredAt` |
 
-Each request body is `{"id","type","createdAt","data"}` and is signed with the webhook's secret. Personal mailboxes send no events.
+Each request body is `{"id","type","createdAt","data"}` and is signed with the webhook's secret. Personal mailboxes send no events. Webhooks can arrive out of order, so compare `occurredAt`.
 
 ## Holds and blocks
 

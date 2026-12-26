@@ -48,7 +48,7 @@ describe("dead-letter queues", () => {
   it("has a consumer for every dead-letter queue in wrangler.jsonc", async () => {
     const config = (await import("../wrangler.jsonc?raw")).default;
     const names = [...config.matchAll(/"dead_letter_queue": "([^"]+)"/g)].map((m) => m[1]);
-    expect(names).toHaveLength(4);
+    expect(names).toHaveLength(6);
     for (const name of names) expect(config).toContain(`"queue": "${name}"`);
   });
 });
