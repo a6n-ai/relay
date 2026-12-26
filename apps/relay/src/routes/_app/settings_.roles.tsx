@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { EyeIcon, PencilIcon, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
@@ -9,7 +9,7 @@ import { str } from "../../components/lib/route-search";
 import { Toolbar } from "../../components/page/toolbar";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { PageDenied } from "../../components/page/page-denied";
-import { ListSkeleton } from "../../components/page/page-skeleton";
+import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { ResourceTable } from "../../components/page/resource-table";
 import { Badge } from "@foundry/ui/admin/badge";
 import { confirmAction } from "../../components/lib/run-action";
@@ -23,12 +23,12 @@ export const Route = createFileRoute("/_app/settings_/roles")({
   staticData: { title: "Roles", copy: "What each role can do in this workspace." },
   validateSearch: (search: Record<string, unknown>): { q?: string } => ({ q: str(search.q) }),
   loader: () => fetchRoles(),
-  pendingComponent: () => <ListSkeleton columns={4} rows={4} search action />,
+  pendingComponent: loadingState(RolesPage),
   component: RolesPage,
 });
 
-function RolesPage() {
-  const roles = Route.useLoaderData();
+function RolesPage(): ReactNode {
+  const roles = whileLoading(Route.useLoaderData());
   const { shell } = Route.useRouteContext();
   const router = useRouter();
   const grants = shell.active?.grants ?? [];
@@ -40,14 +40,14 @@ function RolesPage() {
 
   const [query, setQuery] = useUrlFilter("q");
 
-  if (!roles) {
+  if (roles === null) {
     return <PageDenied />;
   }
   const label = (name: string) => (isOrgRole(name) ? ROLE_LABEL[name] : name);
   const q = query.trim().toLowerCase();
-  const shown = q ? roles.filter((r) => label(r.name).toLowerCase().includes(q)) : roles;
-  const openedRole = roles.find((r) => r.name === opened);
-  const deletingRole = roles.find((r) => r.id === deleting);
+  const shown = q ? roles?.filter((r) => label(r.name).toLowerCase().includes(q)) : roles;
+  const openedRole = roles?.find((r) => r.name === opened);
+  const deletingRole = roles?.find((r) => r.id === deleting);
 
   return (
     <>
@@ -73,7 +73,7 @@ function RolesPage() {
           { label: "View role", onSelect: () => setOpened(r.name) },
           { label: "Delete role", destructive: true, hidden: r.builtIn || !canDelete, onSelect: () => setDeleting(r.id) },
         ]}
-        empty={roles.length > 0 ? <EmptyState icon={ShieldCheck} title="No roles match" description="Try a different name." /> : <EmptyState icon={ShieldCheck} title="No roles" description="Built-in roles appear here." />}
+        empty={roles?.length ? <EmptyState icon={ShieldCheck} title="No roles match" description="Try a different name." /> : <EmptyState icon={ShieldCheck} title="No roles" description="Built-in roles appear here." />}
       />
       <CreateDialog title={openedRole ? label(openedRole.name) : "Role"} open={openedRole !== undefined} onOpenChange={(o) => !o && setOpened(null)}>
         {(done) => (openedRole ? <RoleForm key={openedRole.name} role={canUpdate ? openedRole : { ...openedRole, builtIn: true }} grants={grants} done={done} /> : null)}

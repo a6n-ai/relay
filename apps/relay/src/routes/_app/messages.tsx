@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@foundry/ui/toggle-group";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
@@ -8,7 +9,7 @@ import { LoadMore } from "../../components/page/load-more";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
-import { ListSkeleton } from "../../components/page/page-skeleton";
+import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { ResourceTable } from "../../components/page/resource-table";
 import { PageHeader } from "../../components/shell/page-header";
 import { STATUS, StatusBadge } from "../../components/page/status-badge";
@@ -22,22 +23,22 @@ export const Route = createFileRoute("/_app/messages")({
   validateSearch: (raw: Record<string, unknown>): MessagesSearch => parseMessagesSearch(raw),
   loaderDeps: ({ search }) => search,
   loader: ({ deps: { appId, ...rest } }) => fetchMessages({ data: { ...rest, app: appId } }),
-  pendingComponent: () => <ListSkeleton columns={4} search filter />,
+  pendingComponent: loadingState(MessagesPage),
   component: MessagesPage,
 });
 
-function MessagesPage() {
-  const page = Route.useLoaderData();
+function MessagesPage(): ReactNode {
+  const page = whileLoading(Route.useLoaderData());
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/messages" });
   const [email, setEmail] = useUrlFilter("email", { resetCursor: true });
 
-  if (!page) {
+  if (page === null) {
     return <PageDenied />;
   }
   const filtered = Boolean(search.status || search.email || search.appId);
   const empty =
-    page.restricted && search.dir === "in" ? (
+    page?.restricted && search.dir === "in" ? (
       <EmptyState icon={MailIcon} title="No addresses are shared with you yet." description="Ask an owner or admin to share one with you." />
     ) : filtered ? (
       <EmptyState icon={MailIcon} title="No messages match these filters" description="Try a different search or clear the filters." />
@@ -87,16 +88,16 @@ function MessagesPage() {
           { header: "Subject", kind: "name", cell: (m) => m.subject || "(no subject)" },
           { header: "Status", cell: (m) => <StatusBadge status={shownStatus(m)} direction={m.direction} /> },
         ]}
-        rows={page.rows}
+        rows={page?.rows}
         rowKey={(m) => m.id}
         rowHref={(m) => ({ to: "/messages/$messageId", params: { messageId: m.id } })}
         rowLabel={(m) => m.subject || "(no subject)"}
         empty={empty}
       />
       <LoadMore
-        hasMore={Boolean(page.nextCursor)}
+        hasMore={Boolean(page?.nextCursor)}
         to="/messages"
-        search={{ ...search, cursor: page.nextCursor }}
+        search={{ ...search, cursor: page?.nextCursor }}
         resetTo={search.cursor ? "/messages" : undefined}
         resetSearch={{ ...search, cursor: undefined }}
       />

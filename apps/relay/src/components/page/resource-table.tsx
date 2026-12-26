@@ -1,5 +1,6 @@
 import type { Column } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
+import { Skeleton } from "@foundry/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@foundry/ui/table";
 import type { ReactNode } from "react";
 import type { FileRouteTypes } from "../../routeTree.gen";
@@ -17,7 +18,8 @@ type RowHref = {
 
 type Props<T> = {
   columns: Column<T>[];
-  rows: T[];
+  /** Undefined while the page loads: the column names stay and only the cells wait. */
+  rows: T[] | undefined;
   rowKey: (row: T) => string;
   empty: ReactNode;
   quick?: (row: T) => QuickAction | undefined;
@@ -55,13 +57,29 @@ function cellContent<T>(column: Column<T>, row: T) {
   return kind ? <span className={kind}>{content}</span> : content;
 }
 
+const WAITING_WIDTHS = ["w-2/3", "w-1/2", "w-3/4"];
+
+function WaitingRows<T>({ columns, trailing }: { columns: Column<T>[]; trailing: boolean }) {
+  return Array.from({ length: 5 }, (_, r) => (
+    <TableRow key={r}>
+      <TableCell className="w-10 text-muted-foreground tabular-nums">{r + 1}</TableCell>
+      {columns.map((c, i) => (
+        <TableCell key={c.header} className={cellClass(c)}>
+          <Skeleton className={`h-4 ${c.numeric ? "ml-auto w-8" : WAITING_WIDTHS[(r + i) % WAITING_WIDTHS.length]}`} />
+        </TableCell>
+      ))}
+      {trailing ? <TableCell className="w-px" /> : null}
+    </TableRow>
+  ));
+}
+
 // Every table opens with a row number; the trailing cell holds the row's icon action and its menu.
 export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLabel, menu, quick }: Props<T>) {
   const trailing = Boolean(menu || quick);
   return (
     <div className="px-4 pb-4 in-data-[slot=card-content]:p-0">
-      <Table>
-        {rows.length === 0 ? (
+      <Table aria-busy={!rows || undefined}>
+        {rows?.length === 0 ? (
           <TableBody>
             <TableRow data-table-empty>
               {/* Cells are nowrap; the empty message must wrap on a phone. */}
@@ -88,7 +106,8 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row, index) => {
+              {rows ? null : <WaitingRows columns={columns} trailing={trailing} />}
+              {rows?.map((row, index) => {
                 const href = rowHref?.(row);
                 const action = quick?.(row);
                 const link = href ? { to: fillPath(href.to, href.params), search: href.search as Record<string, unknown> | undefined } : null;

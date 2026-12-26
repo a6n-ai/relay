@@ -2,6 +2,7 @@
 @import "@foundry/themes/tokens.css";
 @import "@foundry/themes/admin.css";
 @import "@foundry/themes/font.css";
+@import "@foundry/navigation/styles.css";
 @source "../node_modules/@foundry/ui/src";
 @custom-variant dark (&:is(.dark *));
 
@@ -16,14 +17,6 @@
 }
 .dark {
   color-scheme: dark;
-}
-
-@keyframes route-progress-show {
-  to { opacity: 1; }
-}
-@keyframes route-progress {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(300%); }
 }
 
 @layer base {

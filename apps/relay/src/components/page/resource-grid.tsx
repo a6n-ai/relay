@@ -1,4 +1,5 @@
 import { Card } from "@foundry/ui/card";
+import { Skeleton } from "@foundry/ui/skeleton";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { type RowAction, RowMenu } from "./row-menu";
@@ -10,6 +11,22 @@ import { cn } from "@foundry/ui/cn";
 const CARD_LINK =
   "relative hover:bg-muted/50 [&_:is(a,button,input,select,textarea,label,[role=switch],[role=checkbox],[role=combobox],[role=menuitem]):not([data-row-link])]:relative [&_:is(a,button,input,select,textarea,label,[role=switch],[role=checkbox],[role=combobox],[role=menuitem]):not([data-row-link])]:z-10";
 
+function GridCards({ count }: { count: number }) {
+  return (
+    <div role="status" aria-label="Loading" className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: count }, (_, i) => (
+        <Card key={i}>
+          <div className="grid gap-2 px-(--card-spacing)">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-3 w-24" />
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 export function ResourceGrid<T>({
   items,
   rowKey,
@@ -19,7 +36,8 @@ export function ResourceGrid<T>({
   menu,
   empty,
 }: {
-  items: T[];
+  /** Undefined while the page loads. */
+  items: T[] | undefined;
   rowKey: (row: T) => string;
   card: (row: T) => ReactNode;
   href?: (row: T) => LinkProps;
@@ -27,6 +45,7 @@ export function ResourceGrid<T>({
   menu?: (row: T) => RowAction[];
   empty: ReactNode;
 }) {
+  if (!items) return <GridCards count={6} />;
   if (items.length === 0) return <div className="p-4">{typeof empty === "string" ? <Hint>{empty}</Hint> : empty}</div>;
   return (
     <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { PencilIcon, SendIcon, Users } from "lucide-react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { PageDenied } from "../../components/page/page-denied";
@@ -7,7 +7,7 @@ import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
-import { ListSkeleton } from "../../components/page/page-skeleton";
+import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { ResourceTable } from "../../components/page/resource-table";
 import type { RowAction } from "../../components/page/row-menu";
@@ -43,7 +43,7 @@ export const Route = createFileRoute("/_app/settings_/members")({
     const [people, domains, roles, personal] = await Promise.all([fetchPeople(), fetchDomainChoices(), fetchRoles(), fetchPersonalMailboxes()]);
     return { people, domains: domains ?? [], personal: personal ?? [], customRoles: (roles ?? []).filter((r) => !r.builtIn).map((r) => ({ name: r.name, statements: r.statements })) };
   },
-  pendingComponent: () => <ListSkeleton columns={5} search filter action />,
+  pendingComponent: loadingState(MembersPage),
   component: MembersPage,
 });
 
@@ -71,8 +71,9 @@ type Row = {
 
 const mailboxState = (m: PersonalMailbox | null): MailboxState => (!m ? "none" : m.closed ? "closed" : "open");
 
-function MembersPage() {
-  const { people, domains, personal, customRoles: allCustom } = Route.useLoaderData();
+function MembersPage(): ReactNode {
+  const page = whileLoading(Route.useLoaderData());
+  const { people, domains = [], personal = [], customRoles: allCustom = [] } = page ?? {};
   const [q, setQ] = useUrlFilter("q");
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/settings/members" });
@@ -95,13 +96,13 @@ function MembersPage() {
   const [changing, setChanging] = useState<string | null>(null);
   const confirm = (action: () => Promise<unknown>, success: string) => confirmAction(action, success, () => router.invalidate());
 
-  if (!people) {
+  if (people === null) {
     return <PageDenied />;
   }
   const boxes = canManageMail ? personal : [];
   const byEmail = new Map(boxes.map((m) => [m.email.toLowerCase(), m]));
-  const memberEmails = new Set(people.members.map((m) => m.email.toLowerCase()));
-  const all: Row[] = [
+  const memberEmails = new Set(people?.members.map((m) => m.email.toLowerCase()));
+  const all: Row[] | undefined = people && [
     ...people.members.map((m) => ({
       key: `member:${m.id}`,
       kind: "member" as const,
@@ -129,7 +130,7 @@ function MembersPage() {
       .map((m) => ({ key: `mailbox:${m.id}`, kind: "mailbox" as const, id: m.id, name: m.ownerName, email: m.email, role: "", status: "former" as const, mailbox: m })),
   ];
   const needle = q.trim().toLowerCase();
-  const rows = all.filter(
+  const rows = all?.filter(
     (r) =>
       (!needle || `${r.name} ${r.email}`.toLowerCase().includes(needle)) &&
       (!search.status || r.status === search.status) &&
@@ -144,7 +145,7 @@ function MembersPage() {
       ];
     const box = r.mailbox ? mailboxActions.actions(r.mailbox) : [];
     if (r.kind === "mailbox") return box;
-    const member = people.members.find((m) => m.id === r.id);
+    const member = people?.members.find((m) => m.id === r.id);
     return [
       { label: "Edit access", icon: PencilIcon, hidden: !canManage || !member?.canEdit || (!ownerActor && member?.roles.includes("owner")), onSelect: () => setChanging(r.id) },
       ...box,
@@ -155,9 +156,9 @@ function MembersPage() {
   // The row's first plain action sits in the row so the common step is one click; the rest stay in the menu.
   const quick = (r: Row) => (r.kind === "mailbox" ? undefined : menu(r).find((a) => !a.hidden && !a.destructive && a.onSelect && a.icon));
 
-  const changingMember = people.members.find((m) => m.id === changing);
-  const removingMember = people.members.find((m) => m.id === removing);
-  const cancellingInvite = people.invites.find((i) => i.id === cancelling);
+  const changingMember = people?.members.find((m) => m.id === changing);
+  const removingMember = people?.members.find((m) => m.id === removing);
+  const cancellingInvite = people?.invites.find((i) => i.id === cancelling);
   const filtered = needle || search.status || search.mailbox;
 
   return (

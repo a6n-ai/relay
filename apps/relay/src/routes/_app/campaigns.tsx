@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -8,7 +8,7 @@ import { EditLabelsDialog } from "../../components/campaigns/edit-labels-dialog"
 import { PageLocalHint } from "../../components/page/page-local-hint";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { LoadMore } from "../../components/page/load-more";
-import { ListSkeleton } from "../../components/page/page-skeleton";
+import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
@@ -20,7 +20,7 @@ import { fetchCampaigns, updateCampaignFn } from "../../console/campaigns.fns";
 import { formatWhen } from "../../components/lib/format-date";
 import { appName } from "../../shared/scope";
 import { str } from "../../components/lib/route-search";
-import { loaded, ScopedDenied } from "../../components/page/scoped-page";
+import { denied, ScopedDenied } from "../../components/page/scoped-page";
 import { scopedLoad } from "../../components/lib/scoped-load";
 
 type CampaignsSearch = { appId?: string; cursor?: string; q?: string; status?: string; section?: string; tag?: string };
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/_app/campaigns")({
     tag: str(search.tag),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId, cursor: search.cursor }),
-  pendingComponent: () => <ListSkeleton columns={5} search filter action />,
+  pendingComponent: loadingState(CampaignsPage),
   loader: ({ deps, context }) =>
     scopedLoad(deps.appId, context.shell, async (appId) => {
       const campaigns = await fetchCampaigns({ data: { appId, cursor: deps.cursor } });
@@ -47,45 +47,48 @@ export const Route = createFileRoute("/_app/campaigns")({
   component: CampaignsPage,
 });
 
-function CampaignsPage() {
-  const page = Route.useLoaderData();
+function CampaignsPage(): ReactNode {
+  const page = whileLoading(Route.useLoaderData());
+  const { apps } = Route.useRouteContext().shell;
   const search = Route.useSearch();
   const canWrite = useCan({ campaign: ["write"] });
   const [query, setQuery] = useUrlFilter("q");
   const navigate = useNavigate({ from: "/campaigns" });
   const [labelling, setLabelling] = useState<string | null>(null);
-  if (!loaded(page)) return <ScopedDenied page={page} />;
-  const { apps, appId, campaigns } = page;
+  if (denied(page)) return <ScopedDenied page={page} />;
+  const appId = page ? page.appId : search.appId;
+  const campaigns = page?.campaigns;
+  const all = campaigns?.rows ?? [];
   const filtered = Boolean(search.status || search.section || search.tag);
   const empty =
-    campaigns.rows.length === 0 ? (
+    all.length === 0 ? (
       <EmptyState icon={MegaphoneIcon} title="No campaigns yet" description="A campaign sends one message to everyone on a list." action={canWrite && appId ? <Button variant="outline" render={<Link to="/campaigns/new" search={{ appId: search.appId }} />}>New campaign</Button> : undefined} />
     ) : (
-      filtered && campaigns.nextCursor ? "None on this page" : "No campaigns match."
+      filtered && campaigns?.nextCursor ? "None on this page" : "No campaigns match."
     );
   const newButton = canWrite && appId ? <Button render={<Link to="/campaigns/new" search={{ appId: search.appId }} />}>New campaign</Button> : null;
   const q = query.trim().toLowerCase();
-  const rows = campaigns.rows.filter(
+  const rows = campaigns?.rows.filter(
     (c) =>
       (!search.status || c.status === search.status) &&
       (!search.section || c.section === search.section) &&
       (!search.tag || c.tags.includes(search.tag)) &&
       (!q || c.name.toLowerCase().includes(q)),
   );
-  const sections = [...new Set(campaigns.rows.flatMap((c) => (c.section ? [c.section] : [])))].sort();
-  const tags = [...new Set(campaigns.rows.flatMap((c) => c.tags))].sort();
+  const sections = [...new Set(all.flatMap((c) => (c.section ? [c.section] : [])))].sort();
+  const tags = [...new Set(all.flatMap((c) => c.tags))].sort();
   const facets = [
-    { key: "status", label: "Status", options: [...new Set(campaigns.rows.map((c) => c.status))].map((s) => ({ value: s, label: `${s[0]?.toUpperCase()}${s.slice(1)}` })) },
+    { key: "status", label: "Status", options: [...new Set(all.map((c) => c.status))].map((s) => ({ value: s, label: `${s[0]?.toUpperCase()}${s.slice(1)}` })) },
     ...(sections.length > 0 ? [{ key: "section", label: "Section", options: sections.map((x) => ({ value: x, label: x })) }] : []),
     ...(tags.length > 0 ? [{ key: "tag", label: "Tag", options: tags.map((x) => ({ value: x, label: x })) }] : []),
   ];
-  const labellingCampaign = campaigns.rows.find((c) => c.id === labelling);
+  const labellingCampaign = all.find((c) => c.id === labelling);
   const showApp = !search.appId;
-  const when = (c: (typeof rows)[number]) => {
+  const when = (c: (typeof all)[number]) => {
     const at = c.finishedAt ?? c.scheduledAt;
     return at ? formatWhen(at) : "—";
   };
-  const openRow = (c: (typeof rows)[number]) => ({ to: "/campaigns/$campaignId" as const, params: { campaignId: c.id }, search: { appId: c.appId } });
+  const openRow = (c: (typeof all)[number]) => ({ to: "/campaigns/$campaignId" as const, params: { campaignId: c.id }, search: { appId: c.appId } });
   return (
     <>
       <PageHeader />
@@ -95,12 +98,12 @@ function CampaignsPage() {
       >
         {newButton}
       </Toolbar>
-      <PageLocalHint active={filtered} hasMore={Boolean(campaigns.nextCursor)} />
+      <PageLocalHint active={filtered} hasMore={Boolean(campaigns?.nextCursor)} />
       <ResourceTable
           columns={[
           { header: "Name", kind: "name", cell: (c) => c.name },
           { header: "Status", cell: (c) => <StatusBadge status={c.status} /> },
-          ...(showApp ? [{ header: "App", cell: (c: (typeof rows)[number]) => appName(apps, c.appId, "—") }] : []),
+          ...(showApp ? [{ header: "App", cell: (c: (typeof all)[number]) => appName(apps, c.appId, "—") }] : []),
           { header: "Section", secondary: true, cell: (c) => c.section ?? "—" },
           {
             header: "Tags",
@@ -129,9 +132,9 @@ function CampaignsPage() {
         empty={empty}
       />
       <LoadMore
-        hasMore={Boolean(campaigns.nextCursor)}
+        hasMore={Boolean(campaigns?.nextCursor)}
         to="/campaigns"
-        search={{ appId: search.appId, q: search.q, status: search.status, section: search.section, tag: search.tag, cursor: campaigns.nextCursor }}
+        search={{ appId: search.appId, q: search.q, status: search.status, section: search.section, tag: search.tag, cursor: campaigns?.nextCursor }}
         resetTo={search.cursor ? "/campaigns" : undefined}
         resetSearch={{ appId: search.appId, q: search.q, status: search.status, section: search.section, tag: search.tag }}
       />

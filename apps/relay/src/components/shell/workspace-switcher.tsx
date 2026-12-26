@@ -11,7 +11,7 @@ import { isSuspended, type WorkspaceStatus } from "../../shared/limits";
 import { type OrgRole } from "../../shared/roles";
 import { authFetch } from "../lib/auth-fetch";
 import { afterSwitch } from "../lib/path";
-import { clearShell } from "../lib/shell-cache";
+import { shellCache } from "../lib/shell-cache";
 import { SwitchSplash } from "./switch-splash";
 
 type Active = { id: string; name: string; status: WorkspaceStatus; roles: OrgRole[] };
@@ -36,7 +36,7 @@ export function WorkspaceSwitcher({ active, workspaces }: { active: Active | nul
       setError(null);
       const { location, matches } = router.state;
       // The cached shell and the router's cached pages all describe the old workspace: dropping them means the next load, and only that one, reads the new one.
-      clearShell();
+      shellCache.clear();
       router.clearCache();
       // Search filters can hold ids from the old workspace, so they are dropped too.
       const to = afterSwitch(location.pathname, matches.at(-1)?.params ?? {});

@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { navigationCodeSplitting } from "@foundry/navigation/vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { DEV_OTP_FILE_PATTERN } from "./scripts/lib/dev-otp.ts";
@@ -12,7 +13,9 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     tailwindcss(),
     cloudflare({ viteEnvironment: { name: "ssr" } }),
-    tanstackStart({ router: { routeFileIgnorePattern: mode === "production" ? DEV_OTP_FILE_PATTERN : undefined } }),
+    tanstackStart({
+      router: { routeFileIgnorePattern: mode === "production" ? DEV_OTP_FILE_PATTERN : undefined, codeSplittingOptions: navigationCodeSplitting },
+    }),
     react(),
   ],
 }));

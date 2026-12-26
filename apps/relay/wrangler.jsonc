@@ -11,6 +11,8 @@
   "tail_consumers": [{ "service": "log-sink" }],
   // The Vite plugin supplies the directory (dist/client); the binding lets the Worker serve the docs 404 page.
   "assets": { "binding": "ASSETS" },
+  // Users are in India and Singapore and D1 is in Singapore: run next to the database, so a page crosses the distance once, not once per query.
+  "placement": { "region": "aws:ap-southeast-1" },
   "workers_dev": false,
   "routes": [{ "pattern": "relay.a6n.ai", "custom_domain": true }],
   "triggers": { "crons": ["0 3 * * *"] },

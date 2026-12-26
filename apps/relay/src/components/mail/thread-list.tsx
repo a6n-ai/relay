@@ -13,7 +13,7 @@ import type { MailRailView, SentCampaignView, ThreadSummaryView } from "../../sh
 import { focusRingInset } from "../lib/focus";
 import { useCan } from "../lib/use-can";
 import { setThreadReadFn } from "../../console/mail.fns";
-import { keepShellOnce } from "../lib/shell-cache";
+import { shellCache } from "../lib/shell-cache";
 import { LoadMore } from "../page/load-more";
 import { formatListTime } from "./mail-dates";
 import { MailboxSwitcher } from "./mailbox-switcher";
@@ -58,7 +58,7 @@ export function ThreadList({
   };
   const toggleRead = async (threadId: string, read: boolean) => {
     await setThreadReadFn({ data: { threadId, read } });
-    keepShellOnce();
+    shellCache.keepOnce();
     await router.invalidate();
   };
   const needle = query.trim().toLowerCase();

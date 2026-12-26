@@ -1,6 +1,6 @@
 import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { confirmAction } from "../../components/lib/run-action";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { PageDenied } from "../../components/page/page-denied";
@@ -8,7 +8,7 @@ import { errorText } from "../../components/lib/error-text";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { LoadMore } from "../../components/page/load-more";
 import { Toolbar } from "../../components/page/toolbar";
-import { ListSkeleton } from "../../components/page/page-skeleton";
+import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { MailCheckIcon } from "lucide-react";
 import { PageHeader } from "../../components/shell/page-header";
@@ -29,12 +29,12 @@ export const Route = createFileRoute("/_app/messages_/failures")({
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId, cursor: search.cursor }),
   loader: ({ deps }) => fetchFailures({ data: deps }),
-  pendingComponent: () => <ListSkeleton columns={5} filter />,
+  pendingComponent: loadingState(FailuresPage),
   component: FailuresPage,
 });
 
-function FailuresPage() {
-  const page = Route.useLoaderData();
+function FailuresPage(): ReactNode {
+  const page = whileLoading(Route.useLoaderData());
   const { shell } = Route.useRouteContext();
   const router = useRouter();
   const search = Route.useSearch();
@@ -42,7 +42,7 @@ function FailuresPage() {
   const canManage = useCan({ mailbox: ["manage"] });
   const [deleting, setDeleting] = useState<string | null>(null);
 
-  if (!page) {
+  if (page === null) {
     return <PageDenied />;
   }
 
@@ -72,7 +72,7 @@ function FailuresPage() {
     await confirmAction(() => deleteFailureFn({ data: { id: failureId } }), "Message deleted", () => router.invalidate());
   }
 
-  const target = page.rows.find((f) => f.id === deleting);
+  const target = page?.rows.find((f) => f.id === deleting);
   return (
     <>
       <PageHeader />
@@ -94,7 +94,7 @@ function FailuresPage() {
           { header: "Error", cell: (f) => <span className="block min-w-36 max-w-80 break-words whitespace-normal">{f.error}</span> },
           { header: "Attempts", secondary: true, numeric: true, cell: (f) => f.attempts },
         ]}
-        rows={page.rows}
+        rows={page?.rows}
         rowKey={(f) => f.id}
         rowLabel={(f) => f.envelopeTo}
         empty={search.appId ? "No failed messages match." : <EmptyState icon={MailCheckIcon} title="Nothing failed to arrive" description="Messages that could not be accepted appear here, ready to retry." />}
@@ -116,9 +116,9 @@ function FailuresPage() {
         }}
       />
       <LoadMore
-        hasMore={Boolean(page.nextCursor)}
+        hasMore={Boolean(page?.nextCursor)}
         to="/messages/failures"
-        search={{ appId: search.appId, cursor: page.nextCursor }}
+        search={{ appId: search.appId, cursor: page?.nextCursor }}
         resetTo={search.cursor ? "/messages/failures" : undefined}
         resetSearch={{ appId: search.appId }}
       />
