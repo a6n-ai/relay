@@ -79,7 +79,7 @@ importers:
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/4db9014652c3f21dadf9d396102222324c2c73c9#path:packages/commons
       '@foundry/navigation':
         specifier: github:a6n-ai/foundry#path:packages/navigation
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc#path:packages/navigation(react@19.3.1)
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/36e05521efd9ab85fe24908c981f8d0fc241af8b#path:packages/navigation(@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/4db9014652c3f21dadf9d396102222324c2c73c9#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@foundry/themes':
         specifier: github:a6n-ai/foundry#path:packages/themes
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/4db9014652c3f21dadf9d396102222324c2c73c9#path:packages/themes(react@19.3.1)
@@ -1406,10 +1406,11 @@ packages:
     peerDependencies:
       react: ^19
 
-  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc#path:packages/navigation':
-    resolution: {gitHosted: true, path: packages/navigation, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc}
+  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/36e05521efd9ab85fe24908c981f8d0fc241af8b#path:packages/navigation':
+    resolution: {gitHosted: true, integrity: sha512-/xHvT6nxneVdYjDWROVn7H+UJ6fD+C8RoSWibJ3ILzG+jbBw1nSNqKYt5tcdoJF4h7Yo+AY+8SYj6wk5I69i4w==, path: packages/navigation, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/36e05521efd9ab85fe24908c981f8d0fc241af8b}
     version: 0.0.0
     peerDependencies:
+      '@foundry/ui': '*'
       react: ^19
 
   '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/4db9014652c3f21dadf9d396102222324c2c73c9#path:packages/themes':
@@ -6463,8 +6464,9 @@ snapshots:
       - '@types/react'
       - react-dom
 
-  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/ab7eab107e10bf6e1d989c1d12785305409465cc#path:packages/navigation(react@19.3.1)':
+  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/36e05521efd9ab85fe24908c981f8d0fc241af8b#path:packages/navigation(@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/4db9014652c3f21dadf9d396102222324c2c73c9#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
+      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/4db9014652c3f21dadf9d396102222324c2c73c9#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
 
   '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/4db9014652c3f21dadf9d396102222324c2c73c9#path:packages/themes(react@19.3.1)':

@@ -7,6 +7,7 @@ import { PageDenied } from "../../components/page/page-denied";
 import { CreatePage, FormSection } from "../../components/page/create-page";
 import { FormActions, FormError, FormPanel } from "../../components/form/form-parts";
 import { SettingsCard } from "../../components/page/settings-card";
+import { FormSkeleton } from "../../components/page/page-skeleton";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
 import { fetchListApp, fetchLists, importCsvFn } from "../../console/lists.fns";
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/_app/lists_/$listId_/import")({
     if (!lists) return null;
     return { list: "missing" in lists ? undefined : lists.find((l) => l.id === params.listId) };
   },
+  pendingComponent: () => <FormSkeleton crumbs={[{ label: "Lists", to: "/lists" }, { label: "Import contacts" }]} fields={2} />,
   component: ImportPage,
 });
 

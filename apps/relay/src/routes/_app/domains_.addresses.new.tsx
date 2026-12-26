@@ -13,6 +13,7 @@ import { TextField } from "../../components/form/text-field";
 import { CreatePage, FormSection } from "../../components/page/create-page";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FormActions, FormError } from "../../components/form/form-parts";
+import { FormSkeleton } from "../../components/page/page-skeleton";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
 import { addAddressFn, fetchDomainChoices } from "../../console/domains.fns";
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/_app/domains_/addresses/new")({
     appId: str(search.appId),
   }),
   loader: async () => ({ domains: (await fetchDomainChoices()) ?? [] }),
+  pendingComponent: () => <FormSkeleton crumbs={crumbs} />,
   component: AddAddressPage,
 });
 

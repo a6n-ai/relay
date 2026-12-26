@@ -55,7 +55,7 @@ type Tab = (typeof TABS)[number]["value"];
 export const Route = createFileRoute("/_app/apps_/$appId_/settings")({
   validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({ tab: TABS.find((t) => t.value === s.tab)?.value }),
   loader: ({ params }) => loadApp(params.appId),
-  pendingComponent: () => <FormSkeleton description={DESCRIPTION} crumbs={[{ label: "Apps", to: "/apps" }, { label: "Settings" }]} cards={3} />,
+  pendingComponent: () => <FormSkeleton description={DESCRIPTION} crumbs={[{ label: "Apps", to: "/apps" }, { label: "Settings" }]} fields={6} />,
   component: AppSettingsPage,
 });
 
