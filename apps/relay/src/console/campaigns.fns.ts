@@ -22,6 +22,8 @@ import {
   unscheduleCampaign,
   updateCampaign,
 } from "../services/campaigns";
+import { campaignWarnings, openCampaignEditor, saveCampaignDraft, undoCampaignConversion } from "../services/campaign-editor";
+import { emailValue } from "../services/schemas";
 
 const VIEW = READ("campaign", "read");
 const EDIT = WRITE("campaign", "write");
@@ -90,3 +92,21 @@ export const testSendCampaignFn = createServerFn({ method: "POST" })
 export const setPostalAddressFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ address: postalAddress })))
   .handler(({ data }) => run(SETTINGS, (p) => setPostalAddress(env, p, data.address)));
+
+const rev = z.number().int().nonnegative();
+
+export const openCampaignEditorFn = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ id })))
+  .handler(({ data }) => read(VIEW, (p) => openCampaignEditor(env, p, data.id)));
+
+export const saveCampaignDraftFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id, rev, value: emailValue, keep: z.enum(["session", "conversion"]).optional() })))
+  .handler(({ data: { id, ...input } }) => run(EDIT, (p) => saveCampaignDraft(env, p, id, input)));
+
+export const undoCampaignConversionFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id, rev })))
+  .handler(({ data }) => run(EDIT, (p) => undoCampaignConversion(env, p, data.id, data.rev)));
+
+export const fetchCampaignWarnings = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ id })))
+  .handler(({ data }) => read(VIEW, (p) => campaignWarnings(env, p, data.id)));

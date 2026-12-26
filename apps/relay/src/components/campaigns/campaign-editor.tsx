@@ -1,346 +1,183 @@
 import { Button } from "@foundry/ui/admin/button";
-import { NameField, TextField } from "../form/text-field";
-import { Checkbox } from "@foundry/ui/admin/checkbox";
-import { Label } from "@foundry/ui/label";
 import { toast } from "@foundry/ui/admin/toast";
-import { useRouter, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
-import {
-  deleteCampaignFn,
-  previewAudienceFn,
-  setPostalAddressFn,
-  testSendCampaignFn,
-  updateCampaignFn,
-} from "../../console/campaigns.fns";
-import { withFooter } from "@relay/email/footer";
-import { campaignProblems } from "../../shared/campaign-problems";
-import { baselineFrom, isDirty } from "./campaign-dirty";
-import { DangerCard } from "../page/danger-card";
-import { PROBLEM_LABEL } from "./campaign-problems";
-import { ChoiceField } from "../form/choice-field";
-import { SenderField } from "../form/sender-field";
-import { ContentFields } from "./content-fields";
-import { LetterPreview } from "./letter-preview";
-import { Note, NoteContent } from "@foundry/ui/admin/note";
-import { type Crumb, PageHeader } from "../shell/page-header";
+import { useNavigate, useRouter } from "@tanstack/react-router";
+import { type ReactNode, useRef, useState } from "react";
+import { createCampaignFn, deleteCampaignFn, type openCampaignEditorFn, saveCampaignDraftFn, testSendCampaignFn, undoCampaignConversionFn } from "../../console/campaigns.fns";
+import { NAME_MAX } from "../../shared/limits";
+import type { CampaignView, ListView } from "../../shared/views";
+import { DraftAlert, DraftStatusText, EmailEditor } from "../email-editor/email-editor";
+import { isConflict, useDraft } from "../email-editor/use-draft";
 import { errorText } from "../lib/error-text";
-import { ScheduleDialog } from "./schedule-dialog";
-import { SettingsCard } from "../page/settings-card";
-import { UnsavedGuard } from "../page/unsaved-guard";
-import { useCan } from "../lib/use-can";
-import { FormError, FormActions, FormBody, FormPanel } from "../form/form-parts";
-import { Hint } from "../form/text";
-import { FixedField } from "../form/fixed-field";
-import { type CampaignView, type ListView } from "../../shared/views";
-import { useLoad } from "../lib/use-load";
 import { confirmAction } from "../lib/run-action";
+import { useCan } from "../lib/use-can";
+import { ConfirmDialog } from "../page/confirm-dialog";
+import { RowMenu } from "../page/row-menu";
+import { UnsavedGuard } from "../page/unsaved-guard";
+import { type Crumb, PageHeader } from "../shell/page-header";
+import { CampaignDetails } from "./campaign-details";
+import { CampaignReview } from "./campaign-review";
 
-type CampaignOptions = { senders: string[]; lists: ListView[]; postalAddress: string | null };
+export type CampaignOptions = { senders: string[]; lists: ListView[]; postalAddress: string | null };
+export type OpenCampaign = NonNullable<Awaited<ReturnType<typeof openCampaignEditorFn>>>;
+
+function audienceText(campaign: CampaignView, lists: ListView[]): string {
+  if (campaign.audienceKind === "hook") return "App audience";
+  const names = lists.filter((l) => campaign.listIds.includes(l.id)).map((l) => l.name);
+  return names.join(", ") || "No list chosen";
+}
 
 export function CampaignEditor({
-  campaign,
+  opened,
   options,
   hookReady,
   appName,
   crumbs,
   badge,
+  onReload,
 }: {
-  campaign: CampaignView;
+  opened: OpenCampaign;
   options: CampaignOptions;
   hookReady: boolean;
   appName: string;
   crumbs: Crumb[];
   badge: ReactNode;
+  onReload: () => void;
 }) {
+  const { campaign } = opened;
   const router = useRouter();
   const navigate = useNavigate();
   const canWrite = useCan({ campaign: ["write"] });
   const canSend = useCan({ campaign: ["send"] });
-  const canSettings = useCan({ settings: ["write"] });
-  const [name, setName] = useState(campaign.name);
-  const [from, setFrom] = useState(campaign.fromEmail ?? "");
-  const [subject, setSubject] = useState(campaign.subject);
-  const [html, setHtml] = useState(campaign.html);
-  const [text, setText] = useState(campaign.text);
-  const [listIds, setListIds] = useState(campaign.listIds);
-  const [audienceKind, setAudienceKind] = useState(campaign.audienceKind);
-  const [audienceQuery, setAudienceQuery] = useState(campaign.audienceQuery ?? "");
-  const [audience, setAudience] = useState<{ sendable: number; suppressed: number; lapsed: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const [address, setAddress] = useState(options.postalAddress ?? "");
-  const savedFrom = campaign.fromEmail ?? "";
-  const dirty =
-    name.trim() !== campaign.name ||
-    isDirty(
-    {
-      from: baselineFrom(campaign.fromEmail, options.senders),
-      subject: campaign.subject,
-      html: campaign.html,
-      text: campaign.text,
-      audienceKind: campaign.audienceKind,
-      audienceQuery: campaign.audienceQuery,
-      listIds: campaign.listIds,
-    },
-    { from, subject, html, text, audienceKind, listIds, audienceQuery: audienceQuery.trim() || null },
-  );
-  // A synthesized single-sender baseline keeps the editor clean on load, but the row still needs that From saved.
-  const unsaved = dirty || from !== savedFrom;
   const leaving = useRef(false);
-
-  const savedLists = campaign.listIds.join(",");
-  useLoad(() => previewAudienceFn({ data: { id: campaign.id } }), [campaign.id, savedLists], {
-    onData: (a) => setAudience(a ?? null),
-    onError: (copy) => {
-      setAudience(null);
-      setError(copy);
+  const [canUndo, setCanUndo] = useState(opened.canUndo);
+  const [opening, setOpening] = useState(false);
+  const [panel, setPanel] = useState<"details" | "review" | "delete" | null>(null);
+  const draft = useDraft({
+    value: opened.value,
+    rev: opened.rev,
+    keepFirst: false,
+    save: async (input) => {
+      const saved = await saveCampaignDraftFn({ data: { id: campaign.id, ...input } });
+      if (input.keep === "conversion") setCanUndo(true);
+      return saved;
     },
-    fallback: "Could not count the audience.",
   });
 
-  const problems = campaignProblems(
-    {
-      fromEmail: campaign.fromEmail,
-      subject: campaign.subject,
-      // Judged as it will be sent: scheduling adds the footer it lacks.
-      ...withFooter(campaign),
-      listIds: campaign.listIds,
-      audienceKind: campaign.audienceKind,
-      hookReady,
-    },
-    options.postalAddress,
-  );
-
-  async function persist(): Promise<string | null> {
-    setPending(true);
-    setError(null);
+  // The review and the test read the saved campaign, so waiting changes are saved first. A conflict already shows its own message.
+  async function afterSaving(action: () => Promise<void>, fallback: string) {
     try {
-      await updateCampaignFn({
-        data: {
-          id: campaign.id,
-          patch: {
-            name: name.trim(),
-            fromEmail: from || null,
-            subject,
-            html,
-            text,
-            listIds,
-            audienceKind,
-            audienceQuery: audienceQuery.trim() || null,
-          },
-        },
-      });
-      toast.success("Campaign saved");
-      await router.invalidate();
-      return null;
+      await draft.flush();
+      await action();
     } catch (err) {
-      const message = errorText(err, "Could not save this campaign.");
-      setError(message);
-      return message;
-    } finally {
-      setPending(false);
+      if (!isConflict(err)) toast.error(errorText(err, fallback));
     }
   }
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    await persist();
+  async function review() {
+    setOpening(true);
+    await afterSaving(async () => {
+      await router.invalidate();
+      setPanel("review");
+    }, "Could not open the review.");
+    setOpening(false);
   }
 
-  // Preview, test send and schedule read the saved row, so they save unsaved edits first.
-  const saveFirst = (): Promise<string | null> => (unsaved ? persist() : Promise.resolve(null));
-
-  async function sendTest() {
-    if (await saveFirst()) return;
-    try {
+  const sendTest = () =>
+    afterSaving(async () => {
       const result = await testSendCampaignFn({ data: { id: campaign.id } });
       if (result.status === "suppressed") toast.error("Your address is suppressed");
       else if (result.status === "failed") toast.error("The test could not be sent");
       else toast.success("Test sent to your email");
-    } catch (err) {
-      toast.error(errorText(err, "Could not send the test."));
-    }
-  }
+    }, "Could not send the test.");
 
-  async function remove() {
-    await confirmAction(() => deleteCampaignFn({ data: { id: campaign.id } }), "Campaign deleted", () => {
-      leaving.current = true;
-      return navigate({ to: "/campaigns", search: { appId: campaign.appId } });
-    });
-  }
+  const undo = () =>
+    afterSaving(async () => {
+      draft.replace(await undoCampaignConversionFn({ data: { id: campaign.id, rev: draft.rev() } }));
+      setCanUndo(false);
+      toast.success("Earlier email restored");
+    }, "Could not undo the switch.");
 
-  async function savePostalAddress(event: FormEvent) {
-    event.preventDefault();
+  async function saveCopy() {
     try {
-      await setPostalAddressFn({ data: { address } });
-      toast.success("Postal address saved");
-      await router.invalidate();
+      const copy = await createCampaignFn({ data: { appId: campaign.appId, name: `${campaign.name} copy`.slice(0, NAME_MAX) } });
+      await saveCampaignDraftFn({ data: { id: copy.id, rev: 0, value: draft.value } });
+      leaving.current = true;
+      await navigate({ to: "/campaigns/$campaignId", params: { campaignId: copy.id }, search: { appId: campaign.appId } });
+      toast.success("Saved as a copy");
     } catch (err) {
-      toast.error(errorText(err, "Could not save the postal address."));
+      toast.error(errorText(err, "Could not save a copy."));
     }
   }
-
-  const schedule = canSend ? (
-    problems.length === 0 ? (
-      <ScheduleDialog campaignId={campaign.id} recipients={audience?.sendable ?? null} beforeSubmit={saveFirst} onDone={() => router.invalidate()} />
-    ) : (
-      <Button disabled>Send campaign</Button>
-    )
-  ) : null;
 
   return (
-    <>
+    // The console frame adds an 8px margin and a 1px border above and below from the md width up.
+    <div className="flex h-dvh min-h-0 flex-col md:h-[calc(100dvh-1.125rem)]">
       <PageHeader
         crumbs={crumbs}
-        badge={badge}
+        showTitle={false}
         actions={
-          canWrite || schedule ? (
-            <>
-              {canWrite ? (
-                <Button type="submit" form="campaign-form" variant="outline" disabled={pending || !unsaved || !name.trim()}>
-                  Save campaign
-                </Button>
-              ) : null}
-              {canWrite ? (
-                <Button variant="outline" onClick={sendTest}>
-                  Send test to me
-                </Button>
-              ) : null}
-              {schedule}
-            </>
-          ) : undefined
+          <>
+            {badge}
+            {canWrite ? (
+              <>
+                <DraftStatusText status={draft.status} />
+                <RowMenu
+                  label="Campaign options"
+                  actions={[
+                    { label: "Send test to me", onSelect: () => void sendTest() },
+                    { label: "Undo last editor switch", hidden: !canUndo, onSelect: () => void undo() },
+                    { label: "Save as a copy", onSelect: () => void saveCopy() },
+                    { label: "Delete campaign", destructive: true, onSelect: () => setPanel("delete") },
+                  ]}
+                />
+              </>
+            ) : null}
+            {canWrite || canSend ? (
+              <Button disabled={opening || draft.status === "conflict"} onClick={() => void review()}>
+                Review campaign
+              </Button>
+            ) : null}
+          </>
         }
       />
-      <UnsavedGuard when={dirty} bypass={leaving} />
-
-      <div className="grid grid-cols-1 gap-4 px-4 pb-4 lg:grid-cols-2 lg:items-start">
-        <form id="campaign-form" onSubmit={save} className="grid min-w-0 gap-4">
-          <SettingsCard title="Content">
-            <FormBody as="div">
-              <NameField id="campaign-name" value={name} disabled={!canWrite} onChange={(e) => setName(e.target.value)} />
-              <FixedField label="App" value={appName} hint="To use another app, create a new campaign there." />
-              {canWrite ? (
-                <SenderField
-                  id="campaign-from"
-                  appId={campaign.appId}
-                  senders={options.senders.map((s) => ({ value: s, label: s }))}
-                  value={from}
-                  onChange={setFrom}
-                />
-              ) : (
-                <FixedField label="Send from" value={from || "Not set"} hint="You do not have permission to change this." />
-              )}
-              <ContentFields
-                value={{ subject, html, text }}
-                onChange={(next) => {
-                  setSubject(next.subject);
-                  setHtml(next.html);
-                  setText(next.text);
-                }}
-                dataFields={campaign.audienceKind === "hook"}
-                disabled={!canWrite}
-              />
-              <FormError message={error} />
-            </FormBody>
-          </SettingsCard>
-
-          <SettingsCard title="Audience">
-            <fieldset className="grid min-w-0 grid-cols-1 gap-2">
-              <ChoiceField
-                id="campaign-audience"
-                label="Audience"
-                hideLabel
-                value={audienceKind}
-                onChange={(v) => canWrite && setAudienceKind(v as "lists" | "hook")}
-                options={[
-                  { value: "lists", label: "Lists", description: "Send to the contacts on the lists you pick.", disabled: !canWrite },
-                  {
-                    value: "hook",
-                    label: "App audience",
-                    description: hookReady ? "Ask the app who should receive it." : "Connect an app audience in the app's Settings tab to use this.",
-                    disabled: !canWrite || !hookReady,
-                  },
-                ]}
-              />
-              {audienceKind === "hook" ? (
-                <>
-                  <TextField
-                    id="campaign-audience-query"
-                    label="Audience filter"
-                    hint="Counted when it sends"
-                    value={audienceQuery}
-                    disabled={!canWrite}
-                    onChange={(e) => setAudienceQuery(e.target.value)}
-                  />
-                </>
-              ) : (
-                <>
-                  {options.lists.length === 0 ? <Hint>No lists in this app yet.</Hint> : null}
-                  {options.lists.map((l) => (
-                    <Label key={l.id} className="min-w-0 font-normal">
-                      <Checkbox
-                        checked={listIds.includes(l.id)}
-                        disabled={!canWrite}
-                        onCheckedChange={(on) =>
-                          setListIds((ids) => (on === true ? [...ids, l.id] : ids.filter((x) => x !== l.id)))
-                        }
-                      />
-                      <span className="min-w-0 wrap-anywhere">{l.name}</span>
-                    </Label>
-                  ))}
-                  {audience ? (
-                    <p className="text-sm text-muted-foreground tabular-nums">
-                      {audience.sendable} will receive this ({audience.suppressed} suppressed, {audience.lapsed} without current consent)
-                    </p>
-                  ) : null}
-                </>
-              )}
-            </fieldset>
-          </SettingsCard>
-        </form>
-
-        <aside aria-label="Preview and checks" className="grid min-w-0 gap-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-          <Note variant={problems.length === 0 ? "success" : "warning"} className="items-start">
-            <NoteContent className="grid gap-2">
-              {problems.length === 0 ? (
-                <p>Ready to send.</p>
-              ) : (
-                <>
-                  <p className="font-medium">Before it can be sent</p>
-                  <ul className="grid list-disc gap-1 pl-5">
-                    {problems.map((p) => (
-                      <li key={p}>{PROBLEM_LABEL[p]}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              {problems.includes("postal_address_missing") && canSettings ? (
-                <form onSubmit={savePostalAddress} className="grid gap-2">
-                  <TextField id="campaign-postal" wide label="Postal address" value={address} onChange={(e) => setAddress(e.target.value)} />
-                  <FormActions>
-                    <Button type="submit" variant="outline" disabled={!address.trim()}>
-                      Save address
-                    </Button>
-                  </FormActions>
-                </form>
-              ) : null}
-            </NoteContent>
-          </Note>
-          <LetterPreview subject={subject} {...withFooter({ html, text })} />
-        </aside>
+      <DraftAlert what="campaign" status={draft.status} onReload={onReload} onCopy={() => void saveCopy()} onRetry={() => void draft.flush().catch(() => {})} />
+      <UnsavedGuard when={canWrite && draft.status !== "saved"} bypass={leaving} />
+      <div className="flex items-center gap-4 border-b px-4 py-2 text-sm">
+        <dl className="mr-auto flex min-w-0 flex-wrap gap-x-6 gap-y-1">
+          <div className="flex min-w-0 gap-2">
+            <dt className="text-muted-foreground">From</dt>
+            <dd className="truncate">{campaign.fromEmail ?? "Not set"}</dd>
+          </div>
+          <div className="flex min-w-0 gap-2">
+            <dt className="text-muted-foreground">To</dt>
+            <dd className="truncate">{audienceText(campaign, options.lists)}</dd>
+          </div>
+        </dl>
+        {canWrite ? (
+          <Button variant="secondary" onClick={() => setPanel("details")}>
+            Edit details
+          </Button>
+        ) : null}
+      </div>
+      <div className="min-h-0 flex-1">
+        <EmailEditor draft={draft} readOnly={!canWrite} />
       </div>
 
-      {canWrite ? (
-      <FormPanel>
-          <DangerCard
-            title="Delete this campaign"
-            description="The draft and its content are removed. This can't be undone."
-            buttonLabel="Delete campaign"
-            confirmTitle={`Delete ${campaign.name}?`}
-            onConfirm={remove}
-          />
-      </FormPanel>
-      ) : null}
-    </>
+      <CampaignDetails campaign={campaign} options={options} hookReady={hookReady} appName={appName} open={panel === "details"} onClose={() => setPanel(null)} />
+      <CampaignReview campaign={campaign} options={options} hookReady={hookReady} open={panel === "review"} onClose={() => setPanel(null)} onDone={() => void router.invalidate()} />
+      <ConfirmDialog
+        open={panel === "delete"}
+        onOpenChange={(open) => !open && setPanel(null)}
+        title={`Delete ${campaign.name}?`}
+        description="The draft and its content are removed. This can't be undone."
+        confirmLabel="Delete campaign"
+        onConfirm={() =>
+          confirmAction(() => deleteCampaignFn({ data: { id: campaign.id } }), "Campaign deleted", async () => {
+            leaving.current = true;
+            await navigate({ to: "/campaigns", search: { appId: campaign.appId } });
+          })
+        }
+      />
+    </div>
   );
 }

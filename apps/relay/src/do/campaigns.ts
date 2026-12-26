@@ -14,7 +14,8 @@ export type CampaignPatch = Partial<Pick<CampaignView, "name" | "fromEmail" | "s
 const SUMMARY_COLUMNS = `id, app_id AS appId, name, status, from_email AS fromEmail, subject, list_ids AS listIds, audience_kind AS audienceKind, audience_query AS audienceQuery, section, tags,
   scheduled_at AS scheduledAt, run_seq AS runSeq, started_at AS startedAt, finished_at AS finishedAt, recipients, error,
   created_at AS createdAt, updated_at AS updatedAt`;
-const VIEW_COLUMNS = `${SUMMARY_COLUMNS}, html, text`;
+// Once scheduled, a campaign shows what goes out.
+const VIEW_COLUMNS = `${SUMMARY_COLUMNS}, coalesce(sent_html, html) AS html, coalesce(sent_text, text) AS text`;
 
 type Raw<T> = Omit<T, "listIds" | "tags"> & { listIds: string; tags: string };
 
@@ -105,6 +106,7 @@ export function createCampaignRow(
     now,
     now,
   );
+  if (tpl) sql.exec("UPDATE campaign SET content = (SELECT content FROM template WHERE id = ?) WHERE id = ?", tpl.id, id);
   return getCampaignRow(sql, id)!;
 }
 
@@ -180,12 +182,12 @@ export function updateCampaignRow(sql: SqlStorage, id: string, patch: CampaignPa
     if (owned !== listIds.length) throw new RelayError("unknown list");
   }
   sql.exec(
-    "UPDATE campaign SET name = ?, from_email = ?, subject = ?, html = ?, text = ?, list_ids = ?, audience_kind = ?, audience_query = ?, section = ?, tags = ?, updated_at = ? WHERE id = ?",
+    "UPDATE campaign SET name = ?, from_email = ?, subject = ?, html = coalesce(?, html), text = coalesce(?, text), list_ids = ?, audience_kind = ?, audience_query = ?, section = ?, tags = ?, updated_at = ? WHERE id = ?",
     patch.name ?? current.name,
     patch.fromEmail !== undefined ? patch.fromEmail : current.fromEmail,
     patch.subject ?? current.subject,
-    patch.html ?? current.html,
-    patch.text ?? current.text,
+    patch.html ?? null,
+    patch.text ?? null,
     JSON.stringify(listIds),
     audienceKind,
     patch.audienceQuery !== undefined ? patch.audienceQuery : current.audienceQuery,
@@ -194,6 +196,10 @@ export function updateCampaignRow(sql: SqlStorage, id: string, patch: CampaignPa
     Date.now(),
     id,
   );
+  // HTML written from outside the editor replaces what the editor held. An open editor then sees the change instead of undoing it.
+  const bodyChanged = patch.html !== undefined || patch.text !== undefined;
+  if (bodyChanged) sql.exec("UPDATE campaign SET content = NULL, undo = NULL, rev = rev + 1 WHERE id = ?", id);
+  else if (patch.subject !== undefined) sql.exec("UPDATE campaign SET rev = rev + 1 WHERE id = ?", id);
   return getCampaignRow(sql, id)!;
 }
 

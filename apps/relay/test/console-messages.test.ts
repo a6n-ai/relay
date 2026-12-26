@@ -754,7 +754,7 @@ describe("record list pages", () => {
       ["/messages?dir=out", "Chip subject"],
       [`/lists?appId=${t.appA}`, "Chip list"],
       [`/campaigns?appId=${t.appA}`, "Chip campaign"],
-      [`/campaigns/templates?appId=${t.appA}`, "Chip template"],
+      [`/templates?appId=${t.appA}`, "Chip template"],
     ];
     for (const [path, row] of pages) {
       const html = await page(path);

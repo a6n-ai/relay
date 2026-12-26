@@ -28,7 +28,9 @@ import { Route as AppListsRouteImport } from './routes/_app/lists'
 import { Route as AppMailRouteImport } from './routes/_app/mail'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppTemplatesRouteImport } from './routes/_app/templates'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as INameRouteImport } from './routes/i.$name'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
 import { Route as UTokenRouteImport } from './routes/u.$token'
 import { Route as AppAdminRequestsRouteImport } from './routes/_app/admin_.requests'
@@ -51,6 +53,8 @@ import { Route as AppSettingsInvitesRouteImport } from './routes/_app/settings_.
 import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings_.members'
 import { Route as AppSettingsRolesRouteImport } from './routes/_app/settings_.roles'
 import { Route as AppSettingsTeamsRouteImport } from './routes/_app/settings_.teams'
+import { Route as AppTemplatesTemplateIdRouteImport } from './routes/_app/templates_.$templateId'
+import { Route as AppTemplatesNewRouteImport } from './routes/_app/templates_.new'
 import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces_.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDevOtpRouteImport } from './routes/api/dev/otp'
@@ -72,8 +76,7 @@ import { Route as AppAppsAppIdSettingsRouteImport } from './routes/_app/apps_.$a
 import { Route as AppAppsAppIdWebhooksRouteImport } from './routes/_app/apps_.$appId_.webhooks'
 import { Route as AppCampaignsAutomationsAutomationIdRouteImport } from './routes/_app/campaigns_.automations_.$automationId'
 import { Route as AppCampaignsAutomationsNewRouteImport } from './routes/_app/campaigns_.automations_.new'
-import { Route as AppCampaignsTemplatesTemplateIdRouteImport } from './routes/_app/campaigns_.templates_.$templateId'
-import { Route as AppCampaignsTemplatesNewRouteImport } from './routes/_app/campaigns_.templates_.new'
+import { Route as AppCampaignsTemplatesSplatRouteImport } from './routes/_app/campaigns_.templates_.$'
 import { Route as AppDomainsAddressesAddressIdRouteImport } from './routes/_app/domains_.addresses.$addressId'
 import { Route as AppDomainsAddressesNewRouteImport } from './routes/_app/domains_.addresses.new'
 import { Route as AppListsListIdImportRouteImport } from './routes/_app/lists_.$listId_.import'
@@ -190,9 +193,19 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTemplatesRoute = AppTemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const INameRoute = INameRouteImport.update({
+  id: '/i/$name',
+  path: '/i/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InviteIdRoute = InviteIdRouteImport.update({
@@ -305,6 +318,16 @@ const AppSettingsTeamsRoute = AppSettingsTeamsRouteImport.update({
   path: '/settings/teams',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTemplatesTemplateIdRoute = AppTemplatesTemplateIdRouteImport.update({
+  id: '/templates_/$templateId',
+  path: '/templates/$templateId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTemplatesNewRoute = AppTemplatesNewRouteImport.update({
+  id: '/templates_/new',
+  path: '/templates/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppWorkspacesNewRoute = AppWorkspacesNewRouteImport.update({
   id: '/workspaces_/new',
   path: '/workspaces/new',
@@ -412,16 +435,10 @@ const AppCampaignsAutomationsNewRoute =
     path: '/campaigns/automations/new',
     getParentRoute: () => AppRoute,
   } as any)
-const AppCampaignsTemplatesTemplateIdRoute =
-  AppCampaignsTemplatesTemplateIdRouteImport.update({
-    id: '/campaigns_/templates_/$templateId',
-    path: '/campaigns/templates/$templateId',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppCampaignsTemplatesNewRoute =
-  AppCampaignsTemplatesNewRouteImport.update({
-    id: '/campaigns_/templates_/new',
-    path: '/campaigns/templates/new',
+const AppCampaignsTemplatesSplatRoute =
+  AppCampaignsTemplatesSplatRouteImport.update({
+    id: '/campaigns_/templates_/$',
+    path: '/campaigns/templates/$',
     getParentRoute: () => AppRoute,
   } as any)
 const AppDomainsAddressesAddressIdRoute =
@@ -554,7 +571,9 @@ export interface FileRoutesByFullPath {
   '/mail': typeof AppMailRoute
   '/messages': typeof AppMessagesRoute
   '/settings': typeof AppSettingsRoute
+  '/templates': typeof AppTemplatesRoute
   '/api/health': typeof ApiHealthRoute
+  '/i/$name': typeof INameRoute
   '/invite/$id': typeof InviteIdRoute
   '/u/$token': typeof UTokenRoute
   '/admin/requests': typeof AppAdminRequestsRoute
@@ -577,6 +596,8 @@ export interface FileRoutesByFullPath {
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/roles': typeof AppSettingsRolesRoute
   '/settings/teams': typeof AppSettingsTeamsRoute
+  '/templates/$templateId': typeof AppTemplatesTemplateIdRoute
+  '/templates/new': typeof AppTemplatesNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/otp': typeof ApiDevOtpRoute
@@ -598,8 +619,7 @@ export interface FileRoutesByFullPath {
   '/apps/$appId/webhooks': typeof AppAppsAppIdWebhooksRoute
   '/campaigns/automations/$automationId': typeof AppCampaignsAutomationsAutomationIdRoute
   '/campaigns/automations/new': typeof AppCampaignsAutomationsNewRoute
-  '/campaigns/templates/$templateId': typeof AppCampaignsTemplatesTemplateIdRoute
-  '/campaigns/templates/new': typeof AppCampaignsTemplatesNewRoute
+  '/campaigns/templates/$': typeof AppCampaignsTemplatesSplatRoute
   '/domains/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/domains/addresses/new': typeof AppDomainsAddressesNewRoute
   '/lists/$listId/import': typeof AppListsListIdImportRoute
@@ -640,7 +660,9 @@ export interface FileRoutesByTo {
   '/mail': typeof AppMailRoute
   '/messages': typeof AppMessagesRoute
   '/settings': typeof AppSettingsRoute
+  '/templates': typeof AppTemplatesRoute
   '/api/health': typeof ApiHealthRoute
+  '/i/$name': typeof INameRoute
   '/invite/$id': typeof InviteIdRoute
   '/u/$token': typeof UTokenRoute
   '/': typeof AppIndexRoute
@@ -664,6 +686,8 @@ export interface FileRoutesByTo {
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/roles': typeof AppSettingsRolesRoute
   '/settings/teams': typeof AppSettingsTeamsRoute
+  '/templates/$templateId': typeof AppTemplatesTemplateIdRoute
+  '/templates/new': typeof AppTemplatesNewRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/otp': typeof ApiDevOtpRoute
@@ -685,8 +709,7 @@ export interface FileRoutesByTo {
   '/apps/$appId/webhooks': typeof AppAppsAppIdWebhooksRoute
   '/campaigns/automations/$automationId': typeof AppCampaignsAutomationsAutomationIdRoute
   '/campaigns/automations/new': typeof AppCampaignsAutomationsNewRoute
-  '/campaigns/templates/$templateId': typeof AppCampaignsTemplatesTemplateIdRoute
-  '/campaigns/templates/new': typeof AppCampaignsTemplatesNewRoute
+  '/campaigns/templates/$': typeof AppCampaignsTemplatesSplatRoute
   '/domains/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/domains/addresses/new': typeof AppDomainsAddressesNewRoute
   '/lists/$listId/import': typeof AppListsListIdImportRoute
@@ -729,7 +752,9 @@ export interface FileRoutesById {
   '/_app/mail': typeof AppMailRoute
   '/_app/messages': typeof AppMessagesRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/templates': typeof AppTemplatesRoute
   '/api/health': typeof ApiHealthRoute
+  '/i/$name': typeof INameRoute
   '/invite/$id': typeof InviteIdRoute
   '/u/$token': typeof UTokenRoute
   '/_app/': typeof AppIndexRoute
@@ -753,6 +778,8 @@ export interface FileRoutesById {
   '/_app/settings_/members': typeof AppSettingsMembersRoute
   '/_app/settings_/roles': typeof AppSettingsRolesRoute
   '/_app/settings_/teams': typeof AppSettingsTeamsRoute
+  '/_app/templates_/$templateId': typeof AppTemplatesTemplateIdRoute
+  '/_app/templates_/new': typeof AppTemplatesNewRoute
   '/_app/workspaces_/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/otp': typeof ApiDevOtpRoute
@@ -774,8 +801,7 @@ export interface FileRoutesById {
   '/_app/apps_/$appId_/webhooks': typeof AppAppsAppIdWebhooksRoute
   '/_app/campaigns_/automations_/$automationId': typeof AppCampaignsAutomationsAutomationIdRoute
   '/_app/campaigns_/automations_/new': typeof AppCampaignsAutomationsNewRoute
-  '/_app/campaigns_/templates_/$templateId': typeof AppCampaignsTemplatesTemplateIdRoute
-  '/_app/campaigns_/templates_/new': typeof AppCampaignsTemplatesNewRoute
+  '/_app/campaigns_/templates_/$': typeof AppCampaignsTemplatesSplatRoute
   '/_app/domains_/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/_app/domains_/addresses/new': typeof AppDomainsAddressesNewRoute
   '/_app/lists_/$listId_/import': typeof AppListsListIdImportRoute
@@ -819,7 +845,9 @@ export interface FileRouteTypes {
     | '/mail'
     | '/messages'
     | '/settings'
+    | '/templates'
     | '/api/health'
+    | '/i/$name'
     | '/invite/$id'
     | '/u/$token'
     | '/admin/requests'
@@ -842,6 +870,8 @@ export interface FileRouteTypes {
     | '/settings/members'
     | '/settings/roles'
     | '/settings/teams'
+    | '/templates/$templateId'
+    | '/templates/new'
     | '/workspaces/new'
     | '/api/auth/$'
     | '/api/dev/otp'
@@ -863,8 +893,7 @@ export interface FileRouteTypes {
     | '/apps/$appId/webhooks'
     | '/campaigns/automations/$automationId'
     | '/campaigns/automations/new'
-    | '/campaigns/templates/$templateId'
-    | '/campaigns/templates/new'
+    | '/campaigns/templates/$'
     | '/domains/addresses/$addressId'
     | '/domains/addresses/new'
     | '/lists/$listId/import'
@@ -905,7 +934,9 @@ export interface FileRouteTypes {
     | '/mail'
     | '/messages'
     | '/settings'
+    | '/templates'
     | '/api/health'
+    | '/i/$name'
     | '/invite/$id'
     | '/u/$token'
     | '/'
@@ -929,6 +960,8 @@ export interface FileRouteTypes {
     | '/settings/members'
     | '/settings/roles'
     | '/settings/teams'
+    | '/templates/$templateId'
+    | '/templates/new'
     | '/workspaces/new'
     | '/api/auth/$'
     | '/api/dev/otp'
@@ -950,8 +983,7 @@ export interface FileRouteTypes {
     | '/apps/$appId/webhooks'
     | '/campaigns/automations/$automationId'
     | '/campaigns/automations/new'
-    | '/campaigns/templates/$templateId'
-    | '/campaigns/templates/new'
+    | '/campaigns/templates/$'
     | '/domains/addresses/$addressId'
     | '/domains/addresses/new'
     | '/lists/$listId/import'
@@ -993,7 +1025,9 @@ export interface FileRouteTypes {
     | '/_app/mail'
     | '/_app/messages'
     | '/_app/settings'
+    | '/_app/templates'
     | '/api/health'
+    | '/i/$name'
     | '/invite/$id'
     | '/u/$token'
     | '/_app/'
@@ -1017,6 +1051,8 @@ export interface FileRouteTypes {
     | '/_app/settings_/members'
     | '/_app/settings_/roles'
     | '/_app/settings_/teams'
+    | '/_app/templates_/$templateId'
+    | '/_app/templates_/new'
     | '/_app/workspaces_/new'
     | '/api/auth/$'
     | '/api/dev/otp'
@@ -1038,8 +1074,7 @@ export interface FileRouteTypes {
     | '/_app/apps_/$appId_/webhooks'
     | '/_app/campaigns_/automations_/$automationId'
     | '/_app/campaigns_/automations_/new'
-    | '/_app/campaigns_/templates_/$templateId'
-    | '/_app/campaigns_/templates_/new'
+    | '/_app/campaigns_/templates_/$'
     | '/_app/domains_/addresses/$addressId'
     | '/_app/domains_/addresses/new'
     | '/_app/lists_/$listId_/import'
@@ -1075,6 +1110,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  INameRoute: typeof INameRoute
   InviteIdRoute: typeof InviteIdRoute
   UTokenRoute: typeof UTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -1231,11 +1267,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/templates': {
+      id: '/_app/templates'
+      path: '/templates'
+      fullPath: '/templates'
+      preLoaderRoute: typeof AppTemplatesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/i/$name': {
+      id: '/i/$name'
+      path: '/i/$name'
+      fullPath: '/i/$name'
+      preLoaderRoute: typeof INameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invite/$id': {
@@ -1392,6 +1442,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsTeamsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/templates_/$templateId': {
+      id: '/_app/templates_/$templateId'
+      path: '/templates/$templateId'
+      fullPath: '/templates/$templateId'
+      preLoaderRoute: typeof AppTemplatesTemplateIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/templates_/new': {
+      id: '/_app/templates_/new'
+      path: '/templates/new'
+      fullPath: '/templates/new'
+      preLoaderRoute: typeof AppTemplatesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/workspaces_/new': {
       id: '/_app/workspaces_/new'
       path: '/workspaces/new'
@@ -1539,18 +1603,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCampaignsAutomationsNewRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/campaigns_/templates_/$templateId': {
-      id: '/_app/campaigns_/templates_/$templateId'
-      path: '/campaigns/templates/$templateId'
-      fullPath: '/campaigns/templates/$templateId'
-      preLoaderRoute: typeof AppCampaignsTemplatesTemplateIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/campaigns_/templates_/new': {
-      id: '/_app/campaigns_/templates_/new'
-      path: '/campaigns/templates/new'
-      fullPath: '/campaigns/templates/new'
-      preLoaderRoute: typeof AppCampaignsTemplatesNewRouteImport
+    '/_app/campaigns_/templates_/$': {
+      id: '/_app/campaigns_/templates_/$'
+      path: '/campaigns/templates/$'
+      fullPath: '/campaigns/templates/$'
+      preLoaderRoute: typeof AppCampaignsTemplatesSplatRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/domains_/addresses/$addressId': {
@@ -1712,6 +1769,7 @@ interface AppRouteChildren {
   AppMailRoute: typeof AppMailRoute
   AppMessagesRoute: typeof AppMessagesRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppTemplatesRoute: typeof AppTemplatesRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAdminRequestsRoute: typeof AppAdminRequestsRoute
   AppAppsAppIdRoute: typeof AppAppsAppIdRoute
@@ -1733,13 +1791,14 @@ interface AppRouteChildren {
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
   AppSettingsRolesRoute: typeof AppSettingsRolesRoute
   AppSettingsTeamsRoute: typeof AppSettingsTeamsRoute
+  AppTemplatesTemplateIdRoute: typeof AppTemplatesTemplateIdRoute
+  AppTemplatesNewRoute: typeof AppTemplatesNewRoute
   AppWorkspacesNewRoute: typeof AppWorkspacesNewRoute
   AppAppsAppIdSettingsRoute: typeof AppAppsAppIdSettingsRoute
   AppAppsAppIdWebhooksRoute: typeof AppAppsAppIdWebhooksRoute
   AppCampaignsAutomationsAutomationIdRoute: typeof AppCampaignsAutomationsAutomationIdRoute
   AppCampaignsAutomationsNewRoute: typeof AppCampaignsAutomationsNewRoute
-  AppCampaignsTemplatesTemplateIdRoute: typeof AppCampaignsTemplatesTemplateIdRoute
-  AppCampaignsTemplatesNewRoute: typeof AppCampaignsTemplatesNewRoute
+  AppCampaignsTemplatesSplatRoute: typeof AppCampaignsTemplatesSplatRoute
   AppDomainsAddressesAddressIdRoute: typeof AppDomainsAddressesAddressIdRoute
   AppDomainsAddressesNewRoute: typeof AppDomainsAddressesNewRoute
   AppListsListIdImportRoute: typeof AppListsListIdImportRoute
@@ -1756,6 +1815,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMailRoute: AppMailRoute,
   AppMessagesRoute: AppMessagesRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppTemplatesRoute: AppTemplatesRoute,
   AppIndexRoute: AppIndexRoute,
   AppAdminRequestsRoute: AppAdminRequestsRoute,
   AppAppsAppIdRoute: AppAppsAppIdRoute,
@@ -1777,14 +1837,15 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsMembersRoute: AppSettingsMembersRoute,
   AppSettingsRolesRoute: AppSettingsRolesRoute,
   AppSettingsTeamsRoute: AppSettingsTeamsRoute,
+  AppTemplatesTemplateIdRoute: AppTemplatesTemplateIdRoute,
+  AppTemplatesNewRoute: AppTemplatesNewRoute,
   AppWorkspacesNewRoute: AppWorkspacesNewRoute,
   AppAppsAppIdSettingsRoute: AppAppsAppIdSettingsRoute,
   AppAppsAppIdWebhooksRoute: AppAppsAppIdWebhooksRoute,
   AppCampaignsAutomationsAutomationIdRoute:
     AppCampaignsAutomationsAutomationIdRoute,
   AppCampaignsAutomationsNewRoute: AppCampaignsAutomationsNewRoute,
-  AppCampaignsTemplatesTemplateIdRoute: AppCampaignsTemplatesTemplateIdRoute,
-  AppCampaignsTemplatesNewRoute: AppCampaignsTemplatesNewRoute,
+  AppCampaignsTemplatesSplatRoute: AppCampaignsTemplatesSplatRoute,
   AppDomainsAddressesAddressIdRoute: AppDomainsAddressesAddressIdRoute,
   AppDomainsAddressesNewRoute: AppDomainsAddressesNewRoute,
   AppListsListIdImportRoute: AppListsListIdImportRoute,
@@ -1941,6 +2002,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
   ApiHealthRoute: ApiHealthRoute,
+  INameRoute: INameRoute,
   InviteIdRoute: InviteIdRoute,
   UTokenRoute: UTokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

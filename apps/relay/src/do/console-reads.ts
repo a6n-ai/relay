@@ -365,13 +365,19 @@ export function messageBody(db: Db, row: { campaignId: string | null; mergeData:
   const merge = parseMergeData(row.mergeData);
   if (!row.campaignId || !merge) return null;
   const c = db
-    .select({ html: schema.campaign.html, text: schema.campaign.text, postalAddress: schema.campaign.postalAddress })
+    .select({
+      html: schema.campaign.html,
+      text: schema.campaign.text,
+      sentHtml: schema.campaign.sentHtml,
+      sentText: schema.campaign.sentText,
+      postalAddress: schema.campaign.postalAddress,
+    })
     .from(schema.campaign)
     .where(eq(schema.campaign.id, row.campaignId))
     .get();
   if (!c) return null;
   const values = contactValues(merge, c.postalAddress ?? "");
-  return { html: renderMerge(c.html, values, "html"), text: renderMerge(c.text, values, "text") };
+  return { html: renderMerge(c.sentHtml ?? c.html, values, "html"), text: renderMerge(c.sentText ?? c.text, values, "text") };
 }
 
 // The R2 key comes only from the stored row; the URL names just the part.

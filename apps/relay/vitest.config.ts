@@ -18,6 +18,7 @@ export default defineConfig({
         d1Databases: ["SECURITY_DB", "CORE_DB"],
         // The real target is the tiffin-grab Worker, which the test runtime does not run; tests inject their own fake.
         serviceBindings: {
+          EDITOR: () => new Response("<title>Editor</title>", { headers: { "content-type": "text/html" } }),
           TIFFIN_AUDIENCE: () => new Response("no audience in tests", { status: 503 }),
           GHARKA_AUDIENCE: () => new Response("no audience in tests", { status: 503 }),
         },

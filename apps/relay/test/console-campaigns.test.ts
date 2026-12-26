@@ -245,16 +245,14 @@ describe("campaign pages", () => {
     expect(rate(5, 5)).toBe("100%");
   });
 
-  it("puts Send campaign in the title row and the checks in a note", async () => {
+  it("opens a draft in the editor with who it is from and who gets it", async () => {
     const { owner, cookie } = await workspaceFor("cmp-page@example.com", "Cmp Page Co");
     const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
     const campaign = await createCampaign(env, owner, appId, { name: "Spring" });
     const html = await page(campaign.id, cookie);
-    const actions = html.indexOf('data-slot="page-actions"');
-    expect(actions).toBeGreaterThan(-1);
-    expect(html.slice(actions, html.indexOf('data-slot="card"'))).toContain("Send campaign");
-    expect(html).toContain('data-slot="note"');
-    expect(html).toContain("Before it can be sent");
+    expect(html).toContain("Review campaign");
+    expect(html).toContain("Edit details");
+    expect(html).toContain("No list chosen");
   });
 
   it("shows what a sent campaign contained", async () => {

@@ -340,6 +340,25 @@ CUSTOMER_LABELS,
 "ALTER TABLE suppression ADD COLUMN app_id TEXT;",
 // Attempts per delivery, chosen for each webhook. Existing webhooks keep the 6 they had.
 "ALTER TABLE webhook ADD COLUMN max_attempts INTEGER NOT NULL DEFAULT 6;",
+// The editor. subject, html and text stay the live email, so sending reads what it always read. Existing templates are live.
+`ALTER TABLE template ADD COLUMN content TEXT;
+ALTER TABLE template ADD COLUMN draft TEXT;
+ALTER TABLE template ADD COLUMN rev INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE template ADD COLUMN published_at INTEGER;
+ALTER TABLE template ADD COLUMN published_version_id TEXT;
+UPDATE template SET published_at = updated_at;
+CREATE TABLE template_version (
+  id TEXT PRIMARY KEY NOT NULL, template_id TEXT NOT NULL, reason TEXT NOT NULL, subject TEXT NOT NULL,
+  html TEXT, value TEXT, created_by TEXT NOT NULL, created_at INTEGER NOT NULL
+);
+CREATE INDEX template_version_template ON template_version (template_id, created_at);`,
+// The editor in campaigns. What goes out is kept apart from the draft, so unscheduling returns to the email as written.
+// Rows scheduled before this have no sent copy: their html already holds it.
+`ALTER TABLE campaign ADD COLUMN content TEXT;
+ALTER TABLE campaign ADD COLUMN rev INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE campaign ADD COLUMN undo TEXT;
+ALTER TABLE campaign ADD COLUMN sent_html TEXT;
+ALTER TABLE campaign ADD COLUMN sent_text TEXT;`,
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.

@@ -77,10 +77,10 @@ const NAV: RawGroup[] = [
         icon: Megaphone,
         children: [
           { id: "campaigns", icon: Megaphone, to: "/campaigns", need: { campaign: ["read"] } },
-          { id: "templates", icon: FileText, to: "/campaigns/templates", need: { template: ["read"] } },
           { id: "automations", icon: Workflow, to: "/campaigns/automations", need: { campaign: ["read"] } },
         ],
       },
+      { id: "templates", to: "/templates", icon: FileText, need: { template: ["read"] } },
       { id: "lists", to: "/lists", icon: List, need: { list: ["read"] } },
     ],
   },
@@ -122,7 +122,7 @@ const CREATE: CreateItem[] = [
   { id: "address", label: "Address", to: "/domains/addresses/new", need: { sending: ["write"] } },
   { id: "campaign", label: "Campaign", to: "/campaigns/new", need: { campaign: ["write"] } },
   { id: "list", label: "List", to: "/lists/new", need: { list: ["write"] } },
-  { id: "template", label: "Template", to: "/campaigns/templates/new", need: { template: ["write"] } },
+  { id: "template", label: "Template", to: "/templates/new", need: { template: ["write"] } },
   { id: "automation", label: "Automation", to: "/campaigns/automations/new", need: { campaign: ["send"] }, menu: false },
   {
     id: "invite", label: "Invite member", find: "Invite a member", to: "/settings/members", new: 1, need: { invitation: ["create"] },

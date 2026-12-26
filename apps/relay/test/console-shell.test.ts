@@ -162,7 +162,7 @@ describe("console shell", { timeout: 60_000 }, () => {
     const owner = await cookieFor("owner-titles@example.com", "admin");
     const wsId = await createWorkspace(owner, "Titles Co");
     await setActive(owner, wsId);
-    for (const [path, name] of [["/settings/members", "Members"], ["/campaigns/templates", "Templates"], ["/messages/failures", "Failed"]]) {
+    for (const [path, name] of [["/settings/members", "Members"], ["/templates", "Templates"], ["/messages/failures", "Failed"]]) {
       const html = await (await getPage(path, owner)).text();
       expect(html, path).toMatch(new RegExp(`<h1[^>]*>${name}</h1>`));
       expect(html, path).toContain('aria-label="Breadcrumb"');

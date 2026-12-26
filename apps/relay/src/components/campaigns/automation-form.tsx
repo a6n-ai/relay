@@ -194,7 +194,7 @@ export function AutomationForm({
             onChange={(e) => setName(e.target.value)}
           />
           {noTemplates ? (
-            <EmptyChoice id="automation-template" label="Template" message="No templates yet." link={{ to: "/campaigns/templates/new", search: { appId: app } }} linkLabel="Create a template" error={fe.errors.template} />
+            <EmptyChoice id="automation-template" label="Template" message="No templates yet." link={{ to: "/templates/new", search: { appId: app } }} linkLabel="Create a template" error={fe.errors.template} />
           ) : (
             <ChoiceField id="automation-template" label="Template" value={templateId} onChange={setTemplateId} options={templateOptions} error={fe.errors.template} onClearError={() => fe.clear("template")} />
           )}

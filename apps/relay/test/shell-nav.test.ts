@@ -41,7 +41,7 @@ describe("visibleNav", () => {
 
 describe("activeNav", () => {
   it.each([
-    ["/campaigns/templates/abc", {}, { item: "campaigns", child: "templates" }],
+    ["/templates/abc", {}, { item: "templates" }],
     ["/campaigns/c1", {}, { item: "campaigns", child: "campaigns" }],
     ["/mail", {}, { item: "messages", child: "inbox" }],
     ["/mail", { tab: "unread" }, { item: "messages", child: "inbox" }],

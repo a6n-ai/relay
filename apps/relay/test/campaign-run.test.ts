@@ -316,15 +316,20 @@ describe("campaign run", () => {
     expect(await stub.getCampaign(ws, c.id)).toMatchObject({ status: "draft" });
   });
 
-  it("schedules a campaign written without a footer, adding it to the stored email", async () => {
+  it("schedules a campaign written without a footer, adding it to what is sent and not to the draft", async () => {
     const { ws, stub } = await setup("footer");
     const list = await listWith(stub, ws, range(0, 3));
     const c = ((await stub.createCampaign(ws, "app_1", "C")) as { id: string });
     await stub.updateCampaign(ws, c.id, { subject: "Hi", html: "<p>Hello</p>", text: "Hello", fromEmail: "relay@a6n.ai", listIds: [list] });
     expect(await stub.scheduleCampaign(ws, c.id, Date.now() + 3_600_000, "1 Main St")).toHaveProperty("runSeq");
-    const [row] = await rowsOf<{ html: string; text: string }>(stub, "SELECT html, text FROM campaign WHERE id = ?", c.id);
-    expect(row.html).toContain('href="{{unsubscribe_url}}"');
-    expect(row.text).toContain("{{postal_address}}");
+    const [row] = await rowsOf<{ html: string; sentHtml: string; sentText: string }>(
+      stub,
+      "SELECT html, sent_html AS sentHtml, sent_text AS sentText FROM campaign WHERE id = ?",
+      c.id,
+    );
+    expect(row.html).toBe("<p>Hello</p>");
+    expect(row.sentHtml).toContain('href="{{unsubscribe_url}}"');
+    expect(row.sentText).toContain("{{postal_address}}");
   });
 
   it("names the sender in the footer it adds", async () => {
@@ -334,7 +339,7 @@ describe("campaign run", () => {
     const c = ((await stub.createCampaign(ws, "app_1", "C")) as { id: string });
     await stub.updateCampaign(ws, c.id, { subject: "Hi", html: "<p>Hello</p>", text: "Hello", fromEmail: "relay@a6n.ai", listIds: [list] });
     await stub.scheduleCampaign(ws, c.id, Date.now() + 3_600_000, "1 Main St");
-    const [row] = await rowsOf<{ text: string }>(stub, "SELECT text FROM campaign WHERE id = ?", c.id);
+    const [row] = await rowsOf<{ text: string }>(stub, "SELECT sent_text AS text FROM campaign WHERE id = ?", c.id);
     expect(row.text).toContain("subscribed to updates from Tiffin Grab.");
   });
 

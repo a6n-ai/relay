@@ -109,7 +109,7 @@ export function updateAutomationRow(sql: SqlStorage, id: string, patch: Automati
   return viewOf(sql, id)!;
 }
 
-function readinessProblems(
+export function readinessProblems(
   auto: { fromEmail: string; listId: string },
   template: TemplateView | null,
   postalAddress: string | null,

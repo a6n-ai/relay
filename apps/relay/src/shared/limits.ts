@@ -13,6 +13,9 @@ export const SUBJECT_MAX = 300;
 export const MEMBERS_IMPORT_MAX = 1000;
 export const CSV_IMPORT_MAX_BYTES = 2_000_000;
 export const BODY_MAX = 500_000;
+/** Gmail cuts off a message past this size. */
+export const HTML_WARN_BYTES = 102 * 1024;
+export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const CONSENT_NOTE_MAX = 500;
 export const AUDIENCE_QUERY_MAX = 1000;
 export const LABEL_MAX = 40;

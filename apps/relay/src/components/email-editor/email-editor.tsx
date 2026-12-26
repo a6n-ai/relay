@@ -1,0 +1,71 @@
+import { Editor } from "@foundry/editor/client";
+import { Button } from "@foundry/ui/admin/button";
+import { uploadImageFn } from "../../console/templates.fns";
+import { MERGE_SAMPLES } from "../../shared/merge";
+import { errorText } from "../lib/error-text";
+import type { DraftStatus, useDraft } from "./use-draft";
+
+const LABELS: Record<keyof typeof MERGE_SAMPLES, string> = {
+  "contact.first_name": "First name",
+  "contact.last_name": "Last name",
+  "contact.name": "Full name",
+  "contact.email": "Email address",
+  postal_address: "Postal address",
+};
+const VARIABLES = [
+  ...(Object.keys(LABELS) as (keyof typeof LABELS)[]).map((name) => ({ name, label: LABELS[name], sample: MERGE_SAMPLES[name] })),
+  { name: "unsubscribe_url", label: "Unsubscribe link", sample: "https://example.com/unsubscribe" },
+];
+
+const STATUS: Record<DraftStatus, string> = {
+  saved: "Saved",
+  saving: "Saving…",
+  unsaved: "Unsaved changes",
+  failed: "Not saved",
+  conflict: "Not saved",
+};
+
+async function upload(file: File): Promise<{ url: string }> {
+  const data = new FormData();
+  data.set("file", file);
+  try {
+    return await uploadImageFn({ data });
+  } catch (err) {
+    // The editor shows this message next to the image.
+    throw new Error(errorText(err, "Could not upload this image."));
+  }
+}
+
+export function EmailEditor({ draft, readOnly }: { draft: ReturnType<typeof useDraft>; readOnly: boolean }) {
+  return <Editor surface="email" value={draft.value} variables={VARIABLES} readOnly={readOnly} onChange={draft.change} onUploadImage={upload} onBeforeConvert={draft.beforeConvert} />;
+}
+
+export function DraftStatusText({ status }: { status: DraftStatus }) {
+  return (
+    <span role="status" className="text-muted-foreground max-sm:sr-only text-sm">
+      {STATUS[status]}
+    </span>
+  );
+}
+
+/** Shown only when typing is not being saved. */
+export function DraftAlert({ what, status, onReload, onCopy, onRetry }: { what: "template" | "campaign"; status: DraftStatus; onReload: () => void; onCopy: () => void; onRetry: () => void }) {
+  if (status !== "conflict" && status !== "failed") return null;
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm">
+      <span className="mr-auto">
+        {status === "conflict"
+          ? `This ${what} was changed somewhere else. Reload to see that version, or save yours as a copy.`
+          : "Your last change isn't saved. Check your connection and try again."}
+      </span>
+      {status === "conflict" ? (
+        <>
+          <Button variant="secondary" onClick={onReload}>Reload {what}</Button>
+          <Button variant="secondary" onClick={onCopy}>Save as a copy</Button>
+        </>
+      ) : (
+        <Button variant="secondary" onClick={onRetry}>Save again</Button>
+      )}
+    </div>
+  );
+}

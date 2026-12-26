@@ -14,7 +14,7 @@ import { startApp, liveApps } from "../../shared/scope";
 import { useSubmit } from "../../components/lib/use-submit";
 import type { Crumb } from "../../components/shell/page-header";
 
-export const Route = createFileRoute("/_app/campaigns_/templates_/new")({
+export const Route = createFileRoute("/_app/templates_/new")({
   validateSearch: (search: Record<string, unknown>): { appId?: string } => ({
     appId: str(search.appId),
   }),
@@ -22,8 +22,7 @@ export const Route = createFileRoute("/_app/campaigns_/templates_/new")({
 });
 
 const crumbs: Crumb[] = [
-  { label: "Campaigns", to: "/campaigns" },
-  { label: "Templates", to: "/campaigns/templates" },
+  { label: "Templates", to: "/templates" },
   { label: "New template" },
 ];
 
@@ -51,7 +50,7 @@ function NewTemplatePage() {
       success: "Template created",
       description: name,
       invalidate: false,
-      after: (template) => navigate({ to: "/campaigns/templates/$templateId", params: { templateId: template.id }, search: { appId: app } }),
+      after: (template) => navigate({ to: "/templates/$templateId", params: { templateId: template.id }, search: { appId: app } }),
     });
   }
 
@@ -65,7 +64,7 @@ function NewTemplatePage() {
         <>
           <FormError message={error} />
           <FormActions
-            onCancel={() => void navigate({ to: "/campaigns/templates", search: { appId: scopedAppId } })}
+            onCancel={() => void navigate({ to: "/templates", search: { appId: scopedAppId } })}
             submitLabel="Create template"
             pending={pending}
             pendingLabel="Creating…"
