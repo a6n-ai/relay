@@ -20,8 +20,8 @@ Then call a method. Every method takes the API key as its first argument:
 ```ts
 const sent = await env.RELAY.send("rk_test_example", {
   stream: "transactional",
-  from: "orders@acme.test",
-  to: "ada@example.com",
+  from: "orders@northwind.test",
+  to: "ada@northwind.test",
   subject: "Your order is confirmed",
   html: "<p>Thanks for your order.</p>",
   text: "Thanks for your order.",

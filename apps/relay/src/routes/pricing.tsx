@@ -1,15 +1,18 @@
-import { Button } from "@foundry/ui/admin/button";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { PublicPage, Wrap } from "../components/landing/site-header";
+import { createFileRoute } from "@tanstack/react-router";
+import { Finale } from "../components/landing/finale";
+import { Month } from "../components/landing/month";
+import { Numbered } from "../components/landing/numbered";
+import { breadcrumb, FONT_PRELOAD, shareImage } from "../components/landing/public-head";
+import { PublicPage, RequestAccess } from "../components/landing/site-header";
 import { SITE_ORIGIN } from "../shared/site";
 
 const TITLE = "Relay pricing";
 const DESCRIPTION = "Relay is in closed beta. Beta workspaces are invoiced by hand while billing is built.";
 
-const POINTS = [
-  { title: "Transactional and campaign mail", line: "Send receipts and codes from your app, and campaigns to your own lists, from one workspace." },
-  { title: "Daily and monthly limits", line: "New workspaces start with a daily and a monthly sending limit. We raise them when your sending history supports it." },
-  { title: "Invoiced by hand", line: "There is no card form yet. We agree a plan with you and invoice it in Canadian dollars, US dollars or Indian rupees." },
+const STEPS = [
+  { title: "You tell us what you send", line: "Receipts and codes from your app, campaigns to your own lists, or both. One workspace covers them." },
+  { title: "We agree a plan", line: "The quote is for your volume. There is no card form to fill in." },
+  { title: "We invoice you by hand", line: "In Canadian dollars, US dollars or Indian rupees." },
 ] as const;
 
 export const Route = createFileRoute("/pricing")({
@@ -20,34 +23,35 @@ export const Route = createFileRoute("/pricing")({
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:url", content: `${SITE_ORIGIN}/pricing` },
+      ...shareImage("og-pricing.png", "Relay pricing: priced with you, while we’re in beta."),
     ],
-    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/pricing` }],
+    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/pricing` }, FONT_PRELOAD],
+    scripts: [breadcrumb("Pricing", "/pricing")],
   }),
   component: Pricing,
 });
 
 function Pricing() {
   return (
-    <PublicPage>
-      <Wrap className="py-14 sm:py-20">
-        <h1 className="max-w-3xl text-balance text-display-m font-semibold leading-tight tracking-tighter">Pricing during the closed beta</h1>
-        <p className="mt-4 max-w-xl text-lede text-muted-foreground">
-          Relay is in closed beta, so there are no public plans yet. Tell us what you send and we will quote you.
-        </p>
-        <div className="mt-6">
-          <Button size="lg" render={<Link to="/request-access" />}>
-            Request access
-          </Button>
+    <PublicPage inverted>
+      <section className="wrap page-head" aria-labelledby="pricing">
+        <h1 id="pricing">Priced with you, while we’re in beta</h1>
+        <div className="pitch">
+          <p>Relay is in closed beta, so there are no public plans yet. Tell us what you send and we will quote you.</p>
+          <RequestAccess hero />
         </div>
-        <ul className="mt-14 grid gap-x-14 sm:grid-cols-3">
-          {POINTS.map((p) => (
-            <li key={p.title} className="border-t py-5">
-              <h2 className="text-sm font-semibold">{p.title}</h2>
-              <p className="mt-1.5 text-sm text-muted-foreground">{p.line}</p>
-            </li>
-          ))}
-        </ul>
-      </Wrap>
+      </section>
+
+      <div className="wrap">
+        <Month />
+      </div>
+
+      <section className="wrap" aria-labelledby="how">
+        <h2 id="how">From first email to first invoice</h2>
+        <Numbered steps={STEPS} />
+      </section>
+
+      <Finale title="Get a quote for your volume" line="Tell us what you send and roughly how much. We reply by email." />
     </PublicPage>
   );
 }

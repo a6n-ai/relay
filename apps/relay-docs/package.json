@@ -4,12 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/markdown.mjs"
+    "build": "astro build --force && node scripts/markdown.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.2",
-    "@fontsource-variable/geist": "^5.3.1",
-    "@fontsource-variable/geist-mono": "^5.3.1",
+    "allo-font": "^1.2.5",
     "astro": "7.4.14",
     "cookie": "^2.0.2"
   },

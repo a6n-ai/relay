@@ -15,7 +15,7 @@ API:
 curl -X POST https://relay.a6n.ai/api/v1/lists/LIST_ID/members \
   -H "Authorization: Bearer rk_test_..." \
   -H "Content-Type: application/json" \
-  -d '{ "email": "ada@acme.test", "firstName": "Ada", "lastName": "Lovelace" }'
+  -d '{ "email": "ada@northwind.test", "firstName": "Ada", "lastName": "Lovelace" }'
 ```
 
 Email is lowercased and must be valid, up to 254 characters. Names take up to 80 characters. `consentAt` is optional. It is a Unix time in milliseconds and cannot be in the future.

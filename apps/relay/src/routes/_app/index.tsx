@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
-import alloFont from "allo-font/fonts/webfonts/AlloVariableFriendly.woff2?url";
 import { fetchOverview } from "../../console/overview.fns";
+import { FONT_PRELOAD, shareImage } from "../../components/landing/public-head";
 import { SITE_ORIGIN } from "../../shared/site";
 
 // Overview and its shell pieces load only when it renders, never on the signed-out landing page.
@@ -10,29 +10,24 @@ const OverviewSkeleton = lazy(() =>
   import("../../components/page/page-skeleton").then(({ CardsSkeleton }) => ({ default: () => <CardsSkeleton /> })),
 );
 
-const DESCRIPTION = "One API for transactional email, campaigns and inbound mail, with signed webhooks and a console your whole team can read.";
+const DESCRIPTION = "Relay sends email for your product and logs what happens to it. Send with an API key or a Cloudflare service binding, and run it from a console. In closed beta.";
 
 const landingHead = () => ({
   meta: [
-    { title: "Relay: email API, campaigns and webhooks" },
+    { title: "Relay: email for your product, on record" },
     { name: "description", content: DESCRIPTION },
     { property: "og:type", content: "website" },
     { property: "og:site_name", content: "Relay" },
-    { property: "og:title", content: "Relay: email API, campaigns and webhooks" },
+    { property: "og:title", content: "Relay: email for your product, on record" },
     { property: "og:description", content: DESCRIPTION },
     { property: "og:url", content: SITE_ORIGIN },
-    { property: "og:image", content: `${SITE_ORIGIN}/landing/og.png` },
-    { property: "og:image:width", content: "1200" },
-    { property: "og:image:height", content: "630" },
-    { property: "og:image:alt", content: "Relay: send email with one request and see what happens next." },
-    { name: "twitter:card", content: "summary_large_image" },
-    { name: "twitter:title", content: "Relay: email API, campaigns and webhooks" },
+    ...shareImage("og.png", "Relay: every handoff your email makes, on record."),
+    { name: "twitter:title", content: "Relay: email for your product, on record" },
     { name: "twitter:description", content: DESCRIPTION },
-    { name: "twitter:image", content: `${SITE_ORIGIN}/landing/og.png` },
   ],
   links: [
     { rel: "canonical", href: SITE_ORIGIN },
-    { rel: "preload", as: "font", type: "font/woff2", href: alloFont, crossOrigin: "anonymous" as const },
+    FONT_PRELOAD,
   ],
   scripts: [
     {

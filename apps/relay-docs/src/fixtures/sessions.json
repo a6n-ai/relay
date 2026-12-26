@@ -47,7 +47,7 @@
           "read"
         ]
       },
-      "origin": "https://app.acme.test",
+      "origin": "https://app.northwind.test",
       "ttlSeconds": 600
     },
     "status": 201,

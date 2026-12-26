@@ -1,0 +1,16 @@
+---
+import Default from '@astrojs/starlight/components/TableOfContents.astro';
+---
+
+<Default />
+
+<script>
+	// Starlight marks the section under the header, which is one behind the heading being read. This reads from a quarter down the screen.
+	customElements.whenDefined('starlight-toc').then((Toc) => {
+		Toc.prototype.getRootMargin = () => {
+			const height = document.documentElement.clientHeight;
+			const top = Math.round(height / 4);
+			return `-${top}px 0% ${top + 53 - height}px`;
+		};
+	});
+</script>

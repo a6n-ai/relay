@@ -23,7 +23,7 @@ description: The transactional, tracked and marketing streams on the send call.
 ## Example
 
 ```json
-{ "stream": "marketing", "to": "ada@acme.test", "subject": "Spring sale", "html": "<p>...{{unsubscribe_url}}</p>", "text": "...{{unsubscribe_url}}" }
+{ "stream": "marketing", "to": "ada@northwind.test", "subject": "Spring sale", "html": "<p>...{{unsubscribe_url}}</p>", "text": "...{{unsubscribe_url}}" }
 ```
 
 See [Messages](/docs/sending/messages/) and the [messages endpoint](/docs/api/messages/).

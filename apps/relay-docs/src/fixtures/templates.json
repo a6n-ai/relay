@@ -173,7 +173,7 @@
     "body": {
       "templateId": "tpl_Example0001",
       "stream": "transactional",
-      "to": "ada@example.com",
+      "to": "ada@northwind.test",
       "contact": { "firstName": "Ada" },
       "data": { "order_number": "1042" },
       "idempotencyKey": "order-1042"

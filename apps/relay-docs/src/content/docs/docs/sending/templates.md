@@ -42,7 +42,7 @@ curl -X POST https://relay.a6n.ai/api/v1/templates/send \
   -H "Content-Type: application/json" \
   -d '{
     "stream": "transactional",
-    "to": "ada@acme.test",
+    "to": "ada@northwind.test",
     "templateId": "TEMPLATE_ID",
     "contact": { "firstName": "Ada" },
     "data": { "plan": "Pro" }

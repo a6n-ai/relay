@@ -128,7 +128,7 @@
       "data": [
         {
           "id": "clm_Example0001",
-          "email": "ada@example.com",
+          "email": "ada@northwind.test",
           "firstName": "Ada",
           "lastName": "Lovelace",
           "source": "manual",
@@ -160,7 +160,7 @@
       { "name": "lastName", "type": "string", "required": false, "description": "Up to 80 characters." },
       { "name": "consentAt", "type": "integer", "required": false, "description": "When the person consented, in epoch milliseconds. It cannot be in the future." }
     ],
-    "body": { "email": "ada@example.com", "firstName": "Ada", "lastName": "Lovelace", "consentAt": 1795000000000 },
+    "body": { "email": "ada@northwind.test", "firstName": "Ada", "lastName": "Lovelace", "consentAt": 1795000000000 },
     "status": 201,
     "response": { "data": { "outcome": "added" } },
     "responseNote": "outcome is added (status 201) or existing (status 200).",
@@ -196,8 +196,8 @@
     "fields": [{ "name": "rows", "type": "array", "required": true, "description": "Up to 1,000 member objects with the same fields as Add a member." }],
     "body": {
       "rows": [
-        { "email": "ada@example.com", "firstName": "Ada", "lastName": "Lovelace" },
-        { "email": "grace@example.com", "firstName": "Grace", "lastName": "Hopper" }
+        { "email": "ada@northwind.test", "firstName": "Ada", "lastName": "Lovelace" },
+        { "email": "grace@northwind.test", "firstName": "Grace", "lastName": "Hopper" }
       ]
     },
     "status": 200,
@@ -216,7 +216,7 @@
     "pathParams": [{ "name": "id", "example": "ctl_Example0001", "description": "The list id." }],
     "status": 200,
     "response": null,
-    "responseText": "email,first_name,last_name,source,consent_at,added_at,status,opted_out\nada@example.com,Ada,Lovelace,manual,2026-11-26T00:00:00.000Z,2026-11-26T00:00:00.000Z,subscribed,",
+    "responseText": "email,first_name,last_name,source,consent_at,added_at,status,opted_out\nada@northwind.test,Ada,Lovelace,manual,2026-11-26T00:00:00.000Z,2026-11-26T00:00:00.000Z,subscribed,",
     "responseNote": "The response is text/csv, sent as an attachment named after the list id. opted_out joins brand domains with semicolons.",
     "errors": [{ "status": 404, "message": "not found", "when": "The list does not exist or belongs to another app." }]
   }

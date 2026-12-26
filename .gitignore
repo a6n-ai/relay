@@ -28,3 +28,4 @@ docs/plans/
 # Docs stay local
 /docs/
 .agents/docs/
+.omc/

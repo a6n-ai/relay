@@ -173,12 +173,9 @@ importers:
       '@astrojs/starlight':
         specifier: ^0.43.2
         version: 0.43.2(astro@7.4.14(@types/node@26.6.12)(aws4fetch@1.0.20)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(supports-color@10.2.2)(typescript@7.0.2)
-      '@fontsource-variable/geist':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource-variable/geist-mono':
-        specifier: ^5.3.1
-        version: 5.3.1
+      allo-font:
+        specifier: ^1.2.5
+        version: 1.2.5
       astro:
         specifier: 7.4.14
         version: 7.4.14(@types/node@26.6.12)(aws4fetch@1.0.20)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -1338,12 +1335,6 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
-
-  '@fontsource-variable/geist-mono@5.3.1':
-    resolution: {integrity: sha512-v56FPkAweNYp/9XlfU2pTs+8nDAKDuP8VGyXty/95BDJjEuGftAY7sWQ58C7iQF2MXM4rL2zGlpzPDIEGJWebw==}
-
-  '@fontsource-variable/geist@5.3.1':
-    resolution: {integrity: sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w==}
 
   '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/1cf8ae22ad4ab2e64b1db508c39c3eb6ddecc56a#path:packages/cloud':
     resolution: {gitHosted: true, integrity: sha512-lZ3Qcnv5fUYYgdCXAvJ5wlUEY9YzCw+ygApEcBFo+ZWpAgQSKQlmlsoYn+lWB4ZOv8X4vS6fv6a6fYV3nrVJ9w==, path: packages/cloud, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/1cf8ae22ad4ab2e64b1db508c39c3eb6ddecc56a}
@@ -6349,10 +6340,6 @@ snapshots:
 
   '@floating-ui/utils@0.2.12':
     optional: true
-
-  '@fontsource-variable/geist-mono@5.3.1': {}
-
-  '@fontsource-variable/geist@5.3.1': {}
 
   '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/1cf8ae22ad4ab2e64b1db508c39c3eb6ddecc56a#path:packages/cloud':
     dependencies:

@@ -1,3 +1,9 @@
+---
+import alloFont from 'allo-font/fonts/webfonts/AlloVariableFriendly.woff2?url';
+---
+
+{/* The text waits on this font, so it loads with the page rather than after the stylesheet. */}
+<link rel="preload" as="font" type="font/woff2" href={alloFont} crossorigin />
 {/* Inlined to avoid a flash. Reads the console's relay-theme key (dark, light, system); dark when unset, like the console. */}
 <script is:inline>
 	(() => {

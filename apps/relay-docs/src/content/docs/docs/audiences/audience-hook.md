@@ -45,7 +45,7 @@ Return up to 500 people and a cursor for the next page, or `null` when done:
 {
   "recipients": [
     {
-      "email": "ada@acme.test",
+      "email": "ada@northwind.test",
       "firstName": "Ada",
       "consent": "express",
       "consentAt": 1767225600000,

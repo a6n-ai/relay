@@ -28,3 +28,20 @@
 	--gray-2: #4d4d4d;
 	--gray-4: #a8a8a8;
 }
+
+/* Type and spacing, the same values as the marketing pages (apps/relay/src/components/landing/landing.css). */
+:root {
+	--font-text: 'Allo', system-ui, sans-serif;
+	--font-code: var(--font-text);
+	--text-sm: 0.875rem;
+	--text-md: 1rem;
+	--text-lg: 1.1875rem;
+	--text-row: clamp(1.25rem, 0.95rem + 1.35vw, 2rem);
+	--space-2: 0.5rem;
+	--space-4: 1rem;
+	--space-6: 1.5rem;
+	--space-8: 2rem;
+	--space-12: 3rem;
+	--space-16: 4rem;
+	--ease: cubic-bezier(0.16, 1, 0.3, 1);
+}

@@ -1,220 +1,2203 @@
-/* Landing motion. Start states live inside the no-preference query, so reduced motion (and no CSS support) shows the finished page. */
-.ld-code {
-  font-size: var(--text-caption);
-  line-height: 1.7;
-  tab-size: 2;
-}
-@media (min-width: 640px) {
-  .ld-code {
-    font-size: var(--text-footnote);
-  }
-}
-.ld-k {
-  color: var(--muted-foreground);
-}
-.ld-p {
-  color: var(--muted-foreground);
-}
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .ld-reveal {
-      animation: ld-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
-      animation-timeline: view();
-      animation-range: entry 5% entry 45%;
-    }
-  }
-}
-@keyframes ld-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
+/* Public pages: landing, pricing and request access. Everything sits under .ld, because this sheet stays loaded after a visitor signs in to the console.
+   The idea: the Relay mark is a dot, and the dot is your message. It travels, waits as a ring, marks what is chosen, and ends the page as its ground.
+   apps/relay-docs/src/styles/shared.css mirrors the link rows and footer. */
+.ld {
+	--line-strong: color-mix(in oklab, var(--foreground) 50%, var(--background));
+	/* An outlined control's edge needs 3:1, as in @foundry/themes admin.css. */
+	--control-border: #8a8a8a;
+	--inverse-background: #171717;
+	--inverse-foreground: #ffffff;
+	--inverse-muted: #a8a8a8;
+	--inverse-border: #3d3d3d;
+	--fs-sm: 0.875rem;
+	--fs-md: 1rem;
+	--fs-lg: 1.1875rem;
+	--fs-row: clamp(1.25rem, 0.95rem + 1.35vw, 2rem);
+	--fs-title: clamp(2.125rem, 1.35rem + 3.3vw, 4.25rem);
+	--fs-hero: clamp(2.75rem, 1.35rem + 5.6vw, 6.25rem);
+	--sp-1: 0.25rem;
+	--sp-2: 0.5rem;
+	--sp-3: 0.75rem;
+	--sp-4: 1rem;
+	--sp-6: 1.5rem;
+	--sp-8: 2rem;
+	--sp-12: 3rem;
+	--sp-16: 4rem;
+	--sp-hero: clamp(2.5rem, 1.5rem + 3vw, 4rem);
+	--sp-section: clamp(5rem, 3rem + 7vw, 10rem);
+	--sp-rise: clamp(9rem, 5rem + 16vw, 19rem);
+	--gutter: clamp(1.25rem, 0.5rem + 3vw, 3rem);
+	--header-height: 4rem;
+	--settle: cubic-bezier(0.16, 1, 0.3, 1);
+	--travel: cubic-bezier(0.65, 0, 0.2, 1);
 
-/* Text links: the underline and the arrow nudge switch on at once, with no transition. */
-.ld-link {
-  position: relative;
-}
-.ld-link::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 3px 0;
-  height: 1px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: left;
-}
-.ld-arrow {
-  display: inline-block;
-}
-.ld-link:hover::after,
-.ld-link:focus-visible::after {
-  transform: scaleX(1);
-}
-.ld-link:hover .ld-arrow {
-  transform: translateX(2px);
-}
-/* Buttons: hover is instant (.agents/docs/DESIGN.md). Docs floods with the foreground, Sign in inverts to an outline. */
-.ld-docs,
-.ld-signin {
-  transition: none;
-}
-.ld-docs:hover {
-  background: var(--foreground);
-  border-color: var(--foreground);
-  color: var(--background);
-}
-.ld-signin {
-  border-color: transparent;
-}
-.ld-signin:hover {
-  background: var(--background);
-  border-color: var(--foreground);
-  color: var(--foreground);
-}
-/* Lifecycle rail: Queued, Sent and Delivery tick as their chapters arrive. Reduced motion shows all three ticked, with no transition. */
-.ld-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 9999px;
-  border: 1px solid var(--muted-foreground);
-}
-.ld-stage {
-  color: var(--muted-foreground);
-}
-.ld-stage[data-on] {
-  color: var(--foreground);
-}
-.ld-stage[data-on] .ld-dot {
-  background: var(--foreground);
-  border-color: var(--foreground);
-}
-.ld-track {
-  position: relative;
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-.ld-fill {
-  position: absolute;
-  inset: 0;
-  background: var(--foreground);
-  transform: scaleX(0);
-  transform-origin: left;
-}
-.ld-track[data-on] .ld-fill {
-  transform: scaleX(1);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ld-fill {
-    transition: transform 300ms var(--ease-soft);
-  }
-}
+	min-height: 100svh;
+	overflow-x: clip;
+	background: var(--background);
+	color: var(--foreground);
+	font-size: var(--fs-md);
+	line-height: 1.55;
 
-/* Send attempts: five steps on one hairline. */
-.ld-attempts {
-  position: relative;
-}
-.ld-attempts::before {
-  content: "";
-  position: absolute;
-  top: 15px;
-  left: 10%;
-  right: 10%;
-  border-top: 1px dashed var(--border);
-}
-.ld-attempt {
-  position: relative;
-  text-align: center;
-}
-.ld-attempt-dot {
-  display: inline-flex;
-  width: 32px;
-  height: 32px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  border: 1px solid var(--border);
-  background: var(--background);
-  color: var(--muted-foreground);
-}
+	.wrap {
+		width: 100%;
+		max-width: 82rem;
+		margin-inline: auto;
+		padding-inline: var(--gutter);
+	}
+	main > section {
+		padding-block: var(--sp-section) 0;
+	}
+	h1,
+	h2 {
+		min-width: 0;
+		font-weight: 500;
+		letter-spacing: -0.045em;
+		line-height: 0.98;
+		overflow-wrap: break-word;
+		text-wrap: balance;
+	}
+	h1 {
+		font-size: var(--fs-hero);
+	}
+	h2 {
+		max-width: 15ch;
+		font-size: var(--fs-title);
+	}
+	h3 {
+		font-size: var(--fs-row);
+		font-weight: 500;
+		letter-spacing: -0.025em;
+		line-height: 1.15;
+	}
+	main p a {
+		color: var(--info);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+	main p a:hover {
+		text-decoration-thickness: 2px;
+	}
+	:is(a, button, summary, pre, [type='range'], [role='tabpanel']):not([data-slot]):focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 3px;
+		border-radius: var(--radius);
+	}
+	/* Buttons bring their own half-clear ring, which is too faint on white. */
+	[data-slot='button']:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 3px;
+		box-shadow: none;
+	}
+	:is(.quiet, .menu-button, .outlined, .cases button[aria-pressed='false']):not(:hover, :focus-visible) {
+		border-color: var(--control-border);
+	}
+	.skip {
+		position: absolute;
+		z-index: 30;
+		top: var(--sp-3);
+		left: var(--gutter);
+		padding: var(--sp-3) var(--sp-4);
+		border-radius: var(--radius);
+		background: var(--foreground);
+		color: var(--background);
+		transform: translateY(-200%);
+	}
+	.skip:focus {
+		transform: none;
+	}
 
-/* Hairline plus marks where the frame lines meet a section edge. */
-.ld-frame {
-  position: relative;
-}
-.ld-frame::before,
-.ld-frame::after {
-  content: "+";
-  position: absolute;
-  bottom: -9px;
-  z-index: 1;
-  font: 400 14px/1 var(--font-mono);
-  color: var(--muted-foreground);
-  background: var(--background);
-  width: 18px;
-  text-align: center;
-}
-.ld-frame::before {
-  left: -9px;
-}
-@media (max-width: 1180px) {
-  .ld-frame::before,
-  .ld-frame::after {
-    display: none;
-  }
-}
-.ld-frame::after {
-  right: -9px;
-}
+	/* Header */
+	.site-header {
+		position: sticky;
+		z-index: 20;
+		top: 0;
+		border-bottom: 1px solid var(--border);
+		background: var(--background);
+	}
+	.bar {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-3);
+		height: var(--header-height);
+	}
+	.stage-note {
+		margin-inline-end: auto;
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+		white-space: nowrap;
+	}
+	.wide {
+		display: none;
+		gap: var(--sp-6);
+		margin-inline-end: var(--sp-3);
+	}
+	.wide a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		background: linear-gradient(currentColor, currentColor) 0 calc(100% - 0.6rem) / 0 1px no-repeat;
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+		transition: background-size 220ms var(--settle), color 150ms;
+	}
+	.wide a:is(:hover, [aria-current='page']) {
+		background-size: 100% 1px;
+		color: var(--foreground);
+	}
+	/* On a phone the menu opens under the header, across the whole screen. */
+	#site-menu {
+		position: fixed;
+		inset: calc(var(--header-height) + 1px) 0 auto;
+		width: auto;
+		margin: 0;
+		padding: var(--sp-4) var(--gutter) var(--sp-8);
+		border: 0;
+		border-bottom: 1px solid var(--border);
+		background: var(--background);
+		color: var(--foreground);
+		transition: translate 320ms var(--settle), opacity 200ms;
+	}
+	#site-menu::backdrop {
+		top: calc(var(--header-height) + 1px);
+		background: rgb(0 0 0 / 0.72);
+	}
+	@starting-style {
+		#site-menu:popover-open {
+			opacity: 0;
+			translate: 0 -1rem;
+		}
+	}
+	#site-menu a {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-4);
+		min-height: 4rem;
+		font-size: 2rem;
+		font-weight: 500;
+		letter-spacing: -0.035em;
+	}
+	#site-menu a + a {
+		border-top: 1px solid var(--border);
+	}
+	#site-menu a[aria-current='page']::before {
+		content: '';
+		width: 1rem;
+		height: 1rem;
+		border-radius: 50%;
+		background: currentColor;
+	}
+	@media (min-width: 48rem) {
+		.wide {
+			display: flex;
+		}
+		.menu-button {
+			display: none;
+		}
+	}
+	@media (max-width: 30rem) {
+		.stage-note {
+			visibility: hidden;
+			width: 0;
+		}
+	}
+	.go {
+		--ui-primary-hover: var(--primary);
+		position: relative;
+	}
+	.go .run {
+		position: absolute;
+		inset: 0 0.625rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	/* It leaves on one side of the label and arrives on the other, so it never crosses the words. */
+	.go .run::before,
+	.go .run::after {
+		content: '';
+		width: 0.4375rem;
+		height: 0.4375rem;
+		border-radius: 50%;
+		background: currentColor;
+		transition: transform 200ms var(--travel);
+	}
+	.go .run::before,
+	.go:is(:hover, :focus-visible) .run::after {
+		transition-delay: 160ms;
+	}
+	.go .run::after,
+	.go:is(:hover, :focus-visible) .run::before {
+		transform: scale(0);
+	}
+	.go:is(:hover, :focus-visible) .run::before {
+		transition-delay: 0ms;
+	}
+	.go:is(:hover, :focus-visible) .run::after {
+		transform: none;
+	}
+	/* The secondary button has no dot until it is chosen. */
+	.quiet {
+		position: relative;
+	}
+	.quiet::before {
+		content: '';
+		position: absolute;
+		top: calc(50% - 0.21875rem);
+		left: 0.75rem;
+		width: 0.4375rem;
+		height: 0.4375rem;
+		border-radius: 50%;
+		background: currentColor;
+		transform: scale(0);
+		transition: transform 260ms var(--settle);
+	}
+	.quiet:is(:hover, :focus-visible) {
+		border-color: var(--foreground);
+	}
+	.quiet:is(:hover, :focus-visible)::before {
+		transform: none;
+	}
+	.go .label {
+		transform: translateX(0.4375rem);
+		transition: transform 420ms var(--travel);
+	}
+	.go:is(:hover, :focus-visible) .label {
+		transform: translateX(-0.4375rem);
+	}
+	.disc {
+		display: block;
+		flex: none;
+		width: 1rem;
+		height: 1rem;
+		border-radius: 50%;
+		background: var(--foreground);
+	}
 
-/* Stageshow scenes: the box reserves the shape of the design that shows. Nothing is hidden before JS, so the server-rendered hero poster is visible at first paint. */
-.ld-cq {
-  container-type: inline-size;
+	/* Hero */
+	main > .hero {
+		padding-top: var(--sp-hero);
+	}
+	.hero h1 {
+		max-width: 13em;
+		margin-inline-start: -0.045em;
+	}
+	.pitch {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--sp-6) var(--sp-12);
+		margin-top: var(--sp-8);
+	}
+	.pitch p {
+		max-width: 34ch;
+		color: var(--muted-foreground);
+		font-size: var(--fs-lg);
+		line-height: 1.45;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--sp-3);
+	}
+	@media (max-width: 30rem) {
+		.actions {
+			flex: 1 1 100%;
+			gap: var(--sp-2);
+		}
+		.actions > * {
+			flex: 1 1 auto;
+			padding-inline: 1.5rem;
+			font-size: 0.9375rem;
+		}
+		.actions > .quiet:not(:only-child) {
+			padding-inline: 0.625rem;
+		}
+		.actions > .quiet::before {
+			display: none;
+		}
+	}
+
+	/* The hand-off track. --n is the station the message is at; the carrier is the track minus one circle, so a third of it is one station. */
+	.handoff {
+		--size: clamp(3.5rem, 11.5vw, 10rem);
+		margin-top: var(--sp-hero);
+	}
+	.track {
+		position: relative;
+	}
+	.track ol {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr)) var(--size);
+	}
+	.track li {
+		position: relative;
+		display: grid;
+		align-content: start;
+		gap: var(--sp-1);
+	}
+	.station {
+		width: var(--size);
+		height: var(--size);
+		margin-bottom: var(--sp-3);
+		border: 1px solid var(--line-strong);
+		border-radius: 50%;
+		transition: background-color 300ms, border-color 300ms;
+	}
+	/* The trail stays bright behind the message; a station it has not reached is a thin grey ring. */
+	[data-passed] > .station {
+		border-color: var(--foreground);
+		background: var(--secondary);
+	}
+	.leg {
+		position: absolute;
+		top: calc(var(--size) / 2);
+		left: calc(var(--size) + var(--sp-3));
+		right: var(--sp-3);
+		display: flex;
+		align-items: center;
+		justify-content: space-evenly;
+		height: 1px;
+		background: var(--border);
+	}
+	/* One mark for each attempt that turned back before the next station. */
+	.leg i {
+		position: relative;
+		width: 0.625rem;
+		height: 0.625rem;
+		border: 2px solid var(--foreground);
+		border-radius: 50%;
+		background: var(--background);
+	}
+	.track li:last-child .leg {
+		display: none;
+	}
+	.name {
+		font-size: var(--fs-lg);
+		font-weight: 500;
+		letter-spacing: -0.015em;
+		transition: color 300ms;
+	}
+	li:not([data-passed]) > .name {
+		color: var(--muted-foreground);
+	}
+	.track code:empty {
+		opacity: 0;
+	}
+	/* A station is recorded when the message gets there, not when it sets off. */
+	@media (prefers-reduced-motion: no-preference) {
+		.track li[data-passed] > :is(.station, .name, code) {
+			transition: background-color 200ms 560ms, border-color 200ms 560ms, color 200ms 560ms, opacity 200ms 560ms;
+		}
+	}
+	.track code {
+		min-height: 1.5em;
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+		overflow-wrap: anywhere;
+	}
+	.carrier {
+		position: absolute;
+		inset: 0 var(--size) auto 0;
+		transform: translateX(calc(var(--n) * 100% / 3));
+		pointer-events: none;
+		transition: transform 720ms var(--travel);
+	}
+	.carrier .disc {
+		width: var(--size);
+		height: var(--size);
+		transition: transform 420ms var(--settle), opacity 300ms, background-color 200ms, box-shadow 200ms;
+	}
+	[data-case='failed'] .carrier {
+		transition-duration: 360ms;
+	}
+	.track:has([data-held]) li[data-passed]:not(:has(+ [data-passed])) > .station {
+		background: none;
+		transition: none;
+	}
+	[data-held] .disc {
+		background: none;
+		box-shadow: inset 0 0 0 clamp(6px, 1vw, 14px) var(--foreground);
+	}
+	[data-second] {
+		--n: 0;
+	}
+	[data-second]:is([data-second='arrived'], [data-second='merged']) {
+		--n: 1;
+	}
+	[data-second='merged'] .disc {
+		transform: scale(0);
+	}
+	[data-resetting] * {
+		transition: none !important;
+	}
+	.handoff figcaption {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--sp-4) var(--sp-8);
+		margin-top: var(--sp-8);
+		padding-top: var(--sp-4);
+		border-top: 1px solid var(--border);
+	}
+	.cases {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--sp-2);
+		font-size: var(--fs-sm);
+	}
+	.cases > span {
+		margin-inline-end: var(--sp-1);
+		color: var(--muted-foreground);
+	}
+	.cases button {
+		position: relative;
+		min-height: 2.75rem;
+		padding: 0 1.375rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: transparent;
+		color: var(--muted-foreground);
+		cursor: pointer;
+		transition: color 150ms, border-color 150ms, transform 150ms var(--settle);
+	}
+	.cases button:hover {
+		border-color: var(--foreground);
+		color: var(--foreground);
+	}
+	.cases button::before {
+		content: '';
+		position: absolute;
+		top: calc(50% - 0.1875rem);
+		left: 0.5rem;
+		width: 0.375rem;
+		height: 0.375rem;
+		border-radius: 50%;
+		background: currentColor;
+		transform: scale(0);
+		transition: transform 260ms var(--settle);
+	}
+	.cases button:is(:hover, :focus-visible, [aria-pressed='true'])::before {
+		transform: none;
+	}
+	.cases button:active {
+		transform: scale(0.97);
+	}
+	.cases button[aria-pressed='true'] {
+		border-color: var(--foreground);
+		background: var(--foreground);
+		color: var(--background);
+	}
+	.handoff figcaption > p {
+		flex: 1 1 20rem;
+		max-width: 46ch;
+		min-height: 3em;
+		color: var(--foreground);
+		font-size: var(--fs-md);
+		line-height: 1.5;
+	}
+	/* On a phone the message travels down: rows instead of columns, the carrier as tall as the track. */
+	@media (max-width: 47.99rem) {
+		.handoff {
+			--size: 3rem;
+			margin-top: var(--sp-8);
+		}
+		.track ol {
+			grid-template-columns: none;
+			grid-auto-rows: 4.75rem;
+		}
+		.track li {
+			grid-template-columns: var(--size) minmax(0, 1fr);
+			grid-template-rows: auto auto;
+			column-gap: var(--sp-4);
+			align-content: start;
+		}
+		.station {
+			grid-row: 1 / 3;
+			margin: 0;
+		}
+		.name {
+			align-self: end;
+		}
+		.leg {
+			top: calc(var(--size) + var(--sp-2));
+			right: auto;
+			bottom: var(--sp-2);
+			left: calc(var(--size) / 2);
+			flex-direction: column;
+			width: 1px;
+			height: auto;
+		}
+		.leg i {
+			flex: none;
+			width: 0.375rem;
+			height: 0.375rem;
+			border-width: 1px;
+		}
+		.carrier {
+			inset: 0;
+			transform: translateY(calc(var(--n) * 25%));
+		}
+		/* On a phone the choices come first, so they and their result share the screen with the line. */
+		.handoff {
+			display: flex;
+			flex-direction: column;
+		}
+		.handoff figcaption {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			order: -1;
+			gap: var(--sp-3);
+			margin: 0 0 var(--sp-8);
+			padding-top: 0;
+			border: 0;
+		}
+		/* Two by two, so no choice is cut off and the line starts on the first screen. */
+		.cases {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.cases > span {
+			grid-column: 1 / -1;
+		}
+		.handoff figcaption > p {
+			min-height: 4.5em;
+		}
+	}
+
+	/* Section heads */
+	.split {
+		display: grid;
+		gap: var(--sp-6) var(--sp-12);
+		align-items: end;
+	}
+	.split p,
+	.note {
+		max-width: 48ch;
+		color: var(--muted-foreground);
+	}
+	.split p {
+		font-size: var(--fs-lg);
+		line-height: 1.5;
+	}
+	@media (min-width: 60rem) {
+		.split {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		}
+	}
+
+	/* Tabs. Panels share one grid cell, so changing tabs never moves the page. Without scripting every panel shows. */
+	.panels {
+		display: grid;
+		min-width: 0;
+	}
+	[role='tabpanel'] {
+		grid-area: 1 / 1;
+		min-width: 0;
+		visibility: hidden;
+	}
+	[role='tabpanel'][data-active] {
+		visibility: visible;
+	}
+	[role='tab'] {
+		border: 0;
+		background: none;
+		text-align: start;
+		cursor: pointer;
+	}
+	/* A ring that fills when its item is chosen: the same mark as the message. */
+	.pick {
+		flex: none;
+		display: inline-block;
+		width: 0.75rem;
+		height: 0.75rem;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 50%;
+		transition: background-color 150ms, border-color 150ms, transform 220ms var(--settle);
+	}
+	:is([role='tab'], summary):hover .pick {
+		border-color: var(--foreground);
+		transform: scale(1.25);
+	}
+	[aria-selected='true'] .pick,
+	[open] .pick {
+		border-color: var(--foreground);
+		background: var(--foreground);
+	}
+
+	.ways {
+		display: grid;
+		gap: var(--sp-8) var(--sp-12);
+		margin-top: var(--sp-12);
+	}
+	.ways [role='tab'] {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: var(--sp-4);
+		align-items: center;
+		width: 100%;
+		padding: var(--sp-6) 0;
+		border-top: 1px solid var(--border);
+		color: var(--muted-foreground);
+	}
+	.ways [role='tab'] strong {
+		font-size: var(--fs-row);
+		font-weight: 500;
+		letter-spacing: -0.025em;
+		line-height: 1.2;
+	}
+	.ways [role='tab'] > span:last-child {
+		grid-column: 2;
+		margin-top: var(--sp-2);
+	}
+	.ways [role='tab'][aria-selected='true'] strong,
+	.ways [role='tab']:hover strong {
+		color: var(--foreground);
+	}
+	.ways pre {
+		overflow-x: auto;
+		min-height: 24rem;
+		padding: var(--sp-8);
+		border-radius: 0.75rem;
+		background: var(--inverse-background);
+		color: var(--inverse-muted);
+		font-size: var(--fs-sm);
+		line-height: 1.7;
+		tab-size: 2;
+	}
+	.ways pre b {
+		color: var(--inverse-foreground);
+		font-weight: 600;
+	}
+	.ways .after {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--sp-2) var(--sp-4);
+		margin-top: var(--sp-3);
+	}
+	.ways .after a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		color: var(--info);
+		text-underline-offset: 0.2em;
+	}
+	.ways .after a:hover {
+		text-decoration-thickness: 2px;
+	}
+	@media (min-width: 60rem) {
+		.ways {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		}
+		/* The choices stay beside the sample while it scrolls past. */
+		.ways [role='tablist'] {
+			position: sticky;
+			top: calc(var(--header-height) + var(--sp-8));
+			align-self: start;
+		}
+	}
+	@media (max-width: 40rem) {
+		.ways pre {
+			min-height: 0;
+			padding: var(--sp-4);
+			font-size: 0.8125rem;
+		}
+	}
+
+	/* Console */
+	.areas {
+		display: grid;
+		gap: var(--sp-8) var(--sp-12);
+		margin-top: var(--sp-16);
+	}
+	.areas [role='tablist'] {
+		display: flex;
+		overflow-x: auto;
+		gap: var(--sp-6);
+		margin-inline: calc(var(--gutter) * -1);
+		padding-inline: var(--gutter);
+		scrollbar-width: none;
+	}
+	/* More areas than fit on a phone: the row fades where it goes on. */
+	@media (max-width: 59.99rem) {
+		.areas [role='tablist'] {
+			padding-right: 4rem;
+			mask-image: linear-gradient(to left, transparent, #000 4rem);
+		}
+	}
+	.areas [role='tab'] {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: var(--sp-3);
+		min-height: 2.75rem;
+		padding: 0;
+		color: var(--muted-foreground);
+		font-size: var(--fs-lg);
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		transition: color 150ms;
+	}
+	.areas [role='tab']:is(:hover, [aria-selected='true']) {
+		color: var(--foreground);
+	}
+	.areas [role='tabpanel'] > p {
+		min-height: 3em;
+		max-width: 44ch;
+		font-size: var(--fs-lg);
+		line-height: 1.5;
+	}
+	.areas table {
+		width: 100%;
+		margin-top: var(--sp-6);
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+	}
+	.areas caption {
+		caption-side: bottom;
+		padding-top: var(--sp-3);
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+		text-align: start;
+	}
+	.areas :is(th, td) {
+		padding: var(--sp-4) var(--sp-4) var(--sp-4) 0;
+		border-bottom: 1px solid var(--border);
+		text-align: start;
+	}
+	.areas th {
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+		font-weight: 400;
+	}
+	.areas td time {
+		display: none;
+	}
+	/* The four stations a campaign passes, with the dot on the one it has reached. */
+	.stage {
+		--step: 0.875rem;
+		position: relative;
+		display: inline-flex;
+		gap: calc(var(--step) - 0.4375rem);
+		margin-inline-end: var(--sp-3);
+		vertical-align: 0.0625rem;
+	}
+	.stage > span,
+	.stage::after {
+		width: 0.4375rem;
+		height: 0.4375rem;
+		border-radius: 50%;
+	}
+	.stage > span {
+		box-shadow: inset 0 0 0 1px var(--muted-foreground);
+	}
+	.stage::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		background: var(--foreground);
+	}
+	[data-active] .stage::after {
+		transform: translateX(calc(var(--at) * var(--step)));
+		transition: transform calc(var(--at) * 260ms) var(--travel) 120ms;
+	}
+	@media (max-width: 47.99rem) {
+		.stage {
+			display: flex;
+			margin-block-end: var(--sp-2);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		[data-active] .stage::after {
+			transition: none;
+		}
+	}
+	.areas td[data-status='Sent'] {
+		color: var(--success);
+	}
+	.areas td[data-status='Suppressed'] {
+		color: var(--warning);
+	}
+	.areas td[data-status='Failed'] {
+		color: var(--destructive);
+	}
+	.areas [role='tabpanel'] > .example {
+		min-height: 0;
+		max-width: none;
+		margin-top: var(--sp-6);
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+	}
+	.areas td button {
+		position: relative;
+		min-height: 1.5rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-weight: 500;
+		cursor: pointer;
+	}
+	.areas tr:has(td button) {
+		position: relative;
+		cursor: pointer;
+		transition: background-color 150ms;
+	}
+	/* The whole row opens the message, not only the address. */
+	.areas td button::after {
+		content: '';
+		position: absolute;
+		inset: calc(var(--sp-4) * -1) -100vmax;
+	}
+	.areas tbody:has(button) {
+		overflow: clip;
+	}
+	.areas tr:has(button):hover button {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+	.areas tr:has(button) td:first-child {
+		padding-inline-start: var(--sp-6);
+	}
+	.areas tr:has(button) td:first-child::before {
+		content: '';
+		position: absolute;
+		margin: 0.5em 0 0 calc(var(--sp-6) * -1);
+		width: 0.625rem;
+		height: 0.625rem;
+		border-radius: 50%;
+		background: var(--foreground);
+		transform: scale(0);
+		transition: transform 260ms var(--settle);
+	}
+	.areas tr[data-open] td:first-child::before {
+		transform: none;
+	}
+	.log {
+		--size: 2.5rem;
+		--last: max(var(--size), 3.75rem);
+		min-height: 11.5rem;
+		padding-top: var(--sp-8);
+	}
+	.log .line {
+		position: relative;
+	}
+	/* Four lengths and a last circle. A wait of minutes is two lengths, so it looks longer than a wait of seconds. */
+	.log ol {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr)) var(--last);
+	}
+	.log li {
+		position: relative;
+		display: grid;
+		padding-top: calc(var(--size) + var(--sp-3));
+		font-weight: 500;
+	}
+	.log li::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		width: var(--size);
+		height: var(--size);
+		border: 1px solid var(--line-strong);
+		border-radius: 50%;
+		background: var(--secondary);
+	}
+	.log .carrier {
+		inset: 0 var(--last) auto 0;
+		transform: translateX(calc(var(--at) * 25%));
+		transition: none;
+		animation: ld-send calc(280ms + var(--at) * 200ms) var(--travel);
+	}
+	.log [data-stopped] .disc {
+		background: var(--background);
+		box-shadow: inset 0 0 0 6px var(--foreground);
+	}
+	.log li:not(:last-child)::after {
+		content: '';
+		position: absolute;
+		inset: calc(var(--size) / 2) var(--sp-2) auto calc(var(--size) + var(--sp-2));
+		border-top: 1px solid var(--line-strong);
+	}
+	.log .waited {
+		position: absolute;
+		z-index: 1;
+		top: calc(var(--size) / 2);
+		left: calc(50% + var(--size) / 2);
+		padding-inline: var(--sp-2);
+		background: var(--background);
+		white-space: nowrap;
+		transform: translate(-50%, -50%);
+	}
+	.log :is(time, .waited) {
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+		font-weight: 400;
+		font-variant-numeric: tabular-nums;
+	}
+	.log p {
+		margin-top: var(--sp-4);
+		color: var(--muted-foreground);
+	}
+	@media (max-width: 30rem) {
+		.log li > span:first-child {
+			font-size: var(--fs-sm);
+		}
+		.log :is(time, .waited) {
+			font-size: 0.75rem;
+		}
+	}
+	.areas td:first-child {
+		font-weight: 500;
+		white-space: nowrap;
+	}
+	@media (min-width: 60rem) {
+		.log {
+			--size: 5.5rem;
+			min-height: 14.5rem;
+		}
+		.areas {
+			margin-top: var(--sp-12);
+		}
+		.areas [role='tablist'] {
+			overflow: visible;
+			justify-content: space-between;
+			margin: 0;
+			padding: 0 0 var(--sp-3);
+			border-bottom: 1px solid var(--border);
+		}
+		.areas [role='tabpanel'] > p {
+			min-height: 0;
+			max-width: none;
+		}
+	}
+	@media (max-width: 40rem) {
+		.areas :is(th, td) {
+			padding: var(--sp-3) var(--sp-2) var(--sp-3) 0;
+			font-size: var(--fs-sm);
+		}
+		.areas :is(th, td):nth-child(4) {
+			display: none;
+		}
+		.areas td time {
+			display: block;
+			color: var(--muted-foreground);
+		}
+		/* A message is two lines: who and what happened, then the subject and the time. */
+		.areas table:has(td button) thead {
+			position: absolute;
+			clip-path: inset(50%);
+		}
+		.areas tr:has(td button) {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: var(--sp-1) var(--sp-4);
+			padding-block: var(--sp-3);
+			border-bottom: 1px solid var(--border);
+		}
+		.areas tr:has(td button) td {
+			padding-block: 0;
+			padding-inline-end: 0;
+			border: 0;
+		}
+		.areas tr:has(td button) td:nth-child(2) {
+			grid-area: 2 / 1 / auto / span 2;
+			display: flex;
+			justify-content: space-between;
+			gap: var(--sp-4);
+			padding-inline-start: var(--sp-6);
+			color: var(--muted-foreground);
+		}
+	}
+
+	/* What Relay won't send: messages come in from the edge of the screen and stop at one line. */
+	main > .refuses {
+		--wall: 40%;
+		--halt: clamp(2.25rem, 1rem + 4vw, 5rem);
+		position: relative;
+		margin-top: var(--sp-section);
+		padding-block: var(--sp-12);
+		overflow: clip;
+	}
+	.refuses::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 var(--wall);
+		width: 2px;
+		background: var(--foreground);
+	}
+	.refuses h2 {
+		margin-inline-start: var(--wall);
+		max-width: none;
+		padding: 0 var(--gutter) var(--sp-12) clamp(1.25rem, 3vw, 3rem);
+	}
+	.refuses a {
+		display: grid;
+		grid-template-columns: var(--wall) minmax(0, 1fr);
+		align-items: center;
+		min-height: calc(var(--halt) + var(--sp-8));
+	}
+	.refuses a:focus-visible {
+		outline-offset: -4px;
+	}
+	.lane {
+		position: relative;
+		grid-row: span 2;
+		height: var(--halt);
+	}
+	.lane::before {
+		content: '';
+		position: absolute;
+		inset: 50% calc(var(--halt) + var(--sp-3)) auto 0;
+		border-top: 1px solid var(--border);
+	}
+	.halt {
+		position: absolute;
+		inset: 0 0 0 auto;
+		width: var(--halt);
+		border-radius: 50%;
+		box-shadow: inset 0 0 0 clamp(4px, 0.55vw, 8px) var(--foreground);
+	}
+	.what,
+	.refuses code {
+		padding-inline: clamp(1.25rem, 3vw, 3rem) var(--gutter);
+	}
+	.what {
+		align-self: end;
+		font-size: var(--fs-row);
+		font-weight: 500;
+		letter-spacing: -0.025em;
+		line-height: 1.15;
+	}
+	.refuses code {
+		align-self: start;
+		padding-top: var(--sp-1);
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+	}
+	.refuses a:hover .what {
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.18em;
+	}
+	.refuses a:hover .lane {
+		animation: ld-bump 420ms var(--settle);
+	}
+	@media (max-width: 47.99rem) {
+		main > .refuses {
+			--wall: 24%;
+		}
+		.refuses li {
+			padding-block: var(--sp-3);
+		}
+	}
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.halt {
+				animation: ld-halt linear both;
+				animation-timeline: view();
+				animation-range: entry 0% cover 42%;
+			}
+		}
+	}
+
+	/* Retries, on one scale of 36 minutes. The slider's track is the scale itself. */
+	.retries {
+		--dot: clamp(0.625rem, 0.2rem + 1.8vw, 1.75rem);
+		margin-top: var(--sp-16);
+	}
+	.verdict {
+		max-width: 24ch;
+		min-height: 3.6em;
+		font-size: var(--fs-row);
+		font-weight: 500;
+		letter-spacing: -0.025em;
+		line-height: 1.2;
+		text-wrap: balance;
+	}
+	.scale {
+		position: relative;
+		height: 9rem;
+		margin: var(--sp-6) 0 0 calc(var(--dot) / 2);
+		border-bottom: 1px solid var(--line-strong);
+	}
+	.outage {
+		position: absolute;
+		inset: 0;
+		background: var(--secondary);
+		transform: scaleX(var(--down));
+		transform-origin: left;
+	}
+	.attempt {
+		position: absolute;
+		inset-block: 0;
+		left: calc(var(--at) * 100%);
+		pointer-events: none;
+	}
+	.attempt i {
+		position: absolute;
+		top: calc(50% - var(--dot) / 2);
+		left: calc(var(--dot) / -2);
+		width: var(--dot);
+		height: var(--dot);
+		border: 2px solid var(--line-strong);
+		border-radius: 50%;
+		transition: background-color 150ms, border-color 150ms, transform 260ms var(--settle);
+	}
+	.attempt[data-state='missed'] i {
+		border-color: var(--foreground);
+	}
+	.attempt[data-state='landed'] i {
+		border-color: var(--foreground);
+		background: var(--foreground);
+		transform: scale(1.7);
+	}
+	.attempt[data-state='unused'] i {
+		opacity: 0.5;
+	}
+	.attempt b {
+		position: absolute;
+		top: calc(100% + var(--sp-2));
+		font-size: var(--fs-sm);
+		font-weight: 400;
+		font-variant-numeric: tabular-nums;
+		color: var(--muted-foreground);
+		transform: translateX(-50%);
+	}
+	.grip {
+		position: absolute;
+		z-index: 1;
+		pointer-events: none;
+		top: 0;
+		left: calc(0.375rem + var(--down) * (100% - 0.75rem));
+		padding: var(--sp-1) var(--sp-3);
+		border-radius: 999px;
+		background: var(--foreground);
+		color: var(--background);
+		font-size: var(--fs-sm);
+		font-weight: 500;
+		transform: translate(-50%, -50%);
+		transition: scale 220ms var(--settle);
+	}
+	.scale:hover .grip {
+		scale: 1.12;
+	}
+	.scale:has(input:focus-visible) .grip {
+		outline: 2px solid var(--ring);
+		outline-offset: 3px;
+	}
+	.scale input[type='range']:focus-visible {
+		outline: none;
+	}
+	.scale:active .grip {
+		scale: 0.96;
+	}
+	.scale input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		background: transparent;
+		cursor: ew-resize;
+		-webkit-appearance: none;
+		appearance: none;
+	}
+	.scale input::-webkit-slider-thumb {
+		width: 0.75rem;
+		height: 9rem;
+		border: 0;
+		border-radius: 0.375rem;
+		background: linear-gradient(var(--foreground), var(--foreground)) center / 2px 100% no-repeat;
+		-webkit-appearance: none;
+		appearance: none;
+	}
+	.scale input::-moz-range-thumb {
+		width: 0.75rem;
+		height: 9rem;
+		border: 0;
+		border-radius: 0.375rem;
+		background: linear-gradient(var(--foreground), var(--foreground)) center / 2px 100% no-repeat;
+	}
+	.ends {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--sp-1) var(--sp-6);
+		margin-top: var(--sp-12);
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+	}
+
+	/* Pricing */
+	/* Columns times rows is 10,000 at every width, in ten blocks of 1,000. Pitches are whole pixels so the dots stay even. */
+	.month {
+		--pitch: 3px;
+		--cols: 100;
+		--rows: 100;
+		margin-top: var(--sp-12);
+	}
+	.month .field {
+		display: grid;
+		grid-template-columns: repeat(5, auto);
+		/* Whole pixel pitches rarely add up to the full width, so the blocks share what is left. */
+		justify-content: space-between;
+	}
+	.month .field > span {
+		width: calc(var(--cols) / 5 * var(--pitch));
+		height: calc(var(--rows) / 2 * var(--pitch));
+		background: radial-gradient(circle, var(--foreground) 33%, transparent 38%) 0 0 / var(--pitch) var(--pitch);
+	}
+	.month .field > span {
+		opacity: 0.22;
+		transition: opacity 320ms var(--settle);
+	}
+	.month .field > [data-lit] {
+		opacity: 1;
+	}
+	/* Past the limit: messages waiting outside the field, drawn as rings because nobody has agreed to them yet. */
+	.month .field > .over {
+		grid-column: 1 / -1;
+		width: auto;
+		height: calc(3 * var(--pitch) * 2);
+		margin-top: var(--sp-3);
+		background: radial-gradient(circle, transparent 22%, var(--foreground) 26% 36%, transparent 41%) 0 0 / calc(2 * var(--pitch)) calc(2 * var(--pitch)) space;
+		opacity: 0;
+	}
+	.month .field > .over[data-lit] {
+		opacity: 1;
+	}
+	.ask-volume {
+		display: grid;
+		gap: var(--sp-4) var(--sp-12);
+		margin-bottom: var(--sp-8);
+	}
+	.ask-volume .verdict {
+		max-width: 26ch;
+		min-height: 2.4em;
+	}
+	.volume label {
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+	}
+	.volume input {
+		display: block;
+		width: 100%;
+		height: 2.75rem;
+		margin: 0;
+		border-radius: 0.375rem;
+		background: linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 1px no-repeat;
+		cursor: ew-resize;
+		-webkit-appearance: none;
+		appearance: none;
+	}
+	.volume input::-webkit-slider-thumb {
+		width: 1.75rem;
+		height: 1.75rem;
+		border: 0;
+		border-radius: 50%;
+		background: var(--foreground);
+		transition: scale 220ms var(--settle);
+		-webkit-appearance: none;
+	}
+	.volume input::-moz-range-thumb {
+		width: 1.75rem;
+		height: 1.75rem;
+		border: 0;
+		border-radius: 50%;
+		background: var(--foreground);
+	}
+	/* The ring goes round the dot, clear of the labels above and below. */
+	.volume input[type='range']:focus-visible {
+		outline: none;
+	}
+	.volume input:focus-visible::-webkit-slider-thumb {
+		outline: 2px solid var(--ring);
+		outline-offset: 3px;
+	}
+	.volume input:focus-visible::-moz-range-thumb {
+		outline: 2px solid var(--ring);
+		outline-offset: 3px;
+	}
+	.volume input:hover::-webkit-slider-thumb {
+		scale: 1.14;
+	}
+	.volume input:active::-webkit-slider-thumb {
+		scale: 0.94;
+	}
+	.volume .ends {
+		margin-top: 0;
+	}
+	@media (min-width: 60rem) {
+		.ask-volume {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+			align-items: end;
+		}
+	}
+	.month figcaption {
+		display: grid;
+		gap: var(--sp-3) var(--sp-12);
+		margin-top: var(--sp-6);
+		color: var(--muted-foreground);
+	}
+	.month figcaption p {
+		max-width: 30rem;
+		margin: 0;
+	}
+	@media (min-width: 60rem) {
+		.month figcaption {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		}
+	}
+	/* The steps are short, so the last section follows them sooner. */
+	main > section:has(.route) + section {
+		margin-top: calc(var(--sp-section) / 2);
+	}
+	/* Half pixels are whole ones on a dense screen, so the field can reach both margins of a phone. */
+	@media (min-width: 24.375rem) and (max-width: 47.99rem) and (min-resolution: 2dppx) {
+		.month {
+			--pitch: 3.5px;
+		}
+	}
+	@media (max-width: 22rem) {
+		.month {
+			--cols: 80;
+			--rows: 125;
+		}
+	}
+	@media (min-width: 48rem) {
+		.month {
+			--pitch: 5px;
+			--cols: 125;
+			--rows: 80;
+		}
+	}
+	@media (min-width: 82rem) {
+		.month {
+			--pitch: 6px;
+			--cols: 200;
+			--rows: 50;
+		}
+		.month > div {
+			row-gap: 4px;
+		}
+	}
+
+	/* Questions */
+	.faq {
+		display: grid;
+		gap: var(--sp-12);
+	}
+	.faq > div {
+		display: grid;
+		align-items: start;
+	}
+	details {
+		border-top: 1px solid var(--border);
+	}
+	summary {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-4);
+		min-height: 4rem;
+		padding-block: var(--sp-3);
+		font-size: var(--fs-lg);
+		font-weight: 500;
+		letter-spacing: -0.015em;
+		line-height: 1.3;
+		list-style: none;
+		cursor: pointer;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	details p {
+		max-width: 58ch;
+		padding: 0 0 var(--sp-6) calc(var(--sp-3) + var(--sp-4));
+		color: var(--muted-foreground);
+	}
+	@media (min-width: 60rem) {
+		.faq {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+		}
+		.faq > h2 {
+			position: sticky;
+			top: calc(var(--header-height) + var(--sp-8));
+			align-self: start;
+		}
+	}
+
+	/* The dot, last seen: it rises to become the ground the page ends on. */
+	main > .finale {
+		--background: var(--inverse-background);
+		--foreground: var(--inverse-foreground);
+		--muted-foreground: var(--inverse-muted);
+		--primary: var(--inverse-foreground);
+		--primary-foreground: var(--inverse-background);
+		position: relative;
+		overflow: clip;
+		margin-top: var(--sp-section);
+		padding-block: var(--sp-rise) var(--sp-section);
+		color: var(--foreground);
+		text-align: center;
+	}
+	.sun {
+		position: absolute;
+		top: 0;
+		left: 50%;
+		width: max(150vw, 60rem);
+		aspect-ratio: 1;
+		margin-left: calc(max(150vw, 60rem) / -2);
+		/* It starts low but never lower than the words it carries, so they are always on it. */
+		--rise: calc(var(--sp-rise) * 0.6);
+		transform-origin: top;
+		border-radius: 50%;
+		background: var(--background);
+	}
+	.finale .wrap {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: var(--sp-6);
+	}
+	.finale h2 {
+		font-size: var(--fs-hero);
+		max-width: 11ch;
+	}
+	.finale p {
+		max-width: 40ch;
+		font-size: var(--fs-lg);
+		color: var(--muted-foreground);
+	}
+	.finale .note {
+		font-size: var(--fs-sm);
+	}
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.sun {
+				animation: ld-rise linear both;
+				animation-timeline: view();
+				animation-range: entry 0% entry 90%;
+			}
+		}
+	}
+	.foot {
+		--background: var(--inverse-background);
+		--foreground: var(--inverse-foreground);
+		--muted-foreground: var(--inverse-muted);
+		--border: var(--inverse-border);
+		position: relative;
+		/* The section above can end on a fraction of a pixel, which lets the page ground through as a line. */
+		margin-top: -1px;
+		background: var(--background);
+		color: var(--foreground);
+	}
+	.foot .site-footer {
+		border-top: 0;
+	}
+
+	.site-footer {
+		display: grid;
+		gap: var(--sp-8);
+		padding-block: var(--sp-12);
+		border-top: 1px solid var(--border);
+		color: var(--muted-foreground);
+		font-size: var(--fs-sm);
+	}
+	.site-footer p {
+		margin: 0;
+	}
+	.site-footer .by {
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		align-self: start;
+		color: var(--foreground);
+		font-weight: 500;
+	}
+	.site-footer ul {
+		margin: var(--sp-2) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.site-footer a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2rem;
+		color: var(--foreground);
+		text-decoration: none;
+	}
+	.site-footer a:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+	@media (max-width: 39.99rem) {
+		.site-footer {
+			grid-template-columns: 1fr 1fr;
+		}
+		.site-footer .by {
+			grid-column: 1 / -1;
+		}
+	}
+	@media (min-width: 40rem) {
+		.site-footer {
+			grid-template-columns: 2fr repeat(3, 1fr);
+		}
+	}
+
+	/* Without scripting the tabs cannot change, so every panel shows. */
+	@media (scripting: none) {
+		[role='tabpanel'] {
+			grid-area: auto;
+			visibility: visible;
+			margin-bottom: var(--sp-8);
+		}
+	}
+
+	/* Setting up: what each step leaves behind, set to the right so the domain lines up with the sender made from it. */
+	.setup {
+		counter-reset: step;
+		margin-top: var(--sp-12);
+	}
+	.setup li {
+		position: relative;
+		display: grid;
+		gap: var(--sp-2) var(--sp-8);
+		padding-block: var(--sp-6);
+		border-top: 1px solid var(--border);
+		counter-increment: step;
+	}
+	.setup li:last-child {
+		border-bottom: 1px solid var(--border);
+	}
+	.setup h3::before {
+		content: counter(step) / '';
+		display: inline-block;
+		width: 1.4em;
+		color: var(--muted-foreground);
+		font-weight: 400;
+	}
+	.setup p {
+		padding-inline-start: calc(1.4 * var(--fs-row));
+		color: var(--muted-foreground);
+		text-wrap: balance;
+	}
+	.setup code {
+		display: flex;
+		align-items: center;
+		justify-content: end;
+		margin-top: var(--sp-3);
+		font-size: clamp(1.75rem, 1rem + 3.1vw, 4.25rem);
+		font-weight: 500;
+		letter-spacing: -0.045em;
+		line-height: 1.1;
+		white-space: nowrap;
+	}
+	.setup .disc {
+		width: 0.72em;
+		height: 0.72em;
+		margin-inline-end: 0.28em;
+	}
+	@media (min-width: 60rem) {
+		.setup {
+			display: grid;
+			grid-auto-rows: 1fr;
+		}
+		.setup li {
+			grid-template: 1fr auto auto 1fr / minmax(0, 5fr) minmax(0, 8fr);
+			min-height: 8.25rem;
+			padding-block: 0;
+		}
+		.setup h3 {
+			grid-row: 2;
+		}
+		.setup p {
+			grid-row: 3;
+		}
+		.setup code {
+			grid-area: 1 / 2 / -1;
+			margin: 0;
+		}
+		.setup .carried {
+			display: flex;
+			align-items: center;
+			height: 100%;
+		}
+	}
+	/* The domain comes down from the row above, then the sender's name joins it. */
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.setup li {
+				view-timeline: --row;
+			}
+			.setup :is(.added, .disc) {
+				animation: ld-join linear both;
+				animation-timeline: --row;
+				animation-range: cover 8% cover 18%;
+			}
+		}
+		@media (min-width: 60rem) and (prefers-reduced-motion: no-preference) {
+			.setup .carried {
+				animation: ld-carry linear both;
+				animation-timeline: --row;
+				animation-range: cover 2% cover 16%;
+			}
+		}
+	}
+
+	/* Steps, on the landing and pricing pages */
+	.numbered {
+		counter-reset: step;
+	}
+	.numbered li {
+		display: grid;
+		grid-template-columns: 3.5rem minmax(0, 1fr);
+		align-items: baseline;
+		row-gap: var(--sp-2);
+		padding-block: var(--sp-6);
+		border-top: 1px solid var(--border);
+		counter-increment: step;
+	}
+	.numbered li::before {
+		content: counter(step);
+		color: var(--muted-foreground);
+		font-size: var(--fs-row);
+		line-height: 1.15;
+	}
+	.numbered li p {
+		grid-column: 2;
+		color: var(--muted-foreground);
+	}
+	/* The same steps as a line, with the dot moving along it as the page scrolls. The dot covers the line, and the number it stands on inverts. */
+	.route {
+		--size: 3.5rem;
+		--x: 0;
+		--y: 1;
+		position: relative;
+		isolation: isolate;
+		margin-top: var(--sp-12);
+		/* The numbers below invert against this ground and the dot, so it has to be painted. */
+		background: var(--background);
+	}
+	.route .numbered {
+		display: grid;
+		grid-auto-rows: 1fr;
+	}
+	.route .numbered li {
+		position: relative;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		min-height: var(--size);
+		padding: calc((var(--size) - 1.15 * var(--fs-row)) / 2) 0 var(--sp-8) calc(var(--size) + var(--sp-6));
+		border: 0;
+	}
+	.route .numbered li::before {
+		position: absolute;
+		inset: 0 auto auto 0;
+		display: grid;
+		place-items: center;
+		width: var(--size);
+		height: var(--size);
+		border: 1px solid var(--line-strong);
+		border-radius: 50%;
+		content: '';
+	}
+	.route .numbered h3::before {
+		content: counter(step) / '';
+		position: absolute;
+		z-index: 1;
+		inset: 0 auto auto 0;
+		display: grid;
+		place-items: center;
+		width: var(--size);
+		height: var(--size);
+		color: white;
+		font-size: var(--fs-lg);
+		font-weight: 400;
+		letter-spacing: 0;
+		mix-blend-mode: difference;
+	}
+	.route .numbered li:not(:last-child)::after {
+		content: '';
+		position: absolute;
+		inset: calc(var(--size) + var(--sp-2)) auto var(--sp-2) calc(var(--size) / 2);
+		border-left: 1px solid var(--line-strong);
+	}
+	.route .numbered li p {
+		grid-column: 1;
+	}
+	/* One step short of the whole line, so its full length is the way from the first station to the last. */
+	.route .carrier {
+		inset: 0 auto calc(100% / var(--steps)) 0;
+		transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
+		transition: none;
+	}
+	@media (min-width: 60rem) {
+		.route {
+			--size: 4.5rem;
+			--x: 1;
+			--y: 0;
+			margin-top: var(--sp-16);
+		}
+		.route .numbered {
+			grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+		}
+		.route .numbered li {
+			padding: calc(var(--size) + var(--sp-6)) var(--sp-8) 0 0;
+		}
+		.route .numbered li:not(:last-child)::after {
+			inset: calc(var(--size) / 2) var(--sp-3) auto calc(var(--size) + var(--sp-3));
+			border: 0;
+			border-top: 1px solid var(--border);
+		}
+		.route .carrier {
+			inset: 0 calc(100% / var(--steps)) auto 0;
+		}
+	}
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.route .carrier {
+				animation: ld-route linear both;
+				animation-timeline: view();
+				animation-range: entry 60% exit 0%;
+			}
+			.route[data-steps='3'] .carrier {
+				animation-name: ld-route-3;
+			}
+		}
+		@media (min-width: 60rem) and (prefers-reduced-motion: no-preference) {
+			.route .carrier {
+				animation-range: contain 0% contain 62%;
+			}
+		}
+	}
+
+	.quote {
+		display: grid;
+		gap: var(--sp-6) var(--sp-12);
+		justify-items: start;
+		align-items: center;
+		padding-block: var(--sp-8);
+		border-block: 1px solid var(--border);
+	}
+	main .quote h2 {
+		font-size: var(--fs-row);
+		letter-spacing: -0.025em;
+		line-height: 1.15;
+	}
+	.quote p {
+		color: var(--muted-foreground);
+	}
+	@media (min-width: 60rem) {
+		.quote {
+			grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) auto;
+		}
+	}
+
+	/* Pricing and request access */
+	main > .page-head {
+		padding-top: var(--sp-hero);
+	}
+	.pad-end {
+		padding-bottom: var(--sp-section);
+	}
+	.ask {
+		display: grid;
+		gap: var(--sp-12) var(--sp-16);
+		padding-block: var(--sp-hero) var(--sp-section);
+	}
+	/* The dot leans towards the next step with each field that is filled, and only gets there once the request is sent. */
+	.ask {
+		--a: 0;
+		--b: 0;
+		--c: 0;
+		--d: 0;
+		--e: 0;
+	}
+	.ask:has(#ra-name:valid) {
+		--a: 0.17;
+	}
+	.ask:has(#ra-email:valid) {
+		--b: 0.17;
+	}
+	.ask:has(#ra-company:valid) {
+		--c: 0.17;
+	}
+	.ask:has([type='submit']):not(:has(#ra-missing)) {
+		--d: 0.17;
+	}
+	.ask:has(#ra-use:valid) {
+		--e: 0.17;
+	}
+	.journey {
+		--size: 3.5rem;
+		--n: calc(0.35 * (var(--a) + var(--b) + var(--c) + var(--d) + var(--e)));
+		position: relative;
+	}
+	.journey ol {
+		display: grid;
+		grid-auto-rows: 6rem;
+	}
+	/* The form's fields fill the column, and its button carries the same dot as every other request button. */
+	.ask .form .max-w-96 {
+		max-width: none;
+	}
+	.ask .form :is(input, [role='combobox'], [type='submit']) {
+		height: 2.75rem;
+		font-size: 1rem;
+	}
+	.ask .form textarea {
+		min-height: 7rem;
+		font-size: 1rem;
+	}
+	.ask .form [type='submit'] {
+		position: relative;
+		padding-inline: 1.75rem;
+	}
+	/* Half way between text and ground, so a field's edge stands 3:1 against the page in both themes. */
+	.ask .form :is(input, textarea, [role='combobox']) {
+		transition: border-color 160ms;
+	}
+	.ask .form :is(input, textarea, [role='combobox']):not(:focus-visible, [aria-invalid='true']) {
+		border-color: color-mix(in oklab, var(--foreground), var(--background));
+	}
+	.ask .form :is(input, textarea, [role='combobox']):hover:not(:focus-visible, [aria-invalid='true']) {
+		border-color: var(--foreground);
+	}
+	.ask [role='combobox'] svg {
+		transition: transform 220ms var(--settle);
+	}
+	.ask [role='combobox']:is(:hover, [aria-expanded='true']) svg {
+		transform: translateY(3px);
+	}
+	.ask [type='submit']::before {
+		content: '';
+		position: absolute;
+		top: calc(50% - 0.21875rem);
+		left: 0.625rem;
+		width: 0.4375rem;
+		height: 0.4375rem;
+		border-radius: 50%;
+		background: currentColor;
+		transition: transform 260ms var(--settle);
+	}
+	.ask [type='submit']:is(:hover, :focus-visible)::before {
+		transform: scale(1.8);
+	}
+	/* The page is the request, so the header does not ask for it again. */
+	.site-header .go[data-status='active'] {
+		display: none;
+	}
+	.site-header:has(.go[data-status='active']) .wide {
+		margin-inline-end: 0;
+	}
+	.ask .form :is(label, p[id$='-hint'], .actions p) {
+		font-size: var(--fs-sm);
+		line-height: 1.45;
+	}
+	/* Phones get a full width button. The hint's row stays when the hint goes, so the button never moves. */
+	@media (max-width: 47.99rem) {
+		.ask .form :is([type='submit'], .inline-flex:has(> [type='submit'])) {
+			width: 100%;
+		}
+		.ask .actions p {
+			padding-inline-start: 0;
+		}
+		.ask .actions {
+			align-content: end;
+			min-height: 4.25rem;
+		}
+	}
+	/* Sent: the confirmation takes the place of the question, and what to do next takes the place of the form. */
+	.ask:has([role='status']) .intro {
+		display: none;
+	}
+	.ask:has([role='status']) .form {
+		display: contents;
+	}
+	.sent {
+		scroll-margin-top: calc(4rem + var(--sp-hero));
+	}
+	.meanwhile {
+		order: 1;
+		display: grid;
+		align-content: start;
+		justify-items: start;
+		gap: var(--sp-6);
+	}
+	.meanwhile h2 {
+		font-size: var(--fs-row);
+		letter-spacing: -0.025em;
+		line-height: 1.15;
+	}
+	.meanwhile p {
+		color: var(--muted-foreground);
+	}
+	.ask:has([role='status']) .journey {
+		--n: 1;
+	}
+	.ask:has([role='status']) .journey li:nth-child(2) {
+		color: var(--foreground);
+	}
+	.journey li {
+		position: relative;
+		padding: calc((var(--size) - 1.4em) / 2) 0 0 calc(var(--size) + var(--sp-6));
+		font-size: var(--fs-row);
+		font-weight: 500;
+		letter-spacing: -0.025em;
+		line-height: 1.4;
+		color: var(--muted-foreground);
+	}
+	.journey li:first-child {
+		color: var(--foreground);
+	}
+	.journey li::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto auto 0;
+		width: var(--size);
+		height: var(--size);
+		border: 1px solid var(--line-strong);
+		border-radius: 50%;
+		background: var(--secondary);
+	}
+	.journey li:not(:last-child)::after {
+		content: '';
+		position: absolute;
+		inset: calc(var(--size) + var(--sp-2)) auto var(--sp-2) calc(var(--size) / 2);
+		border-left: 1px solid var(--line-strong);
+	}
+	.journey .disc {
+		position: absolute;
+		z-index: 1;
+		inset: 0 auto auto 0;
+		width: var(--size);
+		height: var(--size);
+		transform: translateY(calc(var(--n) * 6rem));
+		transition: transform 700ms var(--travel);
+	}
+	.ask h1 {
+		font-size: var(--fs-title);
+	}
+	.ask .lead {
+		max-width: 44ch;
+		margin-top: var(--sp-6);
+		color: var(--muted-foreground);
+		font-size: var(--fs-lg);
+		line-height: 1.5;
+	}
+	@media (min-width: 60rem) {
+		.ask {
+			grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+			grid-template-rows: auto 1fr;
+		}
+		.ask .form,
+		.meanwhile {
+			grid-area: 1 / 2 / span 2;
+		}
+		.sent {
+			grid-area: 1 / 1;
+		}
+	}
+
+	/* On a phone the line lies above the first field, so it is in view while the form fills. */
+	@media (max-width: 59.99rem) {
+		.ask {
+			row-gap: var(--sp-8);
+		}
+		.ask:not(:has([role='status'])) :is(.intro, .journey) {
+			order: -1;
+		}
+		.journey {
+			--size: 1.75rem;
+			container-type: inline-size;
+		}
+		.journey ol {
+			grid-auto-rows: auto;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+		.journey li {
+			padding: calc(var(--size) + var(--sp-2)) var(--sp-3) 0 0;
+			font-size: 0.8125rem;
+			letter-spacing: 0;
+			line-height: 1.3;
+		}
+		.journey li:not(:last-child)::after {
+			inset: calc(var(--size) / 2) var(--sp-1) auto calc(var(--size) + var(--sp-1));
+			border: 0;
+			border-top: 1px solid var(--line-strong);
+		}
+		.journey .disc {
+			transform: translateX(calc(var(--n) * 25cqw));
+		}
+	}
+
+	/* Page not found: the message stops at Relay. */
+	.missing {
+		padding-block: var(--sp-hero) var(--sp-section);
+	}
+	.missing .handoff {
+		padding-bottom: 0;
+	}
+
+	/* A clear edge around the dot, or the picture the browser takes of it for a page change cuts its sides flat. */
+	.handoff .carrier .disc,
+	.journey .disc {
+		box-sizing: border-box;
+		width: calc(var(--size) + 4px);
+		height: calc(var(--size) + 4px);
+		margin: -2px;
+		border: 2px solid transparent;
+		background-clip: padding-box;
+	}
+
+	/* One page hands over to the next: the old one leaves, the dot runs ahead, and the new page arrives around it. */
+	.site-header {
+		view-transition-name: site-header;
+	}
+	/* One element a page may hold this name: a second one cancels the whole transition. */
+	.handoff .carrier:not([data-second]) .disc,
+	.journey .disc,
+	.month .field {
+		view-transition-name: message;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			transition-duration: 0.01ms !important;
+			animation: none !important;
+		}
+	}
 }
-.ld-scene > div {
-  position: absolute;
-  inset: 0;
+.dark .ld {
+	--inverse-background: #ededed;
+	--inverse-foreground: #0a0a0a;
+	--inverse-muted: #555555;
+	--inverse-border: #c4c4c4;
 }
-.ld-scene .ss-fit {
-  height: 100% !important;
-  max-width: none !important;
+/* The header stays put, so its two versions swap instead of fading through each other. */
+::view-transition-old(site-header) {
+	display: none;
 }
-.ld-scene {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 358 / 340;
+::view-transition-new(site-header) {
+	animation: none;
 }
-.ld-shape-hero {
-  aspect-ratio: 358 / 330;
+::view-transition-old(root) {
+	animation: 140ms ease-in both ld-leave;
 }
-/* The hero poster is in the server HTML and visible at desktop width. At phone width the stage swaps to its compact design when it is measured, and that swap would shift the layout, so there it appears once measured. */
-@container (max-width: 559px) {
-  .ld-shape-hero:not([data-ready]) {
-    opacity: 0;
-  }
+::view-transition-new(root) {
+	animation: 320ms cubic-bezier(0.16, 1, 0.3, 1) 170ms both ld-enter;
 }
-@media (prefers-reduced-motion: no-preference) {
-  @container (max-width: 559px) {
-    .ld-shape-hero {
-      transition: opacity 0.2s ease;
-    }
-  }
+/* Difference keeps the words readable while the dot passes over them. */
+::view-transition-group(message) {
+	mix-blend-mode: difference;
+	animation-duration: 460ms;
+	animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
-.ld-shape-card {
-  aspect-ratio: 358 / 340;
+/* The dot keeps its shape while it travels, and turns into what waits at the other end only once it is close. */
+::view-transition-old(message),
+::view-transition-new(message) {
+	height: 100%;
+	object-fit: contain;
+	animation-duration: 200ms;
+	animation-delay: 200ms;
+	animation-timing-function: linear;
 }
-@container (min-width: 520px) {
-  .ld-shape-card {
-    aspect-ratio: 520 / 340;
-  }
+@keyframes ld-join {
+	from {
+		scale: 0;
+	}
 }
-@container (min-width: 560px) {
-  .ld-shape-hero {
-    aspect-ratio: 720 / 340;
-  }
+@keyframes ld-carry {
+	from {
+		translate: 0 -100%;
+	}
+}
+@keyframes ld-route {
+	0%,
+	10% {
+		transform: translate(calc(var(--x) * 0%), calc(var(--y) * 0%));
+	}
+	28%,
+	38% {
+		transform: translate(calc(var(--x) * 33.3333%), calc(var(--y) * 33.3333%));
+	}
+	58%,
+	68% {
+		transform: translate(calc(var(--x) * 66.6667%), calc(var(--y) * 66.6667%));
+	}
+	88%,
+	100% {
+		transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
+	}
+}
+@keyframes ld-route-3 {
+	0%,
+	12% {
+		transform: translate(calc(var(--x) * 0%), calc(var(--y) * 0%));
+	}
+	43%,
+	57% {
+		transform: translate(calc(var(--x) * 50%), calc(var(--y) * 50%));
+	}
+	86%,
+	100% {
+		transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
+	}
+}
+@keyframes ld-send {
+	from {
+		transform: translateX(0);
+	}
+}
+@keyframes ld-leave {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes ld-enter {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes ld-rise {
+	from {
+		transform: translateY(var(--rise)) scale(0.8);
+	}
+}
+@keyframes ld-halt {
+	from {
+		background: var(--foreground);
+		transform: translateX(-40vw);
+	}
+	85% {
+		background: var(--foreground);
+		transform: none;
+	}
+	to {
+		background: transparent;
+		transform: none;
+	}
+}
+@keyframes ld-bump {
+	40% {
+		transform: translateX(-0.875rem);
+	}
+}
+@keyframes ld-arrive {
+	from {
+		opacity: 0;
+		transform: translateX(-1.25rem);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
 }

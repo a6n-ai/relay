@@ -1,6 +1,6 @@
 ---
 title: Support
-description: How to get help with Relay and what to send us.
+description: How to get help with Relay, and what to send us so we can find your message.
 ---
 
 Email [support@a6n.ai](mailto:support@a6n.ai). Questions about access or limits go to the same address, or to [sales@a6n.ai](mailto:sales@a6n.ai).
