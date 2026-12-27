@@ -4,7 +4,7 @@ import { clientFor } from "../do/client";
 import { domainStateOf, endsWith, releasableFlag, sesRead, type DomainStatus } from "../core/sending-domain";
 import { dnsHost } from "../core/dns";
 import { describeError } from "../core/log";
-import type { BounceState, DomainRecord } from "../shared/domains";
+import type { BounceDomain, BounceState, DomainRecord } from "../shared/domains";
 import { recordsWithStatus } from "./domain-records";
 import { releasePendingRow } from "./domain-state";
 import { refreshWorkspaceLimits } from "./limits";
@@ -72,6 +72,13 @@ export async function listDomainChoices(env: Env, p: Principal) {
     .orderBy(asc(sendingDomain.createdAt));
 }
 
+const BOUNCE_STATUS: Record<NonNullable<SesIdentity["mailFrom"]>["status"], BounceDomain["status"]> = {
+  SUCCESS: "on",
+  PENDING: "waiting",
+  TEMPORARY_FAILURE: "waiting",
+  FAILED: "failed",
+};
+
 // From the database only: the list never waits for the mail provider or DNS.
 export async function listDomains(env: Env, p: Principal) {
   const { id, domain, sesRegion, status, dkimStatus, protected: isProtected, createdAt } = getTableColumns(sendingDomain);
@@ -101,7 +108,7 @@ export async function openDomain(env: Env, p: Principal, id: string) {
   const identity = await sesRead.logAndAssumeUnknown(env, row.sesRegion, row.domain, id);
   const [records, host] = await Promise.all([recordsWithStatus(env, row, identity), dnsHost(env, row.domain)]);
   const { domain, sesRegion, status, protected: isProtected, releasable, createdAt, verifiedAt } = row;
-  const bounce = identity?.mailFrom ? { domain: identity.mailFrom.domain, on: identity.mailFrom.status === "SUCCESS" } : null;
+  const bounce = identity?.mailFrom ? { domain: identity.mailFrom.domain, status: BOUNCE_STATUS[identity.mailFrom.status] } : null;
   return { id, domain, sesRegion, status, protected: isProtected, releasable, createdAt, verifiedAt, records, host, bounce };
 }
 
@@ -170,7 +177,7 @@ export async function addDomain(env: Env, p: Principal, input: { domain: string;
     await setBounceDomain(env, p, row.id, input.bounceName);
     return row;
   } catch (err) {
-    // The domain is added and can send; only its bounce address is still to be set.
+    // The domain is added and can send; only its bounce domain is still to be set.
     console.error("bounce domain not set while adding", row.id, describeError(err));
     return { ...row, bounceRefused: true };
   }

@@ -33,7 +33,7 @@ export const ERRORS = {
   "already has access": { status: 409, copy: "That person or team already has access to this address." },
   "invalid bounce name": { status: 400, copy: "Use letters, numbers and hyphens only, like send." },
   "bounce name taken": { status: 409, copy: "That name already sends mail as its own domain. Choose another." },
-  "bounce refused": { status: 503, copy: "Could not set the bounce address. Mail still goes out." },
+  "bounce refused": { status: 503, copy: "Could not set the bounce domain. Mail still goes out." },
   "domain claimed": { status: 409, copy: "That domain is already used by another workspace." },
   "domain registered": { status: 409, copy: "That domain is already registered and cannot be added here." },
   "domain not verified": { status: 409, copy: "Verify the domain's DNS records before using it for a mailbox address." },

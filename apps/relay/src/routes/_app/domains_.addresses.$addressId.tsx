@@ -39,10 +39,10 @@ export const Route = createFileRoute("/_app/domains_/addresses/$addressId")({
     const [domains, addresses, apps] = await Promise.all([fetchDomainChoices(), fetchAddresses(), fetchApps()]);
     if (!domains || !addresses) return null;
     const address = addresses.find((a) => a.id === params.addressId);
-    if (!address) return { address: null, access: null, apps: [], domainStatus: null };
+    if (!address) return { address: null, access: null, apps: [], domain: null };
     const access = address.kind === "sender" ? null : await fetchAddressAccess({ data: { addressId: address.id } });
-    const domainStatus = domains.find((d) => d.domain === address.email.split("@")[1])?.status ?? null;
-    return { address, access, apps: apps ?? [], domainStatus };
+    const domain = domains.find((d) => d.domain === address.email.split("@")[1]) ?? null;
+    return { address, access, apps: apps ?? [], domain };
   },
   pendingComponent: () => <ListSkeleton description="Settings for this address." crumbs={[{ label: "Domains", to: "/domains" }, { label: "Address" }]} columns={2} />,
   component: AddressPage,
@@ -66,7 +66,13 @@ function AddressPage() {
   if (!data.address) {
     return <PageDenied crumbs={crumbs} reason="not-found" />;
   }
-  const { address, access, apps, domainStatus } = data;
+  const { address, access, apps, domain } = data;
+  const ofDomain: Crumb[] = domain
+    ? [
+        { label: domain.domain, to: "/domains/$domainId", params: { domainId: domain.id } },
+        { label: "Addresses", to: "/domains/$domainId", params: { domainId: domain.id }, search: { tab: "addresses" } },
+      ]
+    : [];
   const appLabel = apps.find((a) => a.id === address.appId)?.name ?? address.appName;
   const kindHint = KINDS.find((k) => k.value === address.kind)?.hint ?? "";
 
@@ -78,7 +84,8 @@ function AddressPage() {
     await removeAddressFn({ data: { id: address.id } });
     leaving.current = true;
     toast.success("Address removed", { description: address.email });
-    await navigate({ to: "/domains", search: { q: undefined, status: undefined } });
+    if (domain) await navigate({ to: "/domains/$domainId", params: { domainId: domain.id }, search: { tab: "addresses" } });
+    else await navigate({ to: "/domains", search: { q: undefined, status: undefined } });
   }
 
   const granted = new Set((access?.grants ?? []).map((g) => `${g.kind}:${g.targetId}`));
@@ -89,11 +96,11 @@ function AddressPage() {
 
   return (
     <>
-      <PageHeader crumbs={[{ label: "Domains", to: "/domains" }, { label: address.email }]} description="Settings for this address." />
+      <PageHeader crumbs={[{ label: "Domains", to: "/domains" }, ...ofDomain, { label: address.email }]} description="Settings for this address." />
       <FormPanel>
         <DescriptionList columns={2}>
           <Description title="Address" content={<TextWithCopyButton textToCopy={address.email} textLabel="address" className="font-mono" />} />
-          <Description title="Domain status" content={domainStatus ? <StatusBadge status={domainStatus} /> : null} />
+          <Description title="Domain status" content={domain ? <StatusBadge status={domain.status} /> : null} />
           <Description title="App" content={<Fact value={appLabel} note={address.kind === "personal" ? "A personal mailbox stays in its app." : undefined} />} />
           <Description title="Mail kind" content={<Fact value={KIND_LABEL[address.kind] ?? address.kind} note={`${kindHint} Remove the address and add it again to change it.`.trim()} />} />
         </DescriptionList>

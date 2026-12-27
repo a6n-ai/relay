@@ -8,7 +8,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { AddressList } from "../../components/domains/address-list";
-import { BounceAddressForm } from "../../components/domains/bounce-address-form";
+import { BounceDomainForm, BounceDomainStatus } from "../../components/domains/bounce-domain";
 import { RecordsTable } from "../../components/domains/dns-records";
 import { DomainSettings } from "../../components/domains/domain-settings";
 import { SetupStep, SetupSteps } from "../../components/domains/setup-steps";
@@ -135,10 +135,11 @@ function DomainPage() {
     );
   }
   const facts = (
-    <DescriptionList columns={3}>
+    <DescriptionList columns={2}>
       <Description title="Added" content={formatWhen(d.createdAt)} />
       <Description title="DNS provider" content={d.host?.provider ?? "Not found"} />
       <Description title="Sending region" content={d.sesRegion} />
+      <Description title="Bounce domain" content={<BounceDomainStatus bounce={d.bounce} recordsFound={!spfMissing} canChange={canWrite} />} />
     </DescriptionList>
   );
   const tables = (
@@ -207,7 +208,7 @@ function DomainPage() {
             <SetupStep state="next" title="Ready to send" description={`You can send from ${d.domain} once the DKIM records are verified.`} />
           </SetupSteps>
         )}
-        {canWrite ? <BounceAddressForm key={d.bounce?.domain ?? ""} domainId={domainId} domain={d.domain} bounce={d.bounce} suggested={spf[0]?.name} /> : null}
+        {canWrite ? <BounceDomainForm key={d.bounce?.domain ?? ""} domainId={domainId} domain={d.domain} bounce={d.bounce} recordsFound={!spfMissing} suggested={spf[0]?.name} /> : null}
       </FormPanel>
     </>
   );

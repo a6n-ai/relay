@@ -567,6 +567,7 @@ describe("the bounce domain", { timeout: 60_000 }, () => {
     const d = await domainWith("bounce-late.test", { ...live, mailFrom: { domain: "send.bounce-late.test", status: "FAILED", rejectsWithoutMx: false } });
     expect(await d.check()).toMatchObject({ bounces: "missing" });
     expect(await d.mailFrom()).toMatchObject({ status: "FAILED" });
+    expect((await d.open()).bounce).toEqual({ domain: "send.bounce-late.test", status: "failed" });
     publish("send.bounce-late.test");
     expect(await d.check()).toMatchObject({ bounces: "waiting" });
     expect(await d.mailFrom()).toMatchObject({ status: "PENDING" });
@@ -594,9 +595,9 @@ describe("the bounce domain", { timeout: 60_000 }, () => {
 
   it("can be named by hand, before its records exist and in place of another", async () => {
     const d = await domainWith("bounce-pick.test", live);
-    expect((await d.open()).bounce).toEqual({ domain: "send.bounce-pick.test", on: false });
+    expect((await d.open()).bounce).toEqual({ domain: "send.bounce-pick.test", status: "waiting" });
     await d.set(" Bounces ");
-    expect((await d.open()).bounce).toEqual({ domain: "bounces.bounce-pick.test", on: false });
+    expect((await d.open()).bounce).toEqual({ domain: "bounces.bounce-pick.test", status: "waiting" });
     expect((await d.spf()).map((r) => [r.name, r.status])).toEqual([
       ["bounces.bounce-pick.test", "missing"],
       ["bounces.bounce-pick.test", "missing"],

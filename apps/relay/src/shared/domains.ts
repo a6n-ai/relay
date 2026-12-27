@@ -7,3 +7,6 @@ export type DomainRecord = DnsRecord & { status: RecordStatus };
 
 /** What a check did about bounces. "refused": the records are there, but the mail provider would not switch them on. */
 export type BounceState = "on" | "waiting" | "missing" | "refused";
+
+/** Where undelivered mail returns. "failed": the provider stopped looking for its records. */
+export type BounceDomain = { domain: string; status: "on" | "waiting" | "failed" };

@@ -154,10 +154,12 @@ export function AppShell({ shell, find, children }: { shell: Shell; find?: React
   const grants = shell.active?.grants ?? [];
   const groups = visibleNav(grants, shell.platformAdmin, shell.active !== null, pageOf);
   const active = activeNav(pathname, search as Record<string, unknown>);
-  const section = shell.active ? sectionTabs(grants, pathname, search as Record<string, unknown>, pageOf, shell.platformAdmin) : null;
-  const openDomain = useMatch({ from: "/_app/domains_/$domainId", shouldThrow: false, select: (m) => m.loaderData && "domain" in m.loaderData && m.loaderData.domain.domain });
-  const addingTo = useMatch({ from: "/_app/domains_/addresses/new", shouldThrow: false, select: (m) => m.loaderData?.domains.find((d) => d.id === m.search.domainId)?.domain });
-  const domain = openDomain || addingTo;
+  const openDomain = useMatch({ from: "/_app/domains_/$domainId", shouldThrow: false, select: (m) => (m.loaderData && "domain" in m.loaderData ? m.loaderData.domain : undefined) });
+  const addingTo = useMatch({ from: "/_app/domains_/addresses/new", shouldThrow: false, select: (m) => m.loaderData?.domains.find((d) => d.id === m.search.domainId) });
+  const addressOf = useMatch({ from: "/_app/domains_/addresses/$addressId", shouldThrow: false, select: (m) => m.loaderData?.domain });
+  // While an address loads, the domain page it was opened from is still the match, so the sidebar does not jump.
+  const domain = openDomain || addingTo || addressOf;
+  const section = shell.active ? sectionTabs(grants, pathname, search as Record<string, unknown>, pageOf, shell.platformAdmin, domain?.id) : null;
   const appName = shell.apps.find((a) => a.id === section?.tabs[0].params?.appId)?.name;
   return (
     <SidebarProvider>
@@ -169,7 +171,7 @@ export function AppShell({ shell, find, children }: { shell: Shell; find?: React
         </SidebarHeader>
         <SidebarContent className="overflow-x-hidden">
           {section ? (
-            <Drill section={section} title={section.title ?? (section.back === "/domains" ? domain || "Domain" : (appName ?? "App"))} />
+            <Drill section={section} title={section.title ?? (section.back === "/domains" ? (domain?.domain ?? "Domain") : (appName ?? "App"))} />
           ) : (
             <Groups groups={groups} active={active} />
           )}
