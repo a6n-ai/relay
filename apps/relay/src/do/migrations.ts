@@ -505,6 +505,43 @@ CREATE TABLE app_page (
 ALTER TABLE campaign ADD COLUMN topic_id TEXT;
 ALTER TABLE automation ADD COLUMN topic_id TEXT;
 ALTER TABLE message ADD COLUMN topic_id TEXT;`,
+// One person per workspace. List members point at a contact in place of holding an address and a name, and customer labels move onto it.
+// Members keep their ids, sources and dates. A person named differently in two lists keeps the newest name.
+`CREATE TABLE contact (
+  id TEXT PRIMARY KEY NOT NULL, email TEXT, phone TEXT, first_name TEXT, last_name TEXT,
+  section TEXT, tags TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+  CONSTRAINT contact_email_lower CHECK (email = lower(trim(email))),
+  CONSTRAINT contact_phone_shape CHECK (phone GLOB '+[1-9]*')
+);
+CREATE UNIQUE INDEX contact_email ON contact (email);
+CREATE UNIQUE INDEX contact_phone ON contact (phone);
+INSERT INTO contact (id, email, first_name, last_name, created_at, updated_at)
+  SELECT 'con_' || hex(randomblob(6)), email, NULLIF(first_name, ''), NULLIF(last_name, ''), first_at, first_at FROM (
+    SELECT email, first_name, last_name, MIN(created_at) OVER (PARTITION BY email) AS first_at,
+      ROW_NUMBER() OVER (
+        PARTITION BY email
+        ORDER BY (COALESCE(first_name, '') = '' AND COALESCE(last_name, '') = ''), created_at DESC, id DESC
+      ) AS place
+    FROM contact_list_member
+  ) WHERE place = 1;
+INSERT INTO contact (id, email, created_at, updated_at)
+  SELECT 'con_' || hex(randomblob(6)), lower(trim(email)), MIN(updated_at), MIN(updated_at) FROM customer_label WHERE true
+  GROUP BY lower(trim(email)) ON CONFLICT (email) DO NOTHING;
+UPDATE contact SET section = l.section, tags = l.tags FROM customer_label l WHERE contact.email = lower(trim(l.email));
+CREATE TABLE contact_list_member_next (
+  id TEXT PRIMARY KEY NOT NULL, list_id TEXT NOT NULL, app_id TEXT NOT NULL, contact_id TEXT NOT NULL,
+  source TEXT NOT NULL, consent_at INTEGER NOT NULL, whatsapp_consent_at INTEGER, created_at INTEGER NOT NULL,
+  CONSTRAINT member_source CHECK (source IN ('manual', 'import'))
+);
+INSERT INTO contact_list_member_next (id, list_id, app_id, contact_id, source, consent_at, created_at)
+  SELECT m.id, m.list_id, m.app_id, c.id, m.source, m.consent_at, m.created_at
+  FROM contact_list_member m LEFT JOIN contact c ON c.email = m.email;
+DROP TABLE contact_list_member;
+ALTER TABLE contact_list_member_next RENAME TO contact_list_member;
+CREATE UNIQUE INDEX contact_list_member_list_contact ON contact_list_member (list_id, contact_id);
+CREATE INDEX contact_list_member_list_created ON contact_list_member (list_id, created_at, id);
+CREATE INDEX contact_list_member_contact ON contact_list_member (contact_id);
+DROP TABLE customer_label;`,
 WHATSAPP,
 ];
 

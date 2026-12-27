@@ -1,3 +1,4 @@
+import { ensureContact } from "./contacts";
 import { PAGE_SIZE } from "../shared/limits";
 import { cleanSection, cleanTags } from "./campaigns";
 import type { CustomerEntryView, CustomerRowView } from "../shared/views";
@@ -53,7 +54,7 @@ export function listCustomerRows(
                 COALESCE(SUM(campaign_id IS NOT NULL), 0) AS campaignCount
          FROM message WHERE ${where.join(" AND ")} ${notIn(exceptInbound)}
          GROUP BY ${COUNTERPART}
-       ) g LEFT JOIN customer_label l ON l.email = g.email
+       ) g LEFT JOIN contact l ON l.email = g.email
        ${labelWhere.length ? `WHERE ${labelWhere.join(" AND ")}` : ""}
        ORDER BY g.lastAt DESC, g.email DESC LIMIT ? OFFSET ?`,
       ...bindings,
@@ -64,8 +65,8 @@ export function listCustomerRows(
     .toArray();
   const page = fetched.slice(0, PAGE_SIZE).map((r) => ({ ...r, tags: r.tags ? (JSON.parse(r.tags) as string[]) : [] }));
   const labels = {
-    sections: sql.exec<{ section: string }>("SELECT DISTINCT section FROM customer_label WHERE section IS NOT NULL ORDER BY section").toArray().map((r) => r.section),
-    tags: sql.exec<{ value: string }>("SELECT DISTINCT j.value AS value FROM customer_label l, json_each(l.tags) j ORDER BY j.value").toArray().map((r) => r.value),
+    sections: sql.exec<{ section: string }>("SELECT DISTINCT section FROM contact WHERE section IS NOT NULL ORDER BY section").toArray().map((r) => r.section),
+    tags: sql.exec<{ value: string }>("SELECT DISTINCT j.value AS value FROM contact l, json_each(l.tags) j ORDER BY j.value").toArray().map((r) => r.value),
   };
   return { rows: page, nextCursor: fetched.length > PAGE_SIZE ? String(offset + PAGE_SIZE) : null, labels };
 }
@@ -73,13 +74,8 @@ export function listCustomerRows(
 export function setCustomerLabelRow(sql: SqlStorage, email: string, input: { section: string | null; tags: string[] }, now: number): { section: string | null; tags: string[] } {
   const section = cleanSection(input.section);
   const tags = cleanTags(input.tags);
-  if (section === null && tags.length === 0) sql.exec("DELETE FROM customer_label WHERE email = ?", email);
-  else
-    sql.exec(
-      `INSERT INTO customer_label (email, section, tags, updated_at) VALUES (?, ?, ?, ?)
-       ON CONFLICT (email) DO UPDATE SET section = excluded.section, tags = excluded.tags, updated_at = excluded.updated_at`,
-      email, section, JSON.stringify(tags), now,
-    );
+  if (section !== null || tags.length > 0) ensureContact(sql, email, {}, now);
+  sql.exec("UPDATE contact SET section = ?, tags = ?, updated_at = ? WHERE email = ?", section, JSON.stringify(tags), now, email);
   return { section, tags };
 }
 
@@ -133,6 +129,6 @@ export function customerTimelineRows(sql: SqlStorage, email: string, exceptInbou
     section: r.section,
     tags: r.tags ? (JSON.parse(r.tags) as string[]) : [],
   }));
-  const label = sql.exec<{ section: string | null; tags: string }>("SELECT section, tags FROM customer_label WHERE email = ?", email).toArray()[0];
+  const label = sql.exec<{ section: string | null; tags: string }>("SELECT section, tags FROM contact WHERE email = ?", email).toArray()[0];
   return { entries, name, section: label?.section ?? null, tags: label ? (JSON.parse(label.tags) as string[]) : [] };
 }

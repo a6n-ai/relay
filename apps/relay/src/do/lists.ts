@@ -1,4 +1,5 @@
 import { newId } from "../shared/ids";
+import { ensureContact } from "./contacts";
 import { keysetBefore, keysetSlice, parseCursor } from "../core/cursor";
 import { type ConsentSource, type ListView, type MemberView } from "../shared/views";
 import type { MemberInput } from "../shared/schemas";
@@ -108,9 +109,9 @@ export function listMemberRows(
   const keyset = after ? keysetBefore(after, "m.created_at", "m.id") : null;
   const fetched = sql
     .exec<MemberRow>(
-      `SELECT m.id, m.email, m.first_name AS firstName, m.last_name AS lastName, m.source,
+      `SELECT m.id, c.email, c.first_name AS firstName, c.last_name AS lastName, m.source,
               m.consent_at AS consentAt, m.created_at AS createdAt
-       FROM contact_list_member m
+       FROM contact_list_member m JOIN contact c ON c.id = m.contact_id
        WHERE m.list_id = ? ${keyset ? `AND ${keyset.sql}` : ""}
        ORDER BY m.created_at DESC, m.id DESC LIMIT ?`,
       listId,
@@ -134,24 +135,23 @@ export function listMemberRows(
   return { rows, nextCursor };
 }
 
-// Keyset on email, so a resumed export never repeats or skips an address.
+// Keyset on the contact, which a list holds once, so a resumed export never repeats or skips a person.
 export function exportMemberRows(
   sql: SqlStorage,
   listId: string,
   isSuppressed: (email: string) => boolean,
-  afterEmail: string | null,
+  afterContact: string | null,
 ): { rows: MemberView[]; next: string | null } | null {
   if (sql.exec("SELECT id FROM contact_list WHERE id = ?", listId).toArray().length === 0) return null;
   const fetched = sql
-    .exec<MemberRow>(
-      `SELECT m.id, m.email, m.first_name AS firstName, m.last_name AS lastName, m.source,
-              m.consent_at AS consentAt, m.created_at AS createdAt
-       FROM contact_list_member m
-       WHERE m.list_id = ? AND (? IS NULL OR m.email > ?)
-       ORDER BY m.email LIMIT ?`,
+    .exec<MemberRow & { contactId: string }>(
+      `SELECT m.id, c.email, c.first_name AS firstName, c.last_name AS lastName, m.source,
+              m.consent_at AS consentAt, m.created_at AS createdAt, m.contact_id AS contactId
+       FROM contact_list_member m JOIN contact c ON c.id = m.contact_id
+       WHERE m.list_id = ? AND m.contact_id > ?
+       ORDER BY m.contact_id LIMIT ?`,
       listId,
-      afterEmail,
-      afterEmail,
+      afterContact ?? "",
       EXPORT_PAGE + 1,
     )
     .toArray();
@@ -168,7 +168,7 @@ export function exportMemberRows(
     optedOut: optedOut.get(r.email) ?? [],
     createdAt: r.createdAt,
   }));
-  return { rows, next: fetched.length > EXPORT_PAGE ? page[page.length - 1]!.email : null };
+  return { rows, next: fetched.length > EXPORT_PAGE ? page[page.length - 1]!.contactId : null };
 }
 
 export function addMemberRow(
@@ -181,18 +181,21 @@ export function addMemberRow(
   if (!list) throw new RelayError("not found");
   const email = input.email.trim().toLowerCase();
   if (isSuppressed(email)) throw new RelayError("address suppressed");
-  if (sql.exec("SELECT id FROM contact_list_member WHERE list_id = ? AND email = ?", listId, email).toArray().length > 0) return "existing";
+  return insertMember(sql, listId, list.app_id, email, input, "manual");
+}
+
+const isMember = (sql: SqlStorage, listId: string, email: string): boolean =>
+  sql
+    .exec("SELECT m.id FROM contact_list_member m JOIN contact c ON c.id = m.contact_id WHERE m.list_id = ? AND c.email = ?", listId, email)
+    .toArray().length > 0;
+
+// Someone already in the list is left as they are, name included.
+function insertMember(sql: SqlStorage, listId: string, appId: string, email: string, input: MemberInput, source: "manual" | "import"): "added" | "existing" {
+  if (isMember(sql, listId, email)) return "existing";
   const now = Date.now();
   sql.exec(
-    "INSERT INTO contact_list_member (id, list_id, app_id, email, first_name, last_name, source, consent_at, created_at) VALUES (?, ?, ?, ?, ?, ?, 'manual', ?, ?)",
-    newId("clm"),
-    listId,
-    list.app_id,
-    email,
-    input.firstName || null,
-    input.lastName || null,
-    input.consentAt ?? now,
-    now,
+    "INSERT INTO contact_list_member (id, list_id, app_id, contact_id, source, consent_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    newId("clm"), listId, appId, ensureContact(sql, email, input, now), source, input.consentAt ?? now, now,
   );
   return "added";
 }
@@ -200,7 +203,6 @@ export function addMemberRow(
 export type ImportResult = { added: number; existing: number; suppressed: number };
 export const IMPORT_CHUNK = 100;
 
-// The unique index makes a repeat a no-op, so only a row that was inserted counts as added.
 export function importMemberRow(
   sql: SqlStorage,
   listId: string,
@@ -210,30 +212,18 @@ export function importMemberRow(
 ): keyof ImportResult {
   const email = input.email.trim().toLowerCase();
   if (isSuppressed(email)) return "suppressed";
-  const now = Date.now();
-  const inserted = sql
-    .exec(
-      "INSERT INTO contact_list_member (id, list_id, app_id, email, first_name, last_name, source, consent_at, created_at) VALUES (?, ?, ?, ?, ?, ?, 'import', ?, ?) ON CONFLICT (list_id, email) DO NOTHING RETURNING id",
-      newId("clm"),
-      listId,
-      appId,
-      email,
-      input.firstName || null,
-      input.lastName || null,
-      input.consentAt ?? now,
-      now,
-    )
-    .toArray();
-  return inserted.length > 0 ? "added" : "existing";
+  return insertMember(sql, listId, appId, email, input, "import");
 }
 
+// Staff only: the name belongs to the contact, so it changes in every list the person is in.
 export function updateMemberRow(sql: SqlStorage, listId: string, memberId: string, input: { firstName: string; lastName: string }): boolean {
   return (
     sql
       .exec(
-        "UPDATE contact_list_member SET first_name = ?, last_name = ? WHERE id = ? AND list_id = ? RETURNING id",
+        "UPDATE contact SET first_name = ?, last_name = ?, updated_at = ? WHERE id = (SELECT contact_id FROM contact_list_member WHERE id = ? AND list_id = ?) RETURNING id",
         input.firstName || null,
         input.lastName || null,
+        Date.now(),
         memberId,
         listId,
       )

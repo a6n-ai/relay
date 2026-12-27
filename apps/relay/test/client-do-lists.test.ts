@@ -159,19 +159,19 @@ describe("member brand opt-outs and export pages", () => {
     expect(optedOut).toEqual({ "o@x.com": ["brand.com", "other.ca"], "p@x.com": [] });
   });
 
-  it("pages the export 1,000 at a time by email, and returns null for a missing list", async () => {
+  it("pages the export 1,000 at a time with nobody missed or repeated, and returns null for a missing list", async () => {
     const ws = "ws_list_export";
     const stub = stubFor(ws);
     const list = await stub.createList(ws, "app_1", { name: "L", consentSource: "purchase" });
     await stub.importMembers(ws, list.id, Array.from({ length: 2050 }, (_, i) => ({ email: `e${String(i).padStart(4, "0")}@x.com` })));
     const first = await stub.exportMembers(ws, list.id, null);
     expect(first!.rows).toHaveLength(1000);
-    expect(first!.next).toBe(first!.rows[999]!.email);
     const second = await stub.exportMembers(ws, list.id, first!.next);
     expect(second!.rows).toHaveLength(1000);
     const third = await stub.exportMembers(ws, list.id, second!.next);
     expect(third!.rows).toHaveLength(50);
     expect(third!.next).toBeNull();
+    expect(new Set([first, second, third].flatMap((p) => p!.rows.map((r) => r.email))).size).toBe(2050);
     expect(await stub.exportMembers(ws, "ctl_missing", null)).toBeNull();
   });
 });

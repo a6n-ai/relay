@@ -279,8 +279,9 @@ export async function runDueAutomationRows(
     // Checked before any send: a removed or lapsed contact is skipped, never mailed.
     const member = sql
       .exec<{ firstName: string | null; lastName: string | null; consentAt: number; consentSource: string }>(
-        `SELECT m.first_name AS firstName, m.last_name AS lastName, m.consent_at AS consentAt, l.consent_source AS consentSource
-         FROM contact_list_member m JOIN contact_list l ON l.id = m.list_id WHERE m.list_id = ? AND m.email = ?`,
+        `SELECT c.first_name AS firstName, c.last_name AS lastName, m.consent_at AS consentAt, l.consent_source AS consentSource
+         FROM contact_list_member m JOIN contact_list l ON l.id = m.list_id JOIN contact c ON c.id = m.contact_id
+         WHERE m.list_id = ? AND c.email = ?`,
         run.listId,
         run.email,
       )

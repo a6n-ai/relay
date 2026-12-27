@@ -11,6 +11,7 @@ import { securityDb } from "../src/db/security/client";
 import { app, member, user } from "../src/db/security/schema";
 import { clientFor } from "../src/do/client";
 import { migrate } from "../src/do/migrations";
+import { undoContacts } from "./undo-contacts";
 import { rebuildThreadSummaries, refreshThreadSummary, summaryDrift } from "../src/do/thread-summary";
 import { PAGE_SIZE } from "../src/shared/limits";
 import { listMessages } from "../src/services/inbox";
@@ -359,6 +360,7 @@ describe("thread grouping and backfill", () => {
       state.storage.kv.delete("mail_read_baseline");
       sql.exec("ALTER TABLE suppression DROP COLUMN app_id");
       sql.exec("ALTER TABLE webhook DROP COLUMN max_attempts");
+      undoContacts(sql);
       for (const table of ["topic", "topic_choice", "preference_undo", "app_page"]) sql.exec(`DROP TABLE ${table}`);
       for (const table of ["campaign", "automation", "message"]) sql.exec(`ALTER TABLE ${table} DROP COLUMN topic_id`);
       sql.exec("DROP TABLE template_version");
@@ -405,6 +407,7 @@ describe("thread grouping and backfill", () => {
       state.storage.kv.delete("mail_read_baseline");
       sql.exec("ALTER TABLE suppression DROP COLUMN app_id");
       sql.exec("ALTER TABLE webhook DROP COLUMN max_attempts");
+      undoContacts(sql);
       for (const table of ["topic", "topic_choice", "preference_undo", "app_page"]) sql.exec(`DROP TABLE ${table}`);
       for (const table of ["campaign", "automation", "message"]) sql.exec(`ALTER TABLE ${table} DROP COLUMN topic_id`);
       sql.exec("DROP TABLE template_version");

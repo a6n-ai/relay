@@ -255,25 +255,45 @@ export const contactList = sqliteTable(
   ],
 );
 
+// Relay's own copy of a person, one per workspace. Unsubscribes, blocks and topic choices stay keyed by address, so nothing done to a contact lifts one.
+export const contact = sqliteTable(
+  "contact",
+  {
+    id: text("id").primaryKey().$defaultFn(() => newId("con")),
+    email: text("email"),
+    phone: text("phone"),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
+    section: text("section"),
+    tags: text("tags").notNull().default("[]"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    check("contact_email_lower", sql`${t.email} = lower(trim(${t.email}))`),
+    check("contact_phone_shape", sql`${t.phone} GLOB '+[1-9]*'`),
+    uniqueIndex("contact_email").on(t.email),
+    uniqueIndex("contact_phone").on(t.phone),
+  ],
+);
+
 export const contactListMember = sqliteTable(
   "contact_list_member",
   {
     id: text("id").primaryKey().$defaultFn(() => newId("clm")),
     listId: text("list_id").notNull(),
     appId: text("app_id").notNull(),
-    email: text("email").notNull(),
-    firstName: text("first_name"),
-    lastName: text("last_name"),
+    contactId: text("contact_id").notNull(),
     source: text("source").notNull(),
     consentAt: integer("consent_at").notNull(),
+    whatsappConsentAt: integer("whatsapp_consent_at"),
     createdAt: integer("created_at").notNull(),
   },
   (t) => [
-    check("member_email_lower", sql`${t.email} = lower(trim(${t.email}))`),
     check("member_source", sql`${t.source} IN ('manual', 'import')`),
-    uniqueIndex("contact_list_member_list_email").on(t.listId, t.email),
+    uniqueIndex("contact_list_member_list_contact").on(t.listId, t.contactId),
     index("contact_list_member_list_created").on(t.listId, t.createdAt, t.id),
-    index("contact_list_member_email").on(t.email),
+    index("contact_list_member_contact").on(t.contactId),
   ],
 );
 
@@ -494,13 +514,6 @@ export const audienceHook = sqliteTable(
   },
   (t) => [check("audience_hook_kind", sql`${t.kind} IN ('https', 'binding')`)],
 );
-
-export const customerLabel = sqliteTable("customer_label", {
-  email: text("email").primaryKey(),
-  section: text("section"),
-  tags: text("tags").notNull().default("[]"),
-  updatedAt: integer("updated_at").notNull(),
-});
 
 export const waContact = sqliteTable(
   "wa_contact",
