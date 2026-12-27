@@ -453,6 +453,8 @@ function AdminPage(): ReactNode {
       <Sheet
         open={Boolean(selected)}
         modal={false}
+        // Popups opened in the panel follow it to the body. Inside the panel, Safari centres them on its width and drops their button text.
+        container={typeof document === "undefined" ? undefined : document.body}
         onOpenChange={(open) => {
           if (!open) void navigate({ search: (prev) => ({ ...prev, ws: undefined }) });
         }}
