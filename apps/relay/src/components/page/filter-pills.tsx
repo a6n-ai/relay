@@ -39,10 +39,16 @@ export function FilterPills<T extends string>({
       {more.length > 0 ? (
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={<Button variant="outline" aria-label={picked ? `${picked.label}, more views` : "More views"} className={cn(pill, picked ? chosen : "px-2")} />}
+            render={
+              <Button
+                variant="outline"
+                aria-label={picked ? `${picked.label}, more views` : "More views"}
+                className={cn(pill, picked ? chosen : "px-2")}
+                suffix={<ChevronDown className="size-4" aria-hidden />}
+              />
+            }
           >
             {picked?.label}
-            <ChevronDown className="size-4" aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-40">
             {more.map((p) => (
