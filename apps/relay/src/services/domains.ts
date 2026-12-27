@@ -8,6 +8,7 @@ import type { BounceState, DomainRecord } from "../shared/domains";
 import { recordsWithStatus } from "./domain-records";
 import { releasePendingRow } from "./domain-state";
 import { refreshWorkspaceLimits } from "./limits";
+import { joinTenant } from "./tenants";
 import { isSesRegion, SES_REGION_IDS } from "../shared/regions";
 import { type SesIdentity, sesIdentityApi } from "../core/ses-identity";
 import { getWorkspaceProfile, SELF_SERVE_DOMAIN_CAP } from "../core/workspace-profile";
@@ -159,6 +160,7 @@ export async function addDomain(env: Env, p: Principal, input: { domain: string;
     // Adopting an identity that already exists: read its real state now instead of waiting for Check now.
     await checkDomain(env, p, row.id);
   }
+  await joinTenant(env, p.workspaceId, { id: row.id, domain, sesRegion }, { start: true });
   await refreshWorkspaceLimits(env, p.workspaceId);
   if (input.bounceName === undefined) {
     if (!alreadyExists) await startBounces(env, { id: row.id, domain, sesRegion });
@@ -214,6 +216,8 @@ export async function checkDomain(env: Env, p: Principal, id: string): Promise<{
     .set({ status, dkimStatus, updatedAt: new Date(), ...(status === "verified" && !row.verifiedAt ? { verifiedAt: new Date() } : {}) })
     .where(eq(sendingDomain.id, id));
   if (status !== row.status) await refreshWorkspaceLimits(env, p.workspaceId);
+  // Tries again for a domain whose link failed when it was added.
+  await joinTenant(env, p.workspaceId, row, { start: false });
   return { status, dkimStatus, bounces: await turnOnBounces(env, row, identity) };
 }
 

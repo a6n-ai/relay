@@ -36,6 +36,7 @@ export type SesSendRequest = {
   headers?: { name: string; value: string }[];
   replyTo?: string | null;
   attachments?: SesAttachment[];
+  tenant?: string;
 };
 
 export type SesAttachment = { filename: string; contentType: string; bytes: Uint8Array };
@@ -66,6 +67,7 @@ export function sendEmailBody(req: SesSendRequest) {
     Destination: { ToAddresses: [req.to] },
     ...(req.replyTo ? { ReplyToAddresses: [req.replyTo] } : {}),
     ConfigurationSetName: configSetFor(req.region, req.stream),
+    ...(req.tenant ? { TenantName: req.tenant } : {}),
     ...(req.tags
       ? {
           EmailTags: [
@@ -108,7 +110,11 @@ export function sesClient(region: string, env: Env, fetchImpl?: typeof fetch): A
   return client;
 }
 
-export function sesTransport(env: Env, fetchImpl?: typeof fetch): SesTransport {
+// SES refuses the whole send when the domain or the configuration set is not linked to the tenant. Nothing went out.
+export const isTenantUnlinked = (err: unknown): boolean => err instanceof AwsError && /tenant not associated/i.test(err.message);
+
+// One send exactly as asked, with no fallback.
+export function strictSesTransport(env: Env, fetchImpl?: typeof fetch): SesTransport {
   if (env.SES_TRANSPORT === "memory") return memorySesTransport;
   return {
     async send(req) {
@@ -119,6 +125,23 @@ export function sesTransport(env: Env, fetchImpl?: typeof fetch): SesTransport {
       );
       if (!res?.MessageId) throw new Error("SES returned no MessageId");
       return { sesMessageId: res.MessageId };
+    },
+  };
+}
+
+export function sesTransport(env: Env, fetchImpl?: typeof fetch): SesTransport {
+  const strict = strictSesTransport(env, fetchImpl);
+  return {
+    async send(req) {
+      try {
+        return await strict.send(req);
+      } catch (err) {
+        // A domain whose link failed still sends, on the shared reputation, until its records are checked again.
+        // A paused tenant is a different error and is never sent around.
+        if (!req.tenant || !isTenantUnlinked(err)) throw err;
+        console.error("ses: domain not linked to its tenant, sent without it", req.tenant, req.from.split("@")[1], req.stream);
+        return strict.send({ ...req, tenant: undefined });
+      }
     },
   };
 }

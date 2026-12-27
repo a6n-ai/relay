@@ -23,7 +23,7 @@ import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { ResourceTable } from "../../components/page/resource-table";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { PageHeader } from "../../components/shell/page-header";
-import { fetchDeadLetters, fetchWorkspaceHealth, fetchWorkspaces, joinWorkspaceFn, rebuildMailListFn, setHealthOverrideFn, setWorkspaceDailyQuotaFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
+import { fetchDeadLetters, fetchWorkspaceHealth, fetchWorkspaces, joinWorkspaceFn, rebuildMailListFn, setHealthOverrideFn, setSendingPausedFn, setSeparateReputationFn, setWorkspaceDailyQuotaFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
 import { formatStorage } from "../../shared/bytes";
 import { SES_REGIONS } from "../../shared/regions";
 import { formatDate, formatWhen } from "../../components/lib/format-date";
@@ -110,7 +110,7 @@ function StatusCell({ w }: { w: Workspace }) {
       )}
     </div>
   ) : (
-    <StatusBadge status="active" />
+    <StatusBadge status={w.sendingPaused ? "paused" : "active"} />
   );
 }
 
@@ -256,6 +256,49 @@ function SendingHealthCard({ w, confirm }: { w: Workspace; confirm: Confirm }) {
   );
 }
 
+// A workspace with its own reputation cannot hurt the others by sending badly. New workspaces start with one.
+function ReputationCard({ w, confirm }: { w: Workspace; confirm: Confirm }) {
+  const on = !w.separateReputation;
+  const label = on ? "Separate reputation" : "Share reputation";
+  return (
+    <SettingsCard
+      title="Sending reputation"
+      description={on ? "Shared with other workspaces in the same region, so their mistakes can affect it." : "Its own. Other workspaces can't hurt it, and it can't hurt them."}
+      action={
+        <ConfirmDialog
+          trigger={label}
+          title={on ? `Give ${w.name} its own reputation?` : `Share one reputation for ${w.name}?`}
+          description={on ? "Relay sends test emails first and changes nothing if one fails." : "Its email goes out on the shared reputation again."}
+          confirmLabel={label}
+          destructive={false}
+          onConfirm={() => confirm(() => setSeparateReputationFn({ data: { workspaceId: w.id, on } }), on ? "Reputation separated" : "Reputation shared")}
+        />
+      }
+    />
+  );
+}
+
+function PauseCard({ w, confirm }: { w: Workspace; confirm: Confirm }) {
+  const pause = !w.sendingPaused;
+  const label = pause ? "Pause sending" : "Resume sending";
+  return (
+    <SettingsCard
+      title="Sending"
+      description={pause ? "Pausing stops all of its email. People keep the console, and mail still arrives." : "All email from this workspace is paused."}
+      action={
+        <ConfirmDialog
+          trigger={label}
+          title={pause ? `Pause all email from ${w.name}?` : `Resume email from ${w.name}?`}
+          description={pause ? "Sign-in codes and receipts stop too. Email already waiting to go out fails and is not sent later." : "It can send again. Paused campaigns stay paused until someone resumes them."}
+          confirmLabel={label}
+          destructive={pause}
+          onConfirm={() => confirm(() => setSendingPausedFn({ data: { workspaceId: w.id, paused: pause } }), pause ? "Sending paused" : "Sending resumed")}
+        />
+      }
+    />
+  );
+}
+
 // Super admins open a workspace as a member its people can see, so joining is a step of its own.
 function AccessCard({ w, confirm }: { w: Workspace; confirm: Confirm }) {
   const { shell } = Route.useRouteContext();
@@ -294,6 +337,8 @@ function ManageSheet({ w, run, confirm, refresh }: { w: Workspace; run: Run; con
       <AccessCard w={w} confirm={confirm} />
       <LimitsCard w={w} refresh={refresh} />
       <SendingHealthCard w={w} confirm={confirm} />
+      <ReputationCard w={w} confirm={confirm} />
+      <PauseCard w={w} confirm={confirm} />
       <SettingsCard title="Personal mailboxes">
         <div className="flex items-center justify-between gap-3">
           <label htmlFor={`personal-${w.id}`} className="text-sm">Owners and admins can read personal mailboxes</label>

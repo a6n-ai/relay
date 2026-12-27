@@ -32,7 +32,7 @@ import { CHUNK_SIZE, ENQUEUE_BATCH } from "../core/campaign-run";
 import { contactValues, fillUnsubscribe, hasMergeToken, MERGE_SAMPLES, renderMerge, type MergeData } from "../shared/merge";
 import { sesSendRate } from "../core/send-rate";
 import type { SesAttachment, SesSendRequest } from "../core/ses";
-import { LIMITS_KEY, LIMITS_TTL_MS, loadWorkspaceLimits, SENDER_RETRY_MS, type WorkspaceLimits } from "../core/limits";
+import { LIMITS_KEY, LIMITS_TTL_MS, loadWorkspaceLimits, SENDER_RETRY_MS, sendingStop, type WorkspaceLimits } from "../core/limits";
 import { resolvedSendSchema, type MemberInput, type ResolvedSendInput } from "../shared/schemas";
 import type { SesEventJob } from "../core/ses-events";
 import { listUnsubscribeHeaders, unsubscribeToken, unsubscribeUrl } from "../core/unsubscribe";
@@ -99,7 +99,7 @@ import { createAutomationRow, deleteAutomationRow, earliestDue, enrolAutomations
 import { RelayError, codeOf, fail } from "../shared/errors";
 import { type DeliveryView, type CampaignStats, type AudiencePreview, type CampaignView, type ListView, type MemberView, type TemplateView, type AutomationView, type BlockSummary, type BlockImportRow } from "../shared/views";
 import { MESSAGE_BOUNCED, MESSAGE_COMPLAINED, type Stream, type SuppressionReason } from "../shared/mail";
-import { DAY_MS, isSuspended, WEBHOOK_ATTEMPTS_DEFAULT, webhookRetryDelaySeconds } from "../shared/limits";
+import { DAY_MS, WEBHOOK_ATTEMPTS_DEFAULT, webhookRetryDelaySeconds } from "../shared/limits";
 
 // failed: indexes into the input whose transaction threw. They rolled back alone and must be retried.
 type SesEventResult = {
@@ -207,7 +207,8 @@ export class ClientDO extends DurableObject<Env> {
 
   private async create(workspaceId: string, data: ResolvedSendInput, reply?: ReplyExtra): Promise<SendResult> {
     const limits = await this.limitsOrThrow(workspaceId, { forSender: data.from });
-    if (isSuspended(limits.status)) throw new RelayError("workspace_suspended");
+    const stopped = sendingStop(limits);
+    if (stopped) throw new RelayError(stopped);
     const sender = limits.senders[data.from];
     // An address belongs to one app: another app's key in the same workspace may not send from it.
     if (!sender || sender.appId !== data.appId) throw new RelayError("sender_not_verified");
@@ -1229,9 +1230,10 @@ export class ClientDO extends DurableObject<Env> {
         bumpCampaign(this.ctx.storage.sql, row.campaignId, { queued: -1, suppressed: 1 });
         return { kind: "suppressed", htmlKey: row.htmlKey };
       }
-      // A suspension or a revoked sender can land while the row waits in the queue; the message fails, it is not held.
-      if (isSuspended(limits.status) || limits.senders[row.fromEmail ?? ""]?.appId !== row.appId) {
-        this.failMessage(messageId, isSuspended(limits.status) ? "workspace_suspended" : "sender_not_verified", now, { htmlKey: null });
+      // A suspension, a pause or a revoked sender can land while the row waits in the queue; the message fails, it is not held.
+      const refusal = sendingStop(limits) ?? (limits.senders[row.fromEmail ?? ""]?.appId !== row.appId ? "sender_not_verified" : null);
+      if (refusal) {
+        this.failMessage(messageId, refusal, now, { htmlKey: null });
         return { kind: "refused", htmlKey: row.htmlKey };
       }
       const held = row.stream === "marketing" ? this.healthBlock(row.campaignId, now) : null;
@@ -1305,6 +1307,7 @@ export class ClientDO extends DurableObject<Env> {
       attempt,
       request: {
         region,
+        tenant: limits.tenants?.[region],
         stream: row.stream as Stream,
         from: row.fromEmail ?? "",
         fromName: row.fromName,
@@ -2239,8 +2242,9 @@ export class ClientDO extends DurableObject<Env> {
   // Null means the run was paused here and the caller reports it stopped.
   private async runGate(workspaceId: string, id: string, runSeq: number, campaign: { appId: string; fromEmail: string | null }, now: number) {
     const limits = await this.limitsOrThrow(workspaceId, { forSender: campaign.fromEmail ?? undefined });
-    if (isSuspended(limits.status)) {
-      this.pauseRun(id, runSeq, "workspace_suspended", now);
+    const stopped = sendingStop(limits);
+    if (stopped) {
+      this.pauseRun(id, runSeq, stopped, now);
       return null;
     }
     // A resumed campaign that is still over the limit stops at its first chunk, not at the next bounce.

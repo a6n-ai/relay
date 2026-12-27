@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, integer, uniqueIndex, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import type { SesRegion } from "../../shared/regions";
 import { createdAt, flag, id, timestamp, updatedAt } from "../columns";
 
 // workspaceId and appId point at relay-security and are checked in code: D1 cannot foreign-key across databases.
@@ -14,6 +15,9 @@ export const workspaceProfile = sqliteTable("workspace_profile", {
   selfServe: flag("self_serve").notNull().default(false),
   adminsReadPersonal: flag("admins_read_personal").notNull().default(true),
   defaultSesRegion: text("default_ses_region").notNull().default("ap-south-1"),
+  // The AWS sending tenant this workspace uses in each region, made and named by Relay. A region with none shares the account's reputation.
+  sesTenants: text("ses_tenants", { mode: "json" }).$type<Partial<Record<SesRegion, string>>>(),
+  sendingPaused: flag("sending_paused").notNull().default(false),
   doSchemaVersion: integer("do_schema_version").notNull().default(0),
   doMigrateError: text("do_migrate_error"),
   createdBy: text("created_by"),
