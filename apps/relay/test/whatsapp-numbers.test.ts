@@ -1,6 +1,6 @@
 import { env, SELF } from "cloudflare:test";
 import { and, eq } from "drizzle-orm";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { requireActor } from "../src/console/actor";
 import { coreDb } from "../src/db/core/client";
 import { whatsappAccount, whatsappNumber } from "../src/db/core/schema";
@@ -14,6 +14,7 @@ import { applyMigrations } from "./migrate";
 const TOKEN = "EAAG-test-token";
 
 beforeAll(async () => {
+  vi.spyOn(env.WHATSAPP_EVENTS, "send").mockResolvedValue(undefined as never);
   await applyMigrations();
   await SELF.fetch(`${ORIGIN}/sign-in`);
 }, 120_000);

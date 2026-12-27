@@ -1,7 +1,7 @@
 import { readBytes } from "../api/route";
 import { constantTimeEqual, hmacSha256Verify } from "../core/crypto";
 import { describeError } from "../core/log";
-import { parseWhatsAppWebhook } from "../core/whatsapp/events";
+import { parseWhatsAppWebhook, templateAccounts } from "../core/whatsapp/events";
 import type { Env } from "../env";
 import { codeOf } from "../shared/errors";
 
@@ -42,6 +42,8 @@ export async function receiveWhatsAppWebhook(env: Env, request: Request): Promis
   }
   try {
     for (const job of parseWhatsAppWebhook(body)) await env.WHATSAPP_EVENTS.send(job);
+    // Meta's list can lag behind its own webhook.
+    for (const wabaId of templateAccounts(body)) await env.WHATSAPP_EVENTS.send({ kind: "templates", wabaId }, { delaySeconds: 10 });
   } catch (err) {
     // Meta retries for up to 7 days; parts already queued are recognised as duplicates.
     console.error("whatsapp webhook: enqueue failed", describeError(err));

@@ -1,26 +1,28 @@
 import type { WhatsAppFileKind } from "../../shared/whatsapp";
+import { GRAPH_URL, scrub } from "./graph";
+import { templateBody, type TemplateContent, type TemplateValues } from "./templates";
 
-export const GRAPH_URL = "https://graph.facebook.com/v27.0";
 const TIMEOUT_MS = 20_000;
 export const UPLOAD_TIMEOUT_MS = 4 * 60_000;
 
 type ContactCard = { name: { formatted_name: string; first_name: string }; phones: { phone: string }[] };
 type Plain =
   | { type: "text"; body: string }
-  | { type: "template"; name: string; language: string; variables: string[] }
   // mediaId is Relay's own; Meta's is made when the file is sent.
   | { type: WhatsAppFileKind; mediaId: string; caption?: string; filename?: string }
   | { type: "location"; latitude: number; longitude: number; name?: string; address?: string }
   | { type: "contacts"; contacts: ContactCard[] };
 // What an app or a person asks for names Relay's messages; what is stored and sent names Meta's.
 // "again" repeats one that failed, or whose result is unclear.
-export type WhatsAppDraft = Plain | { type: "reaction"; messageId: string; emoji: string } | { type: "again"; messageId: string };
-export type WhatsAppContent = (Plain | { type: "reaction"; metaMessageId: string; emoji: string }) & { replyTo?: string };
+export type WhatsAppDraft = Plain | ({ type: "template" } & TemplateValues) | { type: "reaction"; messageId: string; emoji: string } | { type: "again"; messageId: string };
+export type WhatsAppContent = (Plain | TemplateContent | { type: "reaction"; metaMessageId: string; emoji: string }) & { replyTo?: string };
 
 // Meta may know a customer only by BSUID (business-scoped user ID), so exactly one of the two is given.
 export type WhatsAppRecipient = { to: string; recipient?: never } | { recipient: string; to?: never };
 
-export type OutboundWhatsApp = WhatsAppRecipient & { messageId: string; content: WhatsAppContent };
+// The file and the login code are known only at the moment of sending.
+type Sendable = { content: WhatsAppContent; metaMediaId?: string; code?: string };
+export type OutboundWhatsApp = WhatsAppRecipient & { messageId: string } & Sendable;
 
 // unknown: Meta may have the message, so the caller must never resend it on its own.
 export type SendOutcome =
@@ -30,12 +32,12 @@ export type SendOutcome =
 // Codes with which Meta refuses a message for now: app, account, throughput and per-customer limits, outage, maintenance.
 const TEMPORARY_CODES = new Set([4, 80007, 130429, 131016, 131056, 131057]);
 
-function contentBody(content: WhatsAppContent, metaMediaId?: string) {
+function contentBody({ content, metaMediaId, code }: Sendable) {
   switch (content.type) {
     case "text":
       return { type: "text", text: { body: content.body, preview_url: false } };
     case "template":
-      return templateBody(content);
+      return templateBody(content, metaMediaId, code);
     case "location": {
       const { latitude, longitude, name, address } = content;
       return { type: "location", location: { latitude, longitude, name, address } };
@@ -49,25 +51,11 @@ function contentBody(content: WhatsAppContent, metaMediaId?: string) {
   }
 }
 
-function templateBody(content: { name: string; language: string; variables: string[] }) {
-  const { name, language, variables } = content;
-  return {
-    type: "template",
-    template: {
-      name,
-      language: { code: language },
-      ...(variables.length
-        ? { components: [{ type: "body", parameters: variables.map((text) => ({ type: "text", text })) }] }
-        : {}),
-    },
-  };
-}
-
 type MetaReply = { messages?: { id?: unknown }[]; error?: { code?: unknown; message?: unknown } } | null;
 
 export async function sendWhatsApp(
   cfg: { token: string; phoneNumberId: string },
-  msg: OutboundWhatsApp & { metaMediaId?: string },
+  msg: OutboundWhatsApp,
   fetchImpl: typeof fetch = fetch,
 ): Promise<SendOutcome> {
   let status: number;
@@ -83,7 +71,7 @@ export async function sendWhatsApp(
         // Meta returns this in status webhooks, which is how an unknown send finds its real status.
         biz_opaque_callback_data: msg.messageId,
         ...(msg.content.replyTo ? { context: { message_id: msg.content.replyTo } } : {}),
-        ...contentBody(msg.content, msg.metaMediaId),
+        ...contentBody(msg),
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
@@ -178,6 +166,3 @@ export async function uploadMedia(
     return { kind: "retry", error: "Meta did not take the file" };
   }
 }
-
-// The error is stored and shown to operators; Meta's text can quote the request.
-const scrub = (text: string, token: string): string => text.replaceAll(token, "[token]").replace(/\d{7,}/g, "[number]");

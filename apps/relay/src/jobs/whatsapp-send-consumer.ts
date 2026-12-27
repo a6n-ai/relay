@@ -4,7 +4,7 @@ import { markSeen, type SendOutcome, sendWhatsApp, uploadMedia } from "../core/w
 import { clientFor } from "../do/client";
 import type { WhatsAppClaim } from "../do/whatsapp";
 import type { Env } from "../env";
-import { loadWhatsAppSender } from "../services/whatsapp-numbers";
+import { loadWhatsAppSender, openLoginCode } from "../services/whatsapp-numbers";
 
 // Keeps one busy conversation from holding a consumer; the rest continues in a new job.
 const MAX_PER_JOB = 25;
@@ -36,7 +36,7 @@ async function drain(env: Env, job: WhatsAppSendJob, fetchImpl: typeof fetch): P
     if (claim.kind === "wait") return claim.seconds;
     // The Durable Object fails everything queued when there is no sender, so a claim always has one.
     if (!sender) throw new Error("claimed without a sender");
-    const outcome = await deliver(env, sender, claim, fetchImpl);
+    const outcome = await deliver(env, workspaceId, sender, claim, fetchImpl);
     const { retryInSeconds } = await stub.recordWhatsApp(workspaceId, claim.messageId, claim.attempt, outcome);
     if (retryInSeconds !== null) return retryInSeconds;
     if (outcome.kind === "accepted" && claim.answers) await markSeen(sender, claim.answers, fetchImpl);
@@ -47,8 +47,19 @@ async function drain(env: Env, job: WhatsAppSendJob, fetchImpl: typeof fetch): P
 
 type Sender = { token: string; phoneNumberId: string };
 
-async function deliver(env: Env, sender: Sender, claim: Extract<WhatsAppClaim, { kind: "claimed" }>, fetchImpl: typeof fetch): Promise<SendOutcome> {
-  const { messageId, content, recipient, file } = claim;
+async function deliver(env: Env, workspaceId: string, sender: Sender, claim: Extract<WhatsAppClaim, { kind: "claimed" }>, fetchImpl: typeof fetch): Promise<SendOutcome> {
+  const { messageId, content, recipient, file, codeEnc } = claim;
+  if (codeEnc) {
+    let code: string;
+    try {
+      code = await openLoginCode(env, workspaceId, codeEnc);
+    } catch {
+      return { kind: "rejected", error: "Relay could not read the login code" };
+    }
+    const outcome = await sendWhatsApp(sender, { ...recipient, messageId, content, code }, fetchImpl);
+    // Meta can quote what it refused, and errors are kept.
+    return outcome.kind === "accepted" ? outcome : { ...outcome, error: outcome.error.replaceAll(code, "[code]") };
+  }
   if (!file) return sendWhatsApp(sender, { ...recipient, messageId, content }, fetchImpl);
   let object: R2ObjectBody | null;
   try {

@@ -14,6 +14,7 @@ import { setWorkspaceStatus } from "../src/services/admin";
 import { sendWhatsAppMessage } from "../src/services/whatsapp-messages";
 import { addWhatsAppNumber } from "../src/services/whatsapp-numbers";
 import { applyMigrations } from "./migrate";
+import { storeTemplates, orderShipped } from "./whatsapp-template-fixture";
 
 const PLATFORM = { userId: "usr_platform" };
 const HOUR = 60 * 60 * 1000;
@@ -27,6 +28,7 @@ beforeAll(applyMigrations, 120_000);
 let enqueue: MockInstance<typeof env.WHATSAPP_SEND.send>;
 beforeEach(() => {
   vi.restoreAllMocks();
+  vi.spyOn(env.WHATSAPP_EVENTS, "send").mockResolvedValue(undefined as never);
   enqueue = vi.spyOn(env.WHATSAPP_SEND, "send").mockResolvedValue(undefined as never);
 });
 
@@ -45,6 +47,7 @@ async function setup() {
   const { id: numberId } = await addWhatsAppNumber(env, admin, {
     appId: apps[0].id, wabaId: `waba-s-${n}`, phoneNumberId: `pn-s-${n}`, phone: from, accessToken: TOKEN,
   });
+  await storeTemplates(`pn-s-${n}`, orderShipped);
   const p = key(apps[0].id);
   const stub = clientFor(env, workspaceId);
   const send = (input: object) => sendWhatsAppMessage(env, p, { from, to: CUSTOMER, ...input } as never);

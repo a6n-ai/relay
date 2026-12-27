@@ -46,24 +46,14 @@ describe("sendWhatsApp request", () => {
     expect(body).not.toHaveProperty("to");
   });
 
-  it("sends a template with its body variables in order", async () => {
-    const fetchImpl = reply(200, accepted);
-    await sendWhatsApp(
-      cfg,
-      { ...text, content: { type: "template", name: "order_shipped", language: "en", variables: ["1042", "Friday"] } },
-      fetchImpl,
-    );
-    expect(sent(fetchImpl).body.template).toEqual({
-      name: "order_shipped",
-      language: { code: "en" },
-      components: [{ type: "body", parameters: [{ type: "text", text: "1042" }, { type: "text", text: "Friday" }] }],
-    });
-  });
-
-  it("leaves components out of a template without variables", async () => {
-    const fetchImpl = reply(200, accepted);
-    await sendWhatsApp(cfg, { ...text, content: { type: "template", name: "hello_world", language: "en_US", variables: [] } }, fetchImpl);
-    expect(sent(fetchImpl).body.template).toEqual({ name: "hello_world", language: { code: "en_US" } });
+  it("sends a template as it was built, and without components when it needs no values", async () => {
+    const components = [{ type: "body", parameters: [{ type: "text", text: "1042" }] }];
+    const filled = reply(200, accepted);
+    await sendWhatsApp(cfg, { ...text, content: { type: "template", name: "order_shipped", language: "en", components, text: "Order 1042" } }, filled);
+    expect(sent(filled).body.template).toEqual({ name: "order_shipped", language: { code: "en" }, components });
+    const plain = reply(200, accepted);
+    await sendWhatsApp(cfg, { ...text, content: { type: "template", name: "hello_world", language: "en_US", components: [], text: "Hello" } }, plain);
+    expect(sent(plain).body.template).toEqual({ name: "hello_world", language: { code: "en_US" } });
   });
 });
 

@@ -56,6 +56,7 @@ import { Route as AppSettingsRolesRouteImport } from './routes/_app/settings_.ro
 import { Route as AppSettingsTeamsRouteImport } from './routes/_app/settings_.teams'
 import { Route as AppTemplatesTemplateIdRouteImport } from './routes/_app/templates_.$templateId'
 import { Route as AppTemplatesNewRouteImport } from './routes/_app/templates_.new'
+import { Route as AppWhatsappTemplatesRouteImport } from './routes/_app/whatsapp_.templates'
 import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces_.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDevOtpRouteImport } from './routes/api/dev/otp'
@@ -84,7 +85,9 @@ import { Route as AppDomainsAddressesAddressIdRouteImport } from './routes/_app/
 import { Route as AppDomainsAddressesNewRouteImport } from './routes/_app/domains_.addresses.new'
 import { Route as AppListsListIdImportRouteImport } from './routes/_app/lists_.$listId_.import'
 import { Route as AppSettingsTeamsTeamIdRouteImport } from './routes/_app/settings_.teams_.$teamId'
+import { Route as AppWhatsappTemplatesNewRouteImport } from './routes/_app/whatsapp_.templates_.new'
 import { Route as ApiConsoleWhatsappMessageIdRouteImport } from './routes/api/console/whatsapp.$messageId'
+import { Route as ApiConsoleWhatsappTemplateSampleRouteImport } from './routes/api/console/whatsapp.template-sample'
 import { Route as ApiConsoleWhatsappUploadsRouteImport } from './routes/api/console/whatsapp.uploads'
 import { Route as ApiV1AutomationsIdRouteImport } from './routes/api/v1/automations.$id'
 import { Route as ApiV1CampaignsIdRouteImport } from './routes/api/v1/campaigns.$id'
@@ -341,6 +344,11 @@ const AppTemplatesNewRoute = AppTemplatesNewRouteImport.update({
   path: '/templates/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWhatsappTemplatesRoute = AppWhatsappTemplatesRouteImport.update({
+  id: '/whatsapp_/templates',
+  path: '/whatsapp/templates',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppWorkspacesNewRoute = AppWorkspacesNewRouteImport.update({
   id: '/workspaces_/new',
   path: '/workspaces/new',
@@ -486,10 +494,21 @@ const AppSettingsTeamsTeamIdRoute = AppSettingsTeamsTeamIdRouteImport.update({
   path: '/settings/teams/$teamId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWhatsappTemplatesNewRoute = AppWhatsappTemplatesNewRouteImport.update({
+  id: '/whatsapp_/templates_/new',
+  path: '/whatsapp/templates/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiConsoleWhatsappMessageIdRoute =
   ApiConsoleWhatsappMessageIdRouteImport.update({
     id: '/api/console/whatsapp/$messageId',
     path: '/api/console/whatsapp/$messageId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiConsoleWhatsappTemplateSampleRoute =
+  ApiConsoleWhatsappTemplateSampleRouteImport.update({
+    id: '/api/console/whatsapp/template-sample',
+    path: '/api/console/whatsapp/template-sample',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiConsoleWhatsappUploadsRoute =
@@ -651,6 +670,7 @@ export interface FileRoutesByFullPath {
   '/settings/teams': typeof AppSettingsTeamsRoute
   '/templates/$templateId': typeof AppTemplatesTemplateIdRoute
   '/templates/new': typeof AppTemplatesNewRoute
+  '/whatsapp/templates': typeof AppWhatsappTemplatesRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/otp': typeof ApiDevOtpRoute
@@ -679,7 +699,9 @@ export interface FileRoutesByFullPath {
   '/domains/addresses/new': typeof AppDomainsAddressesNewRoute
   '/lists/$listId/import': typeof AppListsListIdImportRoute
   '/settings/teams/$teamId': typeof AppSettingsTeamsTeamIdRoute
+  '/whatsapp/templates/new': typeof AppWhatsappTemplatesNewRoute
   '/api/console/whatsapp/$messageId': typeof ApiConsoleWhatsappMessageIdRoute
+  '/api/console/whatsapp/template-sample': typeof ApiConsoleWhatsappTemplateSampleRoute
   '/api/console/whatsapp/uploads': typeof ApiConsoleWhatsappUploadsRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
@@ -749,6 +771,7 @@ export interface FileRoutesByTo {
   '/settings/teams': typeof AppSettingsTeamsRoute
   '/templates/$templateId': typeof AppTemplatesTemplateIdRoute
   '/templates/new': typeof AppTemplatesNewRoute
+  '/whatsapp/templates': typeof AppWhatsappTemplatesRoute
   '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/otp': typeof ApiDevOtpRoute
@@ -777,7 +800,9 @@ export interface FileRoutesByTo {
   '/domains/addresses/new': typeof AppDomainsAddressesNewRoute
   '/lists/$listId/import': typeof AppListsListIdImportRoute
   '/settings/teams/$teamId': typeof AppSettingsTeamsTeamIdRoute
+  '/whatsapp/templates/new': typeof AppWhatsappTemplatesNewRoute
   '/api/console/whatsapp/$messageId': typeof ApiConsoleWhatsappMessageIdRoute
+  '/api/console/whatsapp/template-sample': typeof ApiConsoleWhatsappTemplateSampleRoute
   '/api/console/whatsapp/uploads': typeof ApiConsoleWhatsappUploadsRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
@@ -849,6 +874,7 @@ export interface FileRoutesById {
   '/_app/settings_/teams': typeof AppSettingsTeamsRoute
   '/_app/templates_/$templateId': typeof AppTemplatesTemplateIdRoute
   '/_app/templates_/new': typeof AppTemplatesNewRoute
+  '/_app/whatsapp_/templates': typeof AppWhatsappTemplatesRoute
   '/_app/workspaces_/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/otp': typeof ApiDevOtpRoute
@@ -877,7 +903,9 @@ export interface FileRoutesById {
   '/_app/domains_/addresses/new': typeof AppDomainsAddressesNewRoute
   '/_app/lists_/$listId_/import': typeof AppListsListIdImportRoute
   '/_app/settings_/teams_/$teamId': typeof AppSettingsTeamsTeamIdRoute
+  '/_app/whatsapp_/templates_/new': typeof AppWhatsappTemplatesNewRoute
   '/api/console/whatsapp/$messageId': typeof ApiConsoleWhatsappMessageIdRoute
+  '/api/console/whatsapp/template-sample': typeof ApiConsoleWhatsappTemplateSampleRoute
   '/api/console/whatsapp/uploads': typeof ApiConsoleWhatsappUploadsRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
@@ -949,6 +977,7 @@ export interface FileRouteTypes {
     | '/settings/teams'
     | '/templates/$templateId'
     | '/templates/new'
+    | '/whatsapp/templates'
     | '/workspaces/new'
     | '/api/auth/$'
     | '/api/dev/otp'
@@ -977,7 +1006,9 @@ export interface FileRouteTypes {
     | '/domains/addresses/new'
     | '/lists/$listId/import'
     | '/settings/teams/$teamId'
+    | '/whatsapp/templates/new'
     | '/api/console/whatsapp/$messageId'
+    | '/api/console/whatsapp/template-sample'
     | '/api/console/whatsapp/uploads'
     | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
@@ -1047,6 +1078,7 @@ export interface FileRouteTypes {
     | '/settings/teams'
     | '/templates/$templateId'
     | '/templates/new'
+    | '/whatsapp/templates'
     | '/workspaces/new'
     | '/api/auth/$'
     | '/api/dev/otp'
@@ -1075,7 +1107,9 @@ export interface FileRouteTypes {
     | '/domains/addresses/new'
     | '/lists/$listId/import'
     | '/settings/teams/$teamId'
+    | '/whatsapp/templates/new'
     | '/api/console/whatsapp/$messageId'
+    | '/api/console/whatsapp/template-sample'
     | '/api/console/whatsapp/uploads'
     | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
@@ -1146,6 +1180,7 @@ export interface FileRouteTypes {
     | '/_app/settings_/teams'
     | '/_app/templates_/$templateId'
     | '/_app/templates_/new'
+    | '/_app/whatsapp_/templates'
     | '/_app/workspaces_/new'
     | '/api/auth/$'
     | '/api/dev/otp'
@@ -1174,7 +1209,9 @@ export interface FileRouteTypes {
     | '/_app/domains_/addresses/new'
     | '/_app/lists_/$listId_/import'
     | '/_app/settings_/teams_/$teamId'
+    | '/_app/whatsapp_/templates_/new'
     | '/api/console/whatsapp/$messageId'
+    | '/api/console/whatsapp/template-sample'
     | '/api/console/whatsapp/uploads'
     | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
@@ -1232,6 +1269,7 @@ export interface RootRouteChildren {
   ApiWebhooksWhatsappRoute: typeof ApiWebhooksWhatsappRoute
   ListsListIdExportRoute: typeof ListsListIdExportRoute
   ApiConsoleWhatsappMessageIdRoute: typeof ApiConsoleWhatsappMessageIdRoute
+  ApiConsoleWhatsappTemplateSampleRoute: typeof ApiConsoleWhatsappTemplateSampleRoute
   ApiConsoleWhatsappUploadsRoute: typeof ApiConsoleWhatsappUploadsRoute
   ApiV1WhatsappMediaRoute: typeof ApiV1WhatsappMediaRouteWithChildren
   ApiV1WhatsappMessagesRoute: typeof ApiV1WhatsappMessagesRoute
@@ -1569,6 +1607,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTemplatesNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/whatsapp_/templates': {
+      id: '/_app/whatsapp_/templates'
+      path: '/whatsapp/templates'
+      fullPath: '/whatsapp/templates'
+      preLoaderRoute: typeof AppWhatsappTemplatesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/workspaces_/new': {
       id: '/_app/workspaces_/new'
       path: '/workspaces/new'
@@ -1765,11 +1810,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsTeamsTeamIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/whatsapp_/templates_/new': {
+      id: '/_app/whatsapp_/templates_/new'
+      path: '/whatsapp/templates/new'
+      fullPath: '/whatsapp/templates/new'
+      preLoaderRoute: typeof AppWhatsappTemplatesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/console/whatsapp/$messageId': {
       id: '/api/console/whatsapp/$messageId'
       path: '/api/console/whatsapp/$messageId'
       fullPath: '/api/console/whatsapp/$messageId'
       preLoaderRoute: typeof ApiConsoleWhatsappMessageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/console/whatsapp/template-sample': {
+      id: '/api/console/whatsapp/template-sample'
+      path: '/api/console/whatsapp/template-sample'
+      fullPath: '/api/console/whatsapp/template-sample'
+      preLoaderRoute: typeof ApiConsoleWhatsappTemplateSampleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/console/whatsapp/uploads': {
@@ -1956,6 +2015,7 @@ interface AppRouteChildren {
   AppSettingsTeamsRoute: typeof AppSettingsTeamsRoute
   AppTemplatesTemplateIdRoute: typeof AppTemplatesTemplateIdRoute
   AppTemplatesNewRoute: typeof AppTemplatesNewRoute
+  AppWhatsappTemplatesRoute: typeof AppWhatsappTemplatesRoute
   AppWorkspacesNewRoute: typeof AppWorkspacesNewRoute
   AppAppsAppIdSettingsRoute: typeof AppAppsAppIdSettingsRoute
   AppAppsAppIdWebhooksRoute: typeof AppAppsAppIdWebhooksRoute
@@ -1966,6 +2026,7 @@ interface AppRouteChildren {
   AppDomainsAddressesNewRoute: typeof AppDomainsAddressesNewRoute
   AppListsListIdImportRoute: typeof AppListsListIdImportRoute
   AppSettingsTeamsTeamIdRoute: typeof AppSettingsTeamsTeamIdRoute
+  AppWhatsappTemplatesNewRoute: typeof AppWhatsappTemplatesNewRoute
   AppAppsAppIdWebhooksWebhookIdRoute: typeof AppAppsAppIdWebhooksWebhookIdRoute
 }
 
@@ -2003,6 +2064,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsTeamsRoute: AppSettingsTeamsRoute,
   AppTemplatesTemplateIdRoute: AppTemplatesTemplateIdRoute,
   AppTemplatesNewRoute: AppTemplatesNewRoute,
+  AppWhatsappTemplatesRoute: AppWhatsappTemplatesRoute,
   AppWorkspacesNewRoute: AppWorkspacesNewRoute,
   AppAppsAppIdSettingsRoute: AppAppsAppIdSettingsRoute,
   AppAppsAppIdWebhooksRoute: AppAppsAppIdWebhooksRoute,
@@ -2014,6 +2076,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDomainsAddressesNewRoute: AppDomainsAddressesNewRoute,
   AppListsListIdImportRoute: AppListsListIdImportRoute,
   AppSettingsTeamsTeamIdRoute: AppSettingsTeamsTeamIdRoute,
+  AppWhatsappTemplatesNewRoute: AppWhatsappTemplatesNewRoute,
   AppAppsAppIdWebhooksWebhookIdRoute: AppAppsAppIdWebhooksWebhookIdRoute,
 }
 
@@ -2199,6 +2262,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWebhooksWhatsappRoute: ApiWebhooksWhatsappRoute,
   ListsListIdExportRoute: ListsListIdExportRoute,
   ApiConsoleWhatsappMessageIdRoute: ApiConsoleWhatsappMessageIdRoute,
+  ApiConsoleWhatsappTemplateSampleRoute: ApiConsoleWhatsappTemplateSampleRoute,
   ApiConsoleWhatsappUploadsRoute: ApiConsoleWhatsappUploadsRoute,
   ApiV1WhatsappMediaRoute: ApiV1WhatsappMediaRouteWithChildren,
   ApiV1WhatsappMessagesRoute: ApiV1WhatsappMessagesRoute,

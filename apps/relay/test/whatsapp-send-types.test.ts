@@ -23,6 +23,7 @@ beforeAll(applyMigrations, 120_000);
 let enqueue: MockInstance<typeof env.WHATSAPP_SEND.send>;
 beforeEach(() => {
   vi.restoreAllMocks();
+  vi.spyOn(env.WHATSAPP_EVENTS, "send").mockResolvedValue(undefined as never);
   enqueue = vi.spyOn(env.WHATSAPP_SEND, "send").mockResolvedValue(undefined as never);
 });
 
@@ -167,7 +168,8 @@ describe("other WhatsApp message types", { timeout: 60_000 }, () => {
 });
 
 describe("sending again and read receipts", { timeout: 60_000 }, () => {
-  const reply = (t: Awaited<ReturnType<typeof setup>>, content: object, idempotencyKey: string) =>
+  // Async, so callers get a plain promise: a refused RPC promise handed to expect() is reported as unhandled.
+  const reply = async (t: Awaited<ReturnType<typeof setup>>, content: object, idempotencyKey: string) =>
     t.stub.sendWhatsApp(t.workspaceId, {
       appId: t.p.appId, accountId: t.number.accountId, numberId: t.number.numberId, to: CUSTOMER, content: content as never, idempotencyKey, sentBy: "usr_1",
     });

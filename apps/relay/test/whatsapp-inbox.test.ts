@@ -29,6 +29,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  vi.spyOn(env.WHATSAPP_EVENTS, "send").mockResolvedValue(undefined as never);
   vi.spyOn(env.WHATSAPP_SEND, "send").mockResolvedValue(undefined as never);
 });
 

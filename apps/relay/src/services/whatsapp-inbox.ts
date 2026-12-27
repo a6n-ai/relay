@@ -10,7 +10,7 @@ import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
 import { allows, type Permission } from "../shared/permissions";
 import type { WhatsAppTab } from "../shared/whatsapp";
-import type { Principal } from "./principal";
+import { audit, type Principal } from "./principal";
 import { uploadWhatsAppFile } from "./whatsapp-media";
 import { whatsappAccess } from "./whatsapp-numbers";
 
@@ -22,7 +22,7 @@ function requireUser(p: Principal, action: "read" | "send"): string {
   return p.userId;
 }
 
-async function visibleNumbers(env: Env, p: Principal): Promise<Number[]> {
+export async function visibleNumbers(env: Env, p: Principal): Promise<Number[]> {
   const access = await whatsappAccess(env, p);
   const rows = await coreDb(env).select().from(whatsappNumber).where(eq(whatsappNumber.workspaceId, p.workspaceId)).orderBy(whatsappNumber.phone);
   return rows
@@ -104,7 +104,8 @@ export async function getWhatsAppConversation(env: Env, p: Principal, conversati
     readTo,
     replyUntil,
     more,
-    number: { id: number.id, phone: number.phone, active: number.active },
+    blocked: row.blocked,
+    number: { id: number.id, accountId: number.accountId, phone: number.phone, active: number.active },
     assignee: people.find((x) => x.id === assigneeId) ?? null,
     people,
     items: items.map(({ byId, ...i }) => ({ ...i, by: byId ? { id: byId, name: names.get(byId) ?? "Former member" } : null })),
@@ -150,6 +151,12 @@ export async function markWhatsAppRead(env: Env, p: Principal, conversationId: s
 export async function setWhatsAppStatus(env: Env, p: Principal, conversationId: string, status: "open" | "solved"): Promise<void> {
   const { stub } = await open(env, p, conversationId, "send");
   await stub.updateWhatsApp(p.workspaceId, conversationId, { status });
+}
+
+export async function setWhatsAppBlocked(env: Env, p: Principal, conversationId: string, blocked: boolean): Promise<void> {
+  const { stub } = await open(env, p, conversationId, "send");
+  await stub.setWhatsAppBlocked(p.workspaceId, conversationId, blocked);
+  await audit(env, p, blocked ? "whatsapp_customer.block" : "whatsapp_customer.unblock", conversationId);
 }
 
 export async function assignWhatsApp(env: Env, p: Principal, conversationId: string, assigneeId: string | null): Promise<void> {

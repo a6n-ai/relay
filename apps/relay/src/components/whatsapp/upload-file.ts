@@ -10,11 +10,17 @@ export function fileProblem(file: Pick<File, "name" | "size" | "type">): string 
 }
 
 // Sent as the request body, not through a server function, which would hold the whole file in memory.
-export async function uploadFile(conversationId: string, file: File): Promise<{ mediaId: string; type: WhatsAppFileKind }> {
-  const query = new URLSearchParams({ conversationId, filename: file.name });
-  const res = await fetch(`/api/console/whatsapp/uploads?${query}`, { method: "POST", headers: { "content-type": file.type }, body: file });
-  const reply = (await res.json().catch(() => null)) as { mediaId: string; type: WhatsAppFileKind; error?: string } | null;
+async function post<T>(path: string, query: Record<string, string>, file: File): Promise<T> {
+  const res = await fetch(`${path}?${new URLSearchParams(query)}`, { method: "POST", headers: { "content-type": file.type }, body: file });
+  const reply = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
   // The error is a code that errorText turns into plain words.
   if (!res.ok || !reply) throw new Error(reply?.error ?? "upload failed");
   return reply;
 }
+
+export const uploadFile = (conversationId: string, file: File) =>
+  post<{ mediaId: string; type: WhatsAppFileKind }>("/api/console/whatsapp/uploads", { conversationId, filename: file.name }, file);
+
+// Goes to Meta, who looks at it when reviewing the template.
+export const uploadSampleFile = (accountId: string, file: File) =>
+  post<{ handle: string }>("/api/console/whatsapp/template-sample", { accountId }, file);

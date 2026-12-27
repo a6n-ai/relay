@@ -26,7 +26,9 @@ import {
 } from "./whatsapp-inbox";
 import { whatsappPayload } from "./whatsapp-notify";
 import { whatsappNumberPhone } from "../services/whatsapp-numbers";
-import { acceptMessage, claimNext, dropUnqueued, recordOutcome, type WhatsAppAccept, type WhatsAppClaim } from "./whatsapp";
+import { dropTemplate, listTemplates, replaceTemplates, saveTemplate } from "./whatsapp-template";
+import type { StoredTemplate } from "../core/whatsapp/templates";
+import { acceptMessage, block, claimNext, dropUnqueued, recordOutcome, unblock, type WhatsAppAccept, type WhatsAppClaim } from "./whatsapp";
 import { listUnsubscribeHeaders, unsubscribeToken, unsubscribeUrl } from "../core/unsubscribe";
 import { recordDoState } from "../core/workspace-profile";
 import { utcDay } from "../core/usage";
@@ -299,7 +301,36 @@ export class ClientDO extends DurableObject<Env> {
 
   async readWhatsApp(workspaceId: string, conversationId: string) {
     await this.ready(workspaceId);
-    return readConversation(this.db, conversationId);
+    return readConversation(this.db, conversationId, this.optoutKey());
+  }
+
+  async setWhatsAppBlocked(workspaceId: string, conversationId: string, blocked: boolean): Promise<void> {
+    await this.ready(workspaceId);
+    const found = findConversation(this.db, conversationId);
+    if (!found) throw new RelayError("not found");
+    const customer = { phone: found.customer.phone, bsuid: found.bsuid };
+    if (blocked) block(this.db, this.optoutKey(), customer, "team", Date.now());
+    else unblock(this.db, this.optoutKey(), customer);
+  }
+
+  async listWhatsAppTemplates(workspaceId: string, accountIds: string[]) {
+    await this.ready(workspaceId);
+    return listTemplates(this.db, accountIds);
+  }
+
+  async replaceWhatsAppTemplates(workspaceId: string, accountId: string, list: StoredTemplate[], startedAt: number): Promise<void> {
+    await this.ready(workspaceId);
+    replaceTemplates(this.db, accountId, list, startedAt);
+  }
+
+  async saveWhatsAppTemplate(workspaceId: string, accountId: string, template: StoredTemplate): Promise<void> {
+    await this.ready(workspaceId);
+    saveTemplate(this.db, accountId, template, Date.now());
+  }
+
+  async dropWhatsAppTemplate(workspaceId: string, id: string): Promise<void> {
+    await this.ready(workspaceId);
+    dropTemplate(this.db, id);
   }
 
   async addWhatsAppUpload(workspaceId: string, upload: Parameters<typeof addUpload>[1]): Promise<void> {

@@ -12,7 +12,7 @@
       { "name": "recipient", "type": "string", "required": false, "description": "The customer's WhatsApp user ID, for a customer whose phone number is hidden. It is customer.userId in webhooks." },
       { "name": "type", "type": "string", "required": true, "description": "One of text, template, image, video, audio, document, sticker, location, contacts or reaction. The field of the same name holds the message." },
       { "name": "text", "type": "object", "required": false, "description": "Required when type is text. body holds up to 4,096 characters." },
-      { "name": "template", "type": "object", "required": false, "description": "Required when type is template. name and language of a template approved by Meta, and variables, the body values in order." },
+      { "name": "template", "type": "object", "required": false, "description": "Required when type is template. name and language of a template approved by Meta, and the values it needs: variables, header, buttons or code." },
       { "name": "image, video", "type": "object", "required": false, "description": "mediaId from an upload, and an optional caption of up to 1,024 characters." },
       { "name": "document", "type": "object", "required": false, "description": "mediaId, and an optional caption and filename. Without filename, the customer sees the name given at upload." },
       { "name": "audio, sticker", "type": "object", "required": false, "description": "mediaId. WhatsApp shows no caption with these." },
@@ -38,7 +38,12 @@
       { "status": 404, "message": "whatsapp_file_not_found", "when": "mediaId is not an upload of this app, is older than 7 days, or is another kind of file than type." },
       { "status": 404, "message": "whatsapp_message_not_found", "when": "replyTo or reaction.messageId is not in this conversation, or WhatsApp has not accepted it yet." },
       { "status": 422, "message": "whatsapp_window_closed", "when": "Anything but a template is sent more than 24 hours after the customer's last message." },
-      { "status": 422, "message": "whatsapp_opted_out", "when": "A template is sent to a customer who replied STOP." },
+      { "status": 422, "message": "whatsapp_opted_out", "when": "A template is sent to a customer who replied STOP, or whom your team blocked." },
+      { "status": 404, "message": "whatsapp_template_not_found", "when": "The number's WhatsApp account has no template with this name and language." },
+      { "status": 422, "message": "whatsapp_template_not_approved", "when": "Meta has not approved the template, or has paused or disabled it." },
+      { "status": 422, "message": "whatsapp_template_marketing", "when": "Meta counts the template as marketing." },
+      { "status": 422, "message": "whatsapp_template_mismatch", "when": "The values do not match what the template needs." },
+      { "status": 422, "message": "whatsapp_code_needs_phone", "when": "A login code is sent to a recipient without a phone number." },
       { "status": 503, "message": "queue_failed", "when": "The message could not be queued and was not stored. Send it again." }
     ]
   },

@@ -150,3 +150,16 @@ function chunk(events: WhatsAppEvent[]): WhatsAppEvent[][] {
   }
   return parts;
 }
+
+const TEMPLATE_FIELDS = new Set(["message_template_status_update", "message_template_components_update", "template_category_update"]);
+const accountSchema = z.object({
+  object: z.literal("whatsapp_business_account"),
+  entry: z.array(z.object({ id: digits, changes: z.array(z.object({ field: z.string() })) })),
+});
+
+// WhatsApp accounts whose templates changed. What changed is read from Meta, so late or repeated webhooks do no harm.
+export function templateAccounts(body: unknown): string[] {
+  const parsed = accountSchema.safeParse(body);
+  if (!parsed.success) return [];
+  return [...new Set(parsed.data.entry.filter((x) => x.changes.some((c) => TEMPLATE_FIELDS.has(c.field))).map((x) => x.id))];
+}

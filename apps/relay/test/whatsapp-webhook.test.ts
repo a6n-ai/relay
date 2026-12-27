@@ -17,6 +17,7 @@ import { sendWhatsAppMessage } from "../src/services/whatsapp-messages";
 import { addWhatsAppNumber } from "../src/services/whatsapp-numbers";
 import { receiveWhatsAppWebhook, verifyWhatsAppChallenge } from "../src/services/whatsapp-webhook";
 import { applyMigrations } from "./migrate";
+import { storeTemplates, orderShipped } from "./whatsapp-template-fixture";
 
 const HOUR = 60 * 60 * 1000;
 const PHONE = "6581234567";
@@ -59,6 +60,7 @@ async function setup() {
   const [{ id: appId }] = await securityDb(env).insert(app).values({ workspaceId, name: "Web", slug: "web" }).returning({ id: app.id });
   const admin = { workspaceId, appId: null, keyId: null, userId: null, platformAdmin: true };
   await addWhatsAppNumber(env, admin, { appId, wabaId: `waba-h-${n}`, phoneNumberId, phone: from, accessToken: "EAAG-hook" });
+  await storeTemplates(phoneNumberId, orderShipped);
   const p = { workspaceId, appId, keyId: "key_1", userId: null } as KeyPrincipal;
   const inDo = <T>(fn: (db: import("../src/do/client-do").ClientDO["db"]) => T) =>
     runInDurableObject(clientFor(env, workspaceId), (o) => fn(o.db));

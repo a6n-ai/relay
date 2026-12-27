@@ -1,5 +1,6 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import { uniqueViolation } from "../auth/session";
+import { describeError } from "../core/log";
 import { decryptSecret, encryptSecret } from "../core/webhook-crypto";
 import { coreDb } from "../db/core/client";
 import { whatsappAccount, whatsappNumber } from "../db/core/schema";
@@ -24,6 +25,10 @@ function tokenKey(env: Env): string {
 
 export const openAccountToken = (env: Env, account: Account): Promise<string> =>
   decryptSecret(tokenKey(env), account.tokenEnc, tokenAad(account));
+
+const codeAad = (workspaceId: string) => `whatsapp-code:${workspaceId}`;
+export const sealLoginCode = (env: Env, workspaceId: string, code: string) => encryptSecret(tokenKey(env), code, codeAad(workspaceId));
+export const openLoginCode = (env: Env, workspaceId: string, sealed: string) => decryptSecret(tokenKey(env), sealed, codeAad(workspaceId));
 
 export async function whatsappNumberPhone(env: Env, numberId: string): Promise<string | null> {
   const [row] = await coreDb(env).select({ phone: whatsappNumber.phone }).from(whatsappNumber).where(eq(whatsappNumber.id, numberId));
@@ -97,6 +102,12 @@ export async function addWhatsAppNumber(
     throw err;
   }
   await audit(env, p, "whatsapp_number.add", id, { appId, wabaId, phoneNumberId });
+  try {
+    await env.WHATSAPP_EVENTS.send({ kind: "templates", wabaId });
+  } catch (err) {
+    // The daily job reads them later.
+    console.error("whatsapp: template sync not queued", describeError(err));
+  }
   return { id };
 }
 

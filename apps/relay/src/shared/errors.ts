@@ -129,6 +129,13 @@ export const ERRORS = {
   whatsapp_file_too_large: { status: 413, copy: "This file is too large for WhatsApp." },
   whatsapp_file_not_found: { status: 404, copy: "That file is no longer available. Attach it again." },
   whatsapp_message_not_found: { status: 404, copy: "That message is not in this conversation, or WhatsApp has not accepted it yet." },
+  whatsapp_template_not_found: { status: 404, copy: "This template does not exist on this WhatsApp account." },
+  whatsapp_template_not_approved: { status: 422, copy: "Meta has not approved this template." },
+  whatsapp_template_marketing: { status: 422, copy: "Meta counts this template as marketing, which Relay cannot send yet." },
+  whatsapp_template_mismatch: { status: 422, copy: "The values do not match what this template needs." },
+  whatsapp_template_refused: { status: 422, copy: "Meta did not accept this. Check the list, then try again." },
+  whatsapp_templates_unavailable: { status: 503, copy: "Relay could not get the templates from Meta. Try again later." },
+  whatsapp_code_needs_phone: { status: 422, copy: "WhatsApp sends login codes only to a phone number." },
   whatsapp_opted_out: { status: 422, copy: "This customer replied STOP, so templates to them are blocked." },
   whatsapp_window_closed: { status: 422, copy: "More than 24 hours have passed since the customer's last message. Send a template instead." },
   "limits unavailable": { status: 503 },
@@ -154,6 +161,9 @@ export type ErrorCode = keyof typeof ERRORS;
 export const ADDRESS_IN_USE_LEAD = "Still the sender of";
 // "app has addresses" names the addresses, so it has no fixed copy either.
 export const APP_HAS_ADDRESSES_LEAD = "Move or delete these addresses first:";
+
+// "whatsapp_template_refused" can carry Meta's own explanation after this.
+export const META_REFUSED_LEAD = "Meta did not accept this template:";
 
 // The message is the code unless a caller passes `message` to carry detail (a joined problem list, an upstream auth message).
 export class RelayError extends AppError {

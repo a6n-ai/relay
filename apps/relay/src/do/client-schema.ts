@@ -511,6 +511,8 @@ export const waMessage = sqliteTable(
     claimedUntil: integer("claimed_until"),
     notBefore: integer("not_before"),
     retryUntil: integer("retry_until"),
+    // A login code, encrypted. Gone once the message is sent or given up.
+    codeEnc: text("code_enc"),
     // When it happened: Meta's time for incoming messages, Relay's for outgoing ones.
     occurredAt: integer("occurred_at").notNull(),
     createdAt: integer("created_at").notNull(),
@@ -538,7 +540,6 @@ export const waMessageEvent = sqliteTable(
   (t) => [primaryKey({ columns: [t.messageId, t.status] })],
 );
 
-// Keyed by a keyed hash of the phone or BSUID, so a STOP outlives the deletion of the customer.
 // The file of a message. Meta deletes its copy after 7 days, so Relay keeps its own.
 export const waMedia = sqliteTable(
   "wa_media",
@@ -574,6 +575,23 @@ export const waUpload = sqliteTable(
   (t) => [index("wa_upload_created").on(t.createdAt)],
 );
 
+// A copy of Meta's list, replaced on every sync. The ID is Meta's.
+export const waTemplate = sqliteTable(
+  "wa_template",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    name: text("name").notNull(),
+    language: text("language").notNull(),
+    category: text("category").notNull(),
+    status: text("status").notNull(),
+    reason: text("reason"),
+    components: text("components").notNull(),
+    syncedAt: integer("synced_at").notNull(),
+  },
+  (t) => [index("wa_template_name").on(t.accountId, t.name, t.language)],
+);
+
 // Private to the team: never sent to the customer or to client webhooks.
 export const waNote = sqliteTable(
   "wa_note",
@@ -597,6 +615,7 @@ export const waRead = sqliteTable(
   (t) => [primaryKey({ columns: [t.conversationId, t.userId] })],
 );
 
+// Keyed by a keyed hash of the phone or BSUID, so a STOP outlives the deletion of the customer.
 export const waOptout = sqliteTable("wa_optout", {
   identityHash: text("identity_hash").primaryKey(),
   source: text("source").notNull(),

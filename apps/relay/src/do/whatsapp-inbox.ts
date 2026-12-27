@@ -1,10 +1,10 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { type MediaKind, quotedOf, reactionOf, textOf } from "../core/whatsapp/content";
+import { type MediaKind, isLoginCode, quotedOf, reactionOf, textOf } from "../core/whatsapp/content";
 import { inlineType } from "../core/whatsapp/media";
 import { RelayError } from "../shared/errors";
 import type { WhatsAppCustomer, WhatsAppTab } from "../shared/whatsapp";
 import * as schema from "./client-schema";
-import { type Db, WINDOW_MS } from "./whatsapp";
+import { type Db, isBlocked, WINDOW_MS } from "./whatsapp";
 
 const { waContact, waConversation, waMedia, waMessage, waNote, waRead, waUpload } = schema;
 const PAGE = 40;
@@ -31,6 +31,8 @@ export type WhatsAppItem = {
   at: number;
   media: { kind: MediaKind; status: "pending" | "ready" | "failed"; inline: boolean; name: string | null; size: number | null } | null;
   reactions: string[];
+  // Failed or unclear, and Relay still has everything it needs to send it once more.
+  repeatable: boolean;
   // The message this one answers.
   quote: { text: string; fromUs: boolean } | null;
 };
@@ -99,10 +101,11 @@ export function findConversation(db: Db, id: string) {
     .get();
 }
 
-export function readConversation(db: Db, id: string) {
+export function readConversation(db: Db, id: string, optoutKey: string) {
   const found = findConversation(db, id);
   if (!found) return null;
-  const { bsuid: _, lastInboundAt, ...conversation } = found;
+  const { bsuid, lastInboundAt, ...conversation } = found;
+  const blocked = isBlocked(db, optoutKey, { phone: conversation.customer.phone, bsuid });
   const messages = db
     .select()
     .from(waMessage)
@@ -151,6 +154,7 @@ export function readConversation(db: Db, id: string) {
   const items: WhatsAppItem[] = [
     ...lines.map((m) => ({
       quote: quoteOf(m.payload),
+      repeatable: m.direction === "out" && ["failed", "unknown"].includes(m.status) && !isLoginCode(m.type, m.payload),
       media: files.get(m.id) ?? null,
       reactions: [...(reactions.get(m.metaMessageId ?? "")?.values() ?? [])],
       id: m.id,
@@ -162,11 +166,11 @@ export function readConversation(db: Db, id: string) {
       byId: m.sentBy,
       at: m.occurredAt,
     })),
-    ...notes.map((n) => ({ id: n.id, kind: "note" as const, type: "note", text: n.body, status: null, error: null, byId: n.userId, at: n.createdAt, media: null, reactions: [], quote: null })),
+    ...notes.map((n) => ({ id: n.id, kind: "note" as const, type: "note", text: n.body, status: null, error: null, byId: n.userId, at: n.createdAt, media: null, reactions: [], quote: null, repeatable: false })),
   ].sort((a, b) => a.at - b.at);
   const arrived = shown.filter((m) => m.direction === "in").map((m) => m.createdAt);
   const readTo = arrived.length > 0 ? Math.max(...arrived) : null;
-  return { ...conversation, readTo, replyUntil: lastInboundAt === null ? null : lastInboundAt + WINDOW_MS, items, more };
+  return { ...conversation, blocked, readTo, replyUntil: lastInboundAt === null ? null : lastInboundAt + WINDOW_MS, items, more };
 }
 
 export function updateConversation(db: Db, id: string, set: { status?: "open" | "solved"; assigneeId?: string | null }, now: number): void {

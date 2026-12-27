@@ -1,4 +1,4 @@
-import { GRAPH_URL } from "./meta";
+import { GRAPH_URL } from "./graph";
 
 const LOOKUP_TIMEOUT_MS = 20_000;
 // Meta's largest file is a 100 MB document.

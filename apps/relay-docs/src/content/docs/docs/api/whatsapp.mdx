@@ -12,12 +12,43 @@ Every request needs an API key. See the [overview](/docs/api/) for authenticatio
 ## Templates and other messages
 
 - **Text, files, locations, contacts and reactions** work only within 24 hours of the customer's last message to you. After that, Relay answers `whatsapp_window_closed`.
-- **Templates** work at any time. Meta must approve the template first.
-- A customer who replies `STOP` gets no more templates until they reply `START`. Relay answers `whatsapp_opted_out`.
+- **Templates** work at any time. Meta must approve the template first. An owner or admin creates templates in Relay, under WhatsApp, Templates.
+- A customer who replies `STOP` gets no more templates until they reply `START`. Relay answers `whatsapp_opted_out`. Login codes still go out.
+
+Relay cannot send marketing templates yet. Meta can move a template to marketing at any time. Relay then answers `whatsapp_template_marketing`.
 
 ## Send a WhatsApp message
 
 <Endpoint file="whatsapp" title="Send a WhatsApp message" />
+
+## Fill in a template
+
+| Field | Give it when |
+| --- | --- |
+| `variables` | The message has variables. One value for each, in order. |
+| `header.text` | The text header has a variable. |
+| `header.mediaId` | The header is a photo, video or document. [Upload the file](#send-a-file) first. |
+| `buttons` | A button link ends in a variable, or a button copies an offer code. One value for each of those buttons, in order. |
+| `code` | The template is a login code. |
+
+A value cannot be empty, and cannot hold a line break, a tab or more than 4 spaces in a row. If the values do not fit the template, Relay answers `whatsapp_template_mismatch`.
+
+## Send a login code
+
+Use a login code template, and put the code in `code`, not in `variables`:
+
+```json
+{
+  "from": "+6580000001",
+  "to": "+6581234567",
+  "type": "template",
+  "template": { "name": "login_code", "language": "en", "code": "123456" }
+}
+```
+
+- A code has up to 15 letters, digits or symbols, without spaces.
+- Relay keeps the code encrypted until it is sent, then deletes it. Your team sees dots in its place.
+- WhatsApp sends login codes only to a phone number, not to a `recipient`.
 
 ## Send a file
 

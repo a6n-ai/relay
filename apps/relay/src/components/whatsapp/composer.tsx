@@ -2,6 +2,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { toast } from "@foundry/ui/admin/toast";
+import FileText from "lucide-react/icons/file-text";
 import Paperclip from "lucide-react/icons/paperclip";
 import X from "lucide-react/icons/x";
 import { type FormEvent, useRef, useState } from "react";
@@ -11,6 +12,7 @@ import { AttachedFile } from "../attached-file";
 import { errorText } from "../lib/error-text";
 import { IconAction } from "../page/icon-action";
 import { MessageQuote } from "./message-quote";
+import { TemplateDialog } from "./template-dialog";
 import { fileProblem, uploadFile } from "./upload-file";
 
 type Mode = "reply" | "note";
@@ -19,17 +21,20 @@ export type ReplyTarget = { id: string; from: string; text: string };
 type ComposerProps = {
   conversationId: string;
   closedReason: string | null;
+  // The WhatsApp account whose templates can go to this customer now.
+  templatesOf: string | null;
   replyTo: ReplyTarget | null;
   onReplyToClear: () => void;
   onSent: () => Promise<void>;
 };
 
-export function Composer({ conversationId, closedReason, replyTo, onReplyToClear, onSent }: ComposerProps) {
+export function Composer({ conversationId, closedReason, templatesOf, replyTo, onReplyToClear, onSent }: ComposerProps) {
   const [mode, setMode] = useState<Mode>("reply");
   // Kept apart, so a private note never turns into a reply by switching over.
   const [drafts, setDrafts] = useState<Record<Mode, string>>({ reply: "", note: "" });
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   // One key per reply: a second click, or a retry after a dropped connection, goes out once.
   const key = useRef(crypto.randomUUID());
@@ -80,7 +85,15 @@ export function Composer({ conversationId, closedReason, replyTo, onReplyToClear
     }
   }
 
+  const templateButton =
+    mode === "reply" && templatesOf ? (
+      <Button type="button" variant="outline" disabled={busy} prefix={<FileText className="size-4" aria-hidden />} onClick={() => setChoosing(true)}>
+        Send template
+      </Button>
+    ) : null;
+
   return (
+    <>
     <form onSubmit={send} className="grid gap-2 border-t border-border p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Switch aria-label="Write a" value={mode} onChange={(next) => setMode(next as Mode)}>
@@ -90,7 +103,10 @@ export function Composer({ conversationId, closedReason, replyTo, onReplyToClear
         {mode === "note" ? <p className="text-xs text-muted-foreground">Only your team sees notes.</p> : null}
       </div>
       {blocked ? (
-        <p className="py-1 text-sm text-muted-foreground">{blocked}</p>
+        <div className="grid justify-items-start gap-3 py-1">
+          <p className="text-sm text-muted-foreground">{blocked}</p>
+          {templateButton}
+        </div>
       ) : (
         <>
           {mode === "reply" && replyTo ? (
@@ -115,18 +131,21 @@ export function Composer({ conversationId, closedReason, replyTo, onReplyToClear
           />
           {problem ? <p role="alert" className="text-xs text-destructive">{problem}</p> : null}
           <input ref={picker} type="file" accept={WHATSAPP_FILE_ACCEPT} hidden onChange={(e) => choose(e.target.files)} />
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {mode === "reply" ? (
-              <Button type="button" variant="outline" className="mr-auto" disabled={busy} prefix={<Paperclip className="size-4" aria-hidden />} onClick={() => picker.current?.click()}>
+              <Button type="button" variant="outline" disabled={busy} prefix={<Paperclip className="size-4" aria-hidden />} onClick={() => picker.current?.click()}>
                 Attach file
               </Button>
             ) : null}
-            <Button type="submit" disabled={!ready}>
+            {templateButton}
+            <Button type="submit" className="ml-auto" disabled={!ready}>
               {mode === "note" ? "Add note" : "Send reply"}
             </Button>
           </div>
         </>
       )}
     </form>
+    {choosing && templatesOf ? <TemplateDialog conversationId={conversationId} accountId={templatesOf} onOpenChange={setChoosing} onSent={onSent} /> : null}
+    </>
   );
 }

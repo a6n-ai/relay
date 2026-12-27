@@ -51,6 +51,7 @@ export function mediaOf(type: string, payload: string): MediaRef | null {
 export function textOf(type: string, preview: string | null, payload: string): string {
   const raw = parse(payload);
   if (type === "text") return words(raw.text?.body, raw.body) ?? preview ?? "";
+  if (type === "template") return words(raw.text) ?? preview ?? "";
   const part = raw[type] ?? raw;
   if (MEDIA_KINDS.some((k) => k === type) && (raw[type] || raw.mediaId)) return words(part.caption) ?? "";
   if (type === "location" && Number.isFinite(part.latitude) && Number.isFinite(part.longitude)) {
@@ -77,3 +78,5 @@ export function quotedOf(payload: string): string | null {
   const raw = parse(payload);
   return words(raw.context?.id, raw.replyTo) ?? null;
 }
+
+export const isLoginCode = (type: string, payload: string): boolean => type === "template" && parse(payload).code === true;

@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS wa_message (
   claimed_until INTEGER,
   not_before INTEGER,
   retry_until INTEGER,
+  code_enc TEXT,
   occurred_at INTEGER NOT NULL,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
@@ -158,6 +159,18 @@ CREATE TABLE IF NOT EXISTS wa_upload (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS wa_upload_created ON wa_upload (created_at);
+CREATE TABLE IF NOT EXISTS wa_template (
+  id TEXT PRIMARY KEY NOT NULL,
+  account_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  language TEXT NOT NULL,
+  category TEXT NOT NULL,
+  status TEXT NOT NULL,
+  reason TEXT,
+  components TEXT NOT NULL,
+  synced_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS wa_template_name ON wa_template (account_id, name, language);
 CREATE TABLE IF NOT EXISTS wa_note (
   id TEXT PRIMARY KEY NOT NULL,
   conversation_id TEXT NOT NULL,

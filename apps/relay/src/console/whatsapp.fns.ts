@@ -12,8 +12,12 @@ import {
   listWhatsAppConversations,
   markWhatsAppRead,
   replyWhatsApp,
+  setWhatsAppBlocked,
   setWhatsAppStatus,
 } from "../services/whatsapp-inbox";
+import {
+  createWhatsAppTemplate, deleteWhatsAppTemplate, listWhatsAppTemplates, refreshWhatsAppTemplates, templateCreateSchema,
+} from "../services/whatsapp-templates";
 import { WHATSAPP_CAPTION_MAX, WHATSAPP_TABS, WHATSAPP_TEXT_MAX } from "../shared/whatsapp";
 
 const text = z.string().trim().min(1).max(WHATSAPP_TEXT_MAX);
@@ -36,6 +40,14 @@ const replyContent = z.discriminatedUnion("type", [
   z.object({ type: z.enum(["image", "video", "audio", "document", "sticker"]), mediaId: id, caption: z.string().trim().min(1).max(WHATSAPP_CAPTION_MAX).optional() }),
   z.object({ type: z.literal("reaction"), messageId: id, emoji: z.string().max(32) }),
   z.object({ type: z.literal("again"), messageId: id }),
+  z.object({
+    type: z.literal("template"),
+    name: z.string().max(512),
+    language: z.string().max(10),
+    variables: z.array(z.string().max(1024)).max(50),
+    header: z.union([z.object({ text: z.string().max(60) }), z.object({ mediaId: id })]).optional(),
+    buttons: z.array(z.string().max(2000)).max(10).optional(),
+  }),
 ]);
 
 export type ReplyContent = z.input<typeof replyContent>;
@@ -59,3 +71,23 @@ export const assignWhatsAppFn = createServerFn({ method: "POST" })
 export const markWhatsAppReadFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ conversationId: id, readTo: z.number().int().positive().nullable() })))
   .handler(({ data }) => run(WRITE("whatsapp", "read"), (p) => markWhatsAppRead(env, p, data.conversationId, data.readTo)));
+
+export const setWhatsAppBlockedFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ conversationId: id, blocked: z.boolean() })))
+  .handler(({ data }) => run(WRITE("whatsapp", "send"), (p) => setWhatsAppBlocked(env, p, data.conversationId, data.blocked)));
+
+export const fetchWhatsAppTemplates = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ accountId: id.optional() })))
+  .handler(({ data }) => read(READ("whatsapp", "read"), (p) => listWhatsAppTemplates(env, p, data.accountId)));
+
+export const refreshWhatsAppTemplatesFn = createServerFn({ method: "POST" }).handler(() =>
+  run(WRITE("whatsapp", "manage"), (p) => refreshWhatsAppTemplates(env, p)),
+);
+
+export const createWhatsAppTemplateFn = createServerFn({ method: "POST" })
+  .validator(validate(templateCreateSchema))
+  .handler(({ data }) => run(WRITE("whatsapp", "manage"), (p) => createWhatsAppTemplate(env, p, data)));
+
+export const deleteWhatsAppTemplateFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ accountId: id, id })))
+  .handler(({ data }) => run(WRITE("whatsapp", "manage"), (p) => deleteWhatsAppTemplate(env, p, data)));

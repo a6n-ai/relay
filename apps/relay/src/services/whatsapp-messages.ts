@@ -7,6 +7,8 @@ import { clientFor } from "../do/client";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
 import { WHATSAPP_CAPTION_MAX, WHATSAPP_TEXT_MAX } from "../shared/whatsapp";
+import { TEMPLATE_LIMITS } from "../shared/whatsapp-template";
+import { sealLoginCode } from "./whatsapp-numbers";
 import type { KeyPrincipal } from "./principal";
 
 const phone = z.string().regex(/^\+[1-9]\d{6,14}$/, "phone must be in international format");
@@ -35,6 +37,10 @@ export const whatsappSendSchema = z
         name: z.string().regex(/^[a-z0-9_]{1,512}$/),
         language: z.string().regex(/^[a-z]{2,3}(_[A-Z]{2})?$/),
         variables: z.array(z.string().min(1).max(1024)).max(50).default([]),
+        header: z.union([z.object({ text: label(60) }), z.object({ mediaId })]).optional(),
+        buttons: z.array(label(2000)).max(10).optional(),
+        // Not a variable, so that Relay never keeps it.
+        code: z.string().regex(new RegExp(`^[\\x21-\\x7e]{1,${TEMPLATE_LIMITS.code}}$`)).optional(),
       }),
     }),
     z.object({ ...replyable, type: z.literal("image"), image: z.object({ mediaId, caption }) }),
@@ -58,10 +64,13 @@ export const whatsappSendSchema = z
   ])
   .refine((v) => (v.to === undefined) !== (v.recipient === undefined), "give exactly one of to and recipient");
 
-function draftOf(data: z.output<typeof whatsappSendSchema>): WhatsAppDraft {
+async function draftOf(env: Env, workspaceId: string, data: z.output<typeof whatsappSendSchema>): Promise<WhatsAppDraft> {
   switch (data.type) {
     case "text": return { type: "text", body: data.text.body };
-    case "template": return { type: "template", ...data.template };
+    case "template": {
+      const { code, ...template } = data.template;
+      return { type: "template", ...template, codeEnc: code && (await sealLoginCode(env, workspaceId, code)) };
+    }
     case "image": return { type: "image", ...data.image };
     case "video": return { type: "video", ...data.video };
     case "audio": return { type: "audio", ...data.audio };
@@ -100,7 +109,7 @@ export async function sendWhatsAppMessage(env: Env, p: KeyPrincipal, input: What
     numberId: number.id,
     to: data.to,
     recipient: data.recipient,
-    content: draftOf(data),
+    content: await draftOf(env, p.workspaceId, data),
     replyTo: "replyTo" in data ? data.replyTo : undefined,
     idempotencyKey: data.idempotencyKey,
   });

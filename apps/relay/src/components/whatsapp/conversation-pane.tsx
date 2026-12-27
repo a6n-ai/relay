@@ -5,6 +5,8 @@ import { cn } from "@foundry/ui/cn";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import { Skeleton } from "@foundry/ui/skeleton";
 import { Link } from "@tanstack/react-router";
+import Ban from "lucide-react/icons/ban";
+import BellRing from "lucide-react/icons/bell-ring";
 import Check from "lucide-react/icons/check";
 import ChevronLeft from "lucide-react/icons/chevron-left";
 import ChevronsUpDown from "lucide-react/icons/chevrons-up-down";
@@ -14,7 +16,7 @@ import MessageCircle from "lucide-react/icons/message-circle";
 import Reply from "lucide-react/icons/reply";
 import SmilePlus from "lucide-react/icons/smile-plus";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
-import { assignWhatsAppFn, markWhatsAppReadFn, replyWhatsAppFn, setWhatsAppStatusFn } from "../../console/whatsapp.fns";
+import { assignWhatsAppFn, markWhatsAppReadFn, replyWhatsAppFn, setWhatsAppBlockedFn, setWhatsAppStatusFn } from "../../console/whatsapp.fns";
 import { customerHandle, customerName, failureText, replyTimeLeft } from "../../shared/whatsapp";
 import { confirmAction, runAction } from "../lib/run-action";
 import { useCan } from "../lib/use-can";
@@ -102,6 +104,7 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
   const log = useRef<HTMLDivElement>(null);
   const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null);
   const [askAgain, setAskAgain] = useState<Item | null>(null);
+  const [askAllow, setAskAllow] = useState(false);
   const sendAgain = (item: Item) => () =>
     replyWhatsAppFn({ data: { conversationId: c.id, content: { type: "again", messageId: item.id }, idempotencyKey: `again:${item.id}` } });
 
@@ -116,7 +119,8 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
     ? "This number is no longer connected, so you cannot reply from it."
     : timeLeft
       ? null
-      : "WhatsApp allows free replies for 24 hours after a customer's last message. You can reply when they write again.";
+      : `WhatsApp allows free replies for 24 hours after a customer's last message. ${c.blocked ? "You can reply when they write again." : "Until they write again, you can only send a template."}`;
+  const block = (blocked: boolean) => () => setWhatsAppBlockedFn({ data: { conversationId: c.id, blocked } });
 
   return (
     <main aria-label="Conversation" className="flex min-h-0 flex-col">
@@ -134,7 +138,7 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
         <div className="min-w-0 flex-1 basis-32">
           <h2 className="truncate text-sm font-semibold">{name}</h2>
           <p className="truncate text-xs text-muted-foreground tabular-nums">
-            {[timeLeft, handle === name ? null : handle, `to ${c.number.phone}`].filter(Boolean).join(" · ")}
+            {[c.blocked ? "Templates blocked" : null, timeLeft, handle === name ? null : handle, `to ${c.number.phone}`].filter(Boolean).join(" · ")}
           </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -150,6 +154,11 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
           />
           {canSend ? (
             <>
+              <IconAction
+                icon={c.blocked ? BellRing : Ban}
+                label={c.blocked ? "Allow templates" : "Block templates"}
+                onSelect={() => (c.blocked ? setAskAllow(true) : void runAction(block(true), "Templates blocked for this customer", refresh))}
+              />
               <AssignMenu conversation={c} currentUserId={currentUserId} refresh={refresh} />
               <Button
                 variant="outline"
@@ -196,7 +205,7 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
                   ) : null
                 }
               >
-                {canSend && !closedReason && item === lastMessage && (item.status === "failed" || item.status === "unknown") ? (
+                {canSend && item.repeatable && item === lastMessage && (!closedReason || (item.type === "template" && c.number.active && !c.blocked)) ? (
                   <Button
                     variant="outline"
                     onClick={() => (item.status === "unknown" ? setAskAgain(item) : void runAction(sendAgain(item), "Sending again", refresh))}
@@ -214,6 +223,7 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
         <Composer
           conversationId={c.id}
           closedReason={closedReason}
+          templatesOf={c.number.active && !c.blocked ? c.number.accountId : null}
           replyTo={replyTo}
           onReplyToClear={() => setReplyTo(null)}
           onSent={async () => {
@@ -225,6 +235,17 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
       ) : (
         <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">Your role can read conversations but not reply.</p>
       )}
+      {askAllow ? (
+        <ConfirmDialog
+          open
+          onOpenChange={setAskAllow}
+          destructive={false}
+          title="Allow templates again?"
+          description={`${name} asked for no more messages, or your team blocked them. Allow templates only if they agreed to get them.`}
+          confirmLabel="Allow templates"
+          onConfirm={() => confirmAction(block(false), "Templates allowed for this customer", refresh)}
+        />
+      ) : null}
       {askAgain ? (
         <ConfirmDialog
           open
@@ -270,8 +291,8 @@ type RowProps = { item: Item; customer: string; currentUserId: string; actions: 
 
 function MessageRow({ item, customer, currentUserId, actions, children }: RowProps) {
   const who = senderOf(item, customer, currentUserId);
-  const meta = [who, formatMessageTime(item.at), item.status ? STATUS_LABEL[item.status] : null].filter(Boolean).join(" · ");
-  const text = item.type === "template" ? `Template: ${item.text}` : item.text || (item.media ? "" : "This kind of message cannot be shown yet.");
+  const meta = [who, item.type === "template" ? "Template" : null, formatMessageTime(item.at), item.status ? STATUS_LABEL[item.status] : null].filter(Boolean).join(" · ");
+  const text = item.text || (item.media ? "" : "This kind of message cannot be shown yet.");
   if (item.kind === "note") {
     return (
       <div className="flex w-full max-w-[35rem] flex-col gap-1.5 self-center rounded-md border border-dashed border-border px-3.5 py-2.5">

@@ -20,4 +20,5 @@ export type InboundJob = {
 // IDs only: a dead-lettered job is stored, and must not hold a customer's number or words.
 export type WhatsAppSendJob = { workspaceId: string; numberId: string; conversationId: string };
 export type WhatsAppEventJob = { phoneNumberId: string; events: WhatsAppEvent[] };
+export type WhatsAppTemplatesJob = { kind: "templates"; wabaId: string };
 export type WhatsAppMediaJob = { kind: "media"; workspaceId: string; messageId: string };
