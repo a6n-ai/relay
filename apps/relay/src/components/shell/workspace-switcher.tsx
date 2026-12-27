@@ -13,6 +13,7 @@ import { authFetch } from "../lib/auth-fetch";
 import { afterSwitch } from "../lib/path";
 import { shellCache } from "../lib/shell-cache";
 import { SwitchSplash } from "./switch-splash";
+import { showError } from "@foundry/ui/toast";
 
 type Active = { id: string; name: string; status: WorkspaceStatus; roles: OrgRole[] };
 
@@ -20,7 +21,6 @@ const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function WorkspaceSwitcher({ active, workspaces }: { active: Active | null; workspaces: { id: string; name: string }[] }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   const [switchingTo, setSwitchingTo] = useState<string | null>(null);
   const role = active?.roles[0];
 
@@ -30,10 +30,9 @@ export function WorkspaceSwitcher({ active, workspaces }: { active: Active | nul
     try {
       const res = await authFetch("/organization/set-active", { organizationId });
       if (!res.ok) {
-        setError("Could not switch workspace.");
+        showError("Could not switch workspace.");
         return;
       }
-      setError(null);
       const { location, matches } = router.state;
       // The cached shell and the router's cached pages all describe the old workspace: dropping them means the next load, and only that one, reads the new one.
       shellCache.clear();
@@ -46,7 +45,7 @@ export function WorkspaceSwitcher({ active, workspaces }: { active: Active | nul
         await router.invalidate();
       }
     } catch {
-      setError("Could not switch workspace.");
+      showError("Could not switch workspace.");
     } finally {
       setSwitchingTo(null);
     }
@@ -82,7 +81,6 @@ export function WorkspaceSwitcher({ active, workspaces }: { active: Active | nul
           </DropdownMenuContent>
         </DropdownMenu>
         {switchingTo ? <SwitchSplash name={switchingTo} /> : null}
-        {error ? <p role="alert" className="px-2 pt-1 text-xs text-destructive">{error}</p> : null}
       </SidebarMenuItem>
     </SidebarMenu>
   );

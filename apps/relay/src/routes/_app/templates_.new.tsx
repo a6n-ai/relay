@@ -4,7 +4,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { PageDenied } from "../../components/page/page-denied";
 import { AppField, needsAppChoice } from "../../components/form/app-field";
 import { CreatePage, FormSection } from "../../components/page/create-page";
-import { FormActions, FormError } from "../../components/form/form-parts";
+import { FormActions } from "../../components/form/form-parts";
 import { NoAppState } from "../../components/page/no-app-state";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
@@ -64,7 +64,7 @@ function NewTemplatePage() {
         <div className="grid justify-items-center gap-3 p-12">
           {error ? (
             <>
-              <FormError message={error} />
+              <p className="text-muted-foreground text-sm">Could not create this template.</p>
               <Button variant="secondary" disabled={pending} onClick={() => void create()}>
                 Try again
               </Button>
@@ -87,15 +87,12 @@ function NewTemplatePage() {
         void create();
       }}
       actions={
-        <>
-          <FormError message={error} />
-          <FormActions
-            onCancel={() => void navigate({ to: "/templates", search: { appId: scopedAppId } })}
-            submitLabel="Create template"
-            pending={pending}
-            pendingLabel="Creating…"
-          />
-        </>
+        <FormActions
+          onCancel={() => void navigate({ to: "/templates", search: { appId: scopedAppId } })}
+          submitLabel="Create template"
+          pending={pending}
+          pendingLabel="Creating…"
+        />
       }
     >
       <FormSection title="App" description="Pick the app that uses this template.">

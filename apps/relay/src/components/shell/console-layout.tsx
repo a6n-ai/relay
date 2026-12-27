@@ -1,6 +1,5 @@
 import { NavigationProgress } from "@foundry/navigation/progress";
 import { ConsoleRouterProvider } from "@foundry/ui/admin/router";
-import { Toaster } from "@foundry/ui/admin/toast";
 import { Outlet, useRouterState } from "@tanstack/react-router";
 import { AppShell } from "./app-shell";
 import { FindPalette } from "./find-palette";
@@ -14,7 +13,6 @@ export default function ConsoleLayout({ shell }: { shell: Shell }) {
         <Outlet />
       </AppShell>
       <NavigationProgress useRouterState={useRouterState} />
-      <Toaster />
     </ConsoleRouterProvider>
   );
 }

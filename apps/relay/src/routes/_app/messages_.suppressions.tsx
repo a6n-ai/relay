@@ -20,7 +20,7 @@ import { ResourceTable } from "../../components/page/resource-table";
 import { useCan } from "../../components/lib/use-can";
 import { formatWhen } from "../../components/lib/format-date";
 import { addSuppressionFn, fetchSuppressions, removeSuppressionFn } from "../../console/suppressions.fns";
-import { FormError, FormBody, FormActions } from "../../components/form/form-parts";
+import { FormBody, FormActions } from "../../components/form/form-parts";
 import { STREAMS, type SuppressionReason } from "../../shared/mail";
 import { oneOf, str, trimmed } from "../../components/lib/route-search";
 import { useSubmit } from "../../components/lib/use-submit";
@@ -146,7 +146,7 @@ function PrefixSearch() {
 function AddForm({ done }: { done: () => void }) {
   const [email, setEmail] = useState("");
   const [stream, setStream] = useState<StreamFilter>("all");
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   async function submit(event: FormEvent) {
     event.preventDefault();
     await run(async () => {
@@ -163,7 +163,6 @@ function AddForm({ done }: { done: () => void }) {
         onChange={(v) => setStream(v as StreamFilter)}
         options={STREAM_FILTERS.map((s) => ({ value: s, label: streamLabel(s) }))}
       />
-      <FormError message={error} />
       <FormActions cancel submitLabel="Suppress address" pending={pending} pendingLabel="Adding…" disabled={!email.trim()} disabledReason="Enter an email first." />
     </FormBody>
   );

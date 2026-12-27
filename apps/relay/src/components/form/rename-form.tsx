@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { FormActions, FormBody, FormError } from "./form-parts";
+import { FormActions, FormBody } from "./form-parts";
 import { NameField } from "./text-field";
 import { useSubmit } from "../lib/use-submit";
 
@@ -23,7 +23,7 @@ export function RenameForm({
   done: () => void;
 }) {
   const [name, setName] = useState(initial);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const dirty = !!name.trim() && name.trim() !== initial;
 
   async function submit(event: FormEvent) {
@@ -37,7 +37,6 @@ export function RenameForm({
   return (
     <FormBody onSubmit={submit}>
       <NameField id={id} hint={hint} maxLength={maxLength} autoFocus placeholder={placeholder} value={name} onChange={(e) => setName(e.target.value)} />
-      <FormError message={error} />
       <FormActions cancel submitLabel="Save name" pending={pending} pendingLabel="Saving…" disabled={!dirty} disabledReason={name.trim() ? "Change the name to save." : "Enter a name first."} />
     </FormBody>
   );

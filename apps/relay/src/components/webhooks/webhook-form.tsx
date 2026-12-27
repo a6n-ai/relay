@@ -3,7 +3,7 @@ import { Label } from "@foundry/ui/label";
 import { type FormEvent, useState } from "react";
 import { updateWebhookFn } from "../../console/webhooks.fns";
 import { TextField } from "../form/text-field";
-import { FormActions, FormBody, FormError } from "../form/form-parts";
+import { FormActions, FormBody } from "../form/form-parts";
 import { Hint, SectionTitle } from "../form/text";
 import { webhookUrlForInput, webhookUrlFromInput, WEBHOOK_URL_PREFIX } from "./webhook-url";
 import { WEBHOOK_EVENT_LABELS, WEBHOOK_EVENT_LIST } from "./webhook-events";
@@ -97,7 +97,7 @@ export function EditWebhookForm({
   const [events, setEvents] = useState<WebhookEvent[]>(webhook.events);
   const [attempts, setAttempts] = useState(String(webhook.maxAttempts));
   const maxAttempts = attemptsFrom(attempts);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const same = events.length === webhook.events.length && events.every((e) => webhook.events.includes(e));
   const dirty = url !== webhook.url || !same || maxAttempts !== webhook.maxAttempts;
 
@@ -116,7 +116,6 @@ export function EditWebhookForm({
       <WebhookUrlField value={url} onChange={setUrl} hint="Must be public. The signing secret stays the same." />
       <WebhookEventsField value={events} onChange={setEvents} />
       <WebhookAttemptsField value={attempts} onChange={setAttempts} />
-      <FormError message={error} />
       <FormActions cancel submitLabel="Save webhook" pending={pending} pendingLabel="Saving…" disabled={!dirty || events.length === 0 || maxAttempts === null} disabledReason={events.length === 0 ? "Pick at least one event." : maxAttempts === null ? "Check the number of attempts." : "Change something to save."} />
     </FormBody>
   );

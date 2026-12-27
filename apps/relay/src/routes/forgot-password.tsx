@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { AuthButton, AuthCard, AuthField, AuthForm, AuthLink, AuthText } from "../components/auth-card";
-import { FormError } from "../components/form/form-parts";
 import { authFetch } from "../components/lib/auth-fetch";
+import { showError } from "@foundry/ui/toast";
 
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({ meta: [{ title: "Reset your Relay password" }, { name: "robots", content: "noindex" }] }),
@@ -12,17 +12,15 @@ export const Route = createFileRoute("/forgot-password")({
 function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setPending(true);
-    setError(null);
     const res = await authFetch("/request-password-reset", { email, redirectTo: "/reset-password" });
     setPending(false);
     if (res.ok) setSent(true);
-    else setError(res.error ?? "Could not send the link. Try again.");
+    else showError(res.error ?? "Could not send the link. Try again.");
   }
 
   return (
@@ -37,7 +35,6 @@ function ForgotPassword() {
           </AuthButton>
         </AuthForm>
       )}
-      <FormError message={error} />
       <AuthLink to="/sign-in">
         Back to sign in
       </AuthLink>

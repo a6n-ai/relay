@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/di
 import { type FormEvent, useState } from "react";
 import { setMemberAccessFn } from "../../console/members.fns";
 import type { Grants, Statements } from "../../shared/permissions";
-import { FormActions, FormBody, FormError } from "../form/form-parts";
+import { FormActions, FormBody } from "../form/form-parts";
 import { useSubmit } from "../lib/use-submit";
 import { PermissionGrid } from "./permission-grid";
 import { RoleChoice } from "./role-select";
@@ -21,7 +21,7 @@ export function EditAccessDialog({
 }) {
   const [role, setRole] = useState(member.role);
   const [extras, setExtras] = useState<Statements>(member.extras);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const dirty = role !== member.role || JSON.stringify(extras) !== JSON.stringify(member.extras);
 
   async function submit(event: FormEvent) {
@@ -46,7 +46,6 @@ export function EditAccessDialog({
               <PermissionGrid id="access-extras" value={extras} onChange={setExtras} grantable={grants} />
             </div>
           </div>
-          <FormError message={error} />
           <FormActions cancel submitLabel="Save access" pending={pending} pendingLabel="Saving…" disabled={!dirty} disabledReason="Change the role or a permission to save." />
         </FormBody>
       </DialogContent>

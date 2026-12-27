@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { TextField } from "../form/text-field";
 import { RoleChoice } from "./role-select";
 import { inviteMemberFn, suggestMailboxFn } from "../../console/members.fns";
-import { FormError, FormBody, FormActions } from "../form/form-parts";
+import { FormBody, FormActions } from "../form/form-parts";
 import { ChoiceField } from "../form/choice-field";
 import { DomainEmailInput } from "../form/domain-email-input";
 import { useSubmit } from "../lib/use-submit";
@@ -30,7 +30,7 @@ export function InviteForm({
   // A mailbox must sit on an app, but a person does not choose one: it goes on the first live app.
   const appId = apps[0]?.id ?? "";
   const [role, setRole] = useState("member");
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const withMailbox = mode === "mailbox";
   const address = `${mailbox.local}@${mailbox.domain}`;
 
@@ -90,7 +90,6 @@ export function InviteForm({
         </>
       ) : null}
       <RoleChoice id="invite-role" value={role} onChange={setRole} grants={grants} custom={customRoles} />
-      <FormError message={error} />
       <FormActions
         cancel
         submitLabel="Send invite"

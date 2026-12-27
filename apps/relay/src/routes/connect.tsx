@@ -1,10 +1,10 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { AuthButton, AuthCard, AuthText } from "../components/auth-card";
-import { FormError } from "../components/form/form-parts";
 import { authFetch } from "../components/lib/auth-fetch";
 import { fetchAiRequest } from "../console/ai.fns";
 import { AI_SCOPES } from "../shared/ai-scopes";
+import { showError } from "@foundry/ui/toast";
 
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -24,7 +24,6 @@ export const Route = createFileRoute("/connect")({
 function Connect() {
   const request = Route.useLoaderData();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   if (!request) {
     return (
@@ -36,11 +35,10 @@ function Connect() {
 
   async function answer(accept: boolean) {
     setPending(true);
-    setError(null);
     const res = await authFetch<{ url?: string }>("/oauth2/consent", { accept, oauth_query: window.location.search.slice(1) });
     if (res.ok && res.data?.url) return window.location.assign(res.data.url);
     setPending(false);
-    setError(res.error ?? "This request has expired. Go back to your AI app and connect Relay again.");
+    showError(res.error ?? "This request has expired. Go back to your AI app and connect Relay again.");
   }
 
   // Back to sign-in with the same request, so the AI app is still waiting for an answer.
@@ -67,7 +65,6 @@ function Connect() {
         {request.onThisComputer ? "You will return to an app on this computer." : <>You will return to <span className="break-all text-foreground">{request.returnsTo}</span>.</>} Relay has not checked
         this app. Allow it only if you just asked it to connect.
       </p>
-      <FormError message={error} />
       <div className="flex flex-col gap-3">
         <AuthButton disabled={pending} onClick={() => answer(true)}>
           Allow

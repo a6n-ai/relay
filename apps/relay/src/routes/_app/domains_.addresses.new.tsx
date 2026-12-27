@@ -1,5 +1,5 @@
 import { ChoiceboxGroup, ChoiceboxGroupItem } from "@foundry/ui/admin/choicebox";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -12,7 +12,7 @@ import { DomainEmailInput } from "../../components/form/domain-email-input";
 import { TextField } from "../../components/form/text-field";
 import { CreatePage, FormSection } from "../../components/page/create-page";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { FormActions, FormError } from "../../components/form/form-parts";
+import { FormActions } from "../../components/form/form-parts";
 import { FormSkeleton } from "../../components/page/page-skeleton";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
@@ -35,6 +35,11 @@ export const Route = createFileRoute("/_app/domains_/addresses/new")({
 
 const crumbs: Crumb[] = [{ label: "Domains", to: "/domains" }, { label: "Add address" }];
 
+function localProblem(local: string): string | null {
+  if (!local) return "Enter the part before the @.";
+  return LOCAL_RE.test(local) ? null : "Use letters, numbers, dots, hyphens or underscores.";
+}
+
 function AddAddressPage() {
   const { domains } = Route.useLoaderData();
   const { appId: scopeParam, domain: fromDomain } = Route.useSearch();
@@ -49,7 +54,6 @@ function AddAddressPage() {
   const [replyTo, setReplyTo] = useState("");
   const [touched, setTouched] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   if (!canWrite) {
@@ -81,25 +85,19 @@ function AddAddressPage() {
   }
 
   const scopedAppId = apps.some((a) => a.id === scopeParam) ? scopeParam : undefined;
-  const localError = !touched
-    ? null
-    : !address.local
-      ? "Enter the part before the @."
-      : !LOCAL_RE.test(address.local)
-        ? "Use letters, numbers, dots, hyphens or underscores."
-        : null;
-  const appError = touched && !appId ? "Choose an app." : null;
+  const localError = touched ? localProblem(address.local) : null;
   const email = `${address.local}@${address.domain}`;
   const appName = apps.find((a) => a.id === appId)?.name;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setTouched(true);
-    setError(null);
     setServerError(null);
-    if (!address.local || !LOCAL_RE.test(address.local) || !appId) return;
+    if (!appId) return showError("Choose an app.");
+    const problem = localProblem(address.local);
+    if (problem) return showError(problem);
     if (!address.domain) {
-      setError("Verify your domain first to receive mail on it.");
+      showError("Verify your domain first to receive mail on it.");
       return;
     }
     setPending(true);
@@ -109,9 +107,14 @@ function AddAddressPage() {
       await navigate({ to: "/domains/addresses/$addressId", params: { addressId: created.id } });
     } catch (err) {
       const text = errorText(err, "Could not add the address.");
-      if (codeOf(err) === "address already exists") setServerError("That address already exists.");
-      else if (codeOf(err) === "domain not verified") setServerError(`Verify ${address.domain} first to receive mail on it.`);
-      else setError(text);
+      const about =
+        codeOf(err) === "address already exists"
+          ? "That address already exists."
+          : codeOf(err) === "domain not verified"
+            ? `Verify ${address.domain} first to receive mail on it.`
+            : null;
+      setServerError(about);
+      showError(about ?? text);
     } finally {
       setPending(false);
     }
@@ -123,15 +126,11 @@ function AddAddressPage() {
       description="Add an address your app sends from, receives mail on, or both."
       onSubmit={submit}
       actions={
-        <>
-          <FormError message={error} />
-          <FormActions onCancel={() => void navigate({ to: "/domains", search: { q: undefined, status: undefined } })} submitLabel="Add address" pending={pending} pendingLabel="Adding…" />
-        </>
+        <FormActions onCancel={() => void navigate({ to: "/domains", search: { q: undefined, status: undefined } })} submitLabel="Add address" pending={pending} pendingLabel="Adding…" />
       }
     >
       <FormSection title="App" description="The app this address belongs to.">
         <AppField apps={apps} scopedAppId={scopedAppId} value={appId} onChange={setAppId} id="address-app" autoFocus={needsAppChoice(apps, scopedAppId)} />
-        <FormError message={appError} />
       </FormSection>
       <FormSection title="Address" description="The address and the verified domain it lives on.">
         <DomainEmailInput

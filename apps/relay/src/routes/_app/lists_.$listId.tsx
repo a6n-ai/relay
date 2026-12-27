@@ -36,13 +36,14 @@ import {
   removeMemberFn,
   updateListFn,
 } from "../../console/lists.fns";
-import { FormError, FormBody, FormActions } from "../../components/form/form-parts";
+import { FormBody, FormActions } from "../../components/form/form-parts";
 import { type ConsentSource, type MemberView } from "../../shared/views";
 import { str } from "../../components/lib/route-search";
 import { appName } from "../../shared/scope";
 import { useSubmit } from "../../components/lib/use-submit";
 import { emailSchema } from "../../shared/schemas";
 import type { Crumb } from "../../components/shell/page-header";
+import { showError } from "@foundry/ui/toast";
 
 type ListSearch = { appId?: string; cursor?: string; q?: string };
 
@@ -262,7 +263,7 @@ function EditListForm({
   const [name, setName] = useState(list.name);
   const [consent, setConsent] = useState(list.consentSource);
   const [note, setNote] = useState(list.consentNote ?? "");
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const dirty = name !== list.name || consent !== list.consentSource || note.trim() !== (list.consentNote ?? "");
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -276,7 +277,6 @@ function EditListForm({
       <FixedField label="App" value={appName} hint="Create a new list in the other app instead." />
       <NameField id="list-rename" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
       <ConsentFields idPrefix="list-edit" consent={consent} onConsent={setConsent} note={note} onNote={setNote} />
-      <FormError message={error} />
       <FormActions
         cancel
         submitLabel="Save list"
@@ -292,7 +292,7 @@ function EditListForm({
 function EditContactForm({ listId, member, done }: { listId: string; member: MemberView; done: () => void }) {
   const [firstName, setFirstName] = useState(member.firstName ?? "");
   const [lastName, setLastName] = useState(member.lastName ?? "");
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const dirty = firstName.trim() !== (member.firstName ?? "") || lastName.trim() !== (member.lastName ?? "");
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -307,7 +307,6 @@ function EditContactForm({ listId, member, done }: { listId: string; member: Mem
         <TextField id="contact-edit-first" label="First name" autoFocus value={firstName} onChange={(e) => setFirstName(e.target.value)} />
         <TextField id="contact-edit-last" label="Last name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
       </div>
-      <FormError message={error} />
       <FormActions cancel submitLabel="Save contact" pending={pending} pendingLabel="Saving…" disabled={!dirty} disabledReason="Change a name to save." />
     </FormBody>
   );
@@ -319,11 +318,12 @@ function AddContactForm({ listId, consent, done }: { listId: string; consent: Co
   const [lastName, setLastName] = useState("");
   const [named, setNamed] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!emailSchema.safeParse(email).success) {
       setEmailError("Enter a valid email address.");
+      showError("Enter a valid email address.");
       return;
     }
     await run(async () => {
@@ -361,7 +361,6 @@ function AddContactForm({ listId, consent, done }: { listId: string; consent: Co
           </Button>
         </div>
       )}
-      <FormError message={error} />
       <FormActions cancel submitLabel="Add contact" pending={pending} pendingLabel="Adding…" disabled={!email.trim()} disabledReason="Enter an email first." />
     </FormBody>
   );

@@ -8,7 +8,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { KeyRoundIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { loadApp } from "../../components/apps/load-app";
-import { FormActions, FormBody, FormError, FormPanel } from "../../components/form/form-parts";
+import { FormActions, FormBody, FormPanel } from "../../components/form/form-parts";
 import { RenameForm } from "../../components/form/rename-form";
 import { NameField } from "../../components/form/text-field";
 import { formatDate, formatWhen } from "../../components/lib/format-date";
@@ -158,7 +158,7 @@ function AppPage() {
 function NewKeyForm({ appId, first, done, lock }: { appId: string; first: boolean; done: () => void; lock: (locked: boolean) => void }) {
   const [name, setName] = useState(first ? "Production" : "");
   const [created, setCreated] = useState<string | null>(null);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -182,7 +182,6 @@ function NewKeyForm({ appId, first, done, lock }: { appId: string; first: boolea
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
-      <FormError message={error} />
       <FormActions cancel submitLabel="Create key" pending={pending} pendingLabel="Creating…" disabled={!name.trim()} disabledReason="Enter a name first." />
     </FormBody>
   );

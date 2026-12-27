@@ -1,5 +1,5 @@
 import { Button } from "@foundry/ui/admin/button";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { moveAddressFn } from "../../console/domains.fns";
@@ -23,7 +23,6 @@ export function MoveAddressCard({ address, apps, canWrite }: { address: Address;
   const router = useRouter();
   const others = liveApps(apps).filter((a) => a.id !== address.appId);
   const [to, setTo] = useState(others.length === 1 ? others[0]!.id : "");
-  const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const current = apps.find((a) => a.id === address.appId)?.name ?? address.appName;
   const target = others.find((a) => a.id === to);
@@ -37,7 +36,7 @@ export function MoveAddressCard({ address, apps, canWrite }: { address: Address;
       setTo("");
       await router.invalidate();
     } catch (err) {
-      setError(moveErrorText(err));
+      showError(moveErrorText(err));
     }
   }
 
@@ -62,8 +61,6 @@ export function MoveAddressCard({ address, apps, canWrite }: { address: Address;
           value={to}
           onChange={setTo}
           options={others.map((a) => ({ value: a.id, label: a.name }))}
-          error={error}
-          onClearError={() => setError(null)}
         />
       </SettingsCard>
       {target ? <ConfirmDialog open={confirming} onOpenChange={setConfirming} destructive={false} confirmLabel="Move address" onConfirm={move} {...moveConfirmText(address.email, current, target.name)} /> : null}

@@ -4,7 +4,7 @@ import { TOPIC_DESCRIPTION_MAX } from "../../shared/limits";
 import type { TopicView } from "../../shared/topics";
 import { ChoiceField } from "../form/choice-field";
 import { FixedField } from "../form/fixed-field";
-import { FormActions, FormBody, FormError } from "../form/form-parts";
+import { FormActions, FormBody } from "../form/form-parts";
 import { NameField, TextField } from "../form/text-field";
 import { useSubmit } from "../lib/use-submit";
 
@@ -15,7 +15,7 @@ export function TopicForm({ appId, topic, done }: { appId: string; topic?: Topic
   const [description, setDescription] = useState(topic?.description ?? "");
   const [defaultOn, setDefaultOn] = useState(true);
   const [isPublic, setIsPublic] = useState(topic?.isPublic ?? true);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const dirty = !topic || name.trim() !== topic.name || description.trim() !== topic.description || isPublic !== topic.isPublic;
 
   async function submit(event: FormEvent) {
@@ -65,7 +65,6 @@ export function TopicForm({ appId, topic, done }: { appId: string; topic?: Topic
           { value: "members", label: "Only people already getting it" },
         ]}
       />
-      <FormError message={error} />
       <FormActions
         cancel
         pending={pending}

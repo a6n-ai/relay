@@ -2,7 +2,7 @@ import { TextField } from "../../components/form/text-field";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { FixedField } from "../../components/form/fixed-field";
-import { FormError, FormPanel } from "../../components/form/form-parts";
+import { FormPanel } from "../../components/form/form-parts";
 import { DeleteWorkspaceCard } from "../../components/settings/delete-workspace-card";
 import { SettingsCard, SettingsForm } from "../../components/page/settings-card";
 import { FormSkeleton } from "../../components/page/page-skeleton";
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_app/settings")({
 function WorkspaceNameCard({ name: current, slug }: { name: string; slug: string }) {
   const canRename = useCan({ organization: ["update"] });
   const [name, setName] = useState(current);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const next = name.trim();
 
   async function submit(event: FormEvent) {
@@ -49,7 +49,6 @@ function WorkspaceNameCard({ name: current, slug }: { name: string; slug: string
     >
       <TextField id="workspace-name" label="Workspace name" hideLabel required maxLength={NAME_MAX} readOnly={!canRename} value={name} onChange={(e) => setName(e.target.value)} />
       <FixedField label="Short name" value={slug} hint="Create a new workspace to use a different address." />
-      <FormError message={error} />
     </SettingsForm>
   );
 }
@@ -58,7 +57,7 @@ function CountryCard({ country: current }: { country: CountryProfile }) {
   const canEdit = useCan({ organization: ["update"] });
   const router = useRouter();
   const [code, setCode] = useState<string>(current.code);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const chosen = profileFor(code);
 
   async function submit(event: FormEvent) {
@@ -82,7 +81,6 @@ function CountryCard({ country: current }: { country: CountryProfile }) {
       onSubmit={submit}
     >
       <ChoiceField id="workspace-country" label="Country" hideLabel value={code} onChange={setCode} options={countryOptions} />
-      <FormError message={error} />
     </SettingsForm>
   );
 }

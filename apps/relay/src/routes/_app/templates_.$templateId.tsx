@@ -18,7 +18,7 @@ import { PageHeader } from "../../components/shell/page-header";
 import { UnsavedGuard } from "../../components/page/unsaved-guard";
 import { useCan } from "../../components/lib/use-can";
 import { deleteTemplateFn, openTemplateEditorFn, updateTemplateFn } from "../../console/templates.fns";
-import { FormError, FormPanel, FormBody } from "../../components/form/form-parts";
+import { FormPanel, FormBody } from "../../components/form/form-parts";
 import { FormSkeleton } from "../../components/page/page-skeleton";
 import { type TemplateView } from "../../shared/views";
 import { TEMPLATE_NAME_MAX } from "../../shared/limits";
@@ -79,7 +79,7 @@ function TemplateForm({ template, canWrite, appName }: { template: TemplateView;
   const [intro, setIntro] = useState(template.intro ?? "");
   const [enabled, setEnabled] = useState(template.enabled);
   const [content, setContent] = useState<ContentValue>({ subject: template.subject, html: template.html, text: template.text });
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const leaving = useRef(false);
 
   async function persist() {
@@ -151,7 +151,6 @@ function TemplateForm({ template, canWrite, appName }: { template: TemplateView;
                 Enabled
               </Label>
               <Hint size="xs">When off, your app cannot send with this template.</Hint>
-              <FormError message={error} />
             </FormBody>
           </SettingsCard>
 

@@ -10,7 +10,7 @@ import { previewAudienceFn, setPostalAddressFn } from "../../console/campaigns.f
 import { campaignProblems } from "../../shared/campaign-problems";
 import type { CampaignView } from "../../shared/views";
 import { EmailReview, type useEmailChecks } from "../email-editor/email-review";
-import { FormError } from "../form/form-parts";
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { TextField } from "../form/text-field";
 import { errorText } from "../lib/error-text";
 import { useCan } from "../lib/use-can";
@@ -34,11 +34,10 @@ export function CampaignReview({ open, onClose, ...props }: Props & { open: bool
 function Review({ campaign, options, hookReady, email, onShow, onDone }: Props) {
   const canSend = useCan({ campaign: ["send"] });
   const [loaded, setLoaded] = useState<{ audience: Audience } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useLoad(
+  const { failed, retry } = useLoad(
     async () => ({ audience: await previewAudienceFn({ data: { id: campaign.id } }) }),
     [campaign.id],
-    { onData: setLoaded, onError: setError, fallback: "Could not check this campaign." },
+    { onData: setLoaded, fallback: "Could not check this campaign." },
   );
   // Judged as it will be sent: scheduling adds the footer it lacks.
   const problems = campaignProblems({ ...campaign, ...withFooter(campaign), hookReady }, options.postalAddress);
@@ -66,8 +65,8 @@ function Review({ campaign, options, hookReady, email, onShow, onDone }: Props) 
           {audience.sendable} will receive this ({audience.suppressed} suppressed, {audience.lapsed} without current consent).
         </p>
       ) : null}
-      {loaded === null && !error ? <p role="status" className="text-muted-foreground text-sm">Counting who will receive it…</p> : null}
-      <FormError message={error} />
+      {loaded === null && !failed ? <p role="status" className="text-muted-foreground text-sm">Counting who will receive it…</p> : null}
+      {failed ? <LoadFailed onRetry={retry} /> : null}
       {canSend && problems.length === 0 && loaded && email.checks.state !== "loading" && !email.blocked ? <ScheduleForm campaignId={campaign.id} done={onDone} /> : null}
     </div>
   );

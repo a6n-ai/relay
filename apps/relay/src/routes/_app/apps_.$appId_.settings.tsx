@@ -12,7 +12,7 @@ import { AppLifecycleCard } from "../../components/apps/app-lifecycle-card";
 import { loadApp } from "../../components/apps/load-app";
 import { ChoiceField, type ChoiceOption } from "../../components/form/choice-field";
 import { FixedField } from "../../components/form/fixed-field";
-import { FormError, FormPanel } from "../../components/form/form-parts";
+import { FormPanel } from "../../components/form/form-parts";
 import { NameField, TextField } from "../../components/form/text-field";
 import { Hint } from "../../components/form/text";
 import { hostOf } from "../../components/lib/path";
@@ -112,7 +112,7 @@ function AppSettingsPage() {
 
 function AppDetailsPanel({ appId, name, slug, canWrite }: { appId: string; name: string; slug: string; canWrite: boolean }) {
   const [value, setValue] = useState(name);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const dirty = value.trim() !== name;
 
   async function save(event: FormEvent) {
@@ -135,7 +135,6 @@ function AppDetailsPanel({ appId, name, slug, canWrite }: { appId: string; name:
     >
       <NameField id="app-name" value={value} disabled={!canWrite} onChange={(e) => setValue(e.target.value)} />
       <FixedField label="Short name" value={slug} hint="Create a new app to use a different short name." />
-      <FormError message={error} />
     </SettingsForm>
   );
 }
@@ -146,7 +145,7 @@ function AllowedWebsitesPanel({ appId, origins, canWrite }: { appId: string; ori
   const router = useRouter();
   const [value, setValue] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const typed = value.trim();
   const parsed = parseOrigin(typed);
   const full = origins.length >= MAX_ORIGINS;
@@ -202,7 +201,6 @@ function AllowedWebsitesPanel({ appId, origins, canWrite }: { appId: string; ori
             onChange={(e) => setValue(e.target.value)}
           />
         ) : null}
-        <FormError message={error} />
       </SettingsForm>
       <ConfirmDialog
         open={removing !== null}
@@ -233,7 +231,7 @@ function DefaultSendersPanel({ appId, senders, canWrite }: { appId: string; send
   const savedMarketing = senders.marketingId && known.has(senders.marketingId) ? senders.marketingId : NONE;
   const [transactional, setTransactional] = useState(savedTransactional === NONE ? only : savedTransactional);
   const [marketing, setMarketing] = useState(savedMarketing === NONE ? only : savedMarketing);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const dirty = transactional !== savedTransactional || marketing !== savedMarketing;
 
   async function save(event: FormEvent) {
@@ -276,7 +274,6 @@ function DefaultSendersPanel({ appId, senders, canWrite }: { appId: string; send
             <ChoiceField id="default-transactional" label="Transactional" hint="Receipts, password resets and other one-to-one mail." value={transactional} onChange={setTransactional} options={choices} />
             <ChoiceField id="default-marketing" label="Marketing" hint="Campaigns and other mail sent to many people." value={marketing} onChange={setMarketing} options={choices} />
           </fieldset>
-          <FormError message={error} />
         </>
       )}
     </SettingsForm>
@@ -302,7 +299,7 @@ function AudiencePanel({
   const [url, setUrl] = useState(hook?.url ?? "");
   const [enabled, setEnabled] = useState(hook?.enabled ?? true);
   const [secret, setSecret] = useState<string | null>(null);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const trimmed = url.trim();
   const urlInvalid = trimmed !== "" && !/^https:\/\/\S+$/i.test(trimmed);
   const dirty = url !== (hook?.url ?? "") || enabled !== (hook?.enabled ?? true);
@@ -410,13 +407,11 @@ function AudiencePanel({
             disabled={!canWrite}
             onChange={(e) => setUrl(e.target.value)}
           />
-          {urlInvalid ? <FormError message="Must be a public https:// URL." /> : null}
           <Label className="font-normal">
             <Switch checked={enabled} onCheckedChange={setEnabled} disabled={!canWrite} />
             Enabled
           </Label>
           {secret ? <SecretOnce secret={secret} label="Your App audience secret" onDone={() => setSecret(null)} /> : null}
-          <FormError message={error} />
         </>
       )}
     </SettingsForm>

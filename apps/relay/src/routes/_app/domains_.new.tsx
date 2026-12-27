@@ -5,13 +5,14 @@ import { PageDenied } from "../../components/page/page-denied";
 import { ChoiceField } from "../../components/form/choice-field";
 import { TextField } from "../../components/form/text-field";
 import { CreatePage, FormSection } from "../../components/page/create-page";
-import { FormActions, FormError } from "../../components/form/form-parts";
+import { FormActions } from "../../components/form/form-parts";
 import { useCan } from "../../components/lib/use-can";
 import { addDomainFn } from "../../console/domains.fns";
 import { SES_REGIONS } from "../../shared/regions";
 import { looksLikeDomain, normaliseDomainInput } from "../../components/lib/domain-input";
 import { useSubmit } from "../../components/lib/use-submit";
 import type { Crumb } from "../../components/shell/page-header";
+import { showError } from "@foundry/ui/toast";
 
 export const Route = createFileRoute("/_app/domains_/new")({
   component: AddDomainPage,
@@ -27,7 +28,7 @@ function AddDomainPage() {
   const [domain, setDomain] = useState("");
   const [region, setRegion] = useState("default");
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
 
   if (!canWrite) {
     return <PageDenied crumbs={crumbs} />;
@@ -39,6 +40,7 @@ function AddDomainPage() {
     setDomain(clean);
     if (!looksLikeDomain(clean)) {
       setFieldError(BAD_DOMAIN);
+      showError(BAD_DOMAIN);
       return;
     }
     let id = "";
@@ -58,17 +60,14 @@ function AddDomainPage() {
       description="Verify a domain to send from your own addresses and receive mail on it."
       onSubmit={submit}
       actions={
-        <>
-          <FormError message={error} />
-          <FormActions
-            onCancel={() => void navigate({ to: "/domains", search: { q: undefined, status: undefined } })}
-            submitLabel="Add domain"
-            pending={pending}
-            pendingLabel="Adding…"
-            disabled={!domain.trim()}
-            disabledReason="Enter a domain first."
-          />
-        </>
+        <FormActions
+          onCancel={() => void navigate({ to: "/domains", search: { q: undefined, status: undefined } })}
+          submitLabel="Add domain"
+          pending={pending}
+          pendingLabel="Adding…"
+          disabled={!domain.trim()}
+          disabledReason="Enter a domain first."
+        />
       }
     >
       <FormSection title="Domain" description="Next you will add DNS records to verify it.">

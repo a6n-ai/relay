@@ -41,10 +41,7 @@ export function DomainDeleteDialog({
   }, [open]);
   useLoad(open ? () => domainDeletePreview({ data: { id } }) : null, [open, id], {
     onData: setPreview,
-    onError: (copy) => {
-      setOpen(false);
-      toast.error(copy);
-    },
+    onError: () => setOpen(false),
     fallback: "Could not load the delete preview",
   });
 

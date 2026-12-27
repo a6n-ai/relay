@@ -7,9 +7,10 @@ import { countryOptions, type CountryCode } from "../../shared/countries";
 import { Quickstart } from "./site-header";
 import { ChoiceField } from "../form/choice-field";
 import { Field } from "../form/field";
-import { FormActions, FormBody, FormError } from "../form/form-parts";
+import { FormActions, FormBody } from "../form/form-parts";
 import { TextField } from "../form/text-field";
 import { errorText } from "../lib/error-text";
+import { showError } from "@foundry/ui/toast";
 
 const NEXT = ["You tell us", "We read it", "We reply", "You sign in"] as const;
 
@@ -49,20 +50,18 @@ export function RequestAccessForm() {
   const [useCase, setUseCase] = useState("");
   const [website, setWebsite] = useState("");
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     // The browser marks the other empty fields itself; the country list is not a native input.
-    if (!country) return setError("Choose the country you operate from.");
+    if (!country) return showError("Choose the country you operate from.");
     setPending(true);
-    setError(null);
     try {
       await requestAccessFn({ data: { name, email, company, country: country as CountryCode, useCase, website } });
       setSent(true);
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
@@ -107,7 +106,6 @@ export function RequestAccessForm() {
         <label htmlFor="ra-website">Website</label>
         <input id="ra-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
       </div>
-      <FormError message={error} />
       <FormActions className="actions max-w-96">
         {!country && !pending ? (
           <p id="ra-missing" className="min-w-0 basis-full text-xs text-muted-foreground sm:basis-0 sm:flex-1">
