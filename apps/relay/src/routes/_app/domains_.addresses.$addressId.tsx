@@ -44,7 +44,7 @@ export const Route = createFileRoute("/_app/domains_/addresses/$addressId")({
     const domainStatus = domains.find((d) => d.domain === address.email.split("@")[1])?.status ?? null;
     return { address, access, apps: apps ?? [], domainStatus };
   },
-  pendingComponent: () => <ListSkeleton description="Settings for this address." entity crumbs={[{ label: "Domains", to: "/domains" }, { label: "Address" }]} columns={2} />,
+  pendingComponent: () => <ListSkeleton description="Settings for this address." crumbs={[{ label: "Domains", to: "/domains" }, { label: "Address" }]} columns={2} />,
   component: AddressPage,
 });
 

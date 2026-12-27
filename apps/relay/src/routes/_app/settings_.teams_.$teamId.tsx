@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_app/settings_/teams_/$teamId")({
     membership: oneOf(MEMBERSHIP, search.membership),
   }),
   loader: () => fetchPeople(),
-  pendingComponent: () => <ListSkeleton columns={4} rows={4} search filter action />,
+  pendingComponent: () => <ListSkeleton columns={4} rows={4} toolbar />,
   component: TeamPage,
 });
 

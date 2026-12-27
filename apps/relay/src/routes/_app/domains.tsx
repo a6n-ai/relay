@@ -42,7 +42,7 @@ export const Route = createFileRoute("/_app/domains")({
     if (!domains || !addresses) return null;
     return { domains, addresses };
   },
-  pendingComponent: () => <ListSkeleton entity nested columns={3} rows={3} sections={["Domains"]} search filter action />,
+  pendingComponent: () => <ListSkeleton columns={3} rows={3} toolbar />,
   component: DomainsPage,
 });
 

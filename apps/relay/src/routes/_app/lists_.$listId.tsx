@@ -64,7 +64,7 @@ export const Route = createFileRoute("/_app/lists_/$listId")({
     if ("missing" in members) return { missing: true as const };
     return { list: "missing" in lists ? undefined : lists.find((l) => l.id === params.listId), members };
   },
-  pendingComponent: () => <ListSkeleton crumbs={[{ label: "Lists", to: "/lists" }, { label: "List" }]} columns={5} search action />,
+  pendingComponent: () => <ListSkeleton crumbs={[{ label: "Lists", to: "/lists" }, { label: "List" }]} columns={5} toolbar />,
   component: ListDetailPage,
 });
 

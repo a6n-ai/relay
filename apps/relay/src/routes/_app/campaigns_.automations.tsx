@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_app/campaigns_/automations")({
     status: oneOf(["on", "off"] as const, search.status),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId }),
-  pendingComponent: () => <ListSkeleton entity columns={7} filter action />,
+  pendingComponent: () => <ListSkeleton columns={7} toolbar />,
   loader: ({ deps, context }) =>
     scopedLoad(
       deps.appId,

@@ -34,7 +34,7 @@ const DESCRIPTION = "Where Relay tells your app about message events.";
 
 export const Route = createFileRoute("/_app/apps_/$appId_/webhooks")({
   loader: ({ params }) => fetchWebhooks({ data: { appId: params.appId } }),
-  pendingComponent: () => <ListSkeleton description={DESCRIPTION} entity crumbs={[{ label: "Apps", to: "/apps" }, { label: "Webhooks" }]} columns={3} action />,
+  pendingComponent: () => <ListSkeleton description={DESCRIPTION} crumbs={[{ label: "Apps", to: "/apps" }, { label: "Webhooks" }]} columns={3} />,
   component: WebhooksPage,
 });
 

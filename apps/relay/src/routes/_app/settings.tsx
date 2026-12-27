@@ -5,6 +5,7 @@ import { FixedField } from "../../components/form/fixed-field";
 import { FormError, FormPanel } from "../../components/form/form-parts";
 import { DeleteWorkspaceCard } from "../../components/settings/delete-workspace-card";
 import { SettingsCard, SettingsForm } from "../../components/page/settings-card";
+import { FormSkeleton } from "../../components/page/page-skeleton";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
 import { fetchCountry, setCountryFn } from "../../console/country.fns";
@@ -17,6 +18,7 @@ import { useSubmit } from "../../components/lib/use-submit";
 export const Route = createFileRoute("/_app/settings")({
   staticData: { title: "Settings", copy: "Your workspace name and who has access." },
   loader: () => fetchCountry(),
+  pendingComponent: () => <FormSkeleton />,
   component: GeneralPage,
 });
 

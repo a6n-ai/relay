@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_app/messages_/$messageId")({
   }),
   loaderDeps: ({ search }) => ({ images: search.images }),
   loader: ({ params, deps }) => fetchMessage({ data: { id: params.messageId, images: deps.images } }),
-  pendingComponent: () => <DetailSkeleton crumbs={crumbs} action />,
+  pendingComponent: () => <DetailSkeleton crumbs={crumbs} />,
   component: MessagePage,
 });
 
