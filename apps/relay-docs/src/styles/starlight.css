@@ -82,7 +82,7 @@ header.header {
 	view-transition-name: site-header;
 	border-bottom: 1px solid var(--sl-color-hairline);
 }
-.rh .mark .disc {
+.rh .mark .star {
 	view-transition-name: relay-dot;
 }
 .rh .search site-search button[data-open-modal] {

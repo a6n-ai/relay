@@ -2,6 +2,7 @@
 // Same groups and links as the marketing footer (apps/relay/src/components/landing/site-header.tsx).
 import { BASE } from '../../../site.mjs';
 import { HOME } from '../docs/nav-links';
+import RelayStar from './RelayStar.astro';
 
 const GROUPS = [
 	{ title: 'Product', links: [['Relay', HOME], ['Pricing', '/pricing'], ['Request access', '/request-access'], ['Sign in', '/sign-in']] },
@@ -11,7 +12,7 @@ const GROUPS = [
 ---
 
 <footer class="site-footer">
-	<p class="by"><span class="disc" aria-hidden="true"></span>Relay by a6n</p>
+	<p class="by"><RelayStar />Relay by a6n</p>
 	{
 		GROUPS.map((g) => (
 			<nav aria-label={g.title}>

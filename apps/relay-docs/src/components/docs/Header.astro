@@ -1,6 +1,7 @@
 ---
 // Docs header: brand and search over the sidebar, breadcrumb over the page, actions on the right.
 import Search from 'virtual:starlight/components/Search';
+import RelayStar from '../site/RelayStar.astro';
 import ThemeToggle from './ThemeToggle.astro';
 import { BASE } from '../../../site.mjs';
 import { HOME, NAV } from './nav-links';
@@ -15,7 +16,7 @@ const isCurrent = (href: string) => (href === `${BASE}/` ? !path.startsWith(`${B
 
 <div class="rh">
 	<div class="brand">
-		<a href={HOME} class="mark" aria-label="Relay home"><span class="disc" aria-hidden="true"></span>Relay</a>
+		<a href={HOME} class="mark" aria-label="Relay home"><RelayStar />Relay</a>
 		<span class="stage">Closed beta</span>
 		<div class="search"><Search /></div>
 	</div>

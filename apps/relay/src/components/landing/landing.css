@@ -239,9 +239,6 @@
 		border-radius: 50%;
 		background: var(--foreground);
 	}
-	.site-header [aria-label='Relay home'] > span {
-		background: var(--foreground);
-	}
 
 	/* Hero */
 	main > .hero {
@@ -1405,7 +1402,7 @@
 		view-transition-name: site-header;
 	}
 	/* The docs header gives its dot the same name, so the dot travels between the two. */
-	.site-header [aria-label='Relay home'] > span {
+	.site-header [aria-label='Relay home'] > svg {
 		view-transition-name: relay-dot;
 	}
 	/* One element a page may hold this name: a second one cancels the whole transition. */

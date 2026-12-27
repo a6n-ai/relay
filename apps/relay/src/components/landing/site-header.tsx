@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import "./landing.css";
 import "./home.css";
 import { DOCS_BASE } from "../../shared/site";
-import { RelayMark } from "../relay-mark";
+import { RelayMark, RelayStar } from "../relay-mark";
 
 export const Quickstart = () => (
   <Button variant="outline" size="lg" className={"quiet h-12 px-6 text-base"} render={<a href={`${DOCS_BASE}/quickstart/`} />}>
@@ -71,7 +71,7 @@ function SiteFooter() {
   return (
     <footer className="site-footer">
       <p className="by">
-        <span className="disc" aria-hidden />
+        <RelayStar />
         Relay by a6n
       </p>
       <FooterGroup

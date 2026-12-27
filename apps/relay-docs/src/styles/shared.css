@@ -1,11 +1,10 @@
 /* The marketing pages' mark, button, link rows and footer (apps/relay/src/components/landing/landing.css), for the docs. */
-.disc {
+.star {
 	display: block;
 	flex: none;
-	width: 1rem;
-	height: 1rem;
-	border-radius: 50%;
-	background: var(--foreground);
+	width: 1.25rem;
+	height: 1.25rem;
+	overflow: visible;
 }
 .mark {
 	display: flex;
@@ -18,13 +17,17 @@
 	text-decoration: none;
 	white-space: nowrap;
 }
-.mark .disc {
-	transition: background-color 150ms, box-shadow 150ms;
+.star circle {
+	transition: transform 150ms;
 }
-/* Hover empties the dot into a ring: a message about to leave. */
-.mark:hover .disc {
-	background: transparent;
-	box-shadow: inset 0 0 0 2px var(--foreground);
+/* Hover moves the dot away: a message about to leave. */
+.mark:hover .star circle {
+	transform: translate(2px, -3.5px);
+}
+@media (prefers-reduced-motion: reduce) {
+	.star circle {
+		transition: none;
+	}
 }
 
 .btn {
