@@ -68,6 +68,7 @@ export const ERRORS = {
   "campaign not editable": { status: 409, copy: "Only draft campaigns can be changed. This one has already been scheduled or sent." },
   "campaign not ready": { status: 409 },
   "unknown merge field": { status: 400, copy: "The body uses a merge field that doesn't exist. Check the merge field list." },
+  "reply-to not valid": { status: 400, copy: "Enter one email address in Reply-To, or leave it empty." },
   "sender not verified": { status: 400, copy: "Choose a From address on a verified domain." },
   "sender not available": { status: 400 },
   no_default_sender: { status: 422, copy: "This app has no default From address. Choose one in the app's settings first." },

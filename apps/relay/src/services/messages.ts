@@ -61,6 +61,7 @@ export async function sendTemplateMessage(env: Env, p: AppPrincipal, input: Temp
   return sendMessage(env, p, {
     stream: data.stream,
     from: data.from,
+    replyTo: rendered.replyTo,
     to: data.to,
     subject: rendered.subject,
     html: rendered.html,

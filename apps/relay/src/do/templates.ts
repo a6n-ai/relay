@@ -6,7 +6,7 @@ import { RelayError } from "../shared/errors";
 
 export type TemplateInput = Partial<Omit<TemplateView, "id" | "appId" | "createdAt" | "updatedAt">> & { name: string };
 export type TemplateOverride = Pick<TemplateView, "event" | "locale" | "subject" | "intro" | "enabled">;
-export type RenderedTemplate = { subject: string; html: string; text: string; hasUnsubscribe: boolean };
+export type RenderedTemplate = { subject: string; html: string; text: string; hasUnsubscribe: boolean; replyTo?: string };
 
 const COLUMNS = `id, app_id AS appId, name, event, locale, subject, intro, html, text, enabled,
   created_at AS createdAt, updated_at AS updatedAt`;

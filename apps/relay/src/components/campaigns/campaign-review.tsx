@@ -1,3 +1,4 @@
+import type { ShowTarget } from "@foundry/editor/client";
 import { Button } from "@foundry/ui/admin/button";
 import { Note, NoteContent } from "@foundry/ui/admin/note";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
@@ -5,9 +6,10 @@ import { toast } from "@foundry/ui/admin/toast";
 import { withFooter } from "@relay/email/footer";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import { fetchCampaignWarnings, previewAudienceFn, setPostalAddressFn } from "../../console/campaigns.fns";
+import { previewAudienceFn, setPostalAddressFn } from "../../console/campaigns.fns";
 import { campaignProblems } from "../../shared/campaign-problems";
 import type { CampaignView } from "../../shared/views";
+import { EmailReview, type useEmailChecks } from "../email-editor/email-review";
 import { FormError } from "../form/form-parts";
 import { TextField } from "../form/text-field";
 import { errorText } from "../lib/error-text";
@@ -17,16 +19,8 @@ import type { CampaignOptions } from "./campaign-editor";
 import { PROBLEM_LABEL } from "./campaign-problems";
 import { ScheduleForm } from "./schedule-form";
 
-type Warning = NonNullable<Awaited<ReturnType<typeof fetchCampaignWarnings>>>[number];
 type Audience = Awaited<ReturnType<typeof previewAudienceFn>>;
-type Props = { campaign: CampaignView; options: CampaignOptions; hookReady: boolean; onDone: () => void };
-
-const WARNING_LABEL: Record<Warning, string> = {
-  empty_link: "A button or link goes nowhere",
-  missing_alt: "An image has no description",
-  missing_fallback: "A field has no fallback, so it is blank for contacts without that detail",
-  too_big: "The email is over 102 KB, so Gmail may cut off the end",
-};
+type Props = { campaign: CampaignView; options: CampaignOptions; hookReady: boolean; email: ReturnType<typeof useEmailChecks>; onShow: (target: ShowTarget) => void; onDone: () => void };
 
 /** Opened only after the draft is saved and the page reloaded, so everything here judges what will be sent. */
 export function CampaignReview({ open, onClose, ...props }: Props & { open: boolean; onClose: () => void }) {
@@ -37,16 +31,12 @@ export function CampaignReview({ open, onClose, ...props }: Props & { open: bool
   );
 }
 
-function Review({ campaign, options, hookReady, onDone }: Props) {
+function Review({ campaign, options, hookReady, email, onShow, onDone }: Props) {
   const canSend = useCan({ campaign: ["send"] });
-  const [loaded, setLoaded] = useState<{ audience: Audience; warnings: Warning[] } | null>(null);
+  const [loaded, setLoaded] = useState<{ audience: Audience } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useLoad(
-    async () => {
-      const data = { id: campaign.id };
-      const [audience, warnings] = await Promise.all([previewAudienceFn({ data }), fetchCampaignWarnings({ data })]);
-      return { audience, warnings: warnings ?? [] };
-    },
+    async () => ({ audience: await previewAudienceFn({ data: { id: campaign.id } }) }),
     [campaign.id],
     { onData: setLoaded, onError: setError, fallback: "Could not check this campaign." },
   );
@@ -70,24 +60,15 @@ function Review({ campaign, options, hookReady, onDone }: Props) {
         </Note>
       ) : null}
       {problems.includes("postal_address_missing") ? <PostalAddress saved={options.postalAddress} /> : null}
-      {loaded && loaded.warnings.length > 0 ? (
-        <div className="grid gap-1 text-sm">
-          <p className="font-medium">Worth checking</p>
-          <ul className="text-muted-foreground grid list-disc gap-1 pl-5">
-            {loaded.warnings.map((w) => (
-              <li key={w}>{WARNING_LABEL[w]}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <EmailReview checks={email.checks} onShow={onShow} />
       {audience ? (
         <p className="text-muted-foreground text-sm tabular-nums">
           {audience.sendable} will receive this ({audience.suppressed} suppressed, {audience.lapsed} without current consent).
         </p>
       ) : null}
-      {loaded === null && !error ? <p role="status" className="text-muted-foreground text-sm">Checking the campaign…</p> : null}
+      {loaded === null && !error ? <p role="status" className="text-muted-foreground text-sm">Counting who will receive it…</p> : null}
       <FormError message={error} />
-      {canSend && problems.length === 0 && loaded ? <ScheduleForm campaignId={campaign.id} done={onDone} /> : null}
+      {canSend && problems.length === 0 && loaded && email.checks.state !== "loading" && !email.blocked ? <ScheduleForm campaignId={campaign.id} done={onDone} /> : null}
     </div>
   );
 }

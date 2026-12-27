@@ -7,7 +7,7 @@ import { validate } from "./schemas";
 import { RelayError } from "../shared/errors";
 import { emailValue, id, templateInput, templatePatch } from "../services/schemas";
 import { uploadImage } from "../services/images";
-import { listTemplateVersions, openTemplateEditor, publishTemplate, restoreTemplateVersion, saveTemplateDraft, testSendTemplate } from "../services/template-editor";
+import { checkTemplate, listTemplateVersions, openTemplateEditor, publishTemplate, restoreTemplateVersion, saveTemplateDraft, testSendTemplate } from "../services/template-editor";
 import { createTemplate, deleteTemplate, getTemplate, listTemplates, updateTemplate } from "../services/templates";
 
 const VIEW = READ("template", "read");
@@ -47,6 +47,10 @@ export const saveTemplateDraftFn = createServerFn({ method: "POST" })
 export const publishTemplateFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id, rev, confirmed: z.array(id).max(500) })))
   .handler(({ data: { id, ...input } }) => run(EDIT, (p) => publishTemplate(env, p, id, input)));
+
+export const checkTemplateFn = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ id })))
+  .handler(({ data }) => read(VIEW, (p) => checkTemplate(env, p, data.id)));
 
 export const fetchTemplateVersions = createServerFn({ method: "GET" })
   .validator(validate(z.object({ id })))

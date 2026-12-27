@@ -1,11 +1,12 @@
-import type { EmailValue } from "@foundry/editor/client";
+import type { EmailValue, ShowTarget } from "@foundry/editor/client";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { toast } from "@foundry/ui/admin/toast";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@foundry/ui/popover";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { createTemplateFn, deleteTemplateFn, type openTemplateEditorFn, publishTemplateFn, restoreTemplateVersionFn, saveTemplateDraftFn, testSendTemplateFn, updateTemplateFn } from "../../console/templates.fns";
+import { checkTemplateFn, createTemplateFn, deleteTemplateFn, type openTemplateEditorFn, publishTemplateFn, restoreTemplateVersionFn, saveTemplateDraftFn, testSendTemplateFn, updateTemplateFn } from "../../console/templates.fns";
 import { TEMPLATE_NAME_MAX } from "../../shared/limits";
 import { PROBLEM_LABEL } from "../campaigns/campaign-problems";
 import { errorText } from "../lib/error-text";
@@ -18,6 +19,7 @@ import { RenameTitle } from "../shell/rename-title";
 import { TemplateSettings } from "./template-settings";
 import { TemplateVersions } from "./template-versions";
 import { DraftAlert, DraftStatusText, EmailEditor } from "../email-editor/email-editor";
+import { EmailReview, useEmailChecks } from "../email-editor/email-review";
 import { isConflict, useDraft } from "../email-editor/use-draft";
 
 export type OpenTemplate = NonNullable<Awaited<ReturnType<typeof openTemplateEditorFn>>>;
@@ -33,6 +35,8 @@ export function TemplateEditor({ opened, crumbs, canWrite, onReload }: { opened:
   // A new, empty template has nothing live yet.
   const [unpublished, setUnpublished] = useState(opened.unpublished || isBlank(opened.value));
   const [publishing, setPublishing] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [show, setShow] = useState<ShowTarget | null>(null);
   const [ask, setAsk] = useState<Exclude<Publish, { status: "published" }> | null>(null);
   const [panel, setPanel] = useState<"settings" | "versions" | "delete" | null>(null);
   const draft = useDraft({
@@ -46,9 +50,22 @@ export function TemplateEditor({ opened, crumbs, canWrite, onReload }: { opened:
     },
   });
 
+  const { checks, blocked, start: startChecks } = useEmailChecks(() => checkTemplateFn({ data: { id: template.id } }));
+
+  async function openReview() {
+    try {
+      await draft.flush();
+      startChecks();
+      setReviewing(true);
+    } catch (err) {
+      if (!isConflict(err)) toast.error(errorText(err, "Could not save this template."));
+    }
+  }
+
   async function publish(confirmed: string[]) {
     await draft.flush();
     const result = await publishTemplateFn({ data: { id: template.id, rev: draft.rev(), confirmed } });
+    setReviewing(false);
     if (result.status !== "published") return setAsk(result);
     draft.setRev(result.rev);
     setUnpublished(false);
@@ -119,9 +136,26 @@ export function TemplateEditor({ opened, crumbs, canWrite, onReload }: { opened:
                     { label: "Delete template", destructive: true, onSelect: () => setPanel("delete") },
                   ]}
                 />
-                <Button disabled={publishing || draft.status === "conflict" || (draft.status === "saved" && (!unpublished || isBlank(draft.value)))} onClick={() => void startPublish()}>
-                  Publish template
-                </Button>
+                <Popover open={reviewing} onOpenChange={(open) => (open ? void openReview() : setReviewing(false))}>
+                  <PopoverTrigger
+                    render={<Button disabled={draft.status === "conflict" || (draft.status === "saved" && (!unpublished || isBlank(draft.value)))} />}
+                  >
+                    Publish template
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="max-h-[70dvh] w-96 max-w-[calc(100vw-2rem)] gap-4 overflow-y-auto">
+                    <PopoverTitle>Publish this template</PopoverTitle>
+                    <EmailReview
+                      checks={checks}
+                      onShow={(target) => {
+                        setReviewing(false);
+                        setShow({ ...target });
+                      }}
+                    />
+                    <Button className="justify-self-end self-end" disabled={publishing || blocked || checks.state === "loading"} onClick={() => void startPublish()}>
+                      Publish template
+                    </Button>
+                  </PopoverContent>
+                </Popover>
               </>
             ) : null}
           </>
@@ -130,7 +164,7 @@ export function TemplateEditor({ opened, crumbs, canWrite, onReload }: { opened:
       <DraftAlert what="template" status={draft.status} onReload={onReload} onCopy={() => void saveCopy()} onRetry={() => void draft.flush().catch(() => {})} />
       <UnsavedGuard when={canWrite && draft.status !== "saved"} bypass={leaving} />
       <div className="min-h-0 flex-1">
-        <EmailEditor draft={draft} readOnly={!canWrite} appId={template.appId} exclude={template.id} from="Set when it is sent" />
+        <EmailEditor draft={draft} readOnly={!canWrite} appId={template.appId} exclude={template.id} from="Set when it is sent" show={show} />
       </div>
 
       <ConfirmDialog

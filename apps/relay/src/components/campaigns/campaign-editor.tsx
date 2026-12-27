@@ -1,11 +1,13 @@
+import type { ShowTarget } from "@foundry/editor/client";
 import { Button } from "@foundry/ui/admin/button";
 import { toast } from "@foundry/ui/admin/toast";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useRef, useState } from "react";
-import { createCampaignFn, deleteCampaignFn, type openCampaignEditorFn, saveCampaignDraftFn, testSendCampaignFn, undoCampaignConversionFn } from "../../console/campaigns.fns";
+import { checkCampaignFn, createCampaignFn, deleteCampaignFn, type openCampaignEditorFn, saveCampaignDraftFn, testSendCampaignFn, undoCampaignConversionFn } from "../../console/campaigns.fns";
 import { NAME_MAX } from "../../shared/limits";
 import type { CampaignView, ListView } from "../../shared/views";
 import { DraftAlert, DraftStatusText, EmailEditor } from "../email-editor/email-editor";
+import { useEmailChecks } from "../email-editor/email-review";
 import { isConflict, useDraft } from "../email-editor/use-draft";
 import { errorText } from "../lib/error-text";
 import { confirmAction } from "../lib/run-action";
@@ -63,6 +65,9 @@ export function CampaignEditor({
     },
   });
 
+  const [show, setShow] = useState<ShowTarget | null>(null);
+  const email = useEmailChecks(() => checkCampaignFn({ data: { id: campaign.id } }));
+
   // The review and the test read the saved campaign, so waiting changes are saved first. A conflict already shows its own message.
   async function afterSaving(action: () => Promise<void>, fallback: string) {
     try {
@@ -77,6 +82,7 @@ export function CampaignEditor({
     setOpening(true);
     await afterSaving(async () => {
       await router.invalidate();
+      email.start();
       setPanel("review");
     }, "Could not open the review.");
     setOpening(false);
@@ -156,11 +162,16 @@ export function CampaignEditor({
         ) : null}
       </div>
       <div className="min-h-0 flex-1">
-        <EmailEditor draft={draft} readOnly={!canWrite} appId={campaign.appId} from={campaign.fromEmail ?? "Not set"} />
+        <EmailEditor draft={draft} readOnly={!canWrite} appId={campaign.appId} from={campaign.fromEmail ?? "Not set"} show={show} />
       </div>
 
       <CampaignDetails campaign={campaign} options={options} hookReady={hookReady} appName={appName} open={panel === "details"} onClose={() => setPanel(null)} />
-      <CampaignReview campaign={campaign} options={options} hookReady={hookReady} open={panel === "review"} onClose={() => setPanel(null)} onDone={() => void router.invalidate()} />
+      <CampaignReview campaign={campaign} options={options} hookReady={hookReady} email={email} open={panel === "review"} onClose={() => setPanel(null)} onDone={() => void router.invalidate()}
+        onShow={(target) => {
+          setPanel(null);
+          setShow({ ...target });
+        }}
+      />
       <ConfirmDialog
         open={panel === "delete"}
         onOpenChange={(open) => !open && setPanel(null)}

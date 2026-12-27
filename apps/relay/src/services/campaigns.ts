@@ -13,6 +13,7 @@ import { DAY_MS } from "../shared/limits";
 import { unknownMergeFields } from "../shared/merge";
 import { type AudiencePreview, type CampaignStats, type CampaignView, type ListView } from "../shared/views";
 import { startCampaignRun, stopRun, verifiedSenders } from "./campaign-run";
+import { replyToIsValid } from "./email-draft";
 import { refreshWorkspaceLimits } from "./limits";
 import { defaultSender, ownEmail } from "./messages";
 import { audit, owned, type KeyPrincipal, type Principal } from "./principal";
@@ -138,6 +139,8 @@ export async function scheduleCampaign(env: Env, p: Principal, id: string, at: n
   // Same window for both transports; the console shows its own copy for it, the API keeps the generic one.
   if (at < now - 60_000 || at > now + 365 * DAY_MS) throw new RelayError(p.keyId ? "invalid input" : "invalid schedule");
   await getCampaign(env, p, id);
+  const { value } = await clientFor(env, p.workspaceId).campaignEditState(p.workspaceId, id);
+  if (value && !replyToIsValid(value)) throw new RelayError("reply-to not valid");
   const outcome = await startCampaignRun(env, p.workspaceId, id, at);
   if (outcome === "could_not_schedule") throw new RelayError("could not schedule");
   if ("problems" in outcome) throw new RelayError("campaign not ready", 409, `campaign not ready: ${outcome.problems.join(", ")}`);

@@ -1,17 +1,16 @@
 import type { EmailValue } from "@foundry/editor/protocol";
-import type { Problem } from "@foundry/editor/validate";
 import { clientFor } from "../do/client";
 import type { Env } from "../env";
+import type { EmailChecks } from "../shared/email-check";
 import { RelayError } from "../shared/errors";
-import { BODY_MAX, HTML_WARN_BYTES } from "../shared/limits";
-import { MERGE_FIELDS } from "../shared/merge";
+import { BODY_MAX } from "../shared/limits";
 import type { CampaignView } from "../shared/views";
 import { getCampaign } from "./campaigns";
+import { checkEmail } from "./email-check";
 import { checkedEmail, fromHtmlColumns, renderEmailValue } from "./email-draft";
 import type { Principal } from "./principal";
 
 export type CampaignEditorState = { campaign: CampaignView; value: EmailValue; rev: number; canUndo: boolean };
-export type CampaignWarning = "empty_link" | "missing_alt" | "missing_fallback" | "too_big";
 
 export async function openCampaignEditor(env: Env, p: Principal, id: string): Promise<CampaignEditorState> {
   const campaign = await getCampaign(env, p, id);
@@ -40,14 +39,10 @@ export async function undoCampaignConversion(env: Env, p: Principal, id: string,
   return { rev: state.rev, value: state.value };
 }
 
-const WARNINGS: readonly Problem["code"][] = ["empty_link", "missing_alt", "missing_fallback", "too_big"];
-
-/** Things worth a look before sending that do not stop the send. */
-export async function campaignWarnings(env: Env, p: Principal, id: string): Promise<CampaignWarning[]> {
+/** What the review shows besides the campaign's own problems, such as a missing list. */
+export async function checkCampaign(env: Env, p: Principal, id: string): Promise<EmailChecks> {
   const { campaign, value } = await openCampaignEditor(env, p, id);
-  const found = await env.EDITOR.validate(value.content, MERGE_FIELDS.map((name) => ({ name, label: name, sample: "" })));
-  const codes = new Set(found.filter((f) => WARNINGS.includes(f.code)).map((f) => f.code as CampaignWarning));
-  // Measured on the email itself: a visual email grows when it is rendered.
-  if (new TextEncoder().encode(campaign.html).byteLength > HTML_WARN_BYTES) codes.add("too_big");
-  return [...codes];
+  const { checks, inbox } = await checkEmail(env, value, { from: campaign.fromEmail });
+  // The campaign's own problems already name these two.
+  return { inbox, checks: checks.filter((c) => c.id !== "subject" && !c.id.startsWith("unknown:")) };
 }

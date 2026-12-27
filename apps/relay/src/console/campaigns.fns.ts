@@ -22,7 +22,7 @@ import {
   unscheduleCampaign,
   updateCampaign,
 } from "../services/campaigns";
-import { campaignWarnings, openCampaignEditor, saveCampaignDraft, undoCampaignConversion } from "../services/campaign-editor";
+import { checkCampaign, openCampaignEditor, saveCampaignDraft, undoCampaignConversion } from "../services/campaign-editor";
 import { emailValue } from "../services/schemas";
 
 const VIEW = READ("campaign", "read");
@@ -107,6 +107,6 @@ export const undoCampaignConversionFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id, rev })))
   .handler(({ data }) => run(EDIT, (p) => undoCampaignConversion(env, p, data.id, data.rev)));
 
-export const fetchCampaignWarnings = createServerFn({ method: "GET" })
+export const checkCampaignFn = createServerFn({ method: "GET" })
   .validator(validate(z.object({ id })))
-  .handler(({ data }) => read(VIEW, (p) => campaignWarnings(env, p, data.id)));
+  .handler(({ data }) => read(VIEW, (p) => checkCampaign(env, p, data.id)));

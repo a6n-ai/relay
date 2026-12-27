@@ -200,6 +200,7 @@ async function sendTemplateForAutomation(
     appId: run.appId,
     stream: "marketing",
     from: run.fromEmail,
+    replyTo: rendered.replyTo,
     to: run.email,
     subject: rendered.subject,
     html: rendered.html,

@@ -53,6 +53,7 @@ import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampa
 import { CLIENT_MIGRATIONS, migrate } from "./migrations";
 import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, updateMemberRow, updateListRow, type ImportResult, type ListInput } from "./lists";
 import { maskEmails } from "../core/mask-emails";
+import { savedReplyTo } from "./reply-to";
 import { createTemplateRow, deleteTemplateRow, getTemplateRow, listTemplateRows, templateOverrideRows, updateTemplateRow, type TemplateInput, type RenderedTemplate, type TemplateOverride } from "./templates";
 import {
   getVersionRow,
@@ -1039,7 +1040,7 @@ export class ClientDO extends DurableObject<Env> {
         return { state: "done", enqueued, paceMs: 0 };
       }
       const batch = await this.enqueueRecipients(
-        { workspaceId, id, runSeq, appId: campaign.appId, fromEmail: campaign.fromEmail, subject: campaign.subject, postalAddress: campaign.postalAddress, cursor, limits, sender, rate, now, offset: enqueued },
+        { workspaceId, id, runSeq, appId: campaign.appId, fromEmail: campaign.fromEmail, subject: campaign.subject, postalAddress: campaign.postalAddress, replyTo: savedReplyTo(sql, "campaign", id), cursor, limits, sender, rate, now, offset: enqueued },
         rows.map((r) => ({ email: r.email, firstName: r.firstName, lastName: r.lastName })),
       );
       // Runs even if a pause landed during sendBatch: the rows are enqueued, so the cursor must cover them.
@@ -1124,6 +1125,7 @@ export class ClientDO extends DurableObject<Env> {
       appId: c.appId,
       stream: "marketing",
       from: c.fromEmail,
+      replyTo: savedReplyTo(this.ctx.storage.sql, "campaign", id) ?? undefined,
       to,
       subject: `[Test] ${renderMerge(c.subject, values, "subject")}`,
       html: renderMerge(body.html, values, "html"),
@@ -2151,6 +2153,7 @@ export class ClientDO extends DurableObject<Env> {
       html: renderMerge(tpl.html, values, "html"),
       text: renderMerge(tpl.text, values, "text"),
       hasUnsubscribe: hasMergeToken(tpl.html, "unsubscribe_url") || hasMergeToken(tpl.text, "unsubscribe_url"),
+      replyTo: savedReplyTo(this.ctx.storage.sql, "template", tpl.id) ?? undefined,
     };
   }
   async setAudienceHook(workspaceId: string, appId: string, input: AudienceHookInput): Promise<{ secret: string | null }> {
@@ -2359,7 +2362,7 @@ export class ClientDO extends DurableObject<Env> {
     for (let i = 0; i < rows.length; i += ENQUEUE_BATCH) {
       if (!live()) return stopped();
       const batch = await this.enqueueRecipients(
-        { workspaceId, id, runSeq, appId: campaign.appId, fromEmail: campaign.fromEmail, subject: campaign.subject, postalAddress: campaign.postalAddress, cursor: "", limits, sender, rate, now, offset: enqueued },
+        { workspaceId, id, runSeq, appId: campaign.appId, fromEmail: campaign.fromEmail, subject: campaign.subject, postalAddress: campaign.postalAddress, replyTo: savedReplyTo(sql, "campaign", id), cursor: "", limits, sender, rate, now, offset: enqueued },
         rows.slice(i, i + ENQUEUE_BATCH),
       );
       // Counted per batch: a row already held by an earlier page or run is not new, and a stop mid-page keeps the rows made so far.
@@ -2433,6 +2436,7 @@ export class ClientDO extends DurableObject<Env> {
               campaignId: ctx.id,
               fromEmail: ctx.fromEmail,
               fromName: ctx.sender.name,
+              replyTo: ctx.replyTo ?? ctx.sender.replyTo ?? null,
               sesRegion: ctx.sender.sesRegion,
               toEmail: r.email,
               subject: renderMerge(ctx.subject, values, "subject"),
@@ -2540,7 +2544,9 @@ type EnqueueCtx = {
   postalAddress: string | null;
   cursor: string;
   limits: WorkspaceLimits;
-  sender: { name: string | null; sesRegion: string };
+  /** The campaign's own Reply-To, ahead of the sender's. */
+  replyTo: string | null;
+  sender: { name: string | null; replyTo?: string | null; sesRegion: string };
   rate: number;
   now: number;
   offset: number;

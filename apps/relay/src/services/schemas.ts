@@ -2,7 +2,7 @@ import type { EditorContent } from "@foundry/editor/content";
 import { z } from "zod";
 import { decodeCursor } from "../core/cursor";
 import { RelayError } from "../shared/errors";
-import { AUDIENCE_QUERY_MAX, BODY_MAX, CONSENT_NOTE_MAX, LABEL_MAX, MEMBERS_IMPORT_MAX, NAME_MAX, TAGS_MAX, TEMPLATE_NAME_MAX } from "../shared/limits";
+import { AUDIENCE_QUERY_MAX, BODY_MAX, CONSENT_NOTE_MAX, EMAIL_MAX, LABEL_MAX, MEMBERS_IMPORT_MAX, NAME_MAX, TAGS_MAX, TEMPLATE_NAME_MAX } from "../shared/limits";
 import { MESSAGE_STATUSES } from "../shared/mail";
 import { CAMPAIGN_STATUSES } from "../shared/views";
 import { emailSchema, idSchema, memberInput, subjectSchema } from "../shared/schemas";
@@ -46,6 +46,8 @@ export const templatePatch = templateInput.partial();
 export const emailValue = z.object({
   subject: subjectSchema,
   previewText: z.string().max(500),
+  // Unfinished typing still saves. Publishing and scheduling refuse one that is not an address.
+  replyTo: z.string().trim().max(EMAIL_MAX).optional(),
   content: z.custom<EditorContent>((v) => typeof v === "object" && v !== null),
 });
 export const campaignCreateInput = z.object({

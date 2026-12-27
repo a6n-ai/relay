@@ -127,6 +127,17 @@ describe("template editor", () => {
     await expect(getTemplate(env, owner, id)).resolves.toMatchObject({ subject: "Live" });
   });
 
+  it("publishes a Reply-To with the template and refuses one that is not an address", async () => {
+    const { owner, appId } = await setup("tpl-ed-reply");
+    const { id } = await createTemplate(env, owner, appId, { name: "Menu" });
+    const first = await saveTemplateDraft(env, owner, id, { rev: 0, value: { ...email("dal"), replyTo: "help" } });
+    await expect(publishTemplate(env, owner, id, { rev: first.rev, confirmed: [] })).rejects.toThrow("reply-to not valid");
+    const { rev } = await saveTemplateDraft(env, owner, id, { rev: first.rev, value: { ...email("dal"), replyTo: "Help@example.com" } });
+    await publishTemplate(env, owner, id, { rev, confirmed: [] });
+    const sent = await clientFor(env, owner.workspaceId).renderTemplate(owner.workspaceId, appId, id, {});
+    expect(sent).toMatchObject({ replyTo: "help@example.com" });
+  });
+
   it("keeps another workspace out", async () => {
     const a = await setup("tpl-ed-a");
     const b = await setup("tpl-ed-b");
