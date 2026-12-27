@@ -11,7 +11,7 @@ import { useRelayQuery } from "./hooks";
 import { useRelay } from "./provider";
 import { EmailEditor, bodyOf } from "./parts/email-editor";
 import { EmailPreview } from "./parts/email-preview";
-import { ErrorState, failureCopy } from "./parts/error-state";
+import { ErrorState, ErrorToast, failureCopy } from "./parts/error-state";
 import { NativeSelect } from "./parts/native-select";
 import { Stepper } from "./parts/steps";
 
@@ -290,11 +290,7 @@ export function CampaignEditor({ campaign, segments, onDone, audience, senders =
                   {draft.note}
                 </span>
               ) : null}
-              {draft.error ? (
-                <span role="alert" className="text-sm text-destructive">
-                  {draft.error}
-                </span>
-              ) : null}
+              <ErrorToast message={draft.error} />
             </>
           )
         }

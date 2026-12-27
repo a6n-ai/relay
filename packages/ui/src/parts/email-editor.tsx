@@ -5,7 +5,7 @@ import { readPreheader, withPreheader } from "@relay/email/preheader";
 import type { Plugin } from "prettier";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { EmailPreview } from "./email-preview";
-import { failureCopy } from "./error-state";
+import { ErrorToast, failureCopy } from "./error-state";
 
 // CodeMirror stays out of the server bundle and the first paint: it loads when the editor mounts in the browser.
 const EmailCodePane = lazy(() => import("./email-code-pane"));
@@ -70,11 +70,7 @@ export function EmailEditor({ value, onChange, variables, samples, disabled }: P
               <p className="p-3 text-sm text-muted-foreground">Loading editor</p>
             )}
           </div>
-          {error ? (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          ) : null}
+          <ErrorToast message={error} />
         </div>
         <div className="grid min-w-0 content-start gap-2">
           <p className="text-sm font-medium">Preview</p>

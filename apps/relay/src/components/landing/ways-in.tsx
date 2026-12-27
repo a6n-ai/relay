@@ -1,5 +1,6 @@
 import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@foundry/ui/admin/button";
+import { showError } from "@foundry/ui/toast";
 import { DOCS_BASE, SITE_ORIGIN } from "../../shared/site";
 import { useTabs } from "./use-tabs";
 
@@ -92,13 +93,13 @@ const IDS = WAYS.map((w) => w.id);
 /** One example, its link, and a button that copies the request without the answer under it. */
 function Example({ way }: { way: Way }) {
   const request = useRef<HTMLElement>(null);
-  const [copied, setCopied] = useState<"Copied" | "Copy failed" | null>(null);
+  const [copied, setCopied] = useState<"Copied" | null>(null);
   async function copy() {
     try {
       await navigator.clipboard.writeText(request.current?.textContent ?? "");
       setCopied("Copied");
     } catch {
-      setCopied("Copy failed");
+      showError("Could not copy. Select the example and copy it.");
     }
   }
   return (

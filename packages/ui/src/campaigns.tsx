@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePagedQuery } from "./hooks";
 import { CampaignFilters } from "./parts/campaign-filters";
 import { EmptyState } from "./parts/empty-state";
-import { ErrorState, FormError, errorCopy } from "./parts/error-state";
+import { ErrorState, ErrorToast, errorCopy } from "./parts/error-state";
 import { formatWhen } from "./parts/format";
 import { StatusBadge } from "./parts/status-badge";
 
@@ -92,7 +92,7 @@ export function Campaigns({ onOpen, onCreate }: { onOpen: (id: string) => void; 
               ))}
             </TableBody>
           </Table>
-          <FormError message={errorCopy(list.moreError)} />
+          <ErrorToast message={errorCopy(list.moreError)} />
           {list.hasMore ? (
             <div className="flex justify-center">
               <Button variant="outline" disabled={list.loadingMore} onClick={() => void list.loadMore()}>

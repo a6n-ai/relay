@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Stepper } from "./steps";
+import { expectToast } from "../testing-toast";
 
 afterEach(cleanup);
 
@@ -63,7 +64,7 @@ describe("Stepper", () => {
     const onBefore = vi.fn().mockRejectedValue(new Error("Could not save"));
     const { onStep } = setup("a", { onBefore });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("Could not save");
+    await expectToast("Could not save");
     expect(onStep).not.toHaveBeenCalled();
   });
 
@@ -93,7 +94,7 @@ describe("Stepper", () => {
     cleanup();
     render(<Stepper steps={steps()} step="c" onStep={vi.fn()} finish={{ label: "Send now", onFinish }} />);
     fireEvent.click(screen.getByRole("button", { name: "Send now" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("This campaign is not ready to send.");
+    await expectToast("This campaign is not ready to send.");
   });
 
   it("blocks finishing with the finish reason", () => {

@@ -1,6 +1,7 @@
 import { Editor } from "@foundry/editor/client";
 import type { EmailValue, ShowTarget, TemplateChoice } from "@foundry/editor/protocol";
 import { Button } from "@foundry/ui/admin/button";
+import { showError } from "@foundry/ui/toast";
 import { useEffect, useState } from "react";
 import { fetchTemplates, openTemplateEditorFn, uploadImageFn } from "../../console/templates.fns";
 import { MERGE_SAMPLES } from "../../shared/merge";
@@ -33,8 +34,10 @@ async function upload(file: File): Promise<{ url: string }> {
   try {
     return await uploadImageFn({ data });
   } catch (err) {
-    // The editor shows this message next to the image.
-    throw new Error(errorText(err, "Could not upload this image."));
+    const text = errorText(err, "Could not upload this image.");
+    showError(text);
+    // The editor also keeps this message next to the image, with a Retry.
+    throw new Error(text);
   }
 }
 
@@ -105,14 +108,18 @@ export function DraftStatusText({ status }: { status: DraftStatus }) {
 
 /** Shown only when typing is not being saved. */
 export function DraftAlert({ what, status, onReload, onCopy, onRetry }: { what: "template" | "campaign" | "page"; status: DraftStatus; onReload: () => void; onCopy?: () => void; onRetry: () => void }) {
-  if (status !== "conflict" && status !== "failed") return null;
+  const text =
+    status === "conflict"
+      ? `This ${what} was changed somewhere else. Reload to see that version${onCopy ? ", or save yours as a copy" : ""}.`
+      : status === "failed"
+        ? "Your last change isn't saved. Check your connection and try again."
+        : null;
+  // The toast goes away, so the line with its buttons stays until the save works.
+  useEffect(() => showError(text), [text]);
+  if (!text) return null;
   return (
     <div role="alert" className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm">
-      <span className="mr-auto">
-        {status === "conflict"
-          ? `This ${what} was changed somewhere else. Reload to see that version${onCopy ? ", or save yours as a copy" : ""}.`
-          : "Your last change isn't saved. Check your connection and try again."}
-      </span>
+      <span className="mr-auto">{text}</span>
       {status === "conflict" ? (
         <>
           <Button variant="secondary" onClick={onReload}>Reload {what}</Button>

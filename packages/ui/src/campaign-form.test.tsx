@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CampaignEditor, CampaignForm, type AudienceProp } from "./campaign-form";
 import { RelayProvider } from "./provider";
+import { expectToast } from "./testing-toast";
 
 // CodeMirror needs a real layout engine; a textarea stands in for the pane (value in, onChange out).
 vi.mock("./parts/email-code-pane", () => ({
@@ -109,7 +110,7 @@ describe("CampaignForm content step", () => {
     setup({ create: vi.fn().mockRejectedValue(new RelayError("sender not verified", 400)) });
     fillContent();
     next();
-    expect((await screen.findByRole("alert")).textContent).toBe("sender not verified");
+    await expectToast("sender not verified");
     expect(screen.getByLabelText("Name")).toBeTruthy();
   });
 
@@ -117,7 +118,7 @@ describe("CampaignForm content step", () => {
     setup({ create: vi.fn().mockRejectedValue(new RelayError("forbidden", 403)) });
     fillContent();
     next();
-    expect((await screen.findByRole("alert")).textContent).toBe("You don't have access to this");
+    await expectToast("You don't have access to this");
   });
 
   it("does not create a second draft when saving the details failed", async () => {
@@ -125,7 +126,7 @@ describe("CampaignForm content step", () => {
     const { campaigns } = setup({ update });
     fillContent();
     next();
-    await screen.findByText("busy");
+    await expectToast("busy");
     next();
     await screen.findByText("Segments");
     expect(campaigns.create).toHaveBeenCalledTimes(1);
@@ -160,10 +161,10 @@ describe("CampaignForm content step", () => {
     expect(screen.getByLabelText("Subject")).toBeTruthy();
   });
 
-  it("Save draft needs a name", () => {
+  it("Save draft needs a name", async () => {
     const { campaigns } = setup();
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-    expect(screen.getByText("Add a name to save.")).toBeTruthy();
+    await expectToast("Add a name to save.");
     expect(campaigns.create).not.toHaveBeenCalled();
   });
 });
@@ -290,7 +291,7 @@ describe("CampaignForm review and send", () => {
     const { onDone } = setup({ schedule: vi.fn().mockRejectedValue(new Error("This campaign is not ready to send.")) });
     await toReview();
     fireEvent.click(screen.getByRole("button", { name: "Send now" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("This campaign is not ready to send.");
+    await expectToast("This campaign is not ready to send.");
     expect(onDone).not.toHaveBeenCalled();
   });
 });
@@ -439,7 +440,7 @@ describe("CampaignEditor with the host's writes", () => {
     render(<CampaignEditor segments={segments} writes={w} onDone={vi.fn()} />);
     fillContent();
     next();
-    expect((await screen.findByRole("alert")).textContent).toBe("Relay is busy. Try again.");
+    await expectToast("Relay is busy. Try again.");
   });
 
   it("a host step past an unfinished one falls back to it", () => {
