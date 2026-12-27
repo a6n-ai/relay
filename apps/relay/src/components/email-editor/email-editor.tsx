@@ -1,6 +1,8 @@
 import { Editor } from "@foundry/editor/client";
+import type { EmailValue, TemplateChoice } from "@foundry/editor/protocol";
 import { Button } from "@foundry/ui/admin/button";
-import { uploadImageFn } from "../../console/templates.fns";
+import { useEffect, useState } from "react";
+import { fetchTemplates, openTemplateEditorFn, uploadImageFn } from "../../console/templates.fns";
 import { MERGE_SAMPLES } from "../../shared/merge";
 import { errorText } from "../lib/error-text";
 import type { DraftStatus, useDraft } from "./use-draft";
@@ -36,8 +38,54 @@ async function upload(file: File): Promise<{ url: string }> {
   }
 }
 
-export function EmailEditor({ draft, readOnly }: { draft: ReturnType<typeof useDraft>; readOnly: boolean }) {
-  return <Editor surface="email" value={draft.value} variables={VARIABLES} readOnly={readOnly} onChange={draft.change} onUploadImage={upload} onBeforeConvert={draft.beforeConvert} />;
+const isBlank = ({ content }: EmailValue) =>
+  content.mode === "visual" && content.blocks.every((b) => b.type === "paragraph" && Array.isArray(b.content) && b.content.length === 0);
+
+/** The app's own templates, read only while the email is empty, when the editor offers them. */
+function useTemplateChoices(appId: string, wanted: boolean, exclude?: string): TemplateChoice[] {
+  const [choices, setChoices] = useState<TemplateChoice[]>([]);
+  useEffect(() => {
+    if (!wanted) return;
+    let current = true;
+    fetchTemplates({ data: { appId } })
+      // Without this list the ready-made templates are still offered.
+      .catch(() => null)
+      .then((page) => {
+        if (!current || !page) return;
+        // A template tied to an app event holds only the part around the app's own content.
+        setChoices(page.rows.filter((t) => t.id !== exclude && t.event === null).map(({ id, name, subject }) => ({ id, name, subject })));
+      });
+    return () => void (current = false);
+  }, [appId, wanted, exclude]);
+  return choices;
+}
+
+async function loadTemplate(id: string): Promise<EmailValue> {
+  const opened = await openTemplateEditorFn({ data: { id } }).catch((err) => {
+    throw new Error(errorText(err, "Could not open this template."));
+  });
+  if (!opened) throw new Error("Could not open this template.");
+  return opened.value;
+}
+
+type Props = { draft: ReturnType<typeof useDraft>; readOnly: boolean; appId: string; from: string; exclude?: string };
+
+export function EmailEditor({ draft, readOnly, appId, from, exclude }: Props) {
+  const templates = useTemplateChoices(appId, !readOnly && isBlank(draft.value), exclude);
+  return (
+    <Editor
+      surface="email"
+      value={draft.value}
+      variables={VARIABLES}
+      from={from}
+      templates={templates}
+      readOnly={readOnly}
+      onChange={draft.change}
+      onUploadImage={upload}
+      onLoadTemplate={loadTemplate}
+      onBeforeConvert={draft.beforeConvert}
+    />
+  );
 }
 
 export function DraftStatusText({ status }: { status: DraftStatus }) {

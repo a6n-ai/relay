@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_app/templates_/$templateId")({
   // The editor starts from this data and saves against its revision, so an earlier copy must never be shown first.
   gcTime: 0,
   preload: false,
-  pendingComponent: () => <FormSkeleton crumbs={[{ label: "Templates", to: "/templates" }, { label: "Template" }]} cards={2} action />,
+  pendingComponent: () => <FormSkeleton crumbs={[{ label: "Templates", to: "/templates" }, { label: "Template" }]} fields={4} />,
   component: TemplatePage,
 });
 
