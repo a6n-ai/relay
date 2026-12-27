@@ -26,7 +26,9 @@ import { FormSkeleton } from "../../components/page/page-skeleton";
 import { RowMenu } from "../../components/page/row-menu";
 import { SecretOnce } from "../../components/page/secret-once";
 import { SettingsForm } from "../../components/page/settings-card";
+import { PageList } from "../../components/pages/page-list";
 import { type Crumb, PageHeader } from "../../components/shell/page-header";
+import { fetchPages } from "../../console/pages.fns";
 import {
   deleteAudienceHookFn,
   type fetchAppDetail,
@@ -48,13 +50,18 @@ const TABS = [
   { value: "general", label: "General" },
   { value: "senders", label: "Senders" },
   { value: "audience", label: "Audience" },
+  { value: "pages", label: "Unsubscribe page" },
   { value: "advanced", label: "Advanced" },
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
 
 export const Route = createFileRoute("/_app/apps_/$appId_/settings")({
   validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({ tab: TABS.find((t) => t.value === s.tab)?.value }),
-  loader: ({ params }) => loadApp(params.appId),
+  loader: async ({ params }) => {
+    // Null pages: this person cannot see campaigns, so the tab is left out.
+    const [detail, pages] = await Promise.all([loadApp(params.appId), fetchPages({ data: { appId: params.appId } })]);
+    return detail && { ...detail, pages };
+  },
   pendingComponent: () => <FormSkeleton description={DESCRIPTION} crumbs={[{ label: "Apps", to: "/apps" }, { label: "Settings" }]} fields={6} />,
   component: AppSettingsPage,
 });
@@ -65,20 +72,21 @@ function AppSettingsPage() {
   const { shell } = Route.useRouteContext();
   const { tab = "general" } = Route.useSearch();
   const canWrite = useCan({ tenant: ["write"] });
+  const canWritePages = useCan({ campaign: ["write"] });
   const crumbs: Crumb[] = [
     { label: "Apps", to: "/apps" },
     { label: data?.app.name ?? appName(shell.apps, appId, "App"), to: "/apps/$appId", params: { appId } },
     { label: "Settings" },
   ];
   if (!data) return <PageDenied crumbs={crumbs} description={DESCRIPTION} />;
-  const { app, hook, senders, origins, standing } = data;
+  const { app, hook, senders, origins, standing, pages } = data;
   const editable = canWrite && !app.archivedAt;
 
   return (
     <>
       <PageHeader crumbs={crumbs} description={DESCRIPTION} badge={app.archivedAt ? <Badge variant="outline">Archived</Badge> : undefined} />
       {/* One group at a time, so no page is a long run of cards. */}
-      <SearchTabs param="tab" tabs={standing ? [...TABS] : TABS.filter((t) => t.value !== "advanced")} />
+      <SearchTabs param="tab" tabs={TABS.filter((t) => (t.value !== "advanced" || standing) && (t.value !== "pages" || pages))} />
       <FormPanel>
         {app.archivedAt ? <Note>This app is archived, so its settings can't change.</Note> : null}
         {tab === "general" ? (
@@ -97,6 +105,7 @@ function AppSettingsPage() {
             bindWorkspaceId={shell.platformAdmin && !app.archivedAt ? (shell.active?.id ?? null) : null}
           />
         ) : null}
+        {tab === "pages" && pages ? <PageList appId={app.id} pages={pages} canWrite={canWritePages} /> : null}
         {tab === "advanced" && standing ? <AppLifecycleCard appId={app.id} appName={app.name} standing={standing} canWrite={canWrite} /> : null}
       </FormPanel>
     </>

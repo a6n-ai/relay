@@ -106,10 +106,10 @@ describe("sectionTabs", () => {
     expect(billing).not.toContain("sent");
   });
 
-  it("gives an app its Overview, Webhooks and Settings tabs", () => {
+  it("gives an app its Overview, Topics, Webhooks and Settings tabs", () => {
     const webhooks = sectionTabs(grantsFor(["owner"]), "/apps/a1/webhooks", {}, pageOf);
     expect(webhooks).toMatchObject({ title: null, active: "webhooks" });
-    expect(webhooks?.tabs.map((t) => t.label)).toEqual(["Overview", "Webhooks", "Settings"]);
+    expect(webhooks?.tabs.map((t) => t.label)).toEqual(["Overview", "Topics", "Webhooks", "Settings"]);
     expect(sectionTabs(grantsFor(["owner"]), "/apps/a1/settings", {}, pageOf)).toMatchObject({ active: "settings" });
     expect(sectionTabs(grantsFor(["owner"]), "/apps/a1", {}, pageOf)).toMatchObject({ active: "overview" });
   });

@@ -359,6 +359,26 @@ ALTER TABLE campaign ADD COLUMN rev INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE campaign ADD COLUMN undo TEXT;
 ALTER TABLE campaign ADD COLUMN sent_html TEXT;
 ALTER TABLE campaign ADD COLUMN sent_text TEXT;`,
+// Topics. The topic sits on each message, so a choice made after scheduling still counts when it is sent.
+`CREATE TABLE topic (
+  id TEXT PRIMARY KEY NOT NULL, app_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+  default_on INTEGER NOT NULL, is_public INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+);
+CREATE INDEX topic_app ON topic (app_id);
+CREATE TABLE topic_choice (
+  email TEXT NOT NULL, topic_id TEXT NOT NULL, subscribed INTEGER NOT NULL, source TEXT NOT NULL, updated_at INTEGER NOT NULL,
+  PRIMARY KEY (email, topic_id)
+);
+CREATE INDEX topic_choice_topic ON topic_choice (topic_id);
+CREATE TABLE preference_undo (message_id TEXT PRIMARY KEY NOT NULL, at INTEGER NOT NULL, before TEXT NOT NULL);
+CREATE TABLE app_page (
+  app_id TEXT NOT NULL, kind TEXT NOT NULL, content TEXT, rev INTEGER NOT NULL DEFAULT 0,
+  html TEXT, published_rev INTEGER, published_at INTEGER, updated_at INTEGER NOT NULL,
+  PRIMARY KEY (app_id, kind)
+);
+ALTER TABLE campaign ADD COLUMN topic_id TEXT;
+ALTER TABLE automation ADD COLUMN topic_id TEXT;
+ALTER TABLE message ADD COLUMN topic_id TEXT;`,
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.

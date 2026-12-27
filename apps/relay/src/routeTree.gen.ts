@@ -73,6 +73,7 @@ import { Route as ApiV1WebhooksRouteImport } from './routes/api/v1/webhooks'
 import { Route as ApiWebhooksSesRouteImport } from './routes/api/webhooks/ses'
 import { Route as ListsListIdExportRouteImport } from './routes/lists.$listId.export'
 import { Route as AppAppsAppIdSettingsRouteImport } from './routes/_app/apps_.$appId_.settings'
+import { Route as AppAppsAppIdTopicsRouteImport } from './routes/_app/apps_.$appId_.topics'
 import { Route as AppAppsAppIdWebhooksRouteImport } from './routes/_app/apps_.$appId_.webhooks'
 import { Route as AppCampaignsAutomationsAutomationIdRouteImport } from './routes/_app/campaigns_.automations_.$automationId'
 import { Route as AppCampaignsAutomationsNewRouteImport } from './routes/_app/campaigns_.automations_.new'
@@ -89,6 +90,7 @@ import { Route as ApiV1SuppressionsEmailRouteImport } from './routes/api/v1/supp
 import { Route as ApiV1TemplatesIdRouteImport } from './routes/api/v1/templates.$id'
 import { Route as ApiV1TemplatesSendRouteImport } from './routes/api/v1/templates.send'
 import { Route as ApiV1WebhooksIdRouteImport } from './routes/api/v1/webhooks.$id'
+import { Route as AppAppsAppIdPagesKindRouteImport } from './routes/_app/apps_.$appId_.pages.$kind'
 import { Route as AppAppsAppIdWebhooksWebhookIdRouteImport } from './routes/_app/apps_.$appId_.webhooks_.$webhookId'
 import { Route as ApiConsoleMessagesIdPartRouteImport } from './routes/api/console/messages.$id.$part'
 import { Route as ApiV1AutomationsIdActionRouteImport } from './routes/api/v1/automations.$id.$action'
@@ -418,6 +420,11 @@ const AppAppsAppIdSettingsRoute = AppAppsAppIdSettingsRouteImport.update({
   path: '/apps/$appId/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAppsAppIdTopicsRoute = AppAppsAppIdTopicsRouteImport.update({
+  id: '/apps_/$appId_/topics',
+  path: '/apps/$appId/topics',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAppsAppIdWebhooksRoute = AppAppsAppIdWebhooksRouteImport.update({
   id: '/apps_/$appId_/webhooks',
   path: '/apps/$appId/webhooks',
@@ -501,6 +508,11 @@ const ApiV1WebhooksIdRoute = ApiV1WebhooksIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => ApiV1WebhooksRoute,
+} as any)
+const AppAppsAppIdPagesKindRoute = AppAppsAppIdPagesKindRouteImport.update({
+  id: '/apps_/$appId_/pages/$kind',
+  path: '/apps/$appId/pages/$kind',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppAppsAppIdWebhooksWebhookIdRoute =
   AppAppsAppIdWebhooksWebhookIdRouteImport.update({
@@ -616,6 +628,7 @@ export interface FileRoutesByFullPath {
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/lists/$listId/export': typeof ListsListIdExportRoute
   '/apps/$appId/settings': typeof AppAppsAppIdSettingsRoute
+  '/apps/$appId/topics': typeof AppAppsAppIdTopicsRoute
   '/apps/$appId/webhooks': typeof AppAppsAppIdWebhooksRoute
   '/campaigns/automations/$automationId': typeof AppCampaignsAutomationsAutomationIdRoute
   '/campaigns/automations/new': typeof AppCampaignsAutomationsNewRoute
@@ -632,6 +645,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/templates/$id': typeof ApiV1TemplatesIdRoute
   '/api/v1/templates/send': typeof ApiV1TemplatesSendRoute
   '/api/v1/webhooks/$id': typeof ApiV1WebhooksIdRoute
+  '/apps/$appId/pages/$kind': typeof AppAppsAppIdPagesKindRoute
   '/apps/$appId/webhooks/$webhookId': typeof AppAppsAppIdWebhooksWebhookIdRoute
   '/api/console/messages/$id/$part': typeof ApiConsoleMessagesIdPartRoute
   '/api/v1/automations/$id/$action': typeof ApiV1AutomationsIdActionRoute
@@ -706,6 +720,7 @@ export interface FileRoutesByTo {
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/lists/$listId/export': typeof ListsListIdExportRoute
   '/apps/$appId/settings': typeof AppAppsAppIdSettingsRoute
+  '/apps/$appId/topics': typeof AppAppsAppIdTopicsRoute
   '/apps/$appId/webhooks': typeof AppAppsAppIdWebhooksRoute
   '/campaigns/automations/$automationId': typeof AppCampaignsAutomationsAutomationIdRoute
   '/campaigns/automations/new': typeof AppCampaignsAutomationsNewRoute
@@ -722,6 +737,7 @@ export interface FileRoutesByTo {
   '/api/v1/templates/$id': typeof ApiV1TemplatesIdRoute
   '/api/v1/templates/send': typeof ApiV1TemplatesSendRoute
   '/api/v1/webhooks/$id': typeof ApiV1WebhooksIdRoute
+  '/apps/$appId/pages/$kind': typeof AppAppsAppIdPagesKindRoute
   '/apps/$appId/webhooks/$webhookId': typeof AppAppsAppIdWebhooksWebhookIdRoute
   '/api/console/messages/$id/$part': typeof ApiConsoleMessagesIdPartRoute
   '/api/v1/automations/$id/$action': typeof ApiV1AutomationsIdActionRoute
@@ -798,6 +814,7 @@ export interface FileRoutesById {
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/lists/$listId/export': typeof ListsListIdExportRoute
   '/_app/apps_/$appId_/settings': typeof AppAppsAppIdSettingsRoute
+  '/_app/apps_/$appId_/topics': typeof AppAppsAppIdTopicsRoute
   '/_app/apps_/$appId_/webhooks': typeof AppAppsAppIdWebhooksRoute
   '/_app/campaigns_/automations_/$automationId': typeof AppCampaignsAutomationsAutomationIdRoute
   '/_app/campaigns_/automations_/new': typeof AppCampaignsAutomationsNewRoute
@@ -814,6 +831,7 @@ export interface FileRoutesById {
   '/api/v1/templates/$id': typeof ApiV1TemplatesIdRoute
   '/api/v1/templates/send': typeof ApiV1TemplatesSendRoute
   '/api/v1/webhooks/$id': typeof ApiV1WebhooksIdRoute
+  '/_app/apps_/$appId_/pages/$kind': typeof AppAppsAppIdPagesKindRoute
   '/_app/apps_/$appId_/webhooks_/$webhookId': typeof AppAppsAppIdWebhooksWebhookIdRoute
   '/api/console/messages/$id/$part': typeof ApiConsoleMessagesIdPartRoute
   '/api/v1/automations/$id/$action': typeof ApiV1AutomationsIdActionRoute
@@ -890,6 +908,7 @@ export interface FileRouteTypes {
     | '/api/webhooks/ses'
     | '/lists/$listId/export'
     | '/apps/$appId/settings'
+    | '/apps/$appId/topics'
     | '/apps/$appId/webhooks'
     | '/campaigns/automations/$automationId'
     | '/campaigns/automations/new'
@@ -906,6 +925,7 @@ export interface FileRouteTypes {
     | '/api/v1/templates/$id'
     | '/api/v1/templates/send'
     | '/api/v1/webhooks/$id'
+    | '/apps/$appId/pages/$kind'
     | '/apps/$appId/webhooks/$webhookId'
     | '/api/console/messages/$id/$part'
     | '/api/v1/automations/$id/$action'
@@ -980,6 +1000,7 @@ export interface FileRouteTypes {
     | '/api/webhooks/ses'
     | '/lists/$listId/export'
     | '/apps/$appId/settings'
+    | '/apps/$appId/topics'
     | '/apps/$appId/webhooks'
     | '/campaigns/automations/$automationId'
     | '/campaigns/automations/new'
@@ -996,6 +1017,7 @@ export interface FileRouteTypes {
     | '/api/v1/templates/$id'
     | '/api/v1/templates/send'
     | '/api/v1/webhooks/$id'
+    | '/apps/$appId/pages/$kind'
     | '/apps/$appId/webhooks/$webhookId'
     | '/api/console/messages/$id/$part'
     | '/api/v1/automations/$id/$action'
@@ -1071,6 +1093,7 @@ export interface FileRouteTypes {
     | '/api/webhooks/ses'
     | '/lists/$listId/export'
     | '/_app/apps_/$appId_/settings'
+    | '/_app/apps_/$appId_/topics'
     | '/_app/apps_/$appId_/webhooks'
     | '/_app/campaigns_/automations_/$automationId'
     | '/_app/campaigns_/automations_/new'
@@ -1087,6 +1110,7 @@ export interface FileRouteTypes {
     | '/api/v1/templates/$id'
     | '/api/v1/templates/send'
     | '/api/v1/webhooks/$id'
+    | '/_app/apps_/$appId_/pages/$kind'
     | '/_app/apps_/$appId_/webhooks_/$webhookId'
     | '/api/console/messages/$id/$part'
     | '/api/v1/automations/$id/$action'
@@ -1582,6 +1606,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAppsAppIdSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/apps_/$appId_/topics': {
+      id: '/_app/apps_/$appId_/topics'
+      path: '/apps/$appId/topics'
+      fullPath: '/apps/$appId/topics'
+      preLoaderRoute: typeof AppAppsAppIdTopicsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/apps_/$appId_/webhooks': {
       id: '/_app/apps_/$appId_/webhooks'
       path: '/apps/$appId/webhooks'
@@ -1694,6 +1725,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1WebhooksIdRouteImport
       parentRoute: typeof ApiV1WebhooksRoute
     }
+    '/_app/apps_/$appId_/pages/$kind': {
+      id: '/_app/apps_/$appId_/pages/$kind'
+      path: '/apps/$appId/pages/$kind'
+      fullPath: '/apps/$appId/pages/$kind'
+      preLoaderRoute: typeof AppAppsAppIdPagesKindRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/apps_/$appId_/webhooks_/$webhookId': {
       id: '/_app/apps_/$appId_/webhooks_/$webhookId'
       path: '/apps/$appId/webhooks/$webhookId'
@@ -1795,6 +1833,7 @@ interface AppRouteChildren {
   AppTemplatesNewRoute: typeof AppTemplatesNewRoute
   AppWorkspacesNewRoute: typeof AppWorkspacesNewRoute
   AppAppsAppIdSettingsRoute: typeof AppAppsAppIdSettingsRoute
+  AppAppsAppIdTopicsRoute: typeof AppAppsAppIdTopicsRoute
   AppAppsAppIdWebhooksRoute: typeof AppAppsAppIdWebhooksRoute
   AppCampaignsAutomationsAutomationIdRoute: typeof AppCampaignsAutomationsAutomationIdRoute
   AppCampaignsAutomationsNewRoute: typeof AppCampaignsAutomationsNewRoute
@@ -1803,6 +1842,7 @@ interface AppRouteChildren {
   AppDomainsAddressesNewRoute: typeof AppDomainsAddressesNewRoute
   AppListsListIdImportRoute: typeof AppListsListIdImportRoute
   AppSettingsTeamsTeamIdRoute: typeof AppSettingsTeamsTeamIdRoute
+  AppAppsAppIdPagesKindRoute: typeof AppAppsAppIdPagesKindRoute
   AppAppsAppIdWebhooksWebhookIdRoute: typeof AppAppsAppIdWebhooksWebhookIdRoute
 }
 
@@ -1841,6 +1881,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppTemplatesNewRoute: AppTemplatesNewRoute,
   AppWorkspacesNewRoute: AppWorkspacesNewRoute,
   AppAppsAppIdSettingsRoute: AppAppsAppIdSettingsRoute,
+  AppAppsAppIdTopicsRoute: AppAppsAppIdTopicsRoute,
   AppAppsAppIdWebhooksRoute: AppAppsAppIdWebhooksRoute,
   AppCampaignsAutomationsAutomationIdRoute:
     AppCampaignsAutomationsAutomationIdRoute,
@@ -1850,6 +1891,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDomainsAddressesNewRoute: AppDomainsAddressesNewRoute,
   AppListsListIdImportRoute: AppListsListIdImportRoute,
   AppSettingsTeamsTeamIdRoute: AppSettingsTeamsTeamIdRoute,
+  AppAppsAppIdPagesKindRoute: AppAppsAppIdPagesKindRoute,
   AppAppsAppIdWebhooksWebhookIdRoute: AppAppsAppIdWebhooksWebhookIdRoute,
 }
 

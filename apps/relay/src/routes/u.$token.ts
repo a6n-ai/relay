@@ -1,38 +1,56 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
-import { unsubscribeMessage } from "../services/messages";
+import { changePreferences, readPreferences, readPublishedPage, undoLastPreference } from "../services/preferences";
 import { readUnsubscribeToken } from "../core/unsubscribe";
+import { messagePage, preferencePage, resultPage } from "../core/unsubscribe-page";
 
 const SECURITY = {
   "Cache-Control": "no-store",
-  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'",
+  "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   "Referrer-Policy": "no-referrer",
   "Content-Type": "text/html; charset=utf-8",
 };
 
-const page = (status: number, body: string) =>
-  new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribe</title><body>${body}</body>`, {
-    status,
-    headers: SECURITY,
-  });
-
+const respond = (status: number, html: string) => new Response(html, { status, headers: SECURITY });
 const INVALID = "This link is not valid.";
+
+// Mail apps post "List-Unsubscribe=One-Click", and links in older pages post nothing: anything that names no action stops everything.
+async function readForm(request: Request): Promise<{ action: string; topics: string[] }> {
+  const form = await request.formData().catch(() => null);
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  return { action: text(form?.get("action")), topics: (form?.getAll("topic") ?? []).map(text).filter(Boolean) };
+}
 
 export const Route = createFileRoute("/u/$token")({
   server: {
     handlers: {
       // Read-only: link scanners and prefetchers send GET, so only POST writes.
       GET: async ({ params }) => {
-        if (!(await readUnsubscribeToken(env.UNSUBSCRIBE_SECRET, params.token))) return page(400, `<p>${INVALID}</p>`);
-        return page(200, '<h1>Unsubscribe from these emails?</h1><form method="post"><button>Unsubscribe</button></form>');
+        const token = await readUnsubscribeToken(env.UNSUBSCRIBE_SECRET, params.token);
+        if (!token) return respond(400, messagePage(INVALID));
+        const { workspaceId, messageId } = token;
+        const [view, published] = await Promise.all([
+          readPreferences(env, workspaceId, messageId),
+          readPublishedPage(env, workspaceId, messageId, "unsubscribe"),
+        ]);
+        return respond(200, preferencePage(view, published));
       },
       POST: async ({ params, request }) => {
         const token = await readUnsubscribeToken(env.UNSUBSCRIBE_SECRET, params.token);
-        if (!token) return page(400, `<p>${INVALID}</p>`);
+        if (!token) return respond(400, messagePage(INVALID));
         const limit = await env.API_LIMIT.limit({ key: `unsub:${request.headers.get("cf-connecting-ip") ?? "none"}` });
-        if (!limit.success) return page(429, "<p>Too many requests. Try again later.</p>");
-        await unsubscribeMessage(env, token.workspaceId, token.messageId);
-        return page(200, "<h1>You are unsubscribed.</h1>");
+        if (!limit.success) return respond(429, messagePage("Too many requests. Try again later."));
+        const { workspaceId, messageId } = token;
+        const { action, topics } = await readForm(request);
+        const success = () => readPublishedPage(env, workspaceId, messageId, "success");
+        if (action === "undo") {
+          const undone = await undoLastPreference(env, workspaceId, messageId);
+          return respond(200, resultPage(undone ? "undone" : "undo_expired", false, await success()));
+        }
+        await changePreferences(env, workspaceId, messageId, action === "save" ? topics : action === "return" ? "return" : "stop");
+        const [now, published] = await Promise.all([readPreferences(env, workspaceId, messageId), success()]);
+        const result = action === "save" ? "saved" : action === "return" ? "returned" : "stopped";
+        return respond(200, resultPage(result, now?.canUndo ?? false, published));
       },
     },
   },

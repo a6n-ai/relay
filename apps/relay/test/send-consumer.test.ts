@@ -374,7 +374,7 @@ describe("handleSendBatch", () => {
     const ws = "wsp_claim_optout";
     const stub = await seedWorkspace(ws);
     const job = await queue(stub, ws, { ...base, stream: "marketing", html: '<a href="{{unsubscribe_url}}">Stop</a>', text: "Stop: {{unsubscribe_url}}" });
-    await stub.unsubscribe(ws, job.messageId);
+    await stub.setPreferences(ws, job.messageId, "stop");
 
     const { outcomes } = await deliver(job);
     expect(outcomes).toEqual([{ kind: "ack" }]);

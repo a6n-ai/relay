@@ -5,7 +5,7 @@ import { errorText } from "../lib/error-text";
 
 export type Checked = { state: "loading" } | { state: "ready"; data: EmailChecks } | { state: "failed"; message: string };
 const LOADING = { state: "loading" } as const;
-const FAILED = "Could not check this email.";
+const FAILED = "Could not check for problems.";
 
 /** Checks the saved email each time `start` is called, so call it after the draft is saved. */
 export function useEmailChecks(check: () => Promise<EmailChecks | null>) {
@@ -64,14 +64,14 @@ export function EmailReview({ checks, onShow }: { checks: Checked; onShow: Show 
   if (checks.state !== "ready") {
     return (
       <p role="status" className="text-muted-foreground text-sm">
-        {checks.state === "loading" ? "Checking the email…" : checks.message}
+        {checks.state === "loading" ? "Checking for problems…" : checks.message}
       </p>
     );
   }
   const { inbox, checks: found } = checks.data;
   return (
     <>
-      <InboxPreview inbox={inbox} />
+      {inbox ? <InboxPreview inbox={inbox} /> : null}
       <CheckList title="Fix first" checks={found.filter((c) => c.blocking)} onShow={onShow} />
       <CheckList title="Worth checking" checks={found.filter((c) => !c.blocking && !c.apps)} onShow={onShow} />
       <CheckList title="Won't work in every email app" checks={found.filter((c) => c.apps)} onShow={onShow} />

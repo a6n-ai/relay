@@ -4,4 +4,5 @@ import type { ShowTarget } from "@foundry/editor/protocol";
 export type EmailCheck = { id: string; blocking: boolean; apps?: true; text: string; target?: ShowTarget };
 /** How the email is listed in an inbox, with sample details filled in. */
 export type InboxLook = { from: string | null; subject: string; preview: string };
-export type EmailChecks = { checks: EmailCheck[]; inbox: InboxLook };
+/** `inbox` is null for a web page, which no inbox lists. */
+export type EmailChecks = { checks: EmailCheck[]; inbox: InboxLook | null };

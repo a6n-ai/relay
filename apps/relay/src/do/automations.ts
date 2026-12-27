@@ -8,9 +8,10 @@ import { getTemplateRow, type RenderedTemplate } from "./templates";
 import { ZodError } from "zod";
 import { describeError } from "../core/log";
 import { codeOf, RelayError, type ErrorCode } from "../shared/errors";
+import { checkTopic } from "./topics";
 import { type TemplateView, type AutomationView } from "../shared/views";
 
-export type AutomationInput = { name: string; listId: string; templateId: string; fromEmail: string; delayHours: number };
+export type AutomationInput = { name: string; listId: string; templateId: string; fromEmail: string; topicId?: string | null; delayHours: number };
 export type AutomationPatch = Partial<Omit<AutomationInput, "listId">>;
 
 
@@ -35,7 +36,7 @@ type Row = Omit<AutomationView, "enabled" | "pending" | "sent" | "skipped"> & { 
 function views(sql: SqlStorage, where: string, bindings: unknown[]): AutomationView[] {
   const rows = sql
     .exec<Row>(
-      `SELECT a.id, a.app_id AS appId, a.name, a.list_id AS listId, a.template_id AS templateId, a.from_email AS fromEmail,
+      `SELECT a.id, a.app_id AS appId, a.name, a.list_id AS listId, a.template_id AS templateId, a.from_email AS fromEmail, a.topic_id AS topicId,
               a.delay_hours AS delayHours, a.enabled, a.created_at AS createdAt, a.updated_at AS updatedAt
        FROM automation a ${where} ORDER BY a.created_at DESC, a.id DESC`,
       ...bindings,
@@ -73,16 +74,18 @@ export function createAutomationRow(sql: SqlStorage, appId: string, input: Autom
   if (sql.exec("SELECT id FROM contact_list WHERE id = ? AND app_id = ?", input.listId, appId).toArray().length === 0) throw new RelayError("unknown list");
   const template = getTemplateRow(sql, input.templateId);
   if (!template || template.appId !== appId) throw new RelayError("unknown template");
+  checkTopic(sql, appId, input.topicId);
   const id = newId("aut");
   const now = Date.now();
   sql.exec(
-    "INSERT INTO automation (id, app_id, name, list_id, template_id, from_email, delay_hours, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+    "INSERT INTO automation (id, app_id, name, list_id, template_id, from_email, topic_id, delay_hours, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
     id,
     appId,
     input.name,
     input.listId,
     input.templateId,
     input.fromEmail,
+    input.topicId ?? null,
     input.delayHours,
     now,
     now,
@@ -97,11 +100,13 @@ export function updateAutomationRow(sql: SqlStorage, id: string, patch: Automati
     const template = getTemplateRow(sql, patch.templateId);
     if (!template || template.appId !== current.appId) throw new RelayError("unknown template");
   }
+  checkTopic(sql, current.appId, patch.topicId);
   sql.exec(
-    "UPDATE automation SET name = ?, template_id = ?, from_email = ?, delay_hours = ?, updated_at = ? WHERE id = ?",
+    "UPDATE automation SET name = ?, template_id = ?, from_email = ?, topic_id = ?, delay_hours = ?, updated_at = ? WHERE id = ?",
     patch.name ?? current.name,
     patch.templateId ?? current.templateId,
     patch.fromEmail ?? current.fromEmail,
+    patch.topicId !== undefined ? patch.topicId : current.topicId,
     patch.delayHours ?? current.delayHours,
     Date.now(),
     id,
@@ -187,7 +192,7 @@ export function nextAutomationAlarm(sql: SqlStorage, now: number, outcome: { mor
 // Render and send one automation message. Rendering is the template-send path (ClientDO.renderTemplate); the send path owns suppression, sender and quota checks.
 async function sendTemplateForAutomation(
   deps: AutomationDeps,
-  run: { automationId: string; appId: string; fromEmail: string; email: string; firstName: string | null; lastName: string | null },
+  run: { automationId: string; appId: string; fromEmail: string; topicId: string | null; email: string; firstName: string | null; lastName: string | null },
   template: TemplateView,
 ): Promise<SendResult> {
   const values = contactValues({ email: run.email, firstName: run.firstName, lastName: run.lastName }, deps.postalAddress ?? "");
@@ -206,13 +211,14 @@ async function sendTemplateForAutomation(
     html: rendered.html,
     text: rendered.text,
     event: "automation",
+    topicId: run.topicId,
     idempotencyKey: `automation:${run.automationId}:${run.email}`,
   });
 }
 
 const UNKNOWN_FAILURE_LIMIT = 3;
 
-type Due = { automationId: string; email: string; appId: string; listId: string; templateId: string; fromEmail: string };
+type Due = { automationId: string; email: string; appId: string; listId: string; templateId: string; topicId: string | null; fromEmail: string };
 
 // Refusals that clear once the workspace or queue recovers leave the run pending. A refusal about this one run's content or sender skips it
 // with that code, and so does any other refusal code or a send input that fails validation. An error that is no refusal (an R2 failure, a bug)
@@ -257,7 +263,7 @@ export async function runDueAutomationRows(
 ): Promise<{ sent: number; skipped: number; more: boolean; blocked: boolean }> {
   const due = sql
     .exec<Due>(
-      `SELECT r.automation_id AS automationId, r.email, a.app_id AS appId, a.list_id AS listId, a.template_id AS templateId, a.from_email AS fromEmail
+      `SELECT r.automation_id AS automationId, r.email, a.app_id AS appId, a.list_id AS listId, a.template_id AS templateId, a.topic_id AS topicId, a.from_email AS fromEmail
        FROM automation_run r JOIN automation a ON a.id = r.automation_id
        WHERE r.status = 'pending' AND a.enabled = 1 AND r.due_at <= ?
        ORDER BY r.due_at, r.automation_id, r.email LIMIT ?`,
@@ -300,7 +306,7 @@ export async function runDueAutomationRows(
     }
     let result: SendResult;
     try {
-      result = await sendTemplateForAutomation(deps, { automationId: run.automationId, appId: run.appId, fromEmail: run.fromEmail, email: run.email, firstName: member.firstName, lastName: member.lastName }, template);
+      result = await sendTemplateForAutomation(deps, { automationId: run.automationId, appId: run.appId, fromEmail: run.fromEmail, topicId: run.topicId, email: run.email, firstName: member.firstName, lastName: member.lastName }, template);
     } catch (err) {
       const code = codeOf(err);
       const retryKey = `${run.automationId}:${run.email}`;

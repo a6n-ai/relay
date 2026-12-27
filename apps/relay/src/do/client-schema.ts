@@ -15,6 +15,7 @@ export const message = sqliteTable(
     idempotencyKey: text("idempotency_key"),
     event: text("event"),
     campaignId: text("campaign_id"),
+    topicId: text("topic_id"),
     fromEmail: text("from_email"),
     toEmail: text("to_email"),
     subject: text("subject"),
@@ -289,6 +290,57 @@ export const marketingOptout = sqliteTable(
   (t) => [primaryKey({ columns: [t.email, t.domain] })],
 );
 
+export const topic = sqliteTable(
+  "topic",
+  {
+    id: text("id").primaryKey().$defaultFn(() => newId("top")),
+    appId: text("app_id").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    defaultOn: integer("default_on").notNull(),
+    isPublic: integer("is_public").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("topic_app").on(t.appId)],
+);
+
+export const topicChoice = sqliteTable(
+  "topic_choice",
+  {
+    email: text("email").notNull(),
+    topicId: text("topic_id").notNull(),
+    subscribed: integer("subscribed").notNull(),
+    source: text("source").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.email, t.topicId] }), index("topic_choice_topic").on(t.topicId)],
+);
+
+// What the last press on an unsubscribe page changed, so it can be taken back.
+export const preferenceUndo = sqliteTable("preference_undo", {
+  messageId: text("message_id").primaryKey(),
+  at: integer("at").notNull(),
+  before: text("before").notNull(),
+});
+
+// An app's own unsubscribe and success pages.
+export const appPage = sqliteTable(
+  "app_page",
+  {
+    appId: text("app_id").notNull(),
+    kind: text("kind").notNull(),
+    // Null once someone goes back to the default page. The row stays, so its revision never repeats.
+    content: text("content"),
+    rev: integer("rev").notNull().default(0),
+    html: text("html"),
+    publishedRev: integer("published_rev"),
+    publishedAt: integer("published_at"),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.appId, t.kind] })],
+);
+
 export const campaign = sqliteTable(
   "campaign",
   {
@@ -305,6 +357,7 @@ export const campaign = sqliteTable(
     audienceKind: text("audience_kind").notNull().default("lists"),
     audienceQuery: text("audience_query"),
     templateId: text("template_id"),
+    topicId: text("topic_id"),
     importRef: text("import_ref"),
     scheduledAt: integer("scheduled_at"),
     runSeq: integer("run_seq").notNull().default(0),
@@ -397,6 +450,7 @@ export const automation = sqliteTable(
     listId: text("list_id").notNull(),
     templateId: text("template_id").notNull(),
     fromEmail: text("from_email").notNull(),
+    topicId: text("topic_id"),
     delayHours: integer("delay_hours").notNull(),
     enabled: integer("enabled", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at").notNull(),
