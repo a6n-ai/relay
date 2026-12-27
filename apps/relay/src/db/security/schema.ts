@@ -218,6 +218,24 @@ export const addressGrant = sqliteTable(
   ],
 );
 
+// A WhatsApp number (relay-core whatsapp_number) shared with a member or a team, as address_grant shares a mailbox.
+export const numberGrant = sqliteTable(
+  "number_grant",
+  {
+    id: id("ngr"),
+    workspaceId: text("workspace_id").notNull().references(() => workspace.id),
+    numberId: text("number_id").notNull(),
+    memberId: text("member_id").references(() => member.id, { onDelete: "cascade" }),
+    teamId: text("team_id").references(() => team.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("number_grant_one_target", sql`(${t.memberId} IS NULL) <> (${t.teamId} IS NULL)`),
+    uniqueIndex("number_grant_member_unique").on(t.numberId, t.memberId).where(sql`${t.memberId} IS NOT NULL`),
+    uniqueIndex("number_grant_team_unique").on(t.numberId, t.teamId).where(sql`${t.teamId} IS NOT NULL`),
+  ],
+);
+
 // Never store OTPs, tokens or key secrets in data.
 export const securityAudit = sqliteTable("security_audit", {
   id: id("sau"),

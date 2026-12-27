@@ -6,8 +6,9 @@ import {
   campaignOptions, campaignStats, cancelCampaign, createCampaign, deleteCampaign, getCampaign, listCampaigns, pauseCampaign, previewAudience, resumeCampaign,
   scheduleCampaign, setPostalAddress, testSendCampaign, unscheduleCampaign, updateCampaign,
 } from "../../services/campaigns";
-import { addMember, createList, deleteList, importCsv, listAppId, listLists, listMembers, removeMember, updateList } from "../../services/lists";
-import { campaignCreateInput, campaignPatch, id, listInput, listPatch, templateInput, templatePatch } from "../../services/schemas";
+import { getContact, listContacts, updateContactDetails } from "../../services/contacts";
+import { addMember, createSegment, deleteSegment, importCsv, segmentAppId, listSegments, listMembers, removeMember, updateSegment } from "../../services/segments";
+import { campaignCreateInput, campaignPatch, contactInput, id, segmentInput, segmentPatch, templateInput, templatePatch } from "../../services/schemas";
 import { addSuppression, listSuppressions } from "../../services/suppressions";
 import { createTemplate, deleteTemplate, getTemplate, listTemplates, updateTemplate } from "../../services/templates";
 import { emailSchema, memberInput } from "../../shared/schemas";
@@ -43,22 +44,25 @@ export function audienceTools(server: McpServer, ctx: ToolCtx): void {
   });
   workspaceTool(server, ctx, "delete_template", { title: "Delete template", description: "Deletes a template.", scope: "relay:write", destructive: true, need: EDIT_TEMPLATES, input: { templateId: id } }, (p, i) => deleteTemplate(env, p, i.templateId));
 
-  const LISTS = READ("list", "read");
-  const EDIT_LISTS = WRITE("list", "write");
-  workspaceTool(server, ctx, "list_lists", { title: "List audiences", description: "Contact lists of an app.", scope: "relay:read", need: LISTS, input: { appId } }, (p, i) => listLists(env, p, i.appId));
-  workspaceTool(server, ctx, "create_list", { title: "Create list", description: "Creates a contact list. consentSource says how these people agreed to get email: ask the person, never guess.", scope: "relay:write", need: EDIT_LISTS, input: { appId, list: listInput } }, (p, i) => createList(env, p, i.appId, i.list));
-  workspaceTool(server, ctx, "update_list", { title: "Update list", description: "Renames a list or corrects its consent.", scope: "relay:write", need: EDIT_LISTS, input: { listId: id, changes: listPatch } }, (p, i) => updateList(env, p, i.listId, i.changes));
-  workspaceTool(server, ctx, "delete_list", { title: "Delete list", description: "Deletes a list and its memberships.", scope: "relay:write", destructive: true, need: EDIT_LISTS, input: { listId: id } }, (p, i) => deleteList(env, p, i.listId));
-  workspaceTool(server, ctx, "list_contacts", { title: "List contacts", description: "People on a list.", scope: "relay:read", need: LISTS, input: { listId: id, cursor } }, (p, i) => listMembers(env, p, i.listId, i.cursor));
-  workspaceTool(server, ctx, "add_contact", { title: "Add contact", description: "Adds one person to a list.", scope: "relay:write", need: EDIT_LISTS, input: { listId: id, contact: memberInput, confirm: liveConfirm } }, async (p, i) => {
-    await guardLive(p, await listAppId(env, p, i.listId), (a) => a.listId === i.listId, i.confirm);
-    return addMember(env, p, i.listId, i.contact);
+  const LISTS = READ("segment", "read");
+  const EDIT_LISTS = WRITE("segment", "write");
+  workspaceTool(server, ctx, "search_contacts", { title: "Search contacts", description: "Everyone in the workspace's Audience, with labels and segments.", scope: "relay:read", need: LISTS, input: { search: z.string().max(100).optional(), segmentId: id.optional(), section: z.string().max(100).optional(), tag: z.string().max(100).optional(), cursor } }, (p, i) => listContacts(env, p, { q: i.search, segmentId: i.segmentId, section: i.section, tag: i.tag, cursor: i.cursor }));
+  workspaceTool(server, ctx, "get_contact", { title: "Get contact", description: "One contact with labels, segments, topic choices, and the mail and WhatsApp chats this person can open.", scope: "relay:read", need: LISTS, input: { contactId: id } }, (p, i) => getContact(env, p, i.contactId));
+  workspaceTool(server, ctx, "update_contact", { title: "Update contact", description: "Replaces a contact's name, phone, section and tags. Send every field: a field sent empty is cleared. The email cannot change once set.", scope: "relay:write", need: EDIT_LISTS, input: { contactId: id, contact: contactInput } }, (p, i) => updateContactDetails(env, p, i.contactId, i.contact));
+  workspaceTool(server, ctx, "list_segments", { title: "List segments", description: "Segments of an app.", scope: "relay:read", need: LISTS, input: { appId } }, (p, i) => listSegments(env, p, i.appId));
+  workspaceTool(server, ctx, "create_segment", { title: "Create segment", description: "Creates a contact segment. consentSource says how these people agreed to get email: ask the person, never guess.", scope: "relay:write", need: EDIT_LISTS, input: { appId, segment: segmentInput } }, (p, i) => createSegment(env, p, i.appId, i.segment));
+  workspaceTool(server, ctx, "update_segment", { title: "Update segment", description: "Renames a segment or corrects its consent.", scope: "relay:write", need: EDIT_LISTS, input: { segmentId: id, changes: segmentPatch } }, (p, i) => updateSegment(env, p, i.segmentId, i.changes));
+  workspaceTool(server, ctx, "delete_segment", { title: "Delete segment", description: "Deletes a segment and its memberships.", scope: "relay:write", destructive: true, need: EDIT_LISTS, input: { segmentId: id } }, (p, i) => deleteSegment(env, p, i.segmentId));
+  workspaceTool(server, ctx, "list_contacts", { title: "List contacts", description: "People on a segment.", scope: "relay:read", need: LISTS, input: { segmentId: id, cursor } }, (p, i) => listMembers(env, p, i.segmentId, i.cursor));
+  workspaceTool(server, ctx, "add_contact", { title: "Add contact", description: "Adds one person to a segment, by email, phone or both. Set whatsappConsentAt only if they agreed to WhatsApp messages.", scope: "relay:write", need: EDIT_LISTS, input: { segmentId: id, contact: memberInput, confirm: liveConfirm } }, async (p, i) => {
+    await guardLive(p, await segmentAppId(env, p, i.segmentId), (a) => a.segmentId === i.segmentId, i.confirm);
+    return addMember(env, p, i.segmentId, i.contact);
   });
-  workspaceTool(server, ctx, "import_contacts", { title: "Import contacts", description: "Adds many people from CSV text with a header row that has an email column.", scope: "relay:write", need: WRITE("list", "import"), input: { listId: id, csv: z.string().min(1).max(CSV_MAX), confirm: liveConfirm } }, async (p, i) => {
-    await guardLive(p, await listAppId(env, p, i.listId), (a) => a.listId === i.listId, i.confirm);
-    return importCsv(env, p, { listId: i.listId, csv: i.csv });
+  workspaceTool(server, ctx, "import_contacts", { title: "Import contacts", description: "Adds many people from CSV text with a header row that has an email or phone column.", scope: "relay:write", need: WRITE("segment", "import"), input: { segmentId: id, csv: z.string().min(1).max(CSV_MAX), confirm: liveConfirm } }, async (p, i) => {
+    await guardLive(p, await segmentAppId(env, p, i.segmentId), (a) => a.segmentId === i.segmentId, i.confirm);
+    return importCsv(env, p, { segmentId: i.segmentId, csv: i.csv });
   });
-  workspaceTool(server, ctx, "remove_contact", { title: "Remove contact", description: "Takes one person off a list.", scope: "relay:write", destructive: true, need: EDIT_LISTS, input: { listId: id, memberId: id } }, (p, i) => removeMember(env, p, i.listId, i.memberId));
+  workspaceTool(server, ctx, "remove_contact", { title: "Remove contact", description: "Takes one person off a segment.", scope: "relay:write", destructive: true, need: EDIT_LISTS, input: { segmentId: id, memberId: id } }, (p, i) => removeMember(env, p, i.segmentId, i.memberId));
 
   const CAMPAIGNS = READ("campaign", "read");
   const EDIT_CAMPAIGNS = WRITE("campaign", "write");
@@ -66,10 +70,10 @@ export function audienceTools(server: McpServer, ctx: ToolCtx): void {
   const campaign = { campaignId: id };
   workspaceTool(server, ctx, "list_campaigns", { title: "List campaigns", description: "Campaigns of an app with their status.", scope: "relay:read", need: CAMPAIGNS, input: { appId, cursor } }, (p, i) => listCampaigns(env, p, i.appId, i.cursor));
   workspaceTool(server, ctx, "get_campaign", { title: "Get campaign", description: "One campaign with its results so far.", scope: "relay:read", need: CAMPAIGNS, input: campaign }, async (p, i) => ({ campaign: await getCampaign(env, p, i.campaignId), stats: await campaignStats(env, p, i.campaignId) }));
-  workspaceTool(server, ctx, "get_campaign_options", { title: "Campaign options", description: "Senders and lists a campaign can use, and the postal address marketing email must show.", scope: "relay:read", need: CAMPAIGNS, input: { appId } }, (p, i) => campaignOptions(env, p, i.appId));
+  workspaceTool(server, ctx, "get_campaign_options", { title: "Campaign options", description: "Senders and segments a campaign can use, and the postal address marketing email must show.", scope: "relay:read", need: CAMPAIGNS, input: { appId } }, (p, i) => campaignOptions(env, p, i.appId));
   workspaceTool(server, ctx, "set_postal_address", { title: "Set postal address", description: "Sets the business postal address shown in marketing email. Ask the person for it.", scope: "relay:write", need: WRITE("settings", "write"), input: { address: postalAddress } }, (p, i) => setPostalAddress(env, p, i.address));
   workspaceTool(server, ctx, "create_campaign", { title: "Create campaign", description: "Creates a draft. Nothing is sent. Fill it in with update_campaign.", scope: "relay:write", need: EDIT_CAMPAIGNS, input: { appId, campaign: campaignCreateInput } }, (p, i) => createCampaign(env, p, i.appId, i.campaign));
-  workspaceTool(server, ctx, "update_campaign", { title: "Update campaign", description: "Changes a draft: sender, subject, content and lists.", scope: "relay:write", need: EDIT_CAMPAIGNS, input: { ...campaign, changes: campaignPatch } }, (p, i) => updateCampaign(env, p, i.campaignId, i.changes));
+  workspaceTool(server, ctx, "update_campaign", { title: "Update campaign", description: "Changes a draft: sender, subject, content and segments.", scope: "relay:write", need: EDIT_CAMPAIGNS, input: { ...campaign, changes: campaignPatch } }, (p, i) => updateCampaign(env, p, i.campaignId, i.changes));
   workspaceTool(server, ctx, "delete_campaign", { title: "Delete campaign", description: "Deletes a campaign.", scope: "relay:write", destructive: true, need: EDIT_CAMPAIGNS, input: campaign }, (p, i) => deleteCampaign(env, p, i.campaignId));
   workspaceTool(server, ctx, "preview_campaign_audience", { title: "Preview audience", description: "How many people a campaign would reach. Tell the person this number before start_campaign.", scope: "relay:read", need: CAMPAIGNS, input: campaign }, (p, i) => previewAudience(env, p, i.campaignId));
   workspaceTool(server, ctx, "send_campaign_test", { title: "Send test", description: "Sends the campaign only to the signed-in person.", scope: "relay:send", need: EDIT_CAMPAIGNS, input: campaign }, (p, i) => testSendCampaign(env, p, i.campaignId));
@@ -85,8 +89,8 @@ export function audienceTools(server: McpServer, ctx: ToolCtx): void {
   workspaceTool(server, ctx, "resume_campaign", { title: "Resume campaign", description: "Continues a paused campaign.", scope: "relay:send", destructive: true, need: SEND_CAMPAIGNS, input: campaign }, (p, i) => resumeCampaign(env, p, i.campaignId));
   workspaceTool(server, ctx, "cancel_campaign", { title: "Cancel campaign", description: "Stops a campaign for good. Email already sent cannot be taken back.", scope: "relay:write", destructive: true, need: SEND_CAMPAIGNS, input: campaign }, (p, i) => cancelCampaign(env, p, i.campaignId));
 
-  workspaceTool(server, ctx, "list_automations", { title: "List automations", description: "Emails sent by themselves after someone joins a list.", scope: "relay:read", need: CAMPAIGNS, input: { appId } }, (p, i) => listAutomations(env, p, i.appId));
-  workspaceTool(server, ctx, "create_automation", { title: "Create automation", description: "Sends a template to each person some hours after they join a list.", scope: "relay:write", need: SEND_CAMPAIGNS, input: { appId, automation: automationInput } }, (p, i) => createAutomation(env, p, i.appId, i.automation));
+  workspaceTool(server, ctx, "list_automations", { title: "List automations", description: "Emails sent by themselves after someone joins a segment.", scope: "relay:read", need: CAMPAIGNS, input: { appId } }, (p, i) => listAutomations(env, p, i.appId));
+  workspaceTool(server, ctx, "create_automation", { title: "Create automation", description: "Sends a template to each person some hours after they join a segment.", scope: "relay:write", need: SEND_CAMPAIGNS, input: { appId, automation: automationInput } }, (p, i) => createAutomation(env, p, i.appId, i.automation));
   workspaceTool(server, ctx, "update_automation", { title: "Update automation", description: "Changes an automation.", scope: "relay:write", need: SEND_CAMPAIGNS, input: { automationId: id, changes: automationPatch, confirm: liveConfirm } }, async (p, i) => {
     await guardLive(p, (await getAutomation(env, p, i.automationId)).appId, (a) => a.id === i.automationId, i.confirm);
     return updateAutomation(env, p, i.automationId, i.changes);

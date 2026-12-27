@@ -12,7 +12,7 @@
           "id": "aut_Example0001",
           "appId": "app_Example0001",
           "name": "Welcome series",
-          "listId": "ctl_Example0001",
+          "segmentId": "ctl_Example0001",
           "templateId": "tpl_Example0001",
           "fromEmail": "hello@northwind.test",
           "delayHours": 24,
@@ -32,7 +32,7 @@
     "title": "Create an automation",
     "method": "POST",
     "path": "/api/v1/automations",
-    "summary": "Sends a template to each new list member after a delay. It starts disabled.",
+    "summary": "Sends a template to each new segment member after a delay. It starts disabled.",
     "schema": "automationCreate",
     "fields": [
       {
@@ -42,10 +42,10 @@
         "description": "A label for the automation."
       },
       {
-        "name": "listId",
+        "name": "segmentId",
         "type": "string",
         "required": true,
-        "description": "The list whose new members start it."
+        "description": "The segment whose new members start it."
       },
       {
         "name": "templateId",
@@ -68,7 +68,7 @@
     ],
     "body": {
       "name": "Welcome series",
-      "listId": "ctl_Example0001",
+      "segmentId": "ctl_Example0001",
       "templateId": "tpl_Example0001",
       "fromEmail": "hello@northwind.test",
       "delayHours": 24
@@ -79,7 +79,7 @@
         "id": "aut_Example0001",
         "appId": "app_Example0001",
         "name": "Welcome series",
-        "listId": "ctl_Example0001",
+        "segmentId": "ctl_Example0001",
         "templateId": "tpl_Example0001",
         "fromEmail": "hello@northwind.test",
         "delayHours": 24,
@@ -105,7 +105,7 @@
       {
         "status": 404,
         "message": "not found",
-        "when": "The list or template does not exist or belongs to another app."
+        "when": "The segment or template does not exist or belongs to another app."
       }
     ]
   },
@@ -128,7 +128,7 @@
         "id": "aut_Example0001",
         "appId": "app_Example0001",
         "name": "Welcome series",
-        "listId": "ctl_Example0001",
+        "segmentId": "ctl_Example0001",
         "templateId": "tpl_Example0001",
         "fromEmail": "hello@northwind.test",
         "delayHours": 24,
@@ -153,7 +153,7 @@
     "title": "Update an automation",
     "method": "PATCH",
     "path": "/api/v1/automations/{id}",
-    "summary": "Changes the name, template, sender or delay. The list cannot change.",
+    "summary": "Changes the name, template, sender or delay. The segment cannot change.",
     "pathParams": [
       {
         "name": "id",
@@ -197,7 +197,7 @@
         "id": "aut_Example0001",
         "appId": "app_Example0001",
         "name": "Welcome series",
-        "listId": "ctl_Example0001",
+        "segmentId": "ctl_Example0001",
         "templateId": "tpl_Example0001",
         "fromEmail": "hello@northwind.test",
         "delayHours": 48,
@@ -264,7 +264,7 @@
         "id": "aut_Example0001",
         "appId": "app_Example0001",
         "name": "Welcome series",
-        "listId": "ctl_Example0001",
+        "segmentId": "ctl_Example0001",
         "templateId": "tpl_Example0001",
         "fromEmail": "hello@northwind.test",
         "delayHours": 24,

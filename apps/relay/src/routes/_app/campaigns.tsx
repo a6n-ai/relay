@@ -28,7 +28,7 @@ import { scopedLoad } from "../../components/lib/scoped-load";
 type CampaignsSearch = { appId?: string; cursor?: string; q?: string; status?: string; section?: string; tag?: string };
 
 export const Route = createFileRoute("/_app/campaigns")({
-  staticData: { title: "Campaigns", copy: "Emails you send to a list, on a schedule or on demand.", scoped: "first" },
+  staticData: { title: "Campaigns", copy: "Emails you send to a segment, on a schedule or on demand.", scoped: "first" },
   validateSearch: (search: Record<string, unknown>): CampaignsSearch => ({
     appId: str(search.appId),
     cursor: str(search.cursor),
@@ -66,7 +66,7 @@ function CampaignsPage(): ReactNode {
   const filtered = Boolean(search.status || search.section || search.tag);
   const empty =
     all.length === 0 ? (
-      <EmptyState icon={MegaphoneIcon} title="No campaigns yet" description="A campaign sends one message to everyone on a list." action={canWrite && appId ? <Button variant="outline" render={<Link to="/campaigns/new" search={{ appId: search.appId }} />}>New campaign</Button> : undefined} />
+      <EmptyState icon={MegaphoneIcon} title="No campaigns yet" description="A campaign sends one message to everyone on a segment." action={canWrite && appId ? <Button variant="outline" render={<Link to="/campaigns/new" search={{ appId: search.appId }} />}>New campaign</Button> : undefined} />
     ) : (
       filtered && campaigns?.nextCursor ? "None on this page" : "No campaigns match."
     );

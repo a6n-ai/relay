@@ -10,11 +10,12 @@ import { workspaceProfile } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
 import { app, member, user } from "../src/db/security/schema";
 import { clientFor } from "../src/do/client";
-import { CLIENT_MIGRATIONS, migrate } from "../src/do/migrations";
+import { migrate } from "../src/do/migrations";
+import { undoContacts } from "./undo-contacts";
 import { rebuildThreadSummaries, refreshThreadSummary, summaryDrift } from "../src/do/thread-summary";
 import { PAGE_SIZE } from "../src/shared/limits";
 import { listMessages } from "../src/services/inbox";
-import { getCustomer, listCustomers, setCustomerLabels } from "../src/services/customers";
+import { getContact } from "../src/services/contacts";
 import { getThread, listThreads, mailRail } from "../src/services/mail";
 import { newId } from "../src/shared/ids";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
@@ -251,7 +252,7 @@ describe("thread grouping and backfill", () => {
     expect((await listThreads(env, t.owner, { tab: "campaigns", addressId: other })).campaigns).toEqual([]);
   });
 
-  it("gathers one customer's campaigns, app mail, replies and our replies into one conversation", async () => {
+  it("shows one contact's campaigns, app mail, replies and our replies", async () => {
     const t = await tenant("cust-conv");
     await runInDurableObject(clientFor(env, t.workspaceId), (_instance, state) => {
       state.storage.sql.exec(
@@ -273,26 +274,14 @@ describe("thread grouping and backfill", () => {
       m("msg_custfailed01", "out", "info@x.test", "lee@example.com", "We are closed", 1600, "'cmp_custone00001', NULL");
       state.storage.sql.exec("UPDATE message SET status = 'failed' WHERE id = 'msg_custfailed01'");
     });
-    const list = await listCustomers(env, t.owner, {});
-    expect(list.rows.map((r) => [r.email, r.messageCount, r.campaignCount])).toEqual([
-      ["sam@example.com", 4, 1],
-      ["jo@example.com", 1, 1],
-    ]);
-    const sam = await getCustomer(env, t.owner, "SAM@example.com");
-    expect(sam.entries.map((e) => e.kind)).toEqual(["campaign", "app", "received", "reply"]);
-    expect(sam.entries[0]).toMatchObject({ campaignName: "Holiday notice", section: "Notices", tags: ["holiday"], text: null });
-    expect((await listCustomers(env, t.owner, { q: "jo@" })).rows).toHaveLength(1);
-    await expect(getCustomer(env, t.owner, "nobody@example.com")).rejects.toThrow("not found");
-
-    await setCustomerLabels(env, t.owner, "Sam@example.com", { section: " Regulars ", tags: ["VIP", "vip", "Pune"] });
-    expect(await getCustomer(env, t.owner, "sam@example.com")).toMatchObject({ section: "Regulars", tags: ["vip", "pune"] });
-    const filed = await listCustomers(env, t.owner, { tag: "vip" });
-    expect(filed.rows.map((r) => [r.email, r.section, r.tags])).toEqual([["sam@example.com", "Regulars", ["vip", "pune"]]]);
-    expect(filed.labels).toEqual({ sections: ["Regulars"], tags: ["pune", "vip"] });
-    expect((await listCustomers(env, t.owner, { section: "Nope" })).rows).toEqual([]);
-    await setCustomerLabels(env, t.owner, "sam@example.com", { section: null, tags: [] });
-    expect((await listCustomers(env, t.owner, {})).labels).toEqual({ sections: [], tags: [] });
-    await expect(setCustomerLabels(env, t.owner, "nobody@example.com", { section: "X", tags: [] })).rejects.toThrow("not found");
+    const id = await runInDurableObject(clientFor(env, t.workspaceId), (_instance, state) => {
+      state.storage.sql.exec("INSERT INTO contact (id, email, created_at, updated_at) VALUES ('con_sam00000001', 'sam@example.com', 1, 1)");
+      return "con_sam00000001";
+    });
+    const sam = await getContact(env, t.owner, id);
+    expect(sam.mail.map((e) => e.kind)).toEqual(["reply", "received", "app", "campaign"]);
+    expect(sam.mail[3]).toMatchObject({ campaignName: "Holiday notice", section: "Notices", tags: ["holiday"], text: null });
+    expect(sam.chats).toEqual([]);
   });
 
   it("does not let a stranger's mail join or merge other people's threads", async () => {
@@ -360,12 +349,13 @@ describe("thread grouping and backfill", () => {
       state.storage.kv.delete("mail_read_baseline");
       sql.exec("ALTER TABLE suppression DROP COLUMN app_id");
       sql.exec("ALTER TABLE webhook DROP COLUMN max_attempts");
+      undoContacts(sql);
       for (const table of ["topic", "topic_choice", "preference_undo", "app_page"]) sql.exec(`DROP TABLE ${table}`);
       for (const table of ["campaign", "automation", "message"]) sql.exec(`ALTER TABLE ${table} DROP COLUMN topic_id`);
       sql.exec("DROP TABLE template_version");
       for (const column of ["content", "rev", "undo", "sent_html", "sent_text"]) sql.exec(`ALTER TABLE campaign DROP COLUMN ${column}`);
       for (const column of ["content", "draft", "rev", "published_at", "published_version_id"]) sql.exec(`ALTER TABLE template DROP COLUMN ${column}`);
-      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 10);
+      state.storage.kv.put("schema_version", 10);
       const insert = (from: string, rfc: string, inReplyTo: string | null, refs: string | null, at: number, auth: string | null = null) =>
         sql.exec(
           "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at, auth_results) VALUES (?, ?, 'in', 'transactional', 'sent', ?, 'in@thr-bf-spoof.test', 'Topic', ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -407,12 +397,13 @@ describe("thread grouping and backfill", () => {
       state.storage.kv.delete("mail_read_baseline");
       sql.exec("ALTER TABLE suppression DROP COLUMN app_id");
       sql.exec("ALTER TABLE webhook DROP COLUMN max_attempts");
+      undoContacts(sql);
       for (const table of ["topic", "topic_choice", "preference_undo", "app_page"]) sql.exec(`DROP TABLE ${table}`);
       for (const table of ["campaign", "automation", "message"]) sql.exec(`ALTER TABLE ${table} DROP COLUMN topic_id`);
       sql.exec("DROP TABLE template_version");
       for (const column of ["content", "rev", "undo", "sent_html", "sent_text"]) sql.exec(`ALTER TABLE campaign DROP COLUMN ${column}`);
       for (const column of ["content", "draft", "rev", "published_at", "published_version_id"]) sql.exec(`ALTER TABLE template DROP COLUMN ${column}`);
-      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 10);
+      state.storage.kv.put("schema_version", 10);
 
       sql.exec(
         "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at) VALUES (?, ?, 'in', 'transactional', 'sent', 'c@x.com', 'in@thr-backfill.test', 'Pre', 'One', ?, 'pre1@x', NULL, NULL, 100, 100)",

@@ -16,21 +16,21 @@ const DAY = 86_400_000;
 const refused = (call: Promise<unknown>) => call.then(() => "resolved", (e: Error) => e.message);
 
 describe("campaign drafts in the workspace DO", () => {
-  it("creates a draft, then updates its lists from the same app", async () => {
+  it("creates a draft, then updates its segments from the same app", async () => {
     const ws = "ws_camp_update";
     const stub = stubFor(ws);
     const campaign = ((await stub.createCampaign(ws, "app_1", "Spring")) as { id: string });
-    const list = await stub.createList(ws, "app_1", { name: "L", consentSource: "express_optin" });
-    const updated = await stub.updateCampaign(ws, campaign.id, { listIds: [list.id], subject: "Hi" });
-    expect(updated).toMatchObject({ status: "draft", listIds: [list.id], subject: "Hi" });
+    const list = await stub.createSegment(ws, "app_1", { name: "L", consentSource: "express_optin" });
+    const updated = await stub.updateCampaign(ws, campaign.id, { segmentIds: [list.id], subject: "Hi" });
+    expect(updated).toMatchObject({ status: "draft", segmentIds: [list.id], subject: "Hi" });
   });
 
   it("refuses a list that belongs to another app with unknown list", async () => {
     const ws = "ws_camp_badlist";
     const stub = stubFor(ws);
     const campaign = ((await stub.createCampaign(ws, "app_1", "C")) as { id: string });
-    const other = await stub.createList(ws, "app_2", { name: "Other", consentSource: "express_optin" });
-    expect(await refused(stub.updateCampaign(ws, campaign.id, { listIds: [other.id] }))).toBe("unknown list");
+    const other = await stub.createSegment(ws, "app_2", { name: "Other", consentSource: "express_optin" });
+    expect(await refused(stub.updateCampaign(ws, campaign.id, { segmentIds: [other.id] }))).toBe("unknown segment");
   });
 
   it("refuses to edit a campaign that is no longer a draft", async () => {
@@ -62,11 +62,11 @@ describe("campaign drafts in the workspace DO", () => {
     expect(row).toMatchObject({ id: "cmp_sentlabel001", tags: ["holiday", "closure"] });
   });
 
-  it("counts a member on two lists once, and a suppressed member as suppressed", async () => {
+  it("counts a member on two segments once, and a suppressed member as suppressed", async () => {
     const ws = "ws_camp_preview";
     const stub = stubFor(ws);
-    const first = await stub.createList(ws, "app_1", { name: "A", consentSource: "express_optin" });
-    const second = await stub.createList(ws, "app_1", { name: "B", consentSource: "express_optin" });
+    const first = await stub.createSegment(ws, "app_1", { name: "A", consentSource: "express_optin" });
+    const second = await stub.createSegment(ws, "app_1", { name: "B", consentSource: "express_optin" });
     await stub.addMember(ws, first.id, { email: "a@x.com" });
     await stub.addMember(ws, first.id, { email: "b@x.com" });
     await stub.addMember(ws, second.id, { email: "a@x.com" });
@@ -83,7 +83,7 @@ describe("campaign drafts in the workspace DO", () => {
   it("counts a per-domain opt-out as suppressed only for that sending domain", async () => {
     const ws = "ws_camp_optout";
     const stub = stubFor(ws);
-    const list = await stub.createList(ws, "app_1", { name: "A", consentSource: "express_optin" });
+    const list = await stub.createSegment(ws, "app_1", { name: "A", consentSource: "express_optin" });
     await stub.addMember(ws, list.id, { email: "o@x.com" });
     await runInDurableObject(stub, (_instance, state) => {
       state.storage.sql.exec("INSERT INTO marketing_optout (email, domain, created_at) VALUES ('o@x.com', 'a.test', 1)");
@@ -95,7 +95,7 @@ describe("campaign drafts in the workspace DO", () => {
   it("counts a subdomain's opt-out against its whole brand", async () => {
     const ws = "ws_camp_brand";
     const stub = stubFor(ws);
-    const list = await stub.createList(ws, "app_1", { name: "B", consentSource: "express_optin" });
+    const list = await stub.createSegment(ws, "app_1", { name: "B", consentSource: "express_optin" });
     await stub.addMember(ws, list.id, { email: "o@x.com" });
     await runInDurableObject(stub, (_instance, state) => {
       state.storage.sql.exec("INSERT INTO marketing_optout (email, domain, created_at) VALUES ('o@x.com', 'brand.co.uk', 1)");
@@ -107,7 +107,7 @@ describe("campaign drafts in the workspace DO", () => {
   it("applies the 730-day rule to purchase lists only", async () => {
     const ws = "ws_camp_lapse";
     const stub = stubFor(ws);
-    const list = await stub.createList(ws, "app_1", { name: "P", consentSource: "purchase" });
+    const list = await stub.createSegment(ws, "app_1", { name: "P", consentSource: "purchase" });
     await stub.addMember(ws, list.id, { email: "old@x.com", consentAt: Date.now() - 731 * DAY });
     await stub.addMember(ws, list.id, { email: "new@x.com", consentAt: Date.now() - 729 * DAY });
     expect(await stub.previewAudience(ws, "app_1", [list.id], null)).toEqual({ members: 2, suppressed: 0, lapsed: 1, sendable: 1 });
@@ -190,10 +190,10 @@ describe("campaign live counters", () => {
     await seedVerifiedSender(ws);
     await ensureWorkspaceProfile(env, ws);
     const stub = stubFor(ws);
-    const list = await stub.createList(ws, "app_1", { name: "L", consentSource: "express_optin" });
+    const list = await stub.createSegment(ws, "app_1", { name: "L", consentSource: "express_optin" });
     for (const email of EMAILS) await stub.addMember(ws, list.id, { email });
     const c = ((await stub.createCampaign(ws, "app_1", "C")) as { id: string });
-    await stub.updateCampaign(ws, c.id, { ...BODY, listIds: [list.id] });
+    await stub.updateCampaign(ws, c.id, { ...BODY, segmentIds: [list.id] });
     const scheduled = await stub.scheduleCampaign(ws, c.id, 0, "1 Main St");
     if (typeof scheduled !== "object" || !("runSeq" in scheduled)) throw new Error("not scheduled");
     expect(await stub.startCampaign(ws, c.id, scheduled.runSeq)).toBe("go");

@@ -215,7 +215,7 @@ export const webhookDelivery = sqliteTable(
   },
   (t) => [
     check("webhook_delivery_status", sql`${t.status} IN ('pending', 'sent', 'failed')`),
-    uniqueIndex("webhook_delivery_unique").on(t.webhookId, t.messageId, t.event),
+    uniqueIndex("webhook_delivery_unique").on(t.webhookId, t.messageId, t.event, t.payloadKey),
     index("webhook_delivery_status").on(t.status, t.updatedAt),
     index("webhook_delivery_webhook_created").on(t.webhookId, t.createdAt, t.id),
   ],
@@ -237,8 +237,8 @@ export const inboundFailure = sqliteTable("inbound_failure", {
 });
 
 // Mirrors migrations.ts; the SQL there is what runs.
-export const contactList = sqliteTable(
-  "contact_list",
+export const segment = sqliteTable(
+  "segment",
   {
     id: text("id").primaryKey().$defaultFn(() => newId("ctl")),
     appId: text("app_id").notNull(),
@@ -251,30 +251,51 @@ export const contactList = sqliteTable(
   },
   (t) => [
     check("contact_list_consent", sql`${t.consentSource} IN ('purchase', 'express_optin', 'event_signup', 'import_other')`),
-    index("contact_list_app_created").on(t.appId, t.createdAt, t.id),
-    uniqueIndex("contact_list_import_ref").on(t.appId, t.importRef).where(sql`${t.importRef} IS NOT NULL`),
+    index("segment_app_created").on(t.appId, t.createdAt, t.id),
+    uniqueIndex("segment_import_ref").on(t.appId, t.importRef).where(sql`${t.importRef} IS NOT NULL`),
   ],
 );
 
-export const contactListMember = sqliteTable(
-  "contact_list_member",
+// Relay's own copy of a person, one per workspace. Unsubscribes, blocks and topic choices stay keyed by address, so nothing done to a contact lifts one.
+export const contact = sqliteTable(
+  "contact",
   {
-    id: text("id").primaryKey().$defaultFn(() => newId("clm")),
-    listId: text("list_id").notNull(),
-    appId: text("app_id").notNull(),
-    email: text("email").notNull(),
+    id: text("id").primaryKey().$defaultFn(() => newId("con")),
+    email: text("email"),
+    phone: text("phone"),
     firstName: text("first_name"),
     lastName: text("last_name"),
+    section: text("section"),
+    tags: text("tags").notNull().default("[]"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    check("contact_email_lower", sql`${t.email} = lower(trim(${t.email}))`),
+    check("contact_phone_shape", sql`${t.phone} GLOB '+[1-9]*'`),
+    uniqueIndex("contact_email").on(t.email),
+    uniqueIndex("contact_phone").on(t.phone),
+    index("contact_created").on(t.createdAt, t.id),
+  ],
+);
+
+export const segmentMember = sqliteTable(
+  "segment_member",
+  {
+    id: text("id").primaryKey().$defaultFn(() => newId("clm")),
+    segmentId: text("segment_id").notNull(),
+    appId: text("app_id").notNull(),
+    contactId: text("contact_id").notNull(),
     source: text("source").notNull(),
-    consentAt: integer("consent_at").notNull(),
+    consentAt: integer("consent_at"),
+    whatsappConsentAt: integer("whatsapp_consent_at"),
     createdAt: integer("created_at").notNull(),
   },
   (t) => [
-    check("member_email_lower", sql`${t.email} = lower(trim(${t.email}))`),
     check("member_source", sql`${t.source} IN ('manual', 'import')`),
-    uniqueIndex("contact_list_member_list_email").on(t.listId, t.email),
-    index("contact_list_member_list_created").on(t.listId, t.createdAt, t.id),
-    index("contact_list_member_email").on(t.email),
+    uniqueIndex("segment_member_segment_contact").on(t.segmentId, t.contactId),
+    index("segment_member_segment_created").on(t.segmentId, t.createdAt, t.id),
+    index("segment_member_contact").on(t.contactId),
   ],
 );
 
@@ -354,8 +375,8 @@ export const campaign = sqliteTable(
     subject: text("subject").notNull().default(""),
     html: text("html").notNull().default(""),
     text: text("text").notNull().default(""),
-    listIds: text("list_ids").notNull().default("[]"),
-    audienceKind: text("audience_kind").notNull().default("lists"),
+    segmentIds: text("segment_ids").notNull().default("[]"),
+    audienceKind: text("audience_kind").notNull().default("segments"),
     audienceQuery: text("audience_query"),
     templateId: text("template_id"),
     topicId: text("topic_id"),
@@ -448,7 +469,7 @@ export const automation = sqliteTable(
     id: text("id").primaryKey().$defaultFn(() => newId("aut")),
     appId: text("app_id").notNull(),
     name: text("name").notNull(),
-    listId: text("list_id").notNull(),
+    segmentId: text("segment_id").notNull(),
     templateId: text("template_id").notNull(),
     fromEmail: text("from_email").notNull(),
     topicId: text("topic_id"),
@@ -459,7 +480,7 @@ export const automation = sqliteTable(
   },
   (t) => [
     check("automation_delay", sql`${t.delayHours} BETWEEN 0 AND 720`),
-    index("automation_list").on(t.listId),
+    index("automation_segment").on(t.segmentId),
   ],
 );
 
@@ -496,9 +517,226 @@ export const audienceHook = sqliteTable(
   (t) => [check("audience_hook_kind", sql`${t.kind} IN ('https', 'binding')`)],
 );
 
-export const customerLabel = sqliteTable("customer_label", {
-  email: text("email").primaryKey(),
-  section: text("section"),
-  tags: text("tags").notNull().default("[]"),
-  updatedAt: integer("updated_at").notNull(),
-});
+export const waContact = sqliteTable(
+  "wa_contact",
+  {
+    id: text("id").primaryKey().$defaultFn(() => newId("wac")),
+    accountId: text("account_id").notNull(),
+    phone: text("phone"),
+    // Meta's business-scoped user ID. A customer with a username may have no visible phone, and a new phone brings a new BSUID.
+    bsuid: text("bsuid"),
+    username: text("username"),
+    profileName: text("profile_name"),
+    // The person in Audience, the phone that link was made for, and whether their WhatsApp name was offered to it.
+    contactId: text("contact_id"),
+    linkedPhone: text("linked_phone"),
+    nameUsed: integer("name_used", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    check("wa_contact_identity", sql`${t.phone} IS NOT NULL OR ${t.bsuid} IS NOT NULL`),
+    uniqueIndex("wa_contact_phone").on(t.accountId, t.phone).where(sql`${t.phone} IS NOT NULL`),
+    uniqueIndex("wa_contact_bsuid").on(t.accountId, t.bsuid).where(sql`${t.bsuid} IS NOT NULL`),
+    index("wa_contact_person").on(t.contactId),
+    index("wa_contact_unlinked")
+      .on(t.createdAt)
+      .where(sql`${t.contactId} IS NULL OR ${t.phone} IS NOT ${t.linkedPhone} OR (${t.profileName} IS NOT NULL AND ${t.nameUsed} = 0)`),
+  ],
+);
+
+export const waConversation = sqliteTable(
+  "wa_conversation",
+  {
+    id: text("id").primaryKey().$defaultFn(() => newId("wav")),
+    contactId: text("contact_id").notNull(),
+    numberId: text("number_id").notNull(),
+    status: text("status").notNull(),
+    // A Better Auth user. Checked against the number's access when shown, so losing access unassigns.
+    assigneeId: text("assignee_id"),
+    // Meta's time of the customer's newest message; free text is allowed for 24 hours after it.
+    lastInboundAt: integer("last_inbound_at"),
+    lastMessageAt: integer("last_message_at").notNull(),
+    // 1 while it holds only campaign messages; the inbox leaves those out.
+    quiet: integer("quiet").notNull().default(0),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    check("wa_conversation_status", sql`${t.status} IN ('open', 'solved')`),
+    uniqueIndex("wa_conversation_unique").on(t.contactId, t.numberId),
+    index("wa_conversation_list").on(t.numberId, t.status, t.lastMessageAt),
+  ],
+);
+
+export const waMessage = sqliteTable(
+  "wa_message",
+  {
+    id: text("id").primaryKey().$defaultFn(() => newId("wam")),
+    conversationId: text("conversation_id").notNull(),
+    numberId: text("number_id").notNull(),
+    appId: text("app_id").notNull(),
+    direction: text("direction").notNull(),
+    type: text("type").notNull(),
+    preview: text("preview"),
+    payload: text("payload").notNull(),
+    // The person who replied in the console; null for the API and for customers.
+    sentBy: text("sent_by"),
+    status: text("status").notNull(),
+    metaMessageId: text("meta_message_id"),
+    idempotencyKey: text("idempotency_key"),
+    error: text("error"),
+    attempts: integer("attempts").notNull().default(0),
+    claimedUntil: integer("claimed_until"),
+    notBefore: integer("not_before"),
+    retryUntil: integer("retry_until"),
+    // A login code, encrypted. Gone once the message is sent or given up.
+    codeEnc: text("code_enc"),
+    campaignId: text("campaign_id"),
+    // The Relay contact it was for: one message per person and campaign, even after two chats merge.
+    campaignPerson: text("campaign_person"),
+    // When it happened: Meta's time for incoming messages, Relay's for outgoing ones.
+    occurredAt: integer("occurred_at").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    check("wa_message_direction", sql`${t.direction} IN ('out', 'in')`),
+    check("wa_message_status", sql`${t.status} IN ('queued', 'sent', 'delivered', 'read', 'failed', 'unknown', 'received')`),
+    uniqueIndex("wa_message_idempotency").on(t.appId, t.idempotencyKey).where(sql`${t.idempotencyKey} IS NOT NULL`),
+    uniqueIndex("wa_message_meta").on(t.numberId, t.metaMessageId).where(sql`${t.metaMessageId} IS NOT NULL`),
+    index("wa_message_conversation").on(t.conversationId, t.occurredAt, t.id),
+    index("wa_message_status").on(t.status, t.updatedAt),
+    uniqueIndex("wa_message_campaign_person").on(t.campaignId, t.campaignPerson).where(sql`${t.campaignId} IS NOT NULL`),
+    index("wa_message_campaign_status").on(t.campaignId, t.status).where(sql`${t.campaignId} IS NOT NULL`),
+    index("wa_message_template_sent").on(t.createdAt).where(sql`${t.direction} = 'out' AND ${t.type} = 'template'`),
+  ],
+);
+
+export const waCampaign = sqliteTable(
+  "wa_campaign",
+  {
+    id: text("id").primaryKey(),
+    appId: text("app_id").notNull(),
+    accountId: text("account_id").notNull(),
+    numberId: text("number_id").notNull(),
+    name: text("name").notNull(),
+    templateName: text("template_name").notNull(),
+    templateLanguage: text("template_language").notNull(),
+    valuesJson: text("values_json").notNull(),
+    // The header's file at Meta, uploaded once.
+    metaMediaId: text("meta_media_id"),
+    preview: text("preview").notNull(),
+    segmentIds: text("segment_ids").notNull(),
+    status: text("status").notNull(),
+    // Each resume starts a new run, and an older run stops itself.
+    runSeq: integer("run_seq").notNull(),
+    cursor: text("cursor"),
+    waiting: integer("waiting").notNull().default(0),
+    error: text("error"),
+    createdBy: text("created_by").notNull(),
+    scheduledAt: integer("scheduled_at").notNull(),
+    startedAt: integer("started_at"),
+    finishedAt: integer("finished_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    check("wa_campaign_status", sql`${t.status} IN ('scheduled', 'sending', 'paused', 'sent', 'cancelled')`),
+    index("wa_campaign_created").on(t.createdAt, t.id),
+  ],
+);
+
+export const waMessageEvent = sqliteTable(
+  "wa_message_event",
+  {
+    messageId: text("message_id").notNull(),
+    status: text("status").notNull(),
+    error: text("error"),
+    occurredAt: integer("occurred_at").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.messageId, t.status] })],
+);
+
+// The file of a message. Meta deletes its copy after 7 days, so Relay keeps its own.
+export const waMedia = sqliteTable(
+  "wa_media",
+  {
+    messageId: text("message_id").primaryKey(),
+    // Null for a file Relay sent.
+    metaMediaId: text("meta_media_id"),
+    kind: text("kind").notNull(),
+    contentType: text("content_type").notNull(),
+    filename: text("filename"),
+    status: text("status").notNull(),
+    r2Key: text("r2_key"),
+    size: integer("size"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [check("wa_media_status", sql`${t.status} IN ('pending', 'ready', 'failed')`), index("wa_media_key").on(t.r2Key)],
+);
+
+// A file waiting to be sent. Messages keep its key, so the row can go once it is old.
+export const waUpload = sqliteTable(
+  "wa_upload",
+  {
+    id: text("id").primaryKey(),
+    appId: text("app_id").notNull(),
+    kind: text("kind").notNull(),
+    contentType: text("content_type").notNull(),
+    filename: text("filename"),
+    size: integer("size").notNull(),
+    r2Key: text("r2_key").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("wa_upload_created").on(t.createdAt)],
+);
+
+// A copy of Meta's list, replaced on every sync. The ID is Meta's.
+export const waTemplate = sqliteTable(
+  "wa_template",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    name: text("name").notNull(),
+    language: text("language").notNull(),
+    category: text("category").notNull(),
+    status: text("status").notNull(),
+    reason: text("reason"),
+    components: text("components").notNull(),
+    syncedAt: integer("synced_at").notNull(),
+  },
+  (t) => [index("wa_template_name").on(t.accountId, t.name, t.language)],
+);
+
+// Private to the team: never sent to the customer or to client webhooks.
+export const waNote = sqliteTable(
+  "wa_note",
+  {
+    id: text("id").primaryKey().$defaultFn(() => newId("wno")),
+    conversationId: text("conversation_id").notNull(),
+    userId: text("user_id").notNull(),
+    body: text("body").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("wa_note_conversation").on(t.conversationId, t.createdAt)],
+);
+
+export const waRead = sqliteTable(
+  "wa_read",
+  {
+    conversationId: text("conversation_id").notNull(),
+    userId: text("user_id").notNull(),
+    readAt: integer("read_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.conversationId, t.userId] })],
+);
+
+// Keyed by a keyed hash of the phone or BSUID, so a STOP outlives the deletion of the customer.
+export const waOptout = sqliteTable("wa_optout", {
+  identityHash: text("identity_hash").primaryKey(),
+  source: text("source").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (t) => [check("wa_optout_source", sql`${t.source} IN ('customer', 'team')`)]);

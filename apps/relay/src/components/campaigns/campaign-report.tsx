@@ -2,7 +2,7 @@ import { Note, NoteContent } from "@foundry/ui/admin/note";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { useRouter } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { cancelCampaignFn, pauseCampaignFn, previewAudienceFn, resumeCampaignFn, unscheduleCampaignFn, updateCampaignFn } from "../../console/campaigns.fns";
 import { copyOf } from "../../shared/errors";
 import { errorText } from "../lib/error-text";
@@ -19,13 +19,14 @@ import { LetterPreview } from "./letter-preview";
 import { rate } from "./rate";
 import { useCan } from "../lib/use-can";
 import { Hint, SectionTitle } from "../form/text";
-import { type AudiencePreview, type CampaignStats, type CampaignView, type ListView } from "../../shared/views";
+import { type AudiencePreview, type CampaignStats, type CampaignView, type SegmentView } from "../../shared/views";
+import { shellCache } from "../lib/shell-cache";
+import { useLive } from "../lib/use-live";
 import { useLoad } from "../lib/use-load";
 
 // A paused campaign stores a code on its row, not an Error.
 export const reasonText = (code: string | null): string | null => (code ? (copyOf(code) ?? errorText(null)) : null);
 
-const LIVE = 10_000;
 
 export function CampaignReport({
   campaign,
@@ -36,7 +37,7 @@ export function CampaignReport({
 }: {
   campaign: CampaignView;
   stats: CampaignStats;
-  options: { lists: ListView[] } | null;
+  options: { segments: SegmentView[] } | null;
   crumbs: Crumb[];
   badge: ReactNode;
 }) {
@@ -45,7 +46,7 @@ export function CampaignReport({
   const canWrite = useCan({ campaign: ["write"] });
   const [labelling, setLabelling] = useState(false);
   const { id, status } = campaign;
-  // The audience is counted once for the meter; the polled loader would re-run the whole audience count every tick.
+  // The audience is counted once for the meter; the live reload would re-run the whole audience count every tick.
   const [audience, setAudience] = useState<AudiencePreview | null>(null);
   useLoad(() => previewAudienceFn({ data: { id } }), [id], {
     onData: (a) => setAudience(a ?? null),
@@ -53,14 +54,10 @@ export function CampaignReport({
     fallback: "Could not count the audience.",
   });
 
-  // Counters move while a send runs, so the loader re-reads them on an interval until the campaign settles.
-  // Queued mail can still be waiting after the status reads sent, so polling continues while anything is queued.
-  const waiting = stats.queued > 0;
-  useEffect(() => {
-    if (status !== "scheduled" && status !== "sending" && !waiting) return;
-    const timer = setInterval(() => void router.invalidate(), LIVE);
-    return () => clearInterval(timer);
-  }, [status, waiting, router]);
+  useLive("campaigns", () => {
+    shellCache.keepOnce();
+    return router.invalidate();
+  });
 
   const act = (action: () => Promise<unknown>, success: string) => runAction(action, success, () => router.invalidate());
   const cancel = (
@@ -105,13 +102,13 @@ export function CampaignReport({
       ],
     ],
   ];
-  const listNames = campaign.listIds.map((listId) => options?.lists.find((l) => l.id === listId)?.name).filter(Boolean);
+  const segmentNames = campaign.segmentIds.map((segmentId) => options?.segments.find((l) => l.id === segmentId)?.name).filter(Boolean);
   const sentTo =
     campaign.audienceKind === "hook"
-      ? `App audience${campaign.audienceQuery ? `: ${campaign.audienceQuery}` : ""}`
-      : listNames.length > 0
-        ? listNames.join(", ")
-        : `${campaign.listIds.length} ${campaign.listIds.length === 1 ? "list" : "lists"}`;
+      ? `Customer source${campaign.audienceQuery ? `: ${campaign.audienceQuery}` : ""}`
+      : segmentNames.length > 0
+        ? segmentNames.join(", ")
+        : `${campaign.segmentIds.length} ${campaign.segmentIds.length === 1 ? "segment" : "segments"}`;
   const times = [
     campaign.scheduledAt !== null ? `Scheduled ${formatWhen(campaign.scheduledAt)}` : null,
     campaign.startedAt !== null ? `Started ${formatWhen(campaign.startedAt)}` : null,

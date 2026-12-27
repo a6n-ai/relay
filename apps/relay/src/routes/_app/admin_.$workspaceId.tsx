@@ -171,7 +171,7 @@ function SendingHealthCard({ w, confirm }: { w: PlatformWorkspace; confirm: Conf
           <ConfirmDialog
             trigger={lifted ? "Restore hold" : "Lift hold for 24 hours"}
             title={lifted ? "Restore the hold?" : `Lift the hold for ${w.name}?`}
-            description={lifted ? "Campaigns are held again while the rates stay over the limit." : "Campaigns can send for 24 hours. Check who is on its lists first: complaints put every workspace's sending at risk."}
+            description={lifted ? "Campaigns are held again while the rates stay over the limit." : "Campaigns can send for 24 hours. Check who is on its segments first: complaints put every workspace's sending at risk."}
             confirmLabel={lifted ? "Restore hold" : "Lift hold"}
             destructive={!lifted}
             onConfirm={() => confirm(() => setHealthOverrideFn({ data: { workspaceId: w.id, on: !lifted } }).then(() => setVersion((v) => v + 1)), lifted ? "Hold restored" : "Hold lifted for 24 hours")}
@@ -221,7 +221,7 @@ function AccessCard({ w, confirm }: { w: PlatformWorkspace; confirm: Confirm }) 
           <ConfirmDialog
             trigger="Join workspace"
             title={`Join ${w.name}?`}
-            description="You become an admin and can see its mail, lists and settings. Its members see you in the member list."
+            description="You become an admin and can see its mail, segments and settings. Its members see you in the member list."
             confirmLabel="Join workspace"
             onConfirm={() => confirm(join, `Joined ${w.name}`)}
           />

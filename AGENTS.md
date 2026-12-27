@@ -32,7 +32,7 @@ pnpm --filter relay build
 
 ## Learned Workspace Facts
 
-- Relay is one Cloudflare Worker named `relay` (`apps/relay`, TanStack Start) at `https://relay.a6n.ai`. Central D1 `relay-security` (Better Auth) and `relay-core` (workspaces, apps, domains, addresses); one SQLite Durable Object `ClientDO` per workspace holds its messages, lists, campaigns, templates and suppressions.
+- Relay is one Cloudflare Worker named `relay` (`apps/relay`, TanStack Start) at `https://relay.a6n.ai`. Central D1 `relay-security` (Better Auth) and `relay-core` (workspaces, apps, domains, addresses); one SQLite Durable Object `ClientDO` per workspace holds its messages, segments, campaigns, templates and suppressions.
 - Queues: `relay-send`, `relay-ses-events`, `relay-inbound-mail`, `relay-webhooks`, each with a DLQ. Workflows: `relay-campaign`, `relay-ops` (seed, sweep). R2 `relay-mail` holds raw mail and attachments.
 - Platform role `admin` is the super admin (all workspaces). Workspace roles: owner, admin, member, billing.
 - TiffinGrab reaches Relay through the service binding `RELAY` (`RelayRpc`); Relay reads TiffinGrab and Gharka audiences through `TIFFIN_AUDIENCE` and `GHARKA_AUDIENCE`.

@@ -1,0 +1,296 @@
+[
+  {
+    "route": "segments.ts",
+    "title": "List segments",
+    "method": "GET",
+    "path": "/api/v1/segments",
+    "summary": "Returns every segment of your app.",
+    "status": 200,
+    "response": {
+      "data": [
+        {
+          "id": "ctl_Example0001",
+          "appId": "app_Example0001",
+          "name": "Newsletter",
+          "consentSource": "express_optin",
+          "consentNote": "Signed up on the website",
+          "members": 1,
+          "emailMembers": 1,
+          "whatsappMembers": 0,
+          "createdAt": 1795000000000
+        }
+      ]
+    },
+    "errors": []
+  },
+  {
+    "route": "segments.ts",
+    "title": "Create a segment",
+    "method": "POST",
+    "path": "/api/v1/segments",
+    "summary": "Creates an empty segment and records where its consent came from.",
+    "schema": "segmentCreate",
+    "fields": [
+      { "name": "name", "type": "string", "required": true, "description": "1 to 80 characters after trimming." },
+      { "name": "consentSource", "type": "string", "required": true, "description": "One of purchase, express_optin, event_signup or import_other." },
+      { "name": "consentNote", "type": "string", "required": false, "description": "Up to 500 characters." }
+    ],
+    "body": { "name": "Newsletter", "consentSource": "express_optin", "consentNote": "Signed up on the website" },
+    "status": 201,
+    "response": {
+      "data": {
+        "id": "ctl_Example0001",
+        "appId": "app_Example0001",
+        "name": "Newsletter",
+        "consentSource": "express_optin",
+        "consentNote": "Signed up on the website",
+        "members": 0,
+        "emailMembers": 0,
+        "whatsappMembers": 0,
+        "createdAt": 1795000000000
+      }
+    },
+    "errors": [{ "status": 400, "message": "invalid input", "when": "The body is not valid JSON or fails validation." }]
+  },
+  {
+    "route": "segments.$id.ts",
+    "title": "Get a segment",
+    "method": "GET",
+    "path": "/api/v1/segments/{id}",
+    "summary": "Returns one list of your app.",
+    "pathParams": [{ "name": "id", "example": "ctl_Example0001", "description": "The segment id." }],
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "ctl_Example0001",
+        "appId": "app_Example0001",
+        "name": "Newsletter",
+        "consentSource": "express_optin",
+        "consentNote": "Signed up on the website",
+        "members": 1,
+        "emailMembers": 1,
+        "whatsappMembers": 0,
+        "createdAt": 1795000000000
+      }
+    },
+    "errors": [{ "status": 404, "message": "not found", "when": "The segment does not exist or belongs to another app." }]
+  },
+  {
+    "route": "segments.$id.ts",
+    "title": "Update a segment",
+    "method": "PATCH",
+    "path": "/api/v1/segments/{id}",
+    "summary": "Changes the fields you send. Every field is optional.",
+    "pathParams": [{ "name": "id", "example": "ctl_Example0001", "description": "The segment id." }],
+    "schema": "segmentPatch",
+    "fields": [
+      { "name": "name", "type": "string", "required": false, "description": "1 to 80 characters after trimming." },
+      { "name": "consentSource", "type": "string", "required": false, "description": "One of purchase, express_optin, event_signup or import_other." },
+      { "name": "consentNote", "type": "string", "required": false, "description": "Up to 500 characters." }
+    ],
+    "body": { "name": "Monthly newsletter" },
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "ctl_Example0001",
+        "appId": "app_Example0001",
+        "name": "Monthly newsletter",
+        "consentSource": "express_optin",
+        "consentNote": "Signed up on the website",
+        "members": 1,
+        "emailMembers": 1,
+        "whatsappMembers": 0,
+        "createdAt": 1795000000000
+      }
+    },
+    "errors": [
+      { "status": 400, "message": "invalid input", "when": "The body is not valid JSON or fails validation." },
+      { "status": 404, "message": "not found", "when": "The segment does not exist or belongs to another app." }
+    ]
+  },
+  {
+    "route": "segments.$id.ts",
+    "title": "Delete a segment",
+    "method": "DELETE",
+    "path": "/api/v1/segments/{id}",
+    "summary": "Deletes a segment that no active campaign needs.",
+    "pathParams": [{ "name": "id", "example": "ctl_Example0001", "description": "The segment id." }],
+    "status": 204,
+    "response": null,
+    "responseNote": "Empty body.",
+    "errors": [
+      { "status": 404, "message": "not found", "when": "The segment does not exist or belongs to another app." },
+      { "status": 409, "message": "segment in use", "when": "A scheduled, sending or paused campaign uses the segment." }
+    ]
+  },
+  {
+    "route": "segments.$id.members.ts",
+    "title": "List members",
+    "method": "GET",
+    "path": "/api/v1/segments/{id}/members",
+    "summary": "Returns the members of a segment, 50 per page.",
+    "pathParams": [{ "name": "id", "example": "ctl_Example0001", "description": "The segment id." }],
+    "query": [{ "name": "cursor", "example": "", "description": "The nextCursor from the previous page. Omit it for the first page." },
+      { "name": "q", "example": "", "description": "Finds members by email, phone or name." }],
+    "status": 200,
+    "response": {
+      "data": [
+        {
+          "id": "clm_Example0001",
+          "contactId": "con_Example0001",
+          "email": "ada@northwind.test",
+          "phone": "+6581234567",
+          "firstName": "Ada",
+          "lastName": "Lovelace",
+          "source": "manual",
+          "consentAt": 1795000000000,
+          "whatsappConsentAt": null,
+          "state": "subscribed",
+          "optedOut": [],
+          "createdAt": 1795000000000
+        }
+      ],
+      "nextCursor": null
+    },
+    "responseNote": "state is subscribed or suppressed. source is manual or import. A person added by phone only has null email, consentAt and state.",
+    "errors": [
+      { "status": 400, "message": "invalid input", "when": "The cursor is not one Relay issued." },
+      { "status": 404, "message": "not found", "when": "The segment does not exist or belongs to another app." }
+    ]
+  },
+  {
+    "route": "segments.$id.members.ts",
+    "title": "Add a member",
+    "method": "POST",
+    "path": "/api/v1/segments/{id}/members",
+    "summary": "Adds one address to a segment. Adding an address that is already a member is not an error.",
+    "pathParams": [{ "name": "id", "example": "ctl_Example0001", "description": "The segment id." }],
+    "schema": "member",
+    "fields": [
+      { "name": "email", "type": "string (email)", "required": false, "description": "Trimmed, lower-cased, up to 254 characters. Send email, phone or both." },
+      { "name": "phone", "type": "string", "required": false, "description": "With + and the country code, such as +6581234567." },
+      { "name": "firstName", "type": "string", "required": false, "description": "Up to 80 characters." },
+      { "name": "lastName", "type": "string", "required": false, "description": "Up to 80 characters." },
+      { "name": "consentAt", "type": "integer", "required": false, "description": "When the person agreed to email, in epoch milliseconds. It cannot be in the future. Without it, Relay uses now if you send an email." },
+      { "name": "whatsappConsentAt", "type": "integer", "required": false, "description": "When the person agreed to WhatsApp messages. It needs a phone. Relay never assumes it." }
+    ],
+    "body": { "email": "ada@northwind.test", "firstName": "Ada", "lastName": "Lovelace", "consentAt": 1795000000000 },
+    "status": 201,
+    "response": { "data": { "outcome": "added" } },
+    "responseNote": "outcome is added (status 201) or existing (status 200).",
+    "errors": [
+      { "status": 400, "message": "invalid input", "when": "The body is not valid JSON or fails validation." },
+      { "status": 404, "message": "not found", "when": "The segment does not exist or belongs to another app." },
+      { "status": 409, "message": "address suppressed", "when": "The address is on the suppression list." }
+    ]
+  },
+  {
+    "route": "segments.$id.members.$memberId.ts",
+    "title": "Remove a member",
+    "method": "DELETE",
+    "path": "/api/v1/segments/{id}/members/{memberId}",
+    "summary": "Removes one member from a segment.",
+    "pathParams": [
+      { "name": "id", "example": "ctl_Example0001", "description": "The segment id." },
+      { "name": "memberId", "example": "clm_Example0001", "description": "The member id from the members segment." }
+    ],
+    "status": 204,
+    "response": null,
+    "responseNote": "Empty body.",
+    "errors": [{ "status": 404, "message": "not found", "when": "The segment or the member does not exist, or the segment belongs to another app." }]
+  },
+  {
+    "route": "segments.$id.import.ts",
+    "title": "Import members",
+    "method": "POST",
+    "path": "/api/v1/segments/{id}/import",
+    "summary": "Adds up to 1,000 members in one call. Suppressed addresses are skipped, and members already on the segment are counted as existing.",
+    "pathParams": [{ "name": "id", "example": "ctl_Example0001", "description": "The segment id." }],
+    "schema": "membersImport",
+    "fields": [{ "name": "rows", "type": "array", "required": true, "description": "Up to 1,000 member objects with the same fields as Add a member." }],
+    "body": {
+      "rows": [
+        { "email": "ada@northwind.test", "firstName": "Ada", "lastName": "Lovelace" },
+        { "email": "grace@northwind.test", "firstName": "Grace", "lastName": "Hopper" }
+      ]
+    },
+    "status": 200,
+    "response": { "data": { "added": 2, "existing": 0, "suppressed": 0, "conflicts": 0 } },
+    "errors": [
+      { "status": 400, "message": "invalid input", "when": "The body is not valid JSON, fails validation or has more than 1,000 rows." },
+      { "status": 404, "message": "not found", "when": "The segment does not exist or belongs to another app." }
+    ]
+  },
+  {
+    "route": "segments.$id.members.ts",
+    "title": "Replace members",
+    "method": "PUT",
+    "path": "/api/v1/segments/{id}/members",
+    "summary": "Makes the segment hold exactly the people you send, up to 10,000. Missing people are added, and everyone else is removed from the segment. Their contacts stay. An empty rows array empties the segment.",
+    "pathParams": [
+      {
+        "name": "id",
+        "example": "ctl_Example0001",
+        "description": "The segment id."
+      }
+    ],
+    "schema": "membersReplace",
+    "fields": [
+      {
+        "name": "rows",
+        "type": "array",
+        "required": true,
+        "description": "Up to 10,000 member objects with the same fields as Add a member."
+      }
+    ],
+    "body": {
+      "rows": [
+        {
+          "email": "ada@northwind.test",
+          "firstName": "Ada",
+          "lastName": "Lovelace"
+        },
+        {
+          "email": "grace@northwind.test",
+          "firstName": "Grace",
+          "lastName": "Hopper"
+        }
+      ]
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "added": 1,
+        "existing": 1,
+        "suppressed": 0,
+        "conflicts": 0,
+        "removed": 3
+      }
+    },
+    "errors": [
+      {
+        "status": 400,
+        "message": "invalid input",
+        "when": "The body is not valid JSON, fails validation or has more than 1,000 rows."
+      },
+      {
+        "status": 404,
+        "message": "not found",
+        "when": "The segment does not exist or belongs to another app."
+      }
+    ]
+  },
+  {
+    "route": "segments.$id.export.ts",
+    "title": "Export members",
+    "method": "GET",
+    "path": "/api/v1/segments/{id}/export",
+    "summary": "Streams every member of a segment as CSV.",
+    "pathParams": [{ "name": "id", "example": "ctl_Example0001", "description": "The segment id." }],
+    "status": 200,
+    "response": null,
+    "responseText": "email,first_name,last_name,source,consent_at,added_at,status,opted_out,phone,whatsapp_consent_at\nada@northwind.test,Ada,Lovelace,manual,2026-11-26T00:00:00.000Z,2026-11-26T00:00:00.000Z,subscribed,,'+6581234567,",
+    "responseNote": "The response is text/csv, sent as an attachment named after the segment id. opted_out joins brand domains with semicolons.",
+    "errors": [{ "status": 404, "message": "not found", "when": "The segment does not exist or belongs to another app." }]
+  }
+]

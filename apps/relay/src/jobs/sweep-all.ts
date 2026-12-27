@@ -3,6 +3,7 @@ import { measureStorage } from "../core/storage";
 import { releaseStalePendingDomains } from "../services/domain-state";
 import { pruneAiClients } from "../services/ai-clients";
 import { pruneExpiredSessions } from "../services/embed-sessions";
+import { queueTemplateSync } from "../services/whatsapp-templates";
 import type { Env } from "../env";
 import { pruneDeadLetters } from "./dead-letter-consumer";
 import { sweepWorkspaces } from "./do-sweep";
@@ -30,6 +31,11 @@ export async function sweepAll(env: Env) {
     await pruneDeadLetters(env);
   } catch (err) {
     console.error("dead letter prune failed", describeError(err));
+  }
+  try {
+    await queueTemplateSync(env);
+  } catch (err) {
+    console.error("WhatsApp template sync failed", describeError(err));
   }
   try {
     await measureStorage(env);

@@ -8,6 +8,7 @@ import KeyRound from "lucide-react/icons/key-round";
 import AtSign from "lucide-react/icons/at-sign";
 import ListChecks from "lucide-react/icons/list-checks";
 import MailX from "lucide-react/icons/mail-x";
+import Phone from "lucide-react/icons/phone";
 import Inbox from "lucide-react/icons/inbox";
 import Send from "lucide-react/icons/send";
 import SlidersHorizontal from "lucide-react/icons/sliders-horizontal";
@@ -21,6 +22,7 @@ import UserPlus from "lucide-react/icons/user-plus";
 import LayoutDashboard from "lucide-react/icons/layout-dashboard";
 import List from "lucide-react/icons/list";
 import Megaphone from "lucide-react/icons/megaphone";
+import MessageCircle from "lucide-react/icons/message-circle";
 import Settings from "lucide-react/icons/settings";
 import Tags from "lucide-react/icons/tags";
 import Shield from "lucide-react/icons/shield";
@@ -69,11 +71,21 @@ const NAV: RawGroup[] = [
         children: [
           { id: "inbox", icon: Inbox, label: "Inbox", to: "/mail", need: { mailbox: ["read"] } },
           { id: "sent", icon: Send, label: "Sent", to: "/mail", search: { tab: "sent" }, need: { mailbox: ["read"] } },
-          { id: "customers", icon: Users, label: "Customers", to: "/mail/customers", need: { mailbox: ["read"] } },
           { id: "failures", icon: TriangleAlert, to: "/messages/failures", need: { mailbox: ["read"] }, divider: true },
           { id: "bounces", icon: MailX, to: "/messages/bounces", need: { log: ["read"] } },
           { id: "suppressions", icon: Ban, to: "/messages/suppressions", need: { sending: ["read"] } },
           { id: "campaigns", icon: Megaphone, label: "Campaigns", to: "/mail", search: { tab: "campaigns" }, need: { campaign: ["read"] }, divider: true },
+        ],
+      },
+      {
+        id: "whatsapp",
+        to: "/whatsapp",
+        icon: MessageCircle,
+        children: [
+          { id: "whatsapp-inbox", icon: Inbox, label: "Inbox", to: "/whatsapp", need: { whatsapp: ["read"] } },
+          { id: "whatsapp-campaigns", icon: Megaphone, label: "Campaigns", to: "/whatsapp/campaigns", need: { campaign: ["read"] } },
+          { id: "whatsapp-templates", icon: FileText, label: "Templates", to: "/whatsapp/templates", need: { whatsapp: ["read"] } },
+          { id: "whatsapp-numbers", icon: Phone, label: "Numbers", to: "/whatsapp/numbers", need: { whatsapp: ["manage"] } },
         ],
       },
       {
@@ -86,7 +98,17 @@ const NAV: RawGroup[] = [
         ],
       },
       { id: "templates", to: "/templates", icon: FileText, need: { template: ["read"] } },
-      { id: "lists", to: "/lists", icon: List, need: { list: ["read"] } },
+      {
+        id: "audience",
+        to: "/audience",
+        icon: Users,
+        label: "Audience",
+        children: [
+          { id: "contacts", icon: Users, to: "/audience", need: { segment: ["read"] } },
+          { id: "segments", icon: List, to: "/segments", need: { segment: ["read"] } },
+          { id: "topics", icon: Tags, to: "/topics", need: { campaign: ["read"] } },
+        ],
+      },
     ],
   },
   {
@@ -118,7 +140,7 @@ const NAV: RawGroup[] = [
 const CREATE: CreateItem[] = [
   {
     id: "app", label: "App", to: "/apps/new", need: { tenant: ["write"] },
-    start: { icon: LayoutGrid, title: "Create an app", line: "An app groups the messages, lists and campaigns you send.", cta: "Create app" },
+    start: { icon: LayoutGrid, title: "Create an app", line: "An app groups the messages, segments and campaigns you send.", cta: "Create app" },
   },
   {
     id: "domain", label: "Domain", to: "/domains/new", need: { sending: ["write"] },
@@ -126,7 +148,7 @@ const CREATE: CreateItem[] = [
   },
   { id: "address", label: "Address", to: "/domains/addresses/new", need: { sending: ["write"] } },
   { id: "campaign", label: "Campaign", to: "/campaigns/new", need: { campaign: ["write"] } },
-  { id: "list", label: "List", to: "/lists/new", need: { list: ["write"] } },
+  { id: "segment", label: "Segment", to: "/segments/new", need: { segment: ["write"] } },
   { id: "template", label: "Template", to: "/templates/new", need: { template: ["write"] } },
   { id: "automation", label: "Automation", to: "/campaigns/automations/new", need: { campaign: ["send"] }, menu: false },
   {
@@ -195,7 +217,7 @@ export function sectionTabs(
   addressDomainId?: string, // an address's own URL does not name its domain
 ): Section | null {
   const path = trimSlash(pathname);
-  const appTabs = /^\/apps\/([^/]+)(?:\/(topics|webhooks|settings))?$/.exec(path);
+  const appTabs = /^\/apps\/([^/]+)(?:\/(webhooks|settings))?$/.exec(path);
   if (appTabs && appTabs[1] !== "new") {
     const params = { appId: appTabs[1] };
     const setting = (tab: string, label: string, icon: LucideIcon): SectionTab => ({ id: tab, label, icon, to: "/apps/$appId/settings", params, search: { tab } });
@@ -205,11 +227,10 @@ export function sectionTabs(
       back: "/apps",
       tabs: [
         { id: "overview", label: "Overview", icon: LayoutDashboard, to: "/apps/$appId", params },
-        { id: "topics", label: "Topics", icon: Tags, to: "/apps/$appId/topics", params },
         { id: "webhooks", label: "Webhooks", icon: Webhook, to: "/apps/$appId/webhooks", params },
         { ...setting("general", "Settings", Settings), divider: true },
         setting("senders", "Senders", AtSign),
-        setting("audience", "Audience", Users),
+        setting("audience", "Customer source", Users),
         ...(permitted(grants, { campaign: ["read"] }) ? [setting("pages", "Unsubscribe page", MailX)] : []),
         setting("advanced", "Advanced", SlidersHorizontal),
       ],
@@ -244,5 +265,5 @@ export function sectionTabs(
   // The delivery log and a single message are where mail an app sent lives, so they read as Sent.
   const logPage = path.startsWith("/messages") && tabs.some((t) => t.id === "sent") ? "sent" : undefined;
   const active = tabs.some((t) => t.id === child) ? (child as string) : (logPage ?? tabs.find((t) => t.to === path)?.id ?? tabs[0].id);
-  return { id: item.id, title: pageOf(item.to)?.title ?? item.id, back: "/", tabs, active };
+  return { id: item.id, title: item.label ?? pageOf(item.to)?.title ?? item.id, back: "/", tabs, active };
 }

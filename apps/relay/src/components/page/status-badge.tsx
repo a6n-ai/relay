@@ -8,6 +8,7 @@ export const STATUS = {
   sent: { tone: "success", label: "Sent" },
   opened: { tone: "success", label: "Opened" },
   suppressed: { tone: "neutral", label: "Suppressed" },
+  unsubscribed: { tone: "neutral", label: "Unsubscribed" },
   subscribed: { tone: "success", label: "Subscribed" },
   draft: { tone: "neutral", label: "Draft" },
   scheduled: { tone: "info", label: "Scheduled" },
@@ -21,6 +22,8 @@ export const STATUS = {
   suspended: { tone: "danger", label: "Suspended" },
   approved: { tone: "success", label: "Approved" },
   declined: { tone: "neutral", label: "Declined" },
+  disabled: { tone: "neutral", label: "Off" },
+  disconnected: { tone: "danger", label: "Disconnected" },
 } as const;
 
 // Inbound rows are stored as "sent"; the operator sees what happened to them, which is receipt.

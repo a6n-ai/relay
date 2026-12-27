@@ -18,7 +18,7 @@ const last = new Map<string, MailRailView>();
 export function clearMailRail() {
   last.clear();
 }
-// Refetches after every completed navigation, so counts drop once a conversation is opened and the page's 30-second refresh keeps them current.
+// Refetches after every completed navigation, so counts drop once a conversation is opened and the live mail page keeps them current.
 export function useMailRail(enabled: boolean, appId?: string): MailRailView | null {
   const router = useRouter();
   const [rail, setRail] = useState<MailRailView | null>(() => last.get(appId ?? "") ?? null);

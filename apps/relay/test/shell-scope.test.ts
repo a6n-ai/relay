@@ -11,10 +11,10 @@ describe("scopeLabel", () => {
 });
 
 describe("isAppScoped", () => {
-  it.each(["/messages", "/campaigns", "/templates", "/campaigns/automations", "/lists", "/lists/"])("matches %s", (p) =>
+  it.each(["/messages", "/campaigns", "/templates", "/campaigns/automations", "/segments", "/segments/"])("matches %s", (p) =>
     expect(isAppScoped(p, pageOf)).toBe(true),
   );
-  it.each(["/", "/apps/a1", "/messagesx", "/messages/failures", "/messages/suppressions", "/messages/m1", "/lists/l1", "/campaigns/c1", "/templates/t1"])(
+  it.each(["/", "/apps/a1", "/messagesx", "/messages/failures", "/messages/suppressions", "/messages/m1", "/segments/l1", "/campaigns/c1", "/templates/t1"])(
     "rejects %s",
     (p) => expect(isAppScoped(p, pageOf)).toBe(false),
   );
@@ -23,8 +23,8 @@ describe("isAppScoped", () => {
 describe("pickApp", () => {
   const two = [{ id: "a" }, { id: "b" }];
   it("keeps a known app", () => expect(pickApp(two, "b", false)).toBe("b"));
-  it("is all apps on Messages and Lists", () => {
-    expect(showsAllApps("/lists", pageOf)).toBe(true);
+  it("is all apps on Messages and Segments", () => {
+    expect(showsAllApps("/segments", pageOf)).toBe(true);
     expect(pickApp(two, undefined, showsAllApps("/messages", pageOf))).toBeUndefined();
   });
   it("falls back to the first app on Campaigns, Templates and Automations", () => {
@@ -41,7 +41,7 @@ describe("navSearch", () => {
   });
   it("leaves other targets and unset scope alone", () => {
     expect(navSearch("/messages/suppressions", undefined, "a", pageOf)).toBeUndefined();
-    expect(navSearch("/lists", undefined, undefined, pageOf)).toBeUndefined();
+    expect(navSearch("/segments", undefined, undefined, pageOf)).toBeUndefined();
   });
 });
 

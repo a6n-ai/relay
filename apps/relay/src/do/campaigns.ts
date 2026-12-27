@@ -10,35 +10,35 @@ import { RelayError } from "../shared/errors";
 
 export type CampaignSummary = Omit<CampaignView, "html" | "text">;
 export type CampaignListFilter = { q?: string; status?: CampaignView["status"] };
-export type CampaignPatch = Partial<Pick<CampaignView, "name" | "fromEmail" | "subject" | "html" | "text" | "listIds" | "audienceKind" | "audienceQuery" | "topicId" | "section" | "tags">>;
+export type CampaignPatch = Partial<Pick<CampaignView, "name" | "fromEmail" | "subject" | "html" | "text" | "segmentIds" | "audienceKind" | "audienceQuery" | "topicId" | "section" | "tags">>;
 
-const SUMMARY_COLUMNS = `id, app_id AS appId, name, status, from_email AS fromEmail, subject, list_ids AS listIds, audience_kind AS audienceKind, audience_query AS audienceQuery, topic_id AS topicId, section, tags,
+const SUMMARY_COLUMNS = `id, app_id AS appId, name, status, from_email AS fromEmail, subject, segment_ids AS segmentIds, audience_kind AS audienceKind, audience_query AS audienceQuery, topic_id AS topicId, section, tags,
   scheduled_at AS scheduledAt, run_seq AS runSeq, started_at AS startedAt, finished_at AS finishedAt, recipients, error,
   created_at AS createdAt, updated_at AS updatedAt`;
 // Once scheduled, a campaign shows what goes out.
 const VIEW_COLUMNS = `${SUMMARY_COLUMNS}, coalesce(sent_html, html) AS html, coalesce(sent_text, text) AS text`;
 
-type Raw<T> = Omit<T, "listIds" | "tags"> & { listIds: string; tags: string };
+type Raw<T> = Omit<T, "segmentIds" | "tags"> & { segmentIds: string; tags: string };
 
-function parse<T extends { listIds: string; tags: string }>(r: T): Omit<T, "listIds" | "tags"> & { listIds: string[]; tags: string[] } {
-  return { ...r, listIds: JSON.parse(r.listIds) as string[], tags: JSON.parse(r.tags) as string[] };
+function parse<T extends { segmentIds: string; tags: string }>(r: T): Omit<T, "segmentIds" | "tags"> & { segmentIds: string[]; tags: string[] } {
+  return { ...r, segmentIds: JSON.parse(r.segmentIds) as string[], tags: JSON.parse(r.tags) as string[] };
 }
 
 // Tags are lower-case and unique so "Offer" and "offer" are one tag; a blank section clears it.
 export const cleanTags = (tags: string[]): string[] => [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))];
 export const cleanSection = (s: string | null): string | null => s?.trim() || null;
 
-// Distinct subscribed emails across the lists. The workspace's consent policy decides which list sources count and how old a purchase may be.
-// Bind these after the app id and list ids, in this order.
+// Distinct subscribed emails across the segments. The workspace's consent policy decides which segment sources count and how old a purchase may be.
+// Bind these after the app id and segment ids, in this order.
 export const consentParams = (policy: ConsentPolicy): [string, number] => [JSON.stringify(policy.sources), policy.purchaseCutoff];
 
 export function recipientQuery(): string {
-  return `SELECT m.email AS email, max(m.first_name) AS firstName, max(m.last_name) AS lastName
-    FROM contact_list_member m JOIN contact_list l ON l.id = m.list_id
-    WHERE m.app_id = ? AND m.list_id IN (SELECT value FROM json_each(?))
+  return `SELECT DISTINCT c.email AS email, c.first_name AS firstName, c.last_name AS lastName
+    FROM segment_member m JOIN segment l ON l.id = m.segment_id JOIN contact c ON c.id = m.contact_id
+    WHERE c.email IS NOT NULL AND m.consent_at IS NOT NULL AND m.app_id = ? AND m.segment_id IN (SELECT value FROM json_each(?))
       AND l.consent_source IN (SELECT value FROM json_each(?))
       AND NOT (l.consent_source = 'purchase' AND m.consent_at < ?)
-    GROUP BY m.email ORDER BY m.email`;
+    ORDER BY c.email`;
 }
 
 type CampaignCounter =
@@ -87,7 +87,7 @@ export function createCampaignRow(
   appId: string,
   name: string,
   templateId?: string,
-  audience?: { audienceKind: "lists" | "hook"; audienceQuery: string | null },
+  audience?: { audienceKind: "segments" | "hook"; audienceQuery: string | null },
 ): CampaignView | "missing" {
   const tpl = templateId === undefined ? null : getTemplateRow(sql, templateId);
   if (templateId !== undefined && tpl?.appId !== appId) return "missing";
@@ -102,7 +102,7 @@ export function createCampaignRow(
     tpl?.html ?? "",
     tpl?.text ?? "",
     tpl?.id ?? null,
-    audience?.audienceKind ?? "lists",
+    audience?.audienceKind ?? "segments",
     audience?.audienceQuery ?? null,
     now,
     now,
@@ -175,22 +175,22 @@ export function updateCampaignRow(sql: SqlStorage, id: string, patch: CampaignPa
   if (current.status !== "draft" && !labelsOnly) throw new RelayError("campaign not editable");
   checkTopic(sql, current.appId, patch.topicId);
   const audienceKind = patch.audienceKind ?? current.audienceKind;
-  // A hook audience names no lists, so switching to it clears them.
-  const listIds = audienceKind === "hook" ? [] : patch.listIds ? [...new Set(patch.listIds)] : current.listIds;
-  if (patch.listIds && audienceKind === "lists") {
+  // A hook audience names no segments, so switching to it clears them.
+  const segmentIds = audienceKind === "hook" ? [] : patch.segmentIds ? [...new Set(patch.segmentIds)] : current.segmentIds;
+  if (patch.segmentIds && audienceKind === "segments") {
     const owned = sql
-      .exec<{ n: number }>("SELECT COUNT(*) AS n FROM contact_list WHERE app_id = ? AND id IN (SELECT value FROM json_each(?))", current.appId, JSON.stringify(listIds))
+      .exec<{ n: number }>("SELECT COUNT(*) AS n FROM segment WHERE app_id = ? AND id IN (SELECT value FROM json_each(?))", current.appId, JSON.stringify(segmentIds))
       .one().n;
-    if (owned !== listIds.length) throw new RelayError("unknown list");
+    if (owned !== segmentIds.length) throw new RelayError("unknown segment");
   }
   sql.exec(
-    "UPDATE campaign SET name = ?, from_email = ?, subject = ?, html = coalesce(?, html), text = coalesce(?, text), list_ids = ?, audience_kind = ?, audience_query = ?, topic_id = ?, section = ?, tags = ?, updated_at = ? WHERE id = ?",
+    "UPDATE campaign SET name = ?, from_email = ?, subject = ?, html = coalesce(?, html), text = coalesce(?, text), segment_ids = ?, audience_kind = ?, audience_query = ?, topic_id = ?, section = ?, tags = ?, updated_at = ? WHERE id = ?",
     patch.name ?? current.name,
     patch.fromEmail !== undefined ? patch.fromEmail : current.fromEmail,
     patch.subject ?? current.subject,
     patch.html ?? null,
     patch.text ?? null,
-    JSON.stringify(listIds),
+    JSON.stringify(segmentIds),
     audienceKind,
     patch.audienceQuery !== undefined ? patch.audienceQuery : current.audienceQuery,
     patch.topicId !== undefined ? patch.topicId : current.topicId,
@@ -217,21 +217,21 @@ export function deleteCampaignRow(sql: SqlStorage, id: string): void {
 export function previewAudienceRows(
   sql: SqlStorage,
   appId: string,
-  listIds: string[],
+  segmentIds: string[],
   fromEmail: string | null,
   isSuppressed: (email: string) => boolean,
   policy: ConsentPolicy,
 ): AudiencePreview {
-  const ids = JSON.stringify([...new Set(listIds)]);
+  const ids = JSON.stringify([...new Set(segmentIds)]);
   const members = sql
     .exec<{ n: number }>(
-      "SELECT COUNT(DISTINCT email) AS n FROM contact_list_member WHERE app_id = ? AND list_id IN (SELECT value FROM json_each(?))",
+      "SELECT COUNT(DISTINCT c.id) AS n FROM segment_member m JOIN contact c ON c.id = m.contact_id WHERE c.email IS NOT NULL AND m.consent_at IS NOT NULL AND m.app_id = ? AND m.segment_id IN (SELECT value FROM json_each(?))",
       appId,
       ids,
     )
     .one().n;
   const eligible = sql.exec<{ email: string }>(recipientQuery(), appId, ids, ...consentParams(policy)).toArray();
-  // shortcut: one suppression lookup per eligible email; replace with a join if previews of very large lists hit DO CPU limits.
+  // shortcut: one suppression lookup per eligible email; replace with a join if previews of very large segments hit DO CPU limits.
   const optedOut = new Set(
     fromEmail === null
       ? []

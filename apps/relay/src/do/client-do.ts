@@ -32,9 +32,38 @@ import { CHUNK_SIZE, ENQUEUE_BATCH } from "../core/campaign-run";
 import { contactValues, fillUnsubscribe, hasMergeToken, MERGE_SAMPLES, renderMerge, type MergeData } from "../shared/merge";
 import { sesSendRate } from "../core/send-rate";
 import type { SesAttachment, SesSendRequest } from "../core/ses";
-import { LIMITS_KEY, LIMITS_TTL_MS, loadWorkspaceLimits, SENDER_RETRY_MS, sendingStop, type WorkspaceLimits } from "../core/limits";
+import { LIMITS_KEY, LIMITS_TTL_MS, loadWorkspaceLimits, SENDER_RETRY_MS, addressIds, sendingStop, type WorkspaceLimits } from "../core/limits";
 import { resolvedSendSchema, type MemberInput, type ResolvedSendInput } from "../shared/schemas";
 import type { SesEventJob } from "../core/ses-events";
+import type { SendOutcome } from "../core/whatsapp/meta";
+import type { WhatsAppEvent } from "../core/whatsapp/events";
+import type { LiveTopic } from "../shared/live";
+import {
+  cancelWhatsAppCampaign,
+  createWhatsAppCampaign,
+  dropWhatsAppCampaign,
+  getWhatsAppCampaign,
+  listWhatsAppCampaigns,
+  moveWhatsAppCursor,
+  type NewWhatsAppCampaign,
+  nextWhatsAppBatch,
+  pauseWhatsAppCampaign,
+  resumeWhatsAppCampaign,
+  startWhatsAppRun,
+  whatsappAudience,
+} from "./whatsapp-campaigns";
+import { applyEvent, type WhatsAppNumberRef } from "./whatsapp-inbound";
+import { contactChats, linkCustomers } from "./whatsapp-people";
+import { addPastMailContacts, contactMail, ensureMailContact, pastMailLeft } from "./mail-people";
+import {
+  addNote, addUpload, dropUpload, expireUploads, findConversation, findMedia, listConversations, markRead, pendingMedia, readConversation, settleMedia,
+  updateConversation,
+} from "./whatsapp-inbox";
+import { whatsappPayload } from "./whatsapp-notify";
+import { whatsappNumberPhone } from "../services/whatsapp-numbers";
+import { dropTemplate, listTemplates, replaceTemplates, saveTemplate } from "./whatsapp-template";
+import type { StoredTemplate } from "../core/whatsapp/templates";
+import { acceptMessage, block, claimNext, dropUnqueued, recordOutcome, unblock, type WhatsAppAccept, type WhatsAppClaim } from "./whatsapp";
 import { listUnsubscribeHeaders, unsubscribeToken, unsubscribeUrl } from "../core/unsubscribe";
 import { recordDoState } from "../core/workspace-profile";
 import { utcDay } from "../core/usage";
@@ -48,8 +77,9 @@ import type { InboundJob } from "../core/jobs";
 import { newId } from "../shared/ids";
 import { readReplyContext, type ReplyContext, attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, markThreadUnreadRow, unreadCounts, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
 import { backfillThreads } from "./threads";
-import { customerTimelineRows, listCustomerRows, setCustomerLabelRow } from "./customers";
-import type { CustomerEntryView, CustomerRowView } from "../shared/views";
+import { contactDetailRow, type ContactInput, type ContactQuery, createContactRow, listContactRows, updateContactRow } from "./contacts";
+import type { ContactChatView, ContactMailView } from "../shared/views";
+import { deleteContactMail, deleteContactRow, stopContact } from "./contact-delete";
 import { rebuildThreadSummaries, refreshThreadSummary } from "./thread-summary";
 import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult } from "./inbound";
 import * as schema from "./client-schema";
@@ -63,7 +93,7 @@ import { appHistory, deleteAppData, type AppHistory } from "./app-history";
 import { describeError } from "../core/log";
 import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, listSentCampaignRows, previewAudienceRows, recipientQuery, consentParams, updateCampaignRow, type CampaignListFilter, type CampaignPatch, type CampaignSummary } from "./campaigns";
 import { CLIENT_MIGRATIONS, migrate } from "./migrations";
-import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, updateMemberRow, updateListRow, type ImportResult, type ListInput } from "./lists";
+import { addMemberRow, createSegmentRow, deleteSegmentRow, listSegmentRows, listMemberRows, segmentRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, moveConsentForward, removeOtherMembers, updateSegmentRow, type ImportResult, type SegmentInput } from "./segments";
 import { maskEmails } from "../core/mask-emails";
 import { savedReplyTo } from "./reply-to";
 import { createTemplateRow, deleteTemplateRow, getTemplateRow, listTemplateRows, templateOverrideRows, updateTemplateRow, type TemplateInput, type RenderedTemplate, type TemplateOverride } from "./templates";
@@ -97,10 +127,10 @@ import type { MessageView, ReplyExtra, SendResult } from "./types";
 import type { AudiencePage, HookCall } from "../core/audience-protocol";
 import { createAutomationRow, deleteAutomationRow, earliestDue, enrolAutomations, listAutomationRows, nextAutomationAlarm, runDueAutomationRows, setAutomationEnabledRow, updateAutomationRow, type AutomationInput, type AutomationPatch } from "./automations";
 import { RelayError, codeOf, fail } from "../shared/errors";
-import { type DeliveryView, type CampaignStats, type AudiencePreview, type CampaignView, type ListView, type MemberView, type TemplateView, type AutomationView, type BlockSummary, type BlockImportRow } from "../shared/views";
+import { type DeliveryView, type CampaignStats, type AudiencePreview, type CampaignView, type SegmentView, type ContactDetailView, type MemberView, type TemplateView, type AutomationView, type BlockSummary, type BlockImportRow } from "../shared/views";
+import { MESSAGE_BOUNCED, MESSAGE_COMPLAINED, WHATSAPP_RECEIVED, WHATSAPP_STATUS, type Stream, type SuppressionReason } from "../shared/mail";
 import { bouncesByDomain, listBounceRows } from "./bounces";
 import type { BounceView, DomainBounces } from "../shared/bounces";
-import { MESSAGE_BOUNCED, MESSAGE_COMPLAINED, type Stream, type SuppressionReason } from "../shared/mail";
 import { DAY_MS, WEBHOOK_ATTEMPTS_DEFAULT, webhookRetryDelaySeconds } from "../shared/limits";
 
 // failed: indexes into the input whose transaction threw. They rolled back alone and must be retried.
@@ -158,12 +188,21 @@ const suppressionKey = (email: string, reason: SuppressionReason) => and(eq(sche
 type Totals = SendTotals;
 type EventNotice = { event: string; webhookIds: string[]; appId: string; payloadKey: string };
 
+type WhatsAppSendResult = { messageId: string; status: "queued"; duplicate: boolean };
+
+const CAMPAIGN_SIGNAL_MS = 1_000;
+// Below the 80 a second Meta allows a number, so replies still get through.
+const WHATSAPP_PER_SECOND = 50;
+
 export class ClientDO extends DurableObject<Env> {
+  private campaignSignal: ReturnType<typeof setTimeout> | undefined;
+  private whatsappSignal: { timer: ReturnType<typeof setTimeout>; again: boolean } | undefined;
   readonly db: DrizzleSqliteDODatabase<typeof schema>;
   // Public so tests can force the failure path; a failed migration must never serve data.
   migrateError: Error | undefined;
   // Same-key sends share one in-flight promise, so a second caller never sees a row that is about to be rolled back.
   private readonly inFlight = new Map<string, Promise<SendResult>>();
+  private readonly whatsappInFlight = new Map<string, Promise<WhatsAppSendResult>>();
   // shortcut: in memory, so an evicted DO forgets it and a run gets one more sender retry; persist on the run row if that matters.
   private readonly senderRetried = new Set<string>();
   private readonly unknownFailures = new Map<string, number>();
@@ -171,6 +210,8 @@ export class ClientDO extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.db = drizzle(ctx.storage, { schema });
+    // Answered without waking the object.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     ctx.blockConcurrencyWhile(async () => {
       try {
         migrate(ctx.storage);
@@ -178,6 +219,66 @@ export class ClientDO extends DurableObject<Env> {
         this.migrateError = err instanceof Error ? err : new Error(String(err));
       }
     });
+  }
+
+  // Open pages, one kind each. The route has checked the user; sockets stay open while the object sleeps.
+  async fetch(request: Request): Promise<Response> {
+    const { 0: client, 1: server } = new WebSocketPair();
+    this.ctx.acceptWebSocket(server, [new URL(request.url).pathname.slice(1)]);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  webSocketMessage(): void {}
+
+  // Says only what kind of thing changed: each page then loads what its user may see.
+  private changed(what: LiveTopic, pages: LiveTopic[] = [what]): void {
+    for (const socket of pages.flatMap((page) => this.ctx.getWebSockets(page))) {
+      try {
+        socket.send(what);
+      } catch {
+        // Closing. The page connects again and reloads.
+      }
+    }
+  }
+
+  // At once, then at most once a second: a campaign changes many messages a second.
+  private whatsappChanged(): void {
+    if (this.whatsappSignal) {
+      this.whatsappSignal.again = true;
+      return;
+    }
+    this.changed("whatsapp");
+    const timer = setTimeout(() => {
+      const again = this.whatsappSignal?.again;
+      this.whatsappSignal = undefined;
+      if (again) this.whatsappChanged();
+    }, CAMPAIGN_SIGNAL_MS);
+    this.whatsappSignal = { timer, again: false };
+  }
+
+  // Most messages are campaign or app mail that no mailbox lists, so only a message of a listed conversation counts.
+  private mailChanged(messageIds: string[]): void {
+    if (messageIds.length === 0 || this.ctx.getWebSockets("mail").length === 0) return;
+    const listed = this.ctx.storage.sql
+      .exec(
+        "SELECT 1 FROM thread_summary WHERE thread_id IN (SELECT thread_id FROM message WHERE id IN (SELECT value FROM json_each(?))) LIMIT 1",
+        JSON.stringify(messageIds),
+      )
+      .toArray();
+    if (listed.length > 0) this.changed("mail");
+  }
+
+  // A sending campaign changes many times a second; open pages hear of it once a second. Mail lists campaigns too.
+  private campaignsChanged(): void {
+    this.campaignSignal ??= setTimeout(() => {
+      this.campaignSignal = undefined;
+      this.changed("campaigns", ["campaigns", "mail"]);
+    }, CAMPAIGN_SIGNAL_MS);
+  }
+
+  private bump(campaignId: string | null, delta: Parameters<typeof bumpCampaign>[2]): void {
+    bumpCampaign(this.ctx.storage.sql, campaignId, delta);
+    if (campaignId) this.campaignsChanged();
   }
 
   async ping(workspaceId: string): Promise<{ version: number }> {
@@ -205,6 +306,301 @@ export class ClientDO extends DurableObject<Env> {
     const created = this.create(workspaceId, data, reply).finally(() => this.inFlight.delete(key));
     this.inFlight.set(key, created);
     return created;
+  }
+
+  async sendWhatsApp(workspaceId: string, input: WhatsAppAccept): Promise<WhatsAppSendResult> {
+    await this.ready(workspaceId);
+    if (!input.idempotencyKey) return this.acceptWhatsApp(workspaceId, input);
+    const key = JSON.stringify([input.appId, input.idempotencyKey]);
+    const pending = this.whatsappInFlight.get(key);
+    if (pending) return { ...(await pending), duplicate: true };
+    const run = this.acceptWhatsApp(workspaceId, input).finally(() => this.whatsappInFlight.delete(key));
+    this.whatsappInFlight.set(key, run);
+    return run;
+  }
+
+  private async acceptWhatsApp(workspaceId: string, input: WhatsAppAccept): Promise<WhatsAppSendResult> {
+    const stopped = sendingStop(await this.limitsOrThrow(workspaceId));
+    if (stopped) throw new RelayError(stopped);
+    const accepted = acceptMessage(this.db, input, this.optoutKey(), Date.now());
+    const { messageId, conversationId, duplicate } = accepted;
+    if (duplicate) return { messageId, status: "queued", duplicate };
+    this.linkWhatsAppCustomers();
+    try {
+      await this.env.WHATSAPP_SEND.send({ workspaceId, numberId: input.numberId, conversationId });
+    } catch (err) {
+      if (dropUnqueued(this.db, accepted)) throw new RelayError("queue_failed", undefined, undefined, { cause: err });
+    }
+    this.whatsappChanged();
+    return { messageId, status: "queued", duplicate };
+  }
+
+  async whatsappAudience(workspaceId: string, appId: string, segmentIds: string[]) {
+    await this.ready(workspaceId);
+    return whatsappAudience(this.db, this.ctx.storage.sql, appId, segmentIds, this.optoutKey());
+  }
+
+  async createWhatsAppCampaign(workspaceId: string, input: NewWhatsAppCampaign): Promise<{ id: string }> {
+    await this.ready(workspaceId);
+    const stopped = sendingStop(await this.limitsOrThrow(workspaceId));
+    if (stopped) throw new RelayError(stopped);
+    const created = createWhatsAppCampaign(this.db, this.ctx.storage.sql, input, Date.now());
+    this.whatsappChanged();
+    return created;
+  }
+
+  async dropWhatsAppCampaign(workspaceId: string, id: string): Promise<void> {
+    await this.ready(workspaceId);
+    dropWhatsAppCampaign(this.ctx.storage.sql, id);
+    this.whatsappChanged();
+  }
+
+  async listWhatsAppCampaigns(workspaceId: string, numberIds: string[], cursor?: string) {
+    await this.ready(workspaceId);
+    return listWhatsAppCampaigns(this.ctx.storage.sql, numberIds, cursor);
+  }
+
+  async getWhatsAppCampaign(workspaceId: string, id: string) {
+    await this.ready(workspaceId);
+    return getWhatsAppCampaign(this.ctx.storage.sql, id);
+  }
+
+  /** The number to send from, or null when this run is out of date. */
+  async startWhatsAppCampaign(workspaceId: string, id: string, runSeq: number): Promise<string | null> {
+    await this.ready(workspaceId);
+    const live = startWhatsAppRun(this.ctx.storage.sql, id, runSeq, Date.now());
+    this.whatsappChanged();
+    return live ? (getWhatsAppCampaign(this.ctx.storage.sql, id)?.numberId ?? null) : null;
+  }
+
+  // `dailyLimit` is null when the number can no longer send.
+  async whatsappCampaignStep(
+    workspaceId: string,
+    id: string,
+    runSeq: number,
+    dailyLimit: number | null,
+  ): Promise<{ state: "done" | "stopped" | "limit" | "more"; paceMs: number }> {
+    await this.ready(workspaceId);
+    const sql = this.ctx.storage.sql;
+    const problem = sendingStop(await this.limitsOrThrow(workspaceId)) ?? (dailyLimit === null ? "whatsapp_number_not_found" : null);
+    if (problem || dailyLimit === null) {
+      pauseWhatsAppCampaign(sql, id, problem, Date.now(), runSeq);
+      this.whatsappChanged();
+      return { state: "stopped", paceMs: 0 };
+    }
+    let queued = 0;
+    let state: "done" | "stopped" | "limit" | "more" = "more";
+    for (let i = 0; i < 5 && state === "more"; i++) {
+      const batch = this.ctx.storage.transactionSync(() => nextWhatsAppBatch(this.db, sql, id, runSeq, dailyLimit, this.optoutKey(), Date.now()));
+      state = batch.state;
+      if (batch.state !== "more") break;
+      const { numberId, conversationIds } = batch;
+      if (conversationIds.length > 0) await this.env.WHATSAPP_SEND.sendBatch(conversationIds.map((conversationId) => ({ body: { workspaceId, numberId, conversationId } })));
+      moveWhatsAppCursor(sql, id, runSeq, batch.cursor);
+      queued += conversationIds.length;
+    }
+    this.linkWhatsAppCustomers();
+    this.whatsappChanged();
+    return { state, paceMs: Math.max(1, Math.ceil(queued / WHATSAPP_PER_SECOND)) * 1000 };
+  }
+
+  async pauseWhatsAppCampaign(workspaceId: string, id: string): Promise<boolean> {
+    await this.ready(workspaceId);
+    const paused = pauseWhatsAppCampaign(this.ctx.storage.sql, id, null, Date.now());
+    this.whatsappChanged();
+    return paused;
+  }
+
+  // A stale run pauses nothing, so its step does not retry.
+  async pauseWhatsAppRun(workspaceId: string, id: string, runSeq: number, error: string | null): Promise<void> {
+    await this.ready(workspaceId);
+    pauseWhatsAppCampaign(this.ctx.storage.sql, id, error, Date.now(), runSeq);
+    this.whatsappChanged();
+  }
+
+  async resumeWhatsAppCampaign(workspaceId: string, id: string): Promise<number | null> {
+    await this.ready(workspaceId);
+    const stopped = sendingStop(await this.limitsOrThrow(workspaceId));
+    if (stopped) throw new RelayError(stopped);
+    const runSeq = resumeWhatsAppCampaign(this.ctx.storage.sql, id, Date.now());
+    this.whatsappChanged();
+    return runSeq;
+  }
+
+  async cancelWhatsAppCampaign(workspaceId: string, id: string): Promise<boolean> {
+    await this.ready(workspaceId);
+    const cancelled = this.ctx.storage.transactionSync(() => cancelWhatsAppCampaign(this.ctx.storage.sql, id, Date.now()));
+    this.whatsappChanged();
+    return cancelled;
+  }
+
+  // Not the token key: replacing that key must never forget who said STOP.
+  private optoutKey(): string {
+    if (!this.env.UNSUBSCRIBE_SECRET) throw new RelayError("whatsapp key not configured");
+    return this.env.UNSUBSCRIBE_SECRET;
+  }
+
+  // A failed link must not lose or repeat a message. The row stays unlinked, so the next message tries again.
+  private linkWhatsAppCustomers(): void {
+    try {
+      this.ctx.storage.transactionSync(() => linkCustomers(this.ctx.storage.sql, Date.now()));
+    } catch (err) {
+      console.error("ClientDO: linking WhatsApp customers failed", describeError(err));
+    }
+  }
+
+  // Safe to repeat: every event is recognised by Meta's message ID.
+  async applyWhatsAppEvents(workspaceId: string, number: WhatsAppNumberRef, events: WhatsAppEvent[]): Promise<void> {
+    await this.ready(workspaceId);
+    const key = this.optoutKey();
+    const started = Date.now();
+    const waiting = new Map<string, string>();
+    for (const event of events) {
+      for (const w of applyEvent(this.db, number, event, key, Date.now())) waiting.set(w.conversationId, w.numberId);
+    }
+    this.linkWhatsAppCustomers();
+    this.whatsappChanged();
+    await this.enqueueWhatsAppDeliveries(workspaceId, started);
+    for (const [conversationId, numberId] of waiting) await this.env.WHATSAPP_SEND.send({ workspaceId, numberId, conversationId });
+    // Found by status, so a repeated event queues a file again only while it is still missing.
+    for (const messageId of pendingMedia(this.db, number.numberId, events.map((e) => e.metaMessageId))) {
+      await this.env.WHATSAPP_EVENTS.send({ kind: "media", workspaceId, messageId });
+    }
+  }
+
+  async claimWhatsApp(workspaceId: string, conversationId: string, hasSender: boolean): Promise<WhatsAppClaim> {
+    await this.ready(workspaceId);
+    const stopped = sendingStop(await this.limitsOrThrow(workspaceId));
+    const refusal = stopped ?? (hasSender ? null : "whatsapp_number_not_found");
+    const now = Date.now();
+    const claim = claimNext(this.db, conversationId, refusal, this.optoutKey(), now);
+    // It may have failed messages that could no longer go out.
+    this.whatsappChanged();
+    await this.enqueueWhatsAppDeliveries(workspaceId, now);
+    return claim;
+  }
+
+  async recordWhatsApp(workspaceId: string, messageId: string, attempt: number, outcome: SendOutcome): Promise<{ retryInSeconds: number | null }> {
+    await this.ready(workspaceId);
+    const now = Date.now();
+    const result = recordOutcome(this.db, messageId, attempt, outcome, now);
+    this.whatsappChanged();
+    await this.enqueueWhatsAppDeliveries(workspaceId, now);
+    return result;
+  }
+
+  // The rows are committed; a failed enqueue is picked up by the sweep, as for inbound mail.
+  private async enqueueWhatsAppDeliveries(workspaceId: string, since: number): Promise<void> {
+    const { id, event, status, attempts, createdAt } = schema.webhookDelivery;
+    const ids = this.db
+      .select({ id })
+      .from(schema.webhookDelivery)
+      .where(and(eq(status, "pending"), gte(createdAt, since), eq(attempts, 0), inArray(event, [WHATSAPP_RECEIVED, WHATSAPP_STATUS])))
+      .all()
+      .map((r) => r.id);
+    if (ids.length === 0) return;
+    try {
+      if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + SWEEP_INTERVAL_MS);
+      for (let i = 0; i < ids.length; i += 100) {
+        await this.env.WEBHOOKS.sendBatch(ids.slice(i, i + 100).map((deliveryId) => ({ body: { workspaceId, deliveryId } })));
+      }
+    } catch (err) {
+      // Not thrown: a claimed message must still go to Meta.
+      console.error("ClientDO: WhatsApp webhook enqueue failed", ids.length, describeError(err));
+    }
+  }
+
+  private async deliveryPayload(row: typeof schema.webhookDelivery.$inferSelect): Promise<string | null> {
+    if (row.event !== WHATSAPP_RECEIVED && row.event !== WHATSAPP_STATUS) return (await this.env.MAIL.get(row.payloadKey))?.text() ?? null;
+    const built = whatsappPayload(this.db, row);
+    return built && JSON.stringify({ number: await whatsappNumberPhone(this.env, built.numberId), ...built.data });
+  }
+
+  // The inbox. services/whatsapp-inbox.ts checks who may see the number before each of these.
+  async listWhatsApp(workspaceId: string, q: Parameters<typeof listConversations>[1]) {
+    await this.ready(workspaceId);
+    return listConversations(this.db, q);
+  }
+
+  async findWhatsApp(workspaceId: string, conversationId: string) {
+    await this.ready(workspaceId);
+    return findConversation(this.db, conversationId);
+  }
+
+  async readWhatsApp(workspaceId: string, conversationId: string) {
+    await this.ready(workspaceId);
+    return readConversation(this.db, conversationId, this.optoutKey());
+  }
+
+  async setWhatsAppBlocked(workspaceId: string, conversationId: string, blocked: boolean): Promise<void> {
+    await this.ready(workspaceId);
+    const found = findConversation(this.db, conversationId);
+    if (!found) throw new RelayError("not found");
+    const customer = { phone: found.customer.phone, bsuid: found.bsuid };
+    if (blocked) block(this.db, this.optoutKey(), customer, "team", Date.now());
+    else unblock(this.db, this.optoutKey(), customer);
+    this.whatsappChanged();
+  }
+
+  async listWhatsAppTemplates(workspaceId: string, accountIds: string[]) {
+    await this.ready(workspaceId);
+    return listTemplates(this.db, accountIds);
+  }
+
+  async replaceWhatsAppTemplates(workspaceId: string, accountId: string, list: StoredTemplate[], startedAt: number): Promise<void> {
+    await this.ready(workspaceId);
+    replaceTemplates(this.db, accountId, list, startedAt);
+  }
+
+  async saveWhatsAppTemplate(workspaceId: string, accountId: string, template: StoredTemplate): Promise<void> {
+    await this.ready(workspaceId);
+    saveTemplate(this.db, accountId, template, Date.now());
+  }
+
+  async dropWhatsAppTemplate(workspaceId: string, id: string): Promise<void> {
+    await this.ready(workspaceId);
+    dropTemplate(this.db, id);
+  }
+
+  async addWhatsAppUpload(workspaceId: string, upload: Parameters<typeof addUpload>[1]): Promise<void> {
+    await this.ready(workspaceId);
+    const stopped = sendingStop(await this.limitsOrThrow(workspaceId));
+    if (stopped) throw new RelayError(stopped);
+    addUpload(this.db, upload, Date.now());
+  }
+
+  async dropWhatsAppUpload(workspaceId: string, id: string): Promise<void> {
+    await this.ready(workspaceId);
+    dropUpload(this.db, id);
+  }
+
+  async findWhatsAppMedia(workspaceId: string, messageId: string) {
+    await this.ready(workspaceId);
+    return findMedia(this.db, messageId);
+  }
+
+  async settleWhatsAppMedia(workspaceId: string, messageId: string, stored: { key: string; size: number } | null): Promise<void> {
+    await this.ready(workspaceId);
+    settleMedia(this.db, messageId, stored, Date.now());
+    this.whatsappChanged();
+  }
+
+  async updateWhatsApp(workspaceId: string, conversationId: string, set: Parameters<typeof updateConversation>[2]): Promise<void> {
+    await this.ready(workspaceId);
+    updateConversation(this.db, conversationId, set, Date.now());
+    this.whatsappChanged();
+  }
+
+  async noteWhatsApp(workspaceId: string, conversationId: string, userId: string, body: string): Promise<string> {
+    await this.ready(workspaceId);
+    const noteId = addNote(this.db, conversationId, userId, body, Date.now());
+    this.whatsappChanged();
+    return noteId;
+  }
+
+  async markWhatsAppRead(workspaceId: string, conversationId: string, userId: string, readTo: number | null): Promise<void> {
+    await this.ready(workspaceId);
+    markRead(this.db, conversationId, userId, readTo);
   }
 
   private async create(workspaceId: string, data: ResolvedSendInput, reply?: ReplyExtra): Promise<SendResult> {
@@ -297,6 +693,7 @@ export class ClientDO extends DurableObject<Env> {
     }
     if (suppressed) {
       await this.dropObjects([htmlKey, ...fileKeys]);
+      if (reply) this.changed("mail");
       return { messageId: id, status: "suppressed", duplicate: false };
     }
     try {
@@ -311,6 +708,7 @@ export class ClientDO extends DurableObject<Env> {
       await this.dropObjects([htmlKey, ...fileKeys]);
       throw new RelayError("queue_failed", undefined, undefined, { cause: err });
     }
+    if (reply) this.changed("mail");
     return { messageId: id, status: "queued", duplicate: false };
   }
 
@@ -389,27 +787,63 @@ export class ClientDO extends DurableObject<Env> {
     return listThreadRows(this.ctx.storage, userId, q, access);
   }
 
-  async listCustomers(
-    workspaceId: string,
-    q: { q?: string; cursor?: string; section?: string; tag?: string },
-    exceptInbound: string[],
-  ): Promise<{ rows: CustomerRowView[]; nextCursor: string | null; labels: { sections: string[]; tags: string[] } }> {
+  async listContacts(workspaceId: string, q: ContactQuery) {
     await this.ready(workspaceId);
-    return listCustomerRows(this.ctx.storage.sql, q, exceptInbound);
+    const sql = this.ctx.storage.sql;
+    return { ...listContactRows(sql, q), segments: listSegmentRows(sql).map(({ id, name, appId }) => ({ id, name, appId })) };
   }
 
-  async customerTimeline(
-    workspaceId: string,
-    email: string,
-    exceptInbound: string[],
-  ): Promise<{ entries: CustomerEntryView[]; name: string | null; section: string | null; tags: string[] }> {
+  async getContact(workspaceId: string, id: string): Promise<ContactDetailView | null> {
     await this.ready(workspaceId);
-    return customerTimelineRows(this.ctx.storage.sql, email, exceptInbound);
+    return contactDetailRow(this.ctx.storage.sql, id);
   }
 
-  async setCustomerLabels(workspaceId: string, email: string, input: { section: string | null; tags: string[] }): Promise<{ section: string | null; tags: string[] }> {
+  // Mail goes in batches, and the contact goes last, so a deletion that stops halfway can be run again.
+  async deleteContact(workspaceId: string, id: string, personalIds: string[]): Promise<boolean> {
     await this.ready(workspaceId);
-    return setCustomerLabelRow(this.ctx.storage.sql, email, input, Date.now());
+    const { storage } = this.ctx;
+    const contact = storage.sql.exec<{ id: string; email: string | null }>("SELECT id, email FROM contact WHERE id = ?", id).toArray()[0];
+    if (!contact) return false;
+    const { email } = contact;
+    storage.transactionSync(() => stopContact(storage.sql, contact));
+    while (email) {
+      const gone = storage.transactionSync(() => deleteContactMail(storage.sql, email, personalIds));
+      if (!gone) break;
+      await this.dropHistory(workspaceId, gone);
+    }
+    const keys = storage.transactionSync(() => deleteContactRow(storage.sql, id));
+    this.whatsappChanged();
+    this.changed("mail");
+    await this.dropHistory(workspaceId, { keys, rawKeys: [] });
+    return true;
+  }
+
+  // Files of rows that are already deleted. Returns how many.
+  private async dropHistory(workspaceId: string, { keys, rawKeys }: { keys: string[]; rawKeys: string[] }): Promise<number> {
+    const gone = [...keys, ...rawKeys.filter((k) => !rawKeyInUse(this.ctx.storage.sql, k))].filter((k) => ownedBy(workspaceId, k));
+    await this.dropObjects(gone);
+    return gone.length;
+  }
+
+  async createContact(workspaceId: string, input: ContactInput): Promise<string> {
+    await this.ready(workspaceId);
+    return this.ctx.storage.transactionSync(() => createContactRow(this.ctx.storage.sql, input, Date.now()));
+  }
+
+  async updateContact(workspaceId: string, id: string, input: ContactInput): Promise<void> {
+    await this.ready(workspaceId);
+    this.ctx.storage.transactionSync(() => updateContactRow(this.ctx.storage.sql, id, input, Date.now()));
+  }
+
+  async contactHistory(
+    workspaceId: string,
+    contact: { id: string; email: string | null },
+    access: MessageAccess,
+    numberIds: string[],
+  ): Promise<{ mail: ContactMailView[]; chats: Omit<ContactChatView, "phone">[] }> {
+    await this.ready(workspaceId);
+    const sql = this.ctx.storage.sql;
+    return { mail: contact.email ? contactMail(sql, contact.email, access) : [], chats: contactChats(sql, contact.id, numberIds) };
   }
 
   async unreadByAddress(
@@ -472,7 +906,9 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     // Armed so the sweep re-enqueues any delivery whose enqueue below fails.
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + SWEEP_INTERVAL_MS);
-    return storeInbound(this.inboundDeps(), workspaceId, job);
+    const stored = await storeInbound(this.inboundDeps(), workspaceId, job);
+    this.changed("mail");
+    return stored;
   }
 
   async recordInboundFailure(workspaceId: string, job: InboundJob, error: string): Promise<void> {
@@ -586,82 +1022,92 @@ export class ClientDO extends DurableObject<Env> {
     return this.ctx.storage.transactionSync(() => deleteWebhookRow(this.db, appId, id));
   }
 
-  async createList(workspaceId: string, appId: string, input: ListInput): Promise<ListView> {
+  async createSegment(workspaceId: string, appId: string, input: SegmentInput): Promise<SegmentView> {
     await this.ready(workspaceId);
-    return this.ctx.storage.transactionSync(() => createListRow(this.ctx.storage.sql, appId, input));
+    return this.ctx.storage.transactionSync(() => createSegmentRow(this.ctx.storage.sql, appId, input));
   }
 
-  // shortcut: unpaged and counts every member in one join; paginate and count per page once lists grow past a screen.
-  async listLists(workspaceId: string, appId?: string): Promise<ListView[]> {
+  // shortcut: unpaged and counts every member in one join; paginate and count per page once segments grow past a screen.
+  async listSegments(workspaceId: string, appId?: string): Promise<SegmentView[]> {
     await this.ready(workspaceId);
-    return listListRows(this.ctx.storage.sql, appId);
+    return listSegmentRows(this.ctx.storage.sql, appId);
   }
 
-  async getList(workspaceId: string, id: string): Promise<ListView | null> {
+  async getSegment(workspaceId: string, id: string): Promise<SegmentView | null> {
     await this.ready(workspaceId);
-    return listRow(this.ctx.storage.sql, id);
+    return segmentRow(this.ctx.storage.sql, id);
   }
 
-  async updateList(workspaceId: string, id: string, patch: Partial<ListInput>): Promise<ListView> {
+  async updateSegment(workspaceId: string, id: string, patch: Partial<SegmentInput>): Promise<SegmentView> {
     await this.ready(workspaceId);
-    return this.ctx.storage.transactionSync(() => updateListRow(this.ctx.storage.sql, id, patch) ?? fail("not found"));
+    return this.ctx.storage.transactionSync(() => updateSegmentRow(this.ctx.storage.sql, id, patch) ?? fail("not found"));
   }
 
-  async deleteList(workspaceId: string, id: string): Promise<void> {
+  async deleteSegment(workspaceId: string, id: string): Promise<void> {
     await this.ready(workspaceId);
-    this.ctx.storage.transactionSync(() => deleteListRow(this.ctx.storage.sql, id));
+    this.ctx.storage.transactionSync(() => deleteSegmentRow(this.ctx.storage.sql, id));
   }
 
-  async listMembers(workspaceId: string, listId: string, cursor?: string): Promise<{ rows: MemberView[]; nextCursor: string | null }> {
+  async listMembers(workspaceId: string, segmentId: string, cursor?: string, q?: string): Promise<{ rows: MemberView[]; nextCursor: string | null }> {
     await this.ready(workspaceId);
-    return listMemberRows(this.ctx.storage.sql, listId, (email) => this.suppressed(email, "marketing"), cursor) ?? fail("not found");
+    return listMemberRows(this.ctx.storage.sql, segmentId, (email) => this.suppressed(email, "marketing"), cursor, q) ?? fail("not found");
   }
 
-  async addMember(workspaceId: string, listId: string, input: MemberInput): Promise<"added" | "existing"> {
+  async addMember(workspaceId: string, segmentId: string, input: MemberInput): Promise<"added" | "existing"> {
     await this.ready(workspaceId);
     const outcome = this.ctx.storage.transactionSync(() => {
-      const result = addMemberRow(this.ctx.storage.sql, listId, input, (email) => this.suppressed(email, "marketing"));
-      if (result === "added") enrolAutomations(this.ctx.storage.sql, listId, input.email.trim().toLowerCase(), Date.now());
+      const result = addMemberRow(this.ctx.storage.sql, segmentId, input, (email) => this.suppressed(email, "marketing"));
+      if (result === "added" && input.email) enrolAutomations(this.ctx.storage.sql, segmentId, input.email.trim().toLowerCase(), Date.now());
       return result;
     });
     if (outcome === "added") await this.scheduleAlarmAt(earliestDue(this.ctx.storage.sql));
     return outcome;
   }
 
-  async importMembers(workspaceId: string, listId: string, rows: MemberInput[]): Promise<ImportResult> {
+  async importMembers(workspaceId: string, segmentId: string, rows: MemberInput[]): Promise<ImportResult> {
     await this.ready(workspaceId);
-    const sql = this.ctx.storage.sql;
-    const list = sql.exec<{ app_id: string }>("SELECT app_id FROM contact_list WHERE id = ?", listId).toArray()[0];
-    if (!list) return fail("not found");
-    const total: ImportResult = { added: 0, existing: 0, suppressed: 0 };
-    for (let start = 0; start < rows.length; start += IMPORT_CHUNK) {
-      this.ctx.storage.transactionSync(() => {
-        for (const row of rows.slice(start, start + IMPORT_CHUNK)) {
-          const outcome = importMemberRow(sql, listId, list.app_id, row, (email) => this.suppressed(email, "marketing"));
-          if (outcome === "added") enrolAutomations(sql, listId, row.email.trim().toLowerCase(), Date.now());
-          total[outcome] += 1;
-        }
-      });
+    const total: ImportResult = { added: 0, existing: 0, suppressed: 0, conflicts: 0 };
+    for (let start = 0; start < Math.max(rows.length, 1); start += IMPORT_CHUNK) {
+      this.ctx.storage.transactionSync(() => this.putMembers(segmentId, rows.slice(start, start + IMPORT_CHUNK), total));
     }
-    if (total.added > 0) await this.scheduleAlarmAt(earliestDue(sql));
+    if (total.added > 0) await this.scheduleAlarmAt(earliestDue(this.ctx.storage.sql));
     return total;
   }
 
-  async updateMember(workspaceId: string, listId: string, memberId: string, input: { firstName: string; lastName: string }): Promise<void> {
+  // One transaction, so a campaign never sees a half-updated group.
+  async replaceMembers(workspaceId: string, segmentId: string, rows: MemberInput[]): Promise<ImportResult & { removed: number }> {
     await this.ready(workspaceId);
-    this.ctx.storage.transactionSync(() => updateMemberRow(this.ctx.storage.sql, listId, memberId, input) || fail("not found"));
+    const total: ImportResult = { added: 0, existing: 0, suppressed: 0, conflicts: 0 };
+    const removed = this.ctx.storage.transactionSync(() => {
+      this.putMembers(segmentId, rows, total);
+      moveConsentForward(this.ctx.storage.sql, segmentId, rows);
+      return removeOtherMembers(this.ctx.storage.sql, segmentId, rows);
+    });
+    if (total.added > 0) await this.scheduleAlarmAt(earliestDue(this.ctx.storage.sql));
+    return { ...total, removed };
   }
 
-  async removeMember(workspaceId: string, listId: string, memberId: string): Promise<void> {
+  private putMembers(segmentId: string, rows: MemberInput[], total: ImportResult): void {
+    const sql = this.ctx.storage.sql;
+    const list = sql.exec<{ app_id: string }>("SELECT app_id FROM segment WHERE id = ?", segmentId).toArray()[0];
+    if (!list) return fail("not found");
+    for (const row of rows) {
+      const outcome = importMemberRow(sql, segmentId, list.app_id, row, (email) => this.suppressed(email, "marketing"));
+      if (outcome === "added" && row.email) enrolAutomations(sql, segmentId, row.email.trim().toLowerCase(), Date.now());
+      total[outcome] += 1;
+    }
+  }
+
+  async removeMember(workspaceId: string, segmentId: string, memberId: string): Promise<void> {
     await this.ready(workspaceId);
-    this.ctx.storage.transactionSync(() => removeMemberRow(this.ctx.storage.sql, listId, memberId) || fail("not found"));
+    this.ctx.storage.transactionSync(() => removeMemberRow(this.ctx.storage.sql, segmentId, memberId) || fail("not found"));
   }
   async createCampaign(
     workspaceId: string,
     appId: string,
     name: string,
     templateId?: string,
-    audience?: { audienceKind: "lists" | "hook"; audienceQuery: string | null },
+    audience?: { audienceKind: "segments" | "hook"; audienceQuery: string | null },
   ): Promise<CampaignView | "template_missing"> {
     await this.ready(workspaceId);
     const view = this.ctx.storage.transactionSync(() => createCampaignRow(this.ctx.storage.sql, appId, name, templateId, audience));
@@ -837,6 +1283,7 @@ export class ClientDO extends DurableObject<Env> {
       const problems = campaignProblems({ ...row, ...body, hookReady }, postalAddress);
       if (problems.length > 0) return { problems };
       const runSeq = row.runSeq + 1;
+      this.campaignsChanged();
       this.ctx.storage.sql.exec(
         "UPDATE campaign SET status = 'scheduled', scheduled_at = ?, run_seq = ?, postal_address = ?, sent_html = ?, sent_text = ?, cursor = NULL, recipients = 0, error = NULL, updated_at = ? WHERE id = ?",
         at,
@@ -856,6 +1303,7 @@ export class ClientDO extends DurableObject<Env> {
       const head = this.campaignHead(id);
       if (!head) throw new RelayError("not found");
       if (head.status !== "scheduled") throw new RelayError("campaign not scheduled");
+      this.campaignsChanged();
       this.ctx.storage.sql.exec("UPDATE campaign SET status = 'draft', scheduled_at = NULL, sent_html = NULL, sent_text = NULL, updated_at = ? WHERE id = ?", Date.now(), id);
     });
   }
@@ -868,6 +1316,7 @@ export class ClientDO extends DurableObject<Env> {
       if (!head || head.runSeq !== runSeq) return "stale";
       if (head.status !== "sending" && head.status !== "scheduled") return "stale";
       if (head.status === "scheduled") {
+        this.campaignsChanged();
         this.ctx.storage.sql.exec("UPDATE campaign SET status = 'sending', started_at = coalesce(started_at, ?), updated_at = ? WHERE id = ?", now, now, id);
       }
       const row = this.ctx.storage.sql
@@ -891,8 +1340,8 @@ export class ClientDO extends DurableObject<Env> {
     const live = () => this.runIsLive(id, runSeq);
     if (!live()) return stopped();
     const campaign = sql
-      .exec<{ appId: string; fromEmail: string | null; subject: string; listIds: string; postalAddress: string | null; topicId: string | null; cursor: string | null }>(
-        "SELECT app_id AS appId, from_email AS fromEmail, subject, list_ids AS listIds, postal_address AS postalAddress, topic_id AS topicId, cursor FROM campaign WHERE id = ?",
+      .exec<{ appId: string; fromEmail: string | null; subject: string; segmentIds: string; postalAddress: string | null; topicId: string | null; cursor: string | null }>(
+        "SELECT app_id AS appId, from_email AS fromEmail, subject, segment_ids AS segmentIds, postal_address AS postalAddress, topic_id AS topicId, cursor FROM campaign WHERE id = ?",
         id,
       )
       .one();
@@ -907,13 +1356,14 @@ export class ClientDO extends DurableObject<Env> {
         .exec<{ email: string; firstName: string | null; lastName: string | null }>(
           `SELECT email, firstName, lastName FROM (${recipientQuery()}) WHERE email > ? ORDER BY email LIMIT ?`,
           campaign.appId,
-          campaign.listIds,
+          campaign.segmentIds,
           ...consentParams(policy),
           cursor,
           ENQUEUE_BATCH,
         )
         .toArray();
       if (rows.length === 0) {
+        this.campaignsChanged();
         this.ctx.storage.transactionSync(() =>
           sql.exec("UPDATE campaign SET status = 'sent', finished_at = ?, updated_at = ? WHERE id = ? AND run_seq = ?", now, now, id, runSeq),
         );
@@ -965,6 +1415,7 @@ export class ClientDO extends DurableObject<Env> {
     const held = this.healthBlock(id);
     if (held) throw new RelayError(held);
     const runSeq = head.runSeq + 1;
+    this.campaignsChanged();
     this.ctx.storage.sql.exec("UPDATE campaign SET status = 'sending', run_seq = ?, error = NULL, updated_at = ? WHERE id = ?", runSeq, Date.now(), id);
     return { runSeq };
   }
@@ -975,6 +1426,7 @@ export class ClientDO extends DurableObject<Env> {
       const head = this.campaignHead(id);
       if (!head) throw new RelayError("not found");
       if (!["scheduled", "sending", "paused"].includes(head.status)) throw new RelayError("campaign not cancellable");
+      this.campaignsChanged();
       this.ctx.storage.sql.exec("UPDATE campaign SET status = 'cancelled', finished_at = ?, updated_at = ? WHERE id = ?", now, now, id);
       const dropped = this.db
         .update(schema.message)
@@ -989,7 +1441,7 @@ export class ClientDO extends DurableObject<Env> {
         )
         .returning({ id: schema.message.id })
         .all().length;
-      bumpCampaign(this.ctx.storage.sql, id, { queued: -dropped, failed: dropped });
+      this.bump(id, { queued: -dropped, failed: dropped });
       return { dropped };
     });
   }
@@ -1015,14 +1467,14 @@ export class ClientDO extends DurableObject<Env> {
   async previewAudience(
     workspaceId: string,
     appId: string,
-    listIds: string[],
+    segmentIds: string[],
     fromEmail: string | null,
     topicId: string | null = null,
     now = Date.now(),
   ): Promise<AudiencePreview> {
     await this.ready(workspaceId);
     const policy = consentPolicy((await this.limitsOrThrow(workspaceId)).country, now);
-    return previewAudienceRows(this.ctx.storage.sql, appId, listIds, fromEmail, (email) => this.suppressed(email, "marketing", null, topicId), policy);
+    return previewAudienceRows(this.ctx.storage.sql, appId, segmentIds, fromEmail, (email) => this.suppressed(email, "marketing", null, topicId), policy);
   }
 
   async listWebhookDeliveries(
@@ -1100,8 +1552,8 @@ export class ClientDO extends DurableObject<Env> {
       this.failDelivery(deliveryId, "URL not public", now);
       return { kind: "skip" };
     }
-    const payload = await this.env.MAIL.get(row.payloadKey);
-    if (!payload) {
+    const payload = await this.deliveryPayload(row);
+    if (payload === null) {
       this.failDelivery(deliveryId, "Payload missing", now);
       return { kind: "skip" };
     }
@@ -1114,7 +1566,7 @@ export class ClientDO extends DurableObject<Env> {
       this.failDelivery(deliveryId, "Secret unreadable", now);
       return { kind: "skip" };
     }
-    const body = webhookBody(row.id, row.event, row.createdAt, await payload.text());
+    const body = webhookBody(row.id, row.event, row.createdAt, payload);
     const headers = webhookHeaders(row.event, await signBody(secret, body));
 
     // Re-read inside the transaction: a concurrent claim may have taken the lease while the reads above awaited.
@@ -1192,7 +1644,9 @@ export class ClientDO extends DurableObject<Env> {
       .where(and(eq(schema.message.id, messageId), eq(schema.message.status, "queued")))
       .returning({ campaignId: schema.message.campaignId })
       .all();
-    if (changed.length) bumpCampaign(this.ctx.storage.sql, changed[0].campaignId, { queued: -1, failed: 1 });
+    if (changed.length === 0) return;
+    this.bump(changed[0].campaignId, { queued: -1, failed: 1 });
+    this.mailChanged([messageId]);
   }
 
   // A lease (claimed_until) stops a second job from sending while the first is in flight.
@@ -1238,7 +1692,8 @@ export class ClientDO extends DurableObject<Env> {
           .set({ status: "suppressed", htmlKey: null, claimedUntil: null, updatedAt: now })
           .where(eq(schema.message.id, messageId))
           .run();
-        bumpCampaign(this.ctx.storage.sql, row.campaignId, { queued: -1, suppressed: 1 });
+        this.bump(row.campaignId, { queued: -1, suppressed: 1 });
+        this.mailChanged([messageId]);
         return { kind: "suppressed", htmlKey: row.htmlKey };
       }
       // A suspension, a pause or a revoked sender can land while the row waits in the queue; the message fails, it is not held.
@@ -1340,7 +1795,7 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     return this.ctx.storage.transactionSync(() => {
       const prior = this.db
-        .select({ status: schema.message.status, campaignId: schema.message.campaignId })
+        .select({ status: schema.message.status, campaignId: schema.message.campaignId, fromEmail: schema.message.fromEmail, toEmail: schema.message.toEmail })
         .from(schema.message)
         .where(eq(schema.message.id, messageId))
         .get();
@@ -1350,9 +1805,17 @@ export class ClientDO extends DurableObject<Env> {
         .set({ status: "sent", sesMessageId, sentAt: now, claimedUntil: null, error: null, updatedAt: now })
         .where(and(eq(schema.message.id, messageId), ne(schema.message.status, "sent")))
         .run();
-      bumpCampaign(this.ctx.storage.sql, prior.campaignId, { sent: 1, [prior.status]: -1 });
+      this.bump(prior.campaignId, { sent: 1, [prior.status]: -1 });
+      this.addRecipient(prior, now);
+      this.mailChanged([messageId]);
       return true;
     });
+  }
+
+  // The person written to joins Audience, unless a personal mailbox wrote to them.
+  private addRecipient(mail: { fromEmail: string | null; toEmail: string | null }, now: number): void {
+    const sender = this.ctx.storage.kv.get<WorkspaceLimits>(LIMITS_KEY)?.senders[mail.fromEmail ?? ""];
+    if (sender && !sender.personal) ensureMailContact(this.ctx.storage.sql, mail.toEmail, null, now);
   }
 
   async markSendFailed(workspaceId: string, messageId: string, error: string, final: boolean): Promise<void> {
@@ -1453,6 +1916,7 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     const result: SesEventResult = { applied: 0, ignored: 0, failed: [], usage: [] };
     const deliveryIds: string[] = [];
+    const settled: string[] = [];
     const days = new Map<string, { delivered: number; bounced: number; sent: number }>();
     for (const [index, job] of events.entries()) {
       let delta: ReturnType<ClientDO["applySesEvent"]>;
@@ -1470,6 +1934,7 @@ export class ClientDO extends DurableObject<Env> {
         continue;
       }
       result.applied++;
+      if (job.type !== "Open" && job.type !== "Click") settled.push(job.messageId);
       deliveryIds.push(...delta.deliveryIds);
       const day = utcDay(job.occurredAt);
       const usage = days.get(day) ?? { delivered: 0, bounced: 0, sent: 0 };
@@ -1478,6 +1943,7 @@ export class ClientDO extends DurableObject<Env> {
       usage.bounced += delta.bounced;
       days.set(day, usage);
     }
+    this.mailChanged(settled);
     result.usage = [...days]
       .filter(([, u]) => u.delivered || u.bounced || u.sent)
       .map(([day, { sent, ...u }]) => ({ day, ...u, ...(sent ? { sent } : {}) }));
@@ -1557,6 +2023,8 @@ export class ClientDO extends DurableObject<Env> {
         status: schema.message.status,
         campaignId: schema.message.campaignId,
         appId: schema.message.appId,
+        fromEmail: schema.message.fromEmail,
+        toEmail: schema.message.toEmail,
         opens: schema.message.opens,
         clicks: schema.message.clicks,
       })
@@ -1605,7 +2073,8 @@ export class ClientDO extends DurableObject<Env> {
         .set({ sesMessageId: job.sesMessageId, status: "sent", sentAt: now, claimedUntil: null, error: null, updatedAt: now })
         .where(and(eq(schema.message.id, job.messageId), eq(schema.message.status, "queued")))
         .run();
-      bumpCampaign(this.ctx.storage.sql, row.campaignId, { sent: 1, queued: -1 });
+      this.bump(row.campaignId, { sent: 1, queued: -1 });
+      this.addRecipient(row, now);
       usage.sent = 1;
     }
     switch (job.type) {
@@ -1617,7 +2086,7 @@ export class ClientDO extends DurableObject<Env> {
           .set({ opens: sql`${schema.message.opens} + 1` })
           .where(eq(schema.message.id, job.messageId))
           .run();
-        if (row.opens === 0) bumpCampaign(this.ctx.storage.sql, row.campaignId, { opened: 1 });
+        if (row.opens === 0) this.bump(row.campaignId, { opened: 1 });
         break;
       case "Click":
         this.db
@@ -1625,16 +2094,16 @@ export class ClientDO extends DurableObject<Env> {
           .set({ clicks: sql`${schema.message.clicks} + 1` })
           .where(eq(schema.message.id, job.messageId))
           .run();
-        if (row.clicks === 0) bumpCampaign(this.ctx.storage.sql, row.campaignId, { clicked: 1 });
+        if (row.clicks === 0) this.bump(row.campaignId, { clicked: 1 });
         break;
       case "Delivery":
         usage.delivered = 1;
-        if (firstOf("Delivery")) bumpCampaign(this.ctx.storage.sql, row.campaignId, { delivered: 1 });
+        if (firstOf("Delivery")) this.bump(row.campaignId, { delivered: 1 });
         break;
       case "Bounce":
         usage.bounced = 1;
         if (firstOf("Bounce")) {
-          bumpCampaign(this.ctx.storage.sql, row.campaignId, { bounced: 1 });
+          this.bump(row.campaignId, { bounced: 1 });
           usage.deliveryIds.push(...this.insertDeliveries(notice, job.messageId));
           this.pauseIfUnhealthy(row.campaignId);
         }
@@ -1642,7 +2111,7 @@ export class ClientDO extends DurableObject<Env> {
         break;
       case "Complaint":
         if (firstOf("Complaint")) {
-          bumpCampaign(this.ctx.storage.sql, row.campaignId, { complained: 1 });
+          this.bump(row.campaignId, { complained: 1 });
           usage.deliveryIds.push(...this.insertDeliveries(notice, job.messageId));
           this.pauseIfUnhealthy(row.campaignId);
         }
@@ -1689,10 +2158,12 @@ export class ClientDO extends DurableObject<Env> {
   }
   async setPreferences(workspaceId: string, messageId: string, change: PreferenceChange, now = Date.now()): Promise<void> {
     await this.ready(workspaceId);
+    this.campaignsChanged();
     this.ctx.storage.transactionSync(() => savePreferences(this.ctx.storage.sql, messageId, change, now));
   }
   async undoPreferences(workspaceId: string, messageId: string, now = Date.now()): Promise<boolean> {
     await this.ready(workspaceId);
+    this.campaignsChanged();
     return this.ctx.storage.transactionSync(() => undoPreferences(this.ctx.storage.sql, messageId, now));
   }
   async listTopics(workspaceId: string, appId: string): Promise<TopicView[]> {
@@ -1770,6 +2241,21 @@ export class ClientDO extends DurableObject<Env> {
     await this.sweepQueued(now);
     await this.resumeDailyPaused(now).catch((err: unknown) => console.error("ClientDO: daily resume failed", describeError(err)));
     await this.scheduleAlarmAt(nextAutomationAlarm(this.ctx.storage.sql, now, outcome));
+    await this.scheduleAlarmAt(await this.readPastMail(now));
+  }
+
+  // Fills Audience from mail older than contacts, one step per alarm. Returns when to go on, or null when done.
+  private async readPastMail(now: number): Promise<number | null> {
+    if (!pastMailLeft(this.ctx.storage)) return null;
+    try {
+      const workspaceId = this.ctx.storage.kv.get<string>("workspace_id");
+      if (!workspaceId) return null;
+      const shared = await addressIds(this.env, workspaceId, "shared");
+      return addPastMailContacts(this.ctx.storage, shared, now) ? now + 1000 : null;
+    } catch (err) {
+      console.error("ClientDO: adding contacts from past mail failed", describeError(err));
+      return now + SWEEP_INTERVAL_MS;
+    }
   }
 
   // Attachments of messages that will never send (suppressed, or failed with no retry left) are dropped from R2 after a week.
@@ -1814,9 +2300,10 @@ export class ClientDO extends DurableObject<Env> {
         .all();
       const perCampaign = new Map<string, number>();
       for (const r of rows) if (r.campaignId) perCampaign.set(r.campaignId, (perCampaign.get(r.campaignId) ?? 0) + 1);
-      for (const [campaignId, n] of perCampaign) bumpCampaign(this.ctx.storage.sql, campaignId, { queued: -n, failed: n });
+      for (const [campaignId, n] of perCampaign) this.bump(campaignId, { queued: -n, failed: n });
       return rows.length;
     });
+    if (expired > 0) this.changed("mail");
     const stale = this.db
       .select({ id: schema.message.id })
       .from(schema.message)
@@ -1843,6 +2330,8 @@ export class ClientDO extends DurableObject<Env> {
         .run(),
     );
     await this.sweepAttachments(now);
+    const unused = expireUploads(this.db, now, SWEEP_BATCH);
+    if (unused.length > 0) await this.env.MAIL.delete(unused);
     const staleDeliveries = this.db
       .select({ id: schema.webhookDelivery.id })
       .from(schema.webhookDelivery)
@@ -1932,26 +2421,21 @@ export class ClientDO extends DurableObject<Env> {
   async deleteDomainHistory(workspaceId: string, domain: string): Promise<{ messages: number; objects: number }> {
     await this.ready(workspaceId);
     const sql = this.ctx.storage.sql;
-    const owned = (k: string) => ownedBy(workspaceId, k);
     let messages = 0;
     let objects = 0;
-    const drop = async (keys: string[], rawKeys: string[]) => {
-      const gone = [...keys, ...rawKeys.filter((k) => !rawKeyInUse(sql, k))].filter(owned);
-      await this.dropObjects(gone);
-      objects += gone.length;
-    };
     for (;;) {
       const batch = historyBatch(sql, domain);
       if (batch.ids.length === 0) break;
       this.ctx.storage.transactionSync(() => deleteHistoryRows(sql, batch.ids));
-      await drop(batch.keys, batch.rawKeys);
+      this.changed("mail");
+      objects += await this.dropHistory(workspaceId, batch);
       messages += batch.ids.length;
     }
     for (;;) {
       const batch = failureBatch(sql, domain);
       if (batch.ids.length === 0) return { messages, objects };
       this.ctx.storage.transactionSync(() => deleteFailureRows(sql, batch.ids));
-      await drop([], batch.rawKeys);
+      objects += await this.dropHistory(workspaceId, { keys: [], rawKeys: batch.rawKeys });
     }
   }
 
@@ -1981,6 +2465,7 @@ export class ClientDO extends DurableObject<Env> {
       return;
     }
     this.ctx.storage.kv.put("reported_version", version);
+    if (pastMailLeft(this.ctx.storage)) await this.scheduleAlarmAt(Date.now() + 1000);
   }
 
   // Named ids (idFromName) are checked against their name. Unnamed ids fall back to the KV binding, which the alarm reads.
@@ -2199,6 +2684,7 @@ export class ClientDO extends DurableObject<Env> {
   private pauseIfUnhealthy(campaignId: string | null): void {
     const reason = this.healthBlock(campaignId);
     if (reason && campaignId) console.warn(`ClientDO: campaign ${campaignId} auto-paused: ${reason}`);
+    this.campaignsChanged();
     if (reason && campaignId) this.ctx.storage.sql.exec("UPDATE campaign SET status = 'paused', error = ?, updated_at = ? WHERE id = ? AND status = 'sending'", reason, Date.now(), campaignId);
   }
 
@@ -2240,6 +2726,7 @@ export class ClientDO extends DurableObject<Env> {
   // Pauses only the run that is still sending: a newer run or a manual pause stays as it is.
   private pauseRun(id: string, runSeq: number, error: string | null, now: number): void {
     this.ctx.storage.transactionSync(() => {
+      this.campaignsChanged();
       this.ctx.storage.sql.exec(
         "UPDATE campaign SET status = 'paused', error = ?, updated_at = ? WHERE id = ? AND status = 'sending' AND run_seq = ?",
         error,
@@ -2340,6 +2827,7 @@ export class ClientDO extends DurableObject<Env> {
         id,
         runSeq,
       );
+      this.campaignsChanged();
       if (last) sql.exec("UPDATE campaign SET status = 'sent', finished_at = ?, updated_at = ? WHERE id = ? AND run_seq = ?", now, now, id, runSeq);
       return last;
     });
@@ -2351,7 +2839,6 @@ export class ClientDO extends DurableObject<Env> {
     ctx: EnqueueCtx,
     rows: EnqueueRow[],
   ): Promise<{ handled: number; created: number; queued: number; lastEmail: string; limitHit: "quota_exceeded" | "daily_limit" | null }> {
-    const sql = this.ctx.storage.sql;
     const queue: string[] = [];
     let handled = 0;
     let created = 0;
@@ -2406,12 +2893,12 @@ export class ClientDO extends DurableObject<Env> {
             })
             .run();
           created += 1;
-          if (suppressed) bumpCampaign(sql, ctx.id, { suppressed: 1 });
+          if (suppressed) this.bump(ctx.id, { suppressed: 1 });
           else {
             used += 1;
             usedToday += 1;
             queue.push(messageId);
-            bumpCampaign(sql, ctx.id, { queued: 1 });
+            this.bump(ctx.id, { queued: 1 });
           }
         }
         lastEmail = r.email;
@@ -2477,9 +2964,9 @@ export class ClientDO extends DurableObject<Env> {
     );
   }
 
-  async exportMembers(workspaceId: string, listId: string, afterEmail: string | null): Promise<{ rows: MemberView[]; next: string | null } | null> {
+  async exportMembers(workspaceId: string, segmentId: string, afterEmail: string | null): Promise<{ rows: MemberView[]; next: string | null } | null> {
     await this.ready(workspaceId);
-    return exportMemberRows(this.ctx.storage.sql, listId, (email) => this.suppressed(email, "marketing"), afterEmail);
+    return exportMemberRows(this.ctx.storage.sql, segmentId, (email) => this.suppressed(email, "marketing"), afterEmail);
   }
 
   // Lowers the alarm only: the sweeper and automation runs share one alarm, and neither may push the other later.

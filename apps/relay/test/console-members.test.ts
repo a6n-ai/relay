@@ -226,7 +226,7 @@ describe("console members, teams and invites", { timeout: 60_000 }, () => {
     await expect(removeMember(env, actor, headersFor(owner.cookie), ownerMember)).rejects.toMatchObject({ status: 400 });
   });
 
-  it("still lists people while the workspace is suspended, but refuses writes", async () => {
+  it("still segments people while the workspace is suspended, but refuses writes", async () => {
     const owner = await workspaceFor("mem-susp-owner@example.com", "Mem Susp Co");
     await db.update(workspace).set({ status: "suspended" }).where(eq(workspace.id, owner.workspaceId));
     const actor = await requireActor(env, headersFor(owner.cookie));

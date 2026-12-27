@@ -92,8 +92,8 @@ export function publishDraftRow(
   const before = getTemplateRow(sql, id)!;
   const after = { ...before, subject: draft.subject, ...input.rendered };
   const using = sql
-    .exec<{ id: string; name: string; fromEmail: string; listId: string }>(
-      "SELECT id, name, from_email AS fromEmail, list_id AS listId FROM automation WHERE template_id = ? AND enabled = 1 ORDER BY created_at, id",
+    .exec<{ id: string; name: string; fromEmail: string; segmentId: string }>(
+      "SELECT id, name, from_email AS fromEmail, segment_id AS segmentId FROM automation WHERE template_id = ? AND enabled = 1 ORDER BY created_at, id",
       id,
     )
     .toArray();

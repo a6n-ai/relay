@@ -1,8 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { getCustomer, listCustomers, setCustomerLabels } from "../../services/customers";
 import { composeBoxes, composeMessage, getThread, listThreads, markThreadRead, replyToThread } from "../../services/mail";
-import { customerLabelsInput, id, webhookInputSchema, webhookPatchSchema } from "../../services/schemas";
+import { id, webhookInputSchema, webhookPatchSchema } from "../../services/schemas";
 import { createWebhook, deleteWebhook, listDeliveries, listWebhooks, retryDelivery, updateWebhook } from "../../services/webhooks";
 import { MAIL_TABS } from "../../shared/mail";
 import { emailSchema, subjectSchema } from "../../shared/schemas";
@@ -31,9 +30,6 @@ export function mailTools(server: McpServer, ctx: ToolCtx): void {
     (p, i) => composeMessage(env, p, { addressId: i.mailboxId, to: i.to, subject: i.subject, text: i.text, idempotencyKey: i.idempotencyKey }),
   );
 
-  workspaceTool(server, ctx, "list_customers", { title: "List customers", description: "People who have written in, with their labels.", scope: "relay:read", need: INBOX, input: { search: z.string().max(100).optional(), section: z.string().max(100).optional(), tag: z.string().max(100).optional(), cursor } }, (p, i) => listCustomers(env, p, { q: i.search, section: i.section, tag: i.tag, cursor: i.cursor }));
-  workspaceTool(server, ctx, "get_customer", { title: "Get customer", description: "One customer with their labels and history.", scope: "relay:read", need: INBOX, input: { email: emailSchema } }, (p, i) => getCustomer(env, p, i.email));
-  workspaceTool(server, ctx, "label_customer", { title: "Label customer", description: "Replaces a customer's section and tags.", scope: "relay:write", need: REPLY, input: { email: emailSchema, labels: customerLabelsInput } }, (p, i) => setCustomerLabels(env, p, i.email, i.labels));
 
   const HOOKS = READ("webhook", "read");
   const EDIT_HOOKS = WRITE("webhook", "write");

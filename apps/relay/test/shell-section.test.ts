@@ -23,12 +23,11 @@ describe("sectionTabs keeps the section sidebar on pages below a tab", () => {
   it("still marks the exact tab pages as before", () => {
     expect(at("/settings")?.active).toBe("general");
     expect(at("/settings/members")?.active).toBe("members");
-    expect(at("/mail/customers")?.active).toBe("customers");
   });
 
   it("does not drill in on pages that belong to no section", () => {
     expect(at("/")).toBeNull();
-    expect(at("/lists/l1")).toBeNull();
+    expect(at("/templates/tpl_1")).toBeNull();
     expect(at("/domains/addresses/adr_1")).toBeNull();
   });
 });

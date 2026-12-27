@@ -36,10 +36,10 @@ const TEMPLATE = {
 async function setup(ws: string, consentSource: "express_optin" | "purchase" = "express_optin", delayHours = 2) {
   const stub = await seededStub(ws);
   const tpl = (await stub.createTemplate(ws, "app_1", TEMPLATE)) as { id: string };
-  const list = await stub.createList(ws, "app_1", { name: "Welcome list", consentSource });
+  const list = await stub.createSegment(ws, "app_1", { name: "Welcome list", consentSource });
   const aut = await stub.createAutomation(ws, "app_1", {
     name: "Welcome",
-    listId: list.id,
+    segmentId: list.id,
     templateId: tpl.id,
     fromEmail: FROM,
     delayHours,
@@ -86,8 +86,8 @@ describe("list automations in the workspace DO", () => {
     const ws = "ws_aut_postal";
     const stub = await seededStub(ws);
     const tpl = (await stub.createTemplate(ws, "app_1", TEMPLATE)) as { id: string };
-    const list = await stub.createList(ws, "app_1", { name: "L", consentSource: "express_optin" });
-    const aut = await stub.createAutomation(ws, "app_1", { name: "W", listId: list.id, templateId: tpl.id, fromEmail: FROM, delayHours: 0 });
+    const list = await stub.createSegment(ws, "app_1", { name: "L", consentSource: "express_optin" });
+    const aut = await stub.createAutomation(ws, "app_1", { name: "W", segmentId: list.id, templateId: tpl.id, fromEmail: FROM, delayHours: 0 });
     expect(aut.enabled).toBe(false);
     expect(await stub.setAutomationEnabled(ws, aut.id, true, null)).toEqual({ problems: ["postal_address_missing"] });
   });
@@ -96,17 +96,17 @@ describe("list automations in the workspace DO", () => {
     const ws = "ws_aut_data";
     const stub = await seededStub(ws);
     const tpl = (await stub.createTemplate(ws, "app_1", { ...TEMPLATE, text: `${TEMPLATE.text} {{data.plan}}` })) as { id: string };
-    const list = await stub.createList(ws, "app_1", { name: "L", consentSource: "express_optin" });
-    const aut = await stub.createAutomation(ws, "app_1", { name: "W", listId: list.id, templateId: tpl.id, fromEmail: FROM, delayHours: 0 });
+    const list = await stub.createSegment(ws, "app_1", { name: "L", consentSource: "express_optin" });
+    const aut = await stub.createAutomation(ws, "app_1", { name: "W", segmentId: list.id, templateId: tpl.id, fromEmail: FROM, delayHours: 0 });
     expect(await stub.setAutomationEnabled(ws, aut.id, true, "1 Main St")).toEqual({ problems: ["data_fields_need_hook"] });
   });
 
   it("refuses a list or template from another app", async () => {
     const ws = "ws_aut_foreign";
     const { stub, list, tpl } = await setup(ws);
-    expect(await refused(stub.createAutomation(ws, "app_2", { name: "X", listId: list.id, templateId: tpl.id, fromEmail: FROM, delayHours: 0 }))).toBe("unknown list");
+    expect(await refused(stub.createAutomation(ws, "app_2", { name: "X", segmentId: list.id, templateId: tpl.id, fromEmail: FROM, delayHours: 0 }))).toBe("unknown segment");
     const other = (await stub.createTemplate(ws, "app_2", { ...TEMPLATE, name: "Other", event: null })) as { id: string };
-    expect(await refused(stub.createAutomation(ws, "app_1", { name: "X", listId: list.id, templateId: other.id, fromEmail: FROM, delayHours: 0 }))).toBe("unknown template");
+    expect(await refused(stub.createAutomation(ws, "app_1", { name: "X", segmentId: list.id, templateId: other.id, fromEmail: FROM, delayHours: 0 }))).toBe("unknown template");
   });
 
   it("enrols an added member once, due after the delay, and lowers the alarm to it", async () => {
@@ -133,7 +133,7 @@ describe("list automations in the workspace DO", () => {
     expect(await stub.importMembers(ws, list.id, [{ email: "a@x.com" }, { email: "b@x.com" }])).toEqual({
       added: 1,
       existing: 1,
-      suppressed: 0,
+      suppressed: 0, conflicts: 0,
     });
     expect((await runs(stub)).map((r) => r.email)).toEqual(["a@x.com", "b@x.com"]);
   });
@@ -191,8 +191,8 @@ describe("list automations in the workspace DO", () => {
     const ws = "ws_aut_blank";
     const stub = await seededStub(ws);
     const tpl = (await stub.createTemplate(ws, "app_1", { ...TEMPLATE, subject: "{{contact.first_name}}" })) as { id: string };
-    const list = await stub.createList(ws, "app_1", { name: "L", consentSource: "express_optin" });
-    const aut = await stub.createAutomation(ws, "app_1", { name: "W", listId: list.id, templateId: tpl.id, fromEmail: FROM, delayHours: 1 });
+    const list = await stub.createSegment(ws, "app_1", { name: "L", consentSource: "express_optin" });
+    const aut = await stub.createAutomation(ws, "app_1", { name: "W", segmentId: list.id, templateId: tpl.id, fromEmail: FROM, delayHours: 1 });
     await stub.setAutomationEnabled(ws, aut.id, true, "1 Main St");
     await stub.addMember(ws, list.id, { email: "a@x.com" });
     await stub.addMember(ws, list.id, { email: "b@x.com", firstName: "Bea" });
@@ -235,7 +235,7 @@ describe("list automations in the workspace DO", () => {
     const ws = "ws_aut_newline";
     const { stub, list, aut } = await setup(ws);
     const tpl = (await stub.createTemplate(ws, "app_1", { ...TEMPLATE, subject: "Hi\nthere" })) as { id: string };
-    const broken = await stub.createAutomation(ws, "app_1", { name: "Broken", listId: list.id, templateId: tpl.id, fromEmail: FROM, delayHours: 2 });
+    const broken = await stub.createAutomation(ws, "app_1", { name: "Broken", segmentId: list.id, templateId: tpl.id, fromEmail: FROM, delayHours: 2 });
     await stub.setAutomationEnabled(ws, aut.id, true, "1 Main St");
     await stub.setAutomationEnabled(ws, broken.id, true, "1 Main St");
     await stub.addMember(ws, list.id, { email: "a@x.com" });

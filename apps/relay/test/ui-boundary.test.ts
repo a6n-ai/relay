@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 const sources = import.meta.glob("../src/{components,routes}/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 
 // Pages and parts: components/ and the route files that render UI (not the server routes).
-const SERVER_ROUTES = ["routes/api/", "routes/lists.$listId.export.ts", "routes/i.$name.ts", "routes/mcp.ts", "routes/u.$token.ts"];
+const SERVER_ROUTES = ["routes/api/", "routes/segments.$segmentId.export.ts", "routes/i.$name.ts", "routes/mcp.ts", "routes/u.$token.ts"];
 const ui = Object.entries(sources)
   .map(([path, text]) => [path.replace("../src/", ""), text] as const)
   .filter(([rel]) => rel.startsWith("components/") || !SERVER_ROUTES.some((s) => rel.startsWith(s)));

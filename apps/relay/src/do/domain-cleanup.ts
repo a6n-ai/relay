@@ -5,7 +5,7 @@ import { refreshThreadSummary } from "./thread-summary";
 // to someone else's address is not the domain's history.
 const history = (suffix: string) =>
   `((direction = 'out' AND ${endsWithSql("from_email", suffix)}) OR (direction = 'in' AND ${endsWithSql("to_email", suffix)}))`;
-const HISTORY_BATCH = 100;
+export const HISTORY_BATCH = 100;
 
 export function domainUsage(sql: SqlStorage, domain: string): { messages: number; campaigns: number; automations: number } {
   const suffix = `@${domain}`;
@@ -41,20 +41,17 @@ export function detachDomainSenders(sql: SqlStorage, domain: string, now: number
 // rawKeys are kept apart because an inbound_failure row may still need the same raw letter.
 export function historyBatch(sql: SqlStorage, domain: string): { ids: string[]; keys: string[]; rawKeys: string[] } {
   const suffix = `@${domain}`;
-  const rows = sql
-    .exec<{ id: string; htmlKey: string | null; rawKey: string | null }>(
-      `SELECT id, html_key AS htmlKey, raw_key AS rawKey FROM message WHERE ${history(suffix)} LIMIT ${HISTORY_BATCH}`,
-      suffix,
-      suffix,
-    )
-    .toArray();
-  const ids = rows.map((r) => r.id);
-  if (ids.length === 0) return { ids, keys: [], rawKeys: [] };
+  const ids = sql.exec<{ id: string }>(`SELECT id FROM message WHERE ${history(suffix)} LIMIT ${HISTORY_BATCH}`, suffix, suffix).toArray().map((r) => r.id);
+  return { ids, ...historyKeys(sql, ids) };
+}
+
+export function historyKeys(sql: SqlStorage, ids: string[]): { keys: string[]; rawKeys: string[] } {
+  if (ids.length === 0) return { keys: [], rawKeys: [] };
   const marks = ids.map(() => "?").join(", ");
+  const rows = sql.exec<{ htmlKey: string | null; rawKey: string | null }>(`SELECT html_key AS htmlKey, raw_key AS rawKey FROM message WHERE id IN (${marks})`, ...ids).toArray();
   const attachmentKeys = sql.exec<{ k: string }>(`SELECT r2_key AS k FROM attachment WHERE message_id IN (${marks})`, ...ids).toArray();
   const payloadKeys = sql.exec<{ k: string }>(`SELECT payload_key AS k FROM webhook_delivery WHERE message_id IN (${marks})`, ...ids).toArray();
   return {
-    ids,
     keys: [...rows.map((r) => r.htmlKey), ...attachmentKeys.map((a) => a.k), ...payloadKeys.map((p) => p.k)].filter((k): k is string => !!k),
     rawKeys: rows.map((r) => r.rawKey).filter((k): k is string => !!k),
   };

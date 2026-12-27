@@ -48,7 +48,7 @@ export function fail(err: unknown): never {
   return guard.fail(err);
 }
 
-// A page that can name a missing app or list renders its own empty state, so a 404 is data rather than an error.
+// A page that can name a missing app or segment renders its own empty state, so a 404 is data rather than an error.
 export const orMissing =
   <T>(fn: (p: Principal) => Promise<T>) =>
   async (p: Principal): Promise<T | { missing: true }> => {

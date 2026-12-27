@@ -26,7 +26,7 @@ export function EditLabelsDialog({
   const [section, setSection] = useState(current ?? "");
   const [tags, setTags] = useState(currentTags.join(", "));
   const { pending, run } = useSubmit();
-  const listId = useId();
+  const segmentId = useId();
   const dirty = section.trim() !== (current ?? "") || splitTags(tags).join(",") !== currentTags.join(",");
 
   async function submit(event: FormEvent) {
@@ -49,13 +49,13 @@ export function EditLabelsDialog({
             id="labels-section"
             label="Section"
             hint="Type a new name to create a section."
-            list={listId}
+            list={segmentId}
             maxLength={LABEL_MAX}
             autoFocus
             value={section}
             onChange={(e) => setSection(e.target.value)}
           />
-          <datalist id={listId}>
+          <datalist id={segmentId}>
             {sections.map((s) => (
               <option key={s} value={s} />
             ))}

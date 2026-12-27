@@ -10,7 +10,7 @@ import { id } from "../services/schemas";
 const VIEW = READ("campaign", "read");
 const SEND = WRITE("campaign", "send");
 
-// { missing: true } means the app is not visible to this reader, the same as for lists.
+// { missing: true } means the app is not visible to this reader, the same as for segments.
 export const fetchAutomations = createServerFn({ method: "GET" })
   .validator(validate(z.object({ appId: id })))
   .handler(({ data }) => read(VIEW, orMissing((p) => listAutomations(env, p, data.appId))));

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { requireActor } from "../src/console/actor";
 import { getMessage, listMessages } from "../src/services/inbox";
 import { createCampaign } from "../src/services/campaigns";
-import { createList } from "../src/services/lists";
+import { createSegment } from "../src/services/segments";
 import { createAddress, createAddressGrant } from "../src/core/addresses";
 import { clientFor } from "../src/do/client";
 import { securityDb } from "../src/db/security/client";
@@ -745,14 +745,14 @@ describe("record list pages", () => {
   it("shows status chips on messages, picks the app in the header only, and numbers every row", async () => {
     const t = await tenant("chips");
     await seed(t.workspaceId, [{ appId: t.appA, direction: "out", toEmail: "x@example.com", subject: "Chip subject", createdAt: 1000 }]);
-    await createList(env, t.owner, t.appA, { name: "Chip list", consentSource: "purchase" });
+    await createSegment(env, t.owner, t.appA, { name: "Chip list", consentSource: "purchase" });
     await createCampaign(env, t.owner, t.appA, { name: "Chip campaign" });
     await clientFor(env, t.workspaceId).createTemplate(t.workspaceId, t.appA, { name: "Chip template", subject: "S", html: "<p>a</p>", text: "a" });
     const page = async (path: string) => (await SELF.fetch(`${ORIGIN}${path}`, { headers: { cookie: t.cookie } })).text();
 
     const pages: [string, string][] = [
       ["/messages?dir=out", "Chip subject"],
-      [`/lists?appId=${t.appA}`, "Chip list"],
+      [`/segments?appId=${t.appA}`, "Chip list"],
       [`/campaigns?appId=${t.appA}`, "Chip campaign"],
       [`/templates?appId=${t.appA}`, "Chip template"],
     ];
@@ -766,6 +766,6 @@ describe("record list pages", () => {
     expect(messages).toContain('aria-label="Status"');
     for (const chip of [">Queued<", ">Sent<", ">Failed<", ">Suppressed<"]) expect(messages).toContain(chip);
     expect(messages).not.toContain("lucide-list-filter");
-    expect(await page(`/lists?appId=${t.appA}`)).toContain("lucide-list-filter");
+    expect(await page(`/segments?appId=${t.appA}`)).toContain("lucide-list-filter");
   });
 });

@@ -2,15 +2,20 @@ import { type FormEvent, useState } from "react";
 import { createTopicFn, updateTopicFn } from "../../console/topics.fns";
 import { TOPIC_DESCRIPTION_MAX } from "../../shared/limits";
 import type { TopicView } from "../../shared/topics";
+import { liveApps, startApp } from "../../shared/scope";
+import { AppField } from "../form/app-field";
 import { ChoiceField } from "../form/choice-field";
 import { FixedField } from "../form/fixed-field";
 import { FormActions, FormBody } from "../form/form-parts";
 import { NameField, TextField } from "../form/text-field";
 import { useSubmit } from "../lib/use-submit";
 
+type AppRef = Parameters<typeof AppField>[0]["apps"][number];
+
 export const topicDefaultLabel = (defaultOn: boolean) => (defaultOn ? "Everyone, until they turn it off" : "Only people who turn it on");
 
-export function TopicForm({ appId, topic, done }: { appId: string; topic?: TopicView; done: () => void }) {
+export function TopicForm({ apps, scopedAppId, topic, done }: { apps: AppRef[]; scopedAppId?: string; topic?: TopicView; done: () => void }) {
+  const [appId, setAppId] = useState(startApp(liveApps(apps), scopedAppId) ?? "");
   const [name, setName] = useState(topic?.name ?? "");
   const [description, setDescription] = useState(topic?.description ?? "");
   const [defaultOn, setDefaultOn] = useState(true);
@@ -30,6 +35,7 @@ export function TopicForm({ appId, topic, done }: { appId: string; topic?: Topic
 
   return (
     <FormBody onSubmit={submit}>
+      {topic ? null : <AppField apps={apps} scopedAppId={scopedAppId} value={appId} onChange={setAppId} id="topic-app" />}
       <NameField id="topic-name" autoFocus placeholder="Weekly menu" hint="Your customers see this name." value={name} onChange={(e) => setName(e.target.value)} />
       <TextField
         id="topic-description"
@@ -70,8 +76,8 @@ export function TopicForm({ appId, topic, done }: { appId: string; topic?: Topic
         pending={pending}
         pendingLabel={topic ? "Saving…" : "Creating…"}
         submitLabel={topic ? "Save topic" : "Create topic"}
-        disabled={!name.trim() || !dirty}
-        disabledReason={name.trim() ? "Change something to save." : "Enter a name first."}
+        disabled={!name.trim() || !dirty || (!topic && !appId)}
+        disabledReason={!name.trim() ? "Enter a name first." : topic ? "Change something to save." : "Choose an app first."}
       />
     </FormBody>
   );
@@ -85,7 +91,7 @@ export function TopicField({ id, topics, value, onChange }: { id: string; topics
     <ChoiceField
       id={id}
       label="Topic"
-      hint={topics.length > 0 ? "People who turned this topic off won't get the email." : "Add topics on the app's Topics page, so people can turn off one kind of email."}
+      hint={topics.length > 0 ? "People who turned this topic off won't get the email." : "Add topics under Audience, so people can turn off one kind of email."}
       value={value ?? NONE}
       onChange={(v) => onChange(v === NONE ? null : v)}
       options={[{ value: NONE, label: "No topic" }, ...topics.map((t) => ({ value: t.id, label: t.name }))]}

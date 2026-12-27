@@ -184,7 +184,7 @@ describe("moving an address to another app", () => {
     await runInDurableObject(stub, (_i, state) => {
       state.storage.sql.exec("UPDATE campaign SET from_email = ? WHERE id = ?", "use@mv-use.test", campaignId);
       state.storage.sql.exec(
-        "INSERT INTO automation (id, app_id, name, list_id, template_id, from_email, delay_hours, enabled, created_at, updated_at) VALUES ('aut_x', ?, 'Welcome flow', 'l', 't', ?, 1, 0, 0, 0)",
+        "INSERT INTO automation (id, app_id, name, segment_id, template_id, from_email, delay_hours, enabled, created_at, updated_at) VALUES ('aut_x', ?, 'Welcome flow', 'l', 't', ?, 1, 0, 0, 0)",
         t.appId,
         "USE@mv-use.test",
       );

@@ -69,6 +69,193 @@ CREATE TABLE IF NOT EXISTS customer_label (
 );
 `;
 
+// Lists became segments. The campaign column default stays 'lists', so every insert names its audience_kind.
+const WHATSAPP_CAMPAIGNS = `
+CREATE TABLE wa_campaign (
+  id TEXT PRIMARY KEY NOT NULL,
+  app_id TEXT NOT NULL,
+  account_id TEXT NOT NULL,
+  number_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  template_name TEXT NOT NULL,
+  template_language TEXT NOT NULL,
+  values_json TEXT NOT NULL,
+  meta_media_id TEXT,
+  preview TEXT NOT NULL,
+  segment_ids TEXT NOT NULL,
+  status TEXT NOT NULL,
+  run_seq INTEGER NOT NULL,
+  cursor TEXT,
+  waiting INTEGER NOT NULL DEFAULT 0,
+  error TEXT,
+  created_by TEXT NOT NULL,
+  scheduled_at INTEGER NOT NULL,
+  started_at INTEGER,
+  finished_at INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CONSTRAINT wa_campaign_status CHECK (status IN ('scheduled', 'sending', 'paused', 'sent', 'cancelled'))
+);
+CREATE INDEX wa_campaign_created ON wa_campaign (created_at, id);
+ALTER TABLE wa_conversation ADD COLUMN quiet INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE wa_message ADD COLUMN campaign_id TEXT;
+ALTER TABLE wa_message ADD COLUMN campaign_person TEXT;
+CREATE UNIQUE INDEX wa_message_campaign_person ON wa_message (campaign_id, campaign_person) WHERE campaign_id IS NOT NULL;
+CREATE INDEX wa_message_campaign_status ON wa_message (campaign_id, status) WHERE campaign_id IS NOT NULL;
+CREATE INDEX wa_message_template_sent ON wa_message (created_at) WHERE direction = 'out' AND type = 'template';`;
+
+const SEGMENTS = `
+ALTER TABLE contact_list RENAME TO segment;
+ALTER TABLE contact_list_member RENAME TO segment_member;
+ALTER TABLE segment_member RENAME COLUMN list_id TO segment_id;
+ALTER TABLE automation RENAME COLUMN list_id TO segment_id;
+ALTER TABLE campaign RENAME COLUMN list_ids TO segment_ids;
+DROP INDEX contact_list_app_created;
+DROP INDEX contact_list_import_ref;
+DROP INDEX contact_list_member_list_contact;
+DROP INDEX contact_list_member_list_created;
+DROP INDEX contact_list_member_contact;
+DROP INDEX automation_list;
+CREATE INDEX segment_app_created ON segment (app_id, created_at, id);
+CREATE UNIQUE INDEX segment_import_ref ON segment (app_id, import_ref) WHERE import_ref IS NOT NULL;
+CREATE UNIQUE INDEX segment_member_segment_contact ON segment_member (segment_id, contact_id);
+CREATE INDEX segment_member_segment_created ON segment_member (segment_id, created_at, id);
+CREATE INDEX segment_member_contact ON segment_member (contact_id);
+CREATE INDEX automation_segment ON automation (segment_id);
+`;
+
+const WHATSAPP = `
+CREATE TABLE IF NOT EXISTS wa_contact (
+  id TEXT PRIMARY KEY NOT NULL,
+  account_id TEXT NOT NULL,
+  phone TEXT,
+  bsuid TEXT,
+  username TEXT,
+  profile_name TEXT,
+  contact_id TEXT,
+  linked_phone TEXT,
+  name_used INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CONSTRAINT wa_contact_identity CHECK (phone IS NOT NULL OR bsuid IS NOT NULL)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS wa_contact_phone ON wa_contact (account_id, phone) WHERE phone IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS wa_contact_bsuid ON wa_contact (account_id, bsuid) WHERE bsuid IS NOT NULL;
+CREATE INDEX IF NOT EXISTS wa_contact_person ON wa_contact (contact_id);
+CREATE INDEX IF NOT EXISTS wa_contact_unlinked ON wa_contact (created_at)
+  WHERE contact_id IS NULL OR phone IS NOT linked_phone OR (profile_name IS NOT NULL AND name_used = 0);
+CREATE TABLE IF NOT EXISTS wa_conversation (
+  id TEXT PRIMARY KEY NOT NULL,
+  contact_id TEXT NOT NULL,
+  number_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  assignee_id TEXT,
+  last_inbound_at INTEGER,
+  last_message_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CONSTRAINT wa_conversation_status CHECK (status IN ('open', 'solved'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS wa_conversation_unique ON wa_conversation (contact_id, number_id);
+CREATE INDEX IF NOT EXISTS wa_conversation_list ON wa_conversation (number_id, status, last_message_at);
+CREATE TABLE IF NOT EXISTS wa_message (
+  id TEXT PRIMARY KEY NOT NULL,
+  conversation_id TEXT NOT NULL,
+  number_id TEXT NOT NULL,
+  app_id TEXT NOT NULL,
+  direction TEXT NOT NULL,
+  type TEXT NOT NULL,
+  preview TEXT,
+  payload TEXT NOT NULL,
+  sent_by TEXT,
+  status TEXT NOT NULL,
+  meta_message_id TEXT,
+  idempotency_key TEXT,
+  error TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  claimed_until INTEGER,
+  not_before INTEGER,
+  retry_until INTEGER,
+  code_enc TEXT,
+  occurred_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CONSTRAINT wa_message_direction CHECK (direction IN ('out', 'in')),
+  CONSTRAINT wa_message_status CHECK (status IN ('queued', 'sent', 'delivered', 'read', 'failed', 'unknown', 'received'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS wa_message_idempotency ON wa_message (app_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS wa_message_meta ON wa_message (number_id, meta_message_id) WHERE meta_message_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS wa_message_conversation ON wa_message (conversation_id, occurred_at, id);
+CREATE INDEX IF NOT EXISTS wa_message_status ON wa_message (status, updated_at);
+CREATE TABLE IF NOT EXISTS wa_message_event (
+  message_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  error TEXT,
+  occurred_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (message_id, status)
+);
+CREATE TABLE IF NOT EXISTS wa_media (
+  message_id TEXT PRIMARY KEY NOT NULL,
+  meta_media_id TEXT,
+  kind TEXT NOT NULL,
+  content_type TEXT NOT NULL,
+  filename TEXT,
+  status TEXT NOT NULL,
+  r2_key TEXT,
+  size INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CONSTRAINT wa_media_status CHECK (status IN ('pending', 'ready', 'failed'))
+);
+CREATE INDEX IF NOT EXISTS wa_media_key ON wa_media (r2_key);
+CREATE TABLE IF NOT EXISTS wa_upload (
+  id TEXT PRIMARY KEY NOT NULL,
+  app_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  content_type TEXT NOT NULL,
+  filename TEXT,
+  size INTEGER NOT NULL,
+  r2_key TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS wa_upload_created ON wa_upload (created_at);
+CREATE TABLE IF NOT EXISTS wa_template (
+  id TEXT PRIMARY KEY NOT NULL,
+  account_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  language TEXT NOT NULL,
+  category TEXT NOT NULL,
+  status TEXT NOT NULL,
+  reason TEXT,
+  components TEXT NOT NULL,
+  synced_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS wa_template_name ON wa_template (account_id, name, language);
+CREATE TABLE IF NOT EXISTS wa_note (
+  id TEXT PRIMARY KEY NOT NULL,
+  conversation_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS wa_note_conversation ON wa_note (conversation_id, created_at);
+CREATE TABLE IF NOT EXISTS wa_read (
+  conversation_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  read_at INTEGER NOT NULL,
+  PRIMARY KEY (conversation_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS wa_optout (
+  identity_hash TEXT PRIMARY KEY NOT NULL,
+  source TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  CONSTRAINT wa_optout_source CHECK (source IN ('customer', 'team'))
+);
+DROP INDEX IF EXISTS webhook_delivery_unique;
+CREATE UNIQUE INDEX webhook_delivery_unique ON webhook_delivery (webhook_id, message_id, event, payload_key);
+`;
+
 export const CLIENT_MIGRATIONS: readonly string[] = [
   `
 CREATE TABLE message (
@@ -380,6 +567,29 @@ ALTER TABLE campaign ADD COLUMN topic_id TEXT;
 ALTER TABLE automation ADD COLUMN topic_id TEXT;
 ALTER TABLE message ADD COLUMN topic_id TEXT;`,
   `CREATE INDEX message_event_bounce ON message_event (occurred_at, id) WHERE type = 'Bounce';`,
+// One person per workspace, whom list members point at. Tables only: rows of old_list_member and customer_label are moved once, by hand.
+`CREATE TABLE contact (
+  id TEXT PRIMARY KEY NOT NULL, email TEXT, phone TEXT, first_name TEXT, last_name TEXT,
+  section TEXT, tags TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+  CONSTRAINT contact_email_lower CHECK (email = lower(trim(email))),
+  CONSTRAINT contact_phone_shape CHECK (phone GLOB '+[1-9]*')
+);
+CREATE UNIQUE INDEX contact_email ON contact (email);
+CREATE UNIQUE INDEX contact_phone ON contact (phone);
+CREATE INDEX contact_created ON contact (created_at, id);
+ALTER TABLE contact_list_member RENAME TO old_list_member;
+DROP INDEX contact_list_member_list_created;
+CREATE TABLE contact_list_member (
+  id TEXT PRIMARY KEY NOT NULL, list_id TEXT NOT NULL, app_id TEXT NOT NULL, contact_id TEXT NOT NULL,
+  source TEXT NOT NULL, consent_at INTEGER, whatsapp_consent_at INTEGER, created_at INTEGER NOT NULL,
+  CONSTRAINT member_source CHECK (source IN ('manual', 'import'))
+);
+CREATE UNIQUE INDEX contact_list_member_list_contact ON contact_list_member (list_id, contact_id);
+CREATE INDEX contact_list_member_list_created ON contact_list_member (list_id, created_at, id);
+CREATE INDEX contact_list_member_contact ON contact_list_member (contact_id);`,
+WHATSAPP,
+SEGMENTS,
+WHATSAPP_CAMPAIGNS,
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.

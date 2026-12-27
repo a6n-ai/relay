@@ -1,3 +1,5 @@
+import type { WhatsAppEvent } from "./whatsapp/events";
+
 // finalize: the SES send already happened; the job only records the SES id and never calls SES.
 export type SendJob =
   | { kind?: "send"; workspaceId: string; messageId: string }
@@ -15,3 +17,8 @@ export type InboundJob = {
   authResults: string | null;
   receivedAt: number;
 };
+// IDs only: a dead-lettered job is stored, and must not hold a customer's number or words.
+export type WhatsAppSendJob = { workspaceId: string; numberId: string; conversationId: string };
+export type WhatsAppEventJob = { phoneNumberId: string; events: WhatsAppEvent[] };
+export type WhatsAppTemplatesJob = { kind: "templates"; wabaId: string };
+export type WhatsAppMediaJob = { kind: "media"; workspaceId: string; messageId: string };

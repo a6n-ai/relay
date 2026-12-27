@@ -77,7 +77,7 @@ describe("merge fields", () => {
 
 describe("campaign problems", () => {
   it("lists the content problems of an empty draft", () => {
-    const empty = { fromEmail: null, subject: "", html: "", text: "", listIds: [], audienceKind: "lists" as const, hookReady: false };
+    const empty = { fromEmail: null, subject: "", html: "", text: "", segmentIds: [], audienceKind: "segments" as const, hookReady: false };
     expect(campaignProblems(empty, null)).toEqual([
       "from_missing",
       "subject_missing",
@@ -89,8 +89,8 @@ describe("campaign problems", () => {
     ]);
   });
 
-  it("needs a ready hook, not lists, for a hook audience", () => {
-    const base = { fromEmail: "a@x.com", subject: "s", html: "{{unsubscribe_url}} {{postal_address}}", text: "{{unsubscribe_url}} {{postal_address}}", listIds: [], audienceKind: "hook" as const };
+  it("needs a ready hook, not segments, for a hook audience", () => {
+    const base = { fromEmail: "a@x.com", subject: "s", html: "{{unsubscribe_url}} {{postal_address}}", text: "{{unsubscribe_url}} {{postal_address}}", segmentIds: [], audienceKind: "hook" as const };
     expect(campaignProblems({ ...base, hookReady: false }, "1 Main")).toEqual(["audience_hook_missing"]);
     expect(campaignProblems({ ...base, hookReady: true }, "1 Main")).toEqual([]);
   });

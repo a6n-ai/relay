@@ -195,17 +195,17 @@ describe("console shell", { timeout: 60_000 }, () => {
     expect(await (await getPage("/", owner)).text()).not.toContain("back to menu");
   });
 
-  it("shows the Lists nav item to an owner and hides it from billing", async () => {
-    const owner = await cookieFor("owner-lists-nav@example.com", "admin");
-    const wsId = await createWorkspace(owner, "Lists Nav Co");
+  it("shows the Audience nav item to an owner and hides it from billing", async () => {
+    const owner = await cookieFor("owner-segments-nav@example.com", "admin");
+    const wsId = await createWorkspace(owner, "Segments Nav Co");
     await setActive(owner, wsId);
-    expect(await (await getPage("/", owner)).text()).toContain('href="/lists"');
+    expect(await (await getPage("/", owner)).text()).toContain('href="/audience"');
 
-    await addMember(wsId, "billing-lists-nav@example.com", "billing");
-    const billing = await signIn("billing-lists-nav@example.com");
+    await addMember(wsId, "billing-segments-nav@example.com", "billing");
+    const billing = await signIn("billing-segments-nav@example.com");
     await setActive(billing, wsId);
     const html = await (await getPage("/", billing)).text();
-    expect(html).not.toContain('href="/lists"');
+    expect(html).not.toContain('href="/audience"');
   });
 
   it("shows the Campaigns nav item to an owner and hides it from billing", async () => {
@@ -273,7 +273,7 @@ describe("shell apps", { timeout: 60_000 }, () => {
     expect(row.slug).toBeTruthy();
   });
 
-  it("never lists another workspace's apps", async () => {
+  it("never segments another workspace's apps", async () => {
     const owner = await cookieFor("apps-shell-other-owner@example.com", "admin");
     const wsId = await createWorkspace(owner, "Apps Shell Mine");
     const otherId = await createWorkspace(owner, "Apps Shell Other");

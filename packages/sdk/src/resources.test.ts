@@ -97,14 +97,14 @@ describe("automations", () => {
     const h = harness();
     await h.client.automations.list();
     await h.client.automations.get("a1");
-    await h.client.automations.create({ name: "N", listId: "l1", templateId: "t1", fromEmail: "f@x.test", delayHours: 2 });
+    await h.client.automations.create({ name: "N", segmentId: "l1", templateId: "t1", fromEmail: "f@x.test", delayHours: 2 });
     await h.client.automations.update("a1", { delayHours: 4 });
     await h.client.automations.enable("a1");
     await h.client.automations.disable("a1");
     expect(h.seen.map((s) => [s.method, s.path, s.body])).toEqual([
       ["GET", "/automations", undefined],
       ["GET", "/automations/a1", undefined],
-      ["POST", "/automations", { name: "N", listId: "l1", templateId: "t1", fromEmail: "f@x.test", delayHours: 2 }],
+      ["POST", "/automations", { name: "N", segmentId: "l1", templateId: "t1", fromEmail: "f@x.test", delayHours: 2 }],
       ["PATCH", "/automations/a1", { delayHours: 4 }],
       ["POST", "/automations/a1/enable", undefined],
       ["POST", "/automations/a1/disable", undefined],
@@ -115,12 +115,12 @@ describe("automations", () => {
   });
 });
 
-describe("lists and templates", () => {
+describe("segments and templates", () => {
   it("lists answer a plain array and get one", async () => {
     const h = harness(200, { data: [{ id: "l1" }] });
-    expect(await h.client.lists.list()).toEqual([{ id: "l1" }]);
-    await h.client.lists.get("l1");
-    expect(h.seen.map((s) => [s.method, s.path])).toEqual([["GET", "/lists"], ["GET", "/lists/l1"]]);
+    expect(await h.client.segments.list()).toEqual([{ id: "l1" }]);
+    await h.client.segments.get("l1");
+    expect(h.seen.map((s) => [s.method, s.path])).toEqual([["GET", "/segments"], ["GET", "/segments/l1"]]);
   });
 
   it("templates page with a cursor and get one", async () => {

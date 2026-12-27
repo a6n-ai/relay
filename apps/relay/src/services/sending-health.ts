@@ -23,7 +23,7 @@ const PROBLEM: Record<PauseReason, (rates: HealthRates) => string> = {
 };
 const FIX: Record<PauseReason, string> = {
   complaint_rate_high: "Send only to people who asked for your mail, leave out anyone who has not opened it in months, and keep the unsubscribe link easy to find.",
-  bounce_rate_high: "Remove old, bought or guessed addresses from your lists before you send again.",
+  bounce_rate_high: "Remove old, bought or guessed addresses from your segments before you send again.",
 };
 
 async function workspaceName(env: Env, workspaceId: string): Promise<string> {
@@ -49,7 +49,7 @@ export async function announceHealth(env: Env, workspaceId: string, { level, rea
       `${PROBLEM[reason](rates)} in the workspace ${name}.`,
       held ? "Campaigns and other marketing mail are on hold. Sign-in codes, receipts and other one-to-one mail still go out." : "Mail still goes out. If this gets worse, Relay puts campaigns on hold.",
       FIX[reason],
-      `${held ? "When your lists are clean, ask for a review on Overview" : "See your rates on Overview"}: ${env.BETTER_AUTH_URL}`,
+      `${held ? "When your segments are clean, ask for a review on Overview" : "See your rates on Overview"}: ${env.BETTER_AUTH_URL}`,
     ].join("\n\n");
     const mailer = pickMailer(env.OTP_MAILER, env);
     const to = [...new Set([...people, ...(env.ACCESS_NOTIFY_EMAIL ? [env.ACCESS_NOTIFY_EMAIL] : [])])];
@@ -72,6 +72,6 @@ export async function requestHealthReview(env: Env, p: Principal): Promise<void>
   const name = await workspaceName(env, p.workspaceId);
   // The request also shows in Admin, so a failed mail does not lose it.
   await pickMailer(env.OTP_MAILER, env)
-    .send(env.ACCESS_NOTIFY_EMAIL, `The workspace ${name} asked for its sending hold to be reviewed.\n\nCheck its lists, then lift the hold in Admin: ${env.BETTER_AUTH_URL}/admin`, "health-review")
+    .send(env.ACCESS_NOTIFY_EMAIL, `The workspace ${name} asked for its sending hold to be reviewed.\n\nCheck its segments, then lift the hold in Admin: ${env.BETTER_AUTH_URL}/admin`, "health-review")
     .catch(() => console.error("health review notice failed", p.workspaceId));
 }

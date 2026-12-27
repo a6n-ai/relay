@@ -2,7 +2,7 @@ import { Link, type RegisteredRouter, type ValidateLinkOptions } from "@tanstack
 import type { ReactNode } from "react";
 import { Field, fieldDescribedBy } from "./field";
 
-// An empty pick says so and links to where one is made: "No lists yet. Create a list".
+// An empty pick says so and links to where one is made: "No segments yet. Create a segment".
 // onNavigate is for the dialog that holds the pick, so it closes when the link is followed.
 type Props = {
   id: string;

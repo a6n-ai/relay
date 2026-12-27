@@ -5,6 +5,7 @@ import { CHUNK_SIZE, MAX_RUN_RECIPIENTS, type CampaignRunParams } from "../core/
 import { AUDIENCE_FAILED, fetchAudiencePage } from "../core/audience-hook";
 import { type AudiencePage } from "../core/audience-protocol";
 import { clientFor } from "../do/client";
+import { whatsappDailyLimit } from "../services/whatsapp-campaigns";
 import { codeOf } from "../shared/errors";
 
 export type CampaignStep = Pick<WorkflowStep, "do" | "sleep" | "sleepUntil">;
@@ -68,8 +69,37 @@ export async function runCampaign(env: Env, p: CampaignRunParams, step: Campaign
   }
 }
 
+// One start step, then two steps' worth of room for the failure path under the Free limit of 1,024.
+const WHATSAPP_MAX_STEPS = 1_000;
+// Meta frees its daily limit little by little, as each message turns 24 hours old.
+const LIMIT_WAIT_MS = 60 * 60 * 1000;
+
+export async function runWhatsAppCampaign(env: Env, p: CampaignRunParams, step: CampaignStep): Promise<"done" | "stopped"> {
+  const stub = clientFor(env, p.workspaceId);
+  try {
+    if (p.at > Date.now()) await step.sleepUntil("wait", new Date(p.at));
+    const numberId = await step.do("start", STEP_RETRY, () => stub.startWhatsAppCampaign(p.workspaceId, p.campaignId, p.runSeq));
+    if (numberId === null) return "stopped";
+    for (let n = 0; n < WHATSAPP_MAX_STEPS; n++) {
+      const r = await step.do(`people-${n}`, STEP_RETRY, async () => {
+        const limit = await whatsappDailyLimit(env, p.workspaceId, numberId);
+        const { state, paceMs } = await stub.whatsappCampaignStep(p.workspaceId, p.campaignId, p.runSeq, limit);
+        return { state, paceMs };
+      });
+      if (r.state === "done" || r.state === "stopped") return r.state;
+      await step.sleep(`pace-${n}`, r.state === "limit" ? LIMIT_WAIT_MS : r.paceMs);
+    }
+    // Still not finished: a new run carries on from the same place.
+    await step.do("too-long", STEP_RETRY, () => stub.pauseWhatsAppRun(p.workspaceId, p.campaignId, p.runSeq, "run_failed"));
+    return "stopped";
+  } catch {
+    await step.do("fail", STEP_RETRY, () => stub.pauseWhatsAppRun(p.workspaceId, p.campaignId, p.runSeq, "run_failed"));
+    return "stopped";
+  }
+}
+
 export class CampaignWorkflow extends WorkflowEntrypoint<Env, CampaignRunParams> {
   async run(event: Readonly<WorkflowEvent<CampaignRunParams>>, step: WorkflowStep): Promise<"done" | "stopped"> {
-    return runCampaign(this.env, event.payload, step);
+    return event.payload.channel === "whatsapp" ? runWhatsAppCampaign(this.env, event.payload, step) : runCampaign(this.env, event.payload, step);
   }
 }

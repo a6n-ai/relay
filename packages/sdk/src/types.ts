@@ -13,8 +13,8 @@ export type CampaignSummary = {
   status: "draft" | "scheduled" | "sending" | "paused" | "sent" | "cancelled";
   fromEmail: string | null;
   subject: string;
-  listIds: string[];
-  audienceKind: "lists" | "hook";
+  segmentIds: string[];
+  audienceKind: "segments" | "hook";
   audienceQuery: string | null;
   scheduledAt: number | null;
   runSeq: number;
@@ -27,8 +27,8 @@ export type CampaignSummary = {
 };
 export type CampaignFilter = { q?: string; status?: CampaignSummary["status"] };
 export type Campaign = CampaignSummary & { html: string; text: string; consoleUrl?: string };
-export type CampaignInput = { name: string; templateId?: string; audienceKind?: "lists" | "hook"; audienceQuery?: string | null };
-export type CampaignPatch = Partial<Pick<Campaign, "name" | "fromEmail" | "subject" | "html" | "text" | "listIds" | "audienceKind" | "audienceQuery">>;
+export type CampaignInput = { name: string; templateId?: string; audienceKind?: "segments" | "hook"; audienceQuery?: string | null };
+export type CampaignPatch = Partial<Pick<Campaign, "name" | "fromEmail" | "subject" | "html" | "text" | "segmentIds" | "audienceKind" | "audienceQuery">>;
 export type CampaignStats = {
   total: number;
   queued: number;
@@ -102,7 +102,7 @@ export type Automation = {
   id: string;
   appId: string;
   name: string;
-  listId: string;
+  segmentId: string;
   templateId: string;
   fromEmail: string;
   delayHours: number;
@@ -113,10 +113,10 @@ export type Automation = {
   createdAt: number;
   updatedAt: number;
 };
-export type AutomationInput = { name: string; listId: string; templateId: string; fromEmail: string; delayHours: number };
-export type AutomationPatch = Partial<Omit<AutomationInput, "listId">>;
+export type AutomationInput = { name: string; segmentId: string; templateId: string; fromEmail: string; delayHours: number };
+export type AutomationPatch = Partial<Omit<AutomationInput, "segmentId">>;
 
-export type ListSummary = {
+export type SegmentSummary = {
   id: string;
   appId: string;
   name: string;

@@ -1,4 +1,4 @@
-export type CampaignRunParams = { workspaceId: string; campaignId: string; runSeq: number; at: number };
+export type CampaignRunParams = { workspaceId: string; campaignId: string; runSeq: number; at: number; channel?: "whatsapp" };
 
 export const CHUNK_SIZE = 500;
 // More recipients than this pauses the run as too_many_recipients.

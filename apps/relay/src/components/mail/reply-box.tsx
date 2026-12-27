@@ -2,10 +2,10 @@ import { Button } from "@foundry/ui/admin/button";
 import { toast } from "@foundry/ui/admin/toast";
 import { useRouter } from "@tanstack/react-router";
 import Paperclip from "lucide-react/icons/paperclip";
-import X from "lucide-react/icons/x";
 import { type FormEvent, useRef, useState } from "react";
 import { replyFn } from "../../console/mail.fns";
 import type { ReplyView } from "../../shared/views";
+import { AttachedFile } from "../attached-file";
 import { errorText } from "../lib/error-text";
 import { attachProblem, readAttachment } from "../editor/attach";
 import { type EditorValue, RichEditor } from "../editor/rich-editor";
@@ -67,18 +67,8 @@ export function ReplyBox({ threadId, reply }: { threadId: string; reply: ReplyVi
       {files.length > 0 ? (
         <ul className="flex flex-wrap gap-1.5">
           {files.map((f) => (
-            <li key={f.name} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card py-1 pl-2.5 pr-1 text-xs">
-              <Paperclip className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="max-w-48 truncate font-medium">{f.name}</span>
-              <button
-                type="button"
-                aria-label={`Remove ${f.name}`}
-                disabled={busy}
-                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                onClick={() => setFiles(files.filter((x) => x !== f))}
-              >
-                <X className="size-3.5" aria-hidden />
-              </button>
+            <li key={f.name}>
+              <AttachedFile name={f.name} disabled={busy} onRemove={() => setFiles(files.filter((x) => x !== f))} />
             </li>
           ))}
         </ul>

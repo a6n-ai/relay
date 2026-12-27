@@ -14,7 +14,7 @@ export function appHistory(db: Db, appId: string): AppHistory {
   return {
     messages: n(db.select({ n: count() }).from(schema.message).where(eq(schema.message.appId, appId)).all()) + received,
     campaigns: n(db.select({ n: count() }).from(schema.campaign).where(and(eq(schema.campaign.appId, appId), ne(schema.campaign.status, "draft"))).all()),
-    members: n(db.select({ n: count() }).from(schema.contactListMember).where(eq(schema.contactListMember.appId, appId)).all()),
+    members: n(db.select({ n: count() }).from(schema.segmentMember).where(eq(schema.segmentMember.appId, appId)).all()),
   };
 }
 
@@ -26,8 +26,8 @@ export function deleteAppData(db: Db, appId: string): void {
   db.delete(schema.webhookDelivery).where(eq(schema.webhookDelivery.appId, appId)).run();
   db.delete(schema.webhook).where(eq(schema.webhook.appId, appId)).run();
   db.delete(schema.campaign).where(eq(schema.campaign.appId, appId)).run();
-  db.delete(schema.contactListMember).where(eq(schema.contactListMember.appId, appId)).run();
-  db.delete(schema.contactList).where(eq(schema.contactList.appId, appId)).run();
+  db.delete(schema.segmentMember).where(eq(schema.segmentMember.appId, appId)).run();
+  db.delete(schema.segment).where(eq(schema.segment.appId, appId)).run();
   db.delete(schema.template).where(eq(schema.template.appId, appId)).run();
   db.delete(schema.audienceHook).where(eq(schema.audienceHook.appId, appId)).run();
 }

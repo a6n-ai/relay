@@ -128,7 +128,7 @@ describe("console platform admin", { timeout: 60_000 }, () => {
     expect(await second.json()).toEqual({ error: "quota_exceeded" });
   });
 
-  it("sets a workspace's SES region, lists it, and refuses an unknown region", async () => {
+  it("sets a workspace's SES region, segments it, and refuses an unknown region", async () => {
     const a = await workspaceFor("adm-region@example.com", "adm-region-co");
     await setWorkspaceRegion(env, OPS, a.workspaceId, "us-east-1");
     const row = (await listWorkspaces(env)).find((w) => w.id === a.workspaceId);

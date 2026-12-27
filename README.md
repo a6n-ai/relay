@@ -1,6 +1,6 @@
 # Relay
 
-Sends email for other products and gives operators a console for workspaces, apps, campaigns, lists, templates, automations, messages and team.
+Sends email for other products and gives operators a console for workspaces, apps, campaigns, segments, templates, automations, messages and team.
 
 Consuming products talk to Relay with API keys or a Cloudflare service binding. They do not share Relay operator logins.
 
@@ -28,7 +28,7 @@ Sign in at <http://localhost:5173/sign-in> with `admin@example.com` and ask for 
 
 ### What needs AWS keys
 
-Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in `.dev.vars` for anything that talks to Amazon SES: adding, verifying or removing a sending domain, and sending mail (API, campaigns, automations). These reach the real AWS account. Sign-in, workspaces, apps, lists, templates and suppressions work without them. The seeded `example.com` domain stays unverified, so nothing can be sent from it.
+Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in `.dev.vars` for anything that talks to Amazon SES: adding, verifying or removing a sending domain, and sending mail (API, campaigns, automations). These reach the real AWS account. Sign-in, workspaces, apps, segments, templates and suppressions work without them. The seeded `example.com` domain stays unverified, so nothing can be sent from it.
 
 Checks: `pnpm typecheck` and `pnpm test`.
 
@@ -41,8 +41,10 @@ Add a webhook per app, in the console or with `POST /api/v1/webhooks` (`url`, `e
 | `mailbox.received` | A letter arrives in an inbox | the message |
 | `message.bounced` | Amazon SES reports a bounce, once per message | `messageId`, `from`, `to`, `subject`, `idempotencyKey`, `campaignId`, `bounceType`, `recipients`, `occurredAt` |
 | `message.complained` | A recipient marks the message as spam, once per message | the same fields; `bounceType` is null |
+| `whatsapp.received` | A customer writes to the app's WhatsApp number | `number`, `messageId`, `conversationId`, `customer`, `type`, `text`, `message` (Meta's own object), `occurredAt` |
+| `whatsapp.status` | A WhatsApp message is `sent`, `delivered`, `read`, `failed` or `unknown`, once per status | `number`, `messageId`, `conversationId`, `customer`, `idempotencyKey`, `status`, `error`, `occurredAt` |
 
-Each request body is `{"id","type","createdAt","data"}` and is signed with the webhook's secret. Personal mailboxes send no events.
+Each request body is `{"id","type","createdAt","data"}` and is signed with the webhook's secret. Personal mailboxes send no events. Webhooks can arrive out of order, so compare `occurredAt`.
 
 ## Holds and blocks
 

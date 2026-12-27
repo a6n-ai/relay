@@ -32,8 +32,8 @@ console.log(sent.messageId, sent.status);
 ## How it differs from HTTP
 
 - Methods return the value itself. There is no `{ "data": ... }` wrapper, and there are no status codes.
-- `listTemplates`, `listCampaigns` and `listMembers` return `{ rows, nextCursor }`. Pass `nextCursor` back as the `cursor` argument. `listLists` returns an array of every list, with no cursor.
-- A failure throws an `Error`. For an error the API describes, its message is the same fixed message as the HTTP error, such as `not found` or `list in use`. See [Errors](/docs/help/errors/).
+- `listTemplates`, `listCampaigns` and `listMembers` return `{ rows, nextCursor }`. Pass `nextCursor` back as the `cursor` argument. `listSegments` returns an array of every segment, with no cursor.
+- A failure throws an `Error`. For an error the API describes, its message is the same fixed message as the HTTP error, such as `not found` or `segment in use`. See [Errors](/docs/help/errors/).
 - A bad key throws `unauthorized`. A key over its limit throws `rate limited`.
 - A method that validates its input with a schema throws the validation error for a bad shape, not `invalid input`. The suppression and message lookup methods throw `invalid input`.
 - The input is validated with the same schemas as the HTTP request body, so the fields are the ones on the [API reference](/docs/api/) pages.
@@ -44,6 +44,7 @@ console.log(sent.messageId, sent.status);
 | --- | --- |
 | `send(apiKey, input)` | Same as [Send a message](/docs/api/messages/). Returns `{ messageId, status, duplicate }`. |
 | `sendTemplate(apiKey, input)` | Same as [Send a template](/docs/api/templates/). Returns `{ messageId, status, duplicate }`. |
+| `sendWhatsApp(apiKey, input)` | Same as sending a WhatsApp message over HTTP. `from` must be a number of your app. |
 | `getMessage(apiKey, id)` | Returns the message, or `null` when it does not exist for your app. |
 | `messagesByKeys(apiKey, keys)` | Looks up messages by idempotency key. `keys` is 1 to 100 strings. Returns one entry per match with `key`, `messageId`, `status`, `sentAt`, `deliveredAt`, `bouncedAt`, `complainedAt`, `opens`, `clicks` and `error`. |
 
@@ -58,18 +59,20 @@ console.log(sent.messageId, sent.status);
 | `deleteTemplate(apiKey, id)` | Delete a template. |
 | `templateOverrides(apiKey)` | Returns `event`, `locale`, `subject`, `intro` and `enabled` for each template of your app. |
 
-## Lists and members
+## Segments and members
 
 | Method | What it does |
 | --- | --- |
-| `listLists(apiKey)` | List every list of your app. |
-| `createList(apiKey, input)` | Create a list. |
-| `updateList(apiKey, id, patch)` | Change the fields in `patch`. |
-| `deleteList(apiKey, id)` | Delete a list. |
-| `listMembers(apiKey, listId, cursor?)` | List members, 50 per page. |
-| `addMember(apiKey, listId, input)` | Add one member. Returns `"added"` or `"existing"`. |
-| `removeMember(apiKey, listId, memberId)` | Remove one member. |
-| `importMembers(apiKey, listId, rows)` | Add up to 1,000 members. `rows` is the array itself, not `{ rows }`. Returns `{ added, existing, suppressed }`. |
+| `listSegments(apiKey)` | List every segment of your app. |
+| `getSegment(apiKey, id)` | Get one segment with its member counts. |
+| `createSegment(apiKey, input)` | Create a segment. |
+| `updateSegment(apiKey, id, patch)` | Change the fields in `patch`. |
+| `deleteSegment(apiKey, id)` | Delete a segment. |
+| `listMembers(apiKey, segmentId, cursor?, q?)` | List members, 50 per page. `q` finds them by email, phone or name. |
+| `addMember(apiKey, segmentId, input)` | Add one member. Returns `"added"` or `"existing"`. |
+| `removeMember(apiKey, segmentId, memberId)` | Remove one member. |
+| `importMembers(apiKey, segmentId, rows)` | Add up to 1,000 members. `rows` is the array itself, not `{ rows }`. Returns `{ added, existing, suppressed, conflicts }`. |
+| `replaceMembers(apiKey, segmentId, rows)` | Make the segment hold exactly these people, up to 10,000. Everyone else is removed from the segment. Returns the import counts plus `removed`. Use it for a group your app keeps. |
 
 ## Campaigns
 

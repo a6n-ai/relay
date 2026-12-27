@@ -4,7 +4,7 @@ import { requireActor } from "../src/console/actor";
 import { uniqueViolation } from "../src/auth/session";
 import { eq } from "drizzle-orm";
 import { addApp, appStanding, archiveApp, createKey, deleteApp, deleteKey, getApp, listApps, listKeys, renameApp, renameKey, restoreApp, revokeKey } from "../src/services/apps";
-import { createList } from "../src/services/lists";
+import { createSegment } from "../src/services/segments";
 import { createCampaign } from "../src/services/campaigns";
 import { createTemplate } from "../src/services/templates";
 import { addAddress, addDomain } from "../src/services/domains";
@@ -207,18 +207,18 @@ describe("console app pages", { timeout: 60_000 }, () => {
     const tab = (name: string) => page(`/settings?tab=${name}`);
     expect(await tab("general")).toContain("Allowed websites");
     expect(await tab("senders")).toContain("Default senders");
-    expect(await tab("audience")).toContain("App audience");
+    expect(await tab("audience")).toContain("Customer source");
     expect(await tab("general")).not.toContain("Default senders");
 
     const member = await addMember(workspaceId, "apps-split-member@example.com", "member");
     const read = await (await SELF.fetch(`${ORIGIN}/apps/${appId}/settings?tab=audience`, { headers: { cookie: member } })).text();
-    expect(read).toContain("App audience");
+    expect(read).toContain("Customer source");
     expect(read).not.toContain('data-slot="fieldset-footer-actions"');
 
     await archiveApp(env, actor, appId);
     expect(await tab("advanced")).toContain("Restore app");
     const archived = (await Promise.all(["general", "senders", "audience"].map(tab))).join("");
-    for (const text of ["Allowed websites", "Default senders", "App audience"]) expect(archived).toContain(text);
+    for (const text of ["Allowed websites", "Default senders", "Customer source"]) expect(archived).toContain(text);
     for (const label of ["Save app", "Add website", "Save senders", "Save audience", "Rotate secret", "Remove audience"]) expect(archived).not.toContain(`>${label}<`);
     expect((archived.match(/<input[^>]*>/g) ?? []).filter((tag) => !tag.includes("disabled"))).toEqual([]);
   });
@@ -340,7 +340,7 @@ describe("archive, restore and delete an app", { timeout: 60_000 }, () => {
     expect((await appStanding(env, actor, appId)).history).toMatchObject({ campaigns: 1 });
     await runInDurableObject(stub, (_i, state) => state.storage.sql.exec("DELETE FROM campaign"));
 
-    const list = await createList(env, actor, appId, { name: "L", consentSource: "express_optin" });
+    const list = await createSegment(env, actor, appId, { name: "L", consentSource: "express_optin" });
     await stub.addMember(workspaceId, list.id, { email: "m@x.test" });
     expect((await appStanding(env, actor, appId)).history).toMatchObject({ members: 1 });
     await expect(deleteApp(env, actor, appId)).rejects.toMatchObject({ message: "app has history" });
@@ -349,10 +349,10 @@ describe("archive, restore and delete an app", { timeout: 60_000 }, () => {
   it("deletes an app with a draft campaign, an empty list, a template and a webhook, leaving a clean slate and the sibling app intact", async () => {
     const { actor, workspaceId, appId } = await setup("life-draft@example.com", "Life Draft Co");
     const { id: otherId } = await addApp(env, actor, { name: "Other", slug: "other" });
-    const tables = ["campaign", "contact_list", "template", "automation", "webhook", "webhook_delivery", "audience_hook"];
+    const tables = ["campaign", "segment", "template", "automation", "webhook", "webhook_delivery", "audience_hook"];
     const seed = async (id: string, tag: string) => {
       await createCampaign(env, actor, id, { name: `Draft ${tag}` });
-      const list = await createList(env, actor, id, { name: `Empty ${tag}`, consentSource: "express_optin" });
+      const list = await createSegment(env, actor, id, { name: `Empty ${tag}`, consentSource: "express_optin" });
       const tpl = await createTemplate(env, actor, id, { name: `T ${tag}`, subject: "s", html: "<p>x</p>", text: "x" });
       await runInDurableObject(stubFor(workspaceId), (_i, state) => {
         const sql = state.storage.sql;
@@ -362,7 +362,7 @@ describe("archive, restore and delete an app", { timeout: 60_000 }, () => {
           `whd_${tag}`, `whk_${tag}`, id,
         );
         sql.exec(
-          "INSERT INTO automation (id, app_id, name, list_id, template_id, from_email, delay_hours, created_at, updated_at) VALUES (?, ?, 'A', ?, ?, 'a@b.test', 1, 1, 1)",
+          "INSERT INTO automation (id, app_id, name, segment_id, template_id, from_email, delay_hours, created_at, updated_at) VALUES (?, ?, 'A', ?, ?, 'a@b.test', 1, 1, 1)",
           `aut_${tag}`, id, list.id, tpl.id,
         );
         sql.exec("INSERT INTO automation_run (automation_id, email, due_at, created_at) VALUES (?, 'r@x.test', 1, 1)", `aut_${tag}`);
@@ -397,7 +397,7 @@ describe("archive, restore and delete an app", { timeout: 60_000 }, () => {
     await expect(getApp(env, actor, appId)).resolves.toMatchObject({ id: appId });
   });
 
-  it("refuses to delete an app with an address and lists it", async () => {
+  it("refuses to delete an app with an address and segments it", async () => {
     const { actor, workspaceId, appId } = await setup("life-addr@example.com", "Life Addr Co");
     await coreDb(env).insert(sendingDomain).values({ workspaceId, domain: "life-addr.test", sesRegion: "us-east-1", status: "verified" });
     await addAddress(env, actor, { appId, email: "hi@life-addr.test", kind: "sender" });
@@ -449,12 +449,12 @@ describe("archive, restore and delete an app", { timeout: 60_000 }, () => {
     await archiveApp(env, actor, appId);
     const refused = { status: 409, message: "app archived" };
     await expect(createCampaign(env, actor, appId, { name: "n" })).rejects.toMatchObject(refused);
-    await expect(createList(env, actor, appId, { name: "n", consentSource: "express_optin" })).rejects.toMatchObject(refused);
+    await expect(createSegment(env, actor, appId, { name: "n", consentSource: "express_optin" })).rejects.toMatchObject(refused);
     await expect(createTemplate(env, actor, appId, { name: "n", subject: "s", html: "x", text: "x" })).rejects.toMatchObject(refused);
     await expect(addAddress(env, actor, { appId, email: "a@life-ro.test", kind: "sender" })).rejects.toMatchObject(refused);
     await expect(createKey(env, actor, { appId, name: "n" })).rejects.toMatchObject(refused);
     expect(await coreDb(env).select().from(address).where(eq(address.appId, appId))).toEqual([]);
     await restoreApp(env, actor, appId);
-    await expect(createList(env, actor, appId, { name: "n", consentSource: "express_optin" })).resolves.toMatchObject({ name: "n" });
+    await expect(createSegment(env, actor, appId, { name: "n", consentSource: "express_optin" })).resolves.toMatchObject({ name: "n" });
   });
 });

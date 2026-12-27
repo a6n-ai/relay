@@ -4,6 +4,8 @@ import { handleInboundBatch } from "./inbound-consumer";
 import { handleSendBatch } from "./send-consumer";
 import { handleSesEventBatch } from "./ses-event-consumer";
 import { handleWebhookBatch } from "./webhook-consumer";
+import { handleWhatsAppEventBatch } from "./whatsapp-event-consumer";
+import { handleWhatsAppSendBatch } from "./whatsapp-send-consumer";
 
 // Queue name (wrangler.jsonc consumers) to its consumer. Each consumer types its own job payload (core/jobs.ts, core/ses-events.ts).
 const consumers = {
@@ -11,6 +13,10 @@ const consumers = {
   "relay-ses-events": handleSesEventBatch,
   "relay-inbound-mail": handleInboundBatch,
   "relay-webhooks": handleWebhookBatch,
+  "relay-whatsapp-send": handleWhatsAppSendBatch,
+  "relay-whatsapp-send-dlq": handleDeadLetterBatch,
+  "relay-whatsapp-events": handleWhatsAppEventBatch,
+  "relay-whatsapp-events-dlq": handleDeadLetterBatch,
   "relay-send-dlq": handleDeadLetterBatch,
   "relay-ses-events-dlq": handleDeadLetterBatch,
   "relay-inbound-mail-dlq": handleDeadLetterBatch,

@@ -75,11 +75,16 @@ describe("createItems", () => {
 });
 
 describe("sectionTabs", () => {
+  it("puts contacts and segments under Audience", () => {
+    for (const path of ["/audience", "/audience/con_1", "/segments/ctl_1"])
+      expect(sectionTabs(grantsFor(["owner"]), path, {}, pageOf)).toMatchObject({ id: "audience", title: "Audience", active: path.startsWith("/segments") ? "segments" : "contacts" });
+  });
+
   it("lists the Mail tabs", () => {
     expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)).toMatchObject({ id: "messages", title: "Mail", active: "sent" });
     const tabs = sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)?.tabs ?? [];
-    expect(tabs.map((t) => t.id)).toEqual(["inbox", "sent", "customers", "failures", "bounces", "suppressions", "campaigns"]);
-    expect(tabs.map((t) => t.label)).toEqual(["Inbox", "Sent", "Customers", "Failed", "Bounces", "Suppressed", "Campaigns"]);
+    expect(tabs.map((t) => t.id)).toEqual(["inbox", "sent", "failures", "bounces", "suppressions", "campaigns"]);
+    expect(tabs.map((t) => t.label)).toEqual(["Inbox", "Sent", "Failed", "Bounces", "Suppressed", "Campaigns"]);
     expect(tabs.filter((t) => t.divider).map((t) => t.id)).toEqual(["failures", "campaigns"]);
   });
 
@@ -110,7 +115,7 @@ describe("sectionTabs", () => {
     const webhooks = sectionTabs(grantsFor(["owner"]), "/apps/a1/webhooks", {}, pageOf);
     expect(webhooks).toMatchObject({ title: null, active: "webhooks" });
     expect(webhooks?.tabs.map((t) => t.label)).toEqual([
-      "Overview", "Topics", "Webhooks", "Settings", "Senders", "Audience", "Unsubscribe page", "Advanced",
+      "Overview", "Webhooks", "Settings", "Senders", "Customer source", "Unsubscribe page", "Advanced",
     ]);
     expect(sectionTabs(grantsFor(["owner"]), "/apps/a1/settings", {}, pageOf)).toMatchObject({ active: "general", back: "/apps" });
     expect(sectionTabs(grantsFor(["owner"]), "/apps/a1/settings", { tab: "senders" }, pageOf)).toMatchObject({ active: "senders" });

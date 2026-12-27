@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { coreDb } from "../db/core/client";
 import { address, sendingDomain, workspaceProfile } from "../db/core/schema";
 import { securityDb } from "../db/security/client";
@@ -63,4 +63,13 @@ export async function loadWorkspaceLimits(env: Env, workspaceId: string): Promis
     senders: Object.fromEntries(rows.map((r) => [r.email, { appId: r.appId, name: r.name, replyTo: r.replyTo, sesRegion: r.sesRegion, personal: r.kind === "personal" }])),
     fetchedAt: Date.now(),
   };
+}
+
+/** The workspace's personal mailboxes, or every other address. */
+export async function addressIds(env: Env, workspaceId: string, which: "personal" | "shared"): Promise<string[]> {
+  const rows = await coreDb(env)
+    .select({ id: address.id })
+    .from(address)
+    .where(and(eq(address.workspaceId, workspaceId), (which === "personal" ? eq : ne)(address.kind, "personal")));
+  return rows.map((a) => a.id);
 }

@@ -23,7 +23,7 @@ To raise a quota, contact [support](/docs/help/support/).
 - Up to 3 attachments per message, each up to 5 MB after decoding.
 - Subjects cannot contain line breaks.
 - Template `data` takes up to 10 keys, each value up to 200 characters.
-- A list import takes up to 1,000 rows per request.
+- A segment import takes up to 1,000 rows per request.
 - A CSV import in the console takes a file up to 2 MB.
 
 ## Suspended workspaces

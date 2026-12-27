@@ -22,6 +22,8 @@ Each webhook has an **Enabled** switch. Click a webhook to see its deliveries: w
 | Event | Label in the console | When |
 | --- | --- | --- |
 | `mailbox.received` | New letter received | Mail arrives at one of your receiving addresses. |
+| `whatsapp.received` | WhatsApp message received | A customer writes to your app's WhatsApp number. |
+| `whatsapp.status` | WhatsApp message status changed | A WhatsApp message becomes `sent`, `delivered`, `read`, `failed` or `unknown`. Sent once per status. |
 
 ## The request
 
@@ -62,3 +64,16 @@ Headers:
 | `x-relay-signature` | `sha256=` and the hex signature of the raw body. |
 
 Reply with any `2xx` status to confirm. Relay reads only the status. Relay does not follow redirects, and waits 10 seconds. Anything else counts as a failure and Relay [retries](/docs/webhooks/retries/).
+
+## WhatsApp events
+
+Both events have these fields in `data`:
+
+- `number`: your WhatsApp number.
+- `messageId` and `conversationId`: Relay's IDs.
+- `customer`: `phone`, `userId`, `username` and `name`. Any of them can be `null`, because WhatsApp can hide a customer's phone number.
+- `occurredAt`: Unix time in milliseconds. Webhooks can arrive out of order, so compare this value.
+
+`whatsapp.received` adds `type`, `text` (a preview of up to 200 characters) and `message`, the full message as Meta sent it.
+
+`whatsapp.status` adds `status`, `error` and the `idempotencyKey` you sent. `error` is `null` unless something went wrong.

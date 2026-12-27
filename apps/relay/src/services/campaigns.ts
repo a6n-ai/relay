@@ -12,7 +12,7 @@ import { hasDataToken } from "../shared/campaign-problems";
 import { RelayError } from "../shared/errors";
 import { DAY_MS } from "../shared/limits";
 import { unknownMergeFields } from "../shared/merge";
-import { type AudiencePreview, type CampaignStats, type CampaignView, type ListView } from "../shared/views";
+import { type AudiencePreview, type CampaignStats, type CampaignView, type SegmentView } from "../shared/views";
 import { startCampaignRun, stopRun, verifiedSenders } from "./campaign-run";
 import { replyToIsValid } from "./email-draft";
 import { refreshWorkspaceLimits } from "./limits";
@@ -60,7 +60,7 @@ export async function createCampaign(env: Env, p: Principal, appId: string, inpu
   return resultFor(env, p, campaign);
 }
 
-// Merge fields and the sender are checked here; the DO checks draft status and list ownership in its own transaction.
+// Merge fields and the sender are checked here; the DO checks draft status and segment ownership in its own transaction.
 export async function updateCampaign(env: Env, p: Principal, id: string, patch: CampaignPatch): Promise<CampaignResult> {
   const current = await getCampaign(env, p, id);
   if (patch.audienceQuery && patch.audienceQuery.length > 1000) throw new RelayError("invalid input");
@@ -69,8 +69,8 @@ export async function updateCampaign(env: Env, p: Principal, id: string, patch: 
   for (const body of [patch.subject, patch.html, patch.text]) {
     if (body !== undefined && unknownMergeFields(body, { data }).length > 0) throw new RelayError("unknown merge field");
   }
-  // A hook-to-lists switch keeps the saved bodies, so they are re-checked against the new audience.
-  if (patch.audienceKind === "lists" && current.audienceKind === "hook" && [current.html, current.text].some(hasDataToken)) {
+  // A hook-to-segments switch keeps the saved bodies, so they are re-checked against the new audience.
+  if (patch.audienceKind === "segments" && current.audienceKind === "hook" && [current.html, current.text].some(hasDataToken)) {
     throw new RelayError("campaign not ready", 409, "campaign not ready: data_fields_need_hook");
   }
   if (patch.fromEmail && !(await verifiedSenders(env, p.workspaceId, current.appId)).includes(patch.fromEmail)) {
@@ -91,7 +91,7 @@ export async function deleteCampaign(env: Env, p: Principal, id: string): Promis
 export async function previewAudience(env: Env, p: Principal, id: string): Promise<AudiencePreview | null> {
   const campaign = await getCampaign(env, p, id);
   if (campaign.audienceKind === "hook") return null;
-  return clientFor(env, p.workspaceId).previewAudience(p.workspaceId, campaign.appId, campaign.listIds, campaign.fromEmail, campaign.topicId);
+  return clientFor(env, p.workspaceId).previewAudience(p.workspaceId, campaign.appId, campaign.segmentIds, campaign.fromEmail, campaign.topicId);
 }
 
 /** The app's verified senders, its marketing default first: what a host's campaign screen offers as From. */
@@ -117,15 +117,15 @@ export async function campaignOptions(
   env: Env,
   p: Principal,
   appId: string,
-): Promise<{ senders: string[]; lists: ListView[]; topics: TopicView[]; postalAddress: string | null }> {
+): Promise<{ senders: string[]; segments: SegmentView[]; topics: TopicView[]; postalAddress: string | null }> {
   await ownApp(env, p, appId);
-  const [senders, lists, topics, profile] = await Promise.all([
+  const [senders, segments, topics, profile] = await Promise.all([
     verifiedSenders(env, p.workspaceId, appId),
-    clientFor(env, p.workspaceId).listLists(p.workspaceId, appId),
+    clientFor(env, p.workspaceId).listSegments(p.workspaceId, appId),
     clientFor(env, p.workspaceId).listTopics(p.workspaceId, appId),
     getWorkspaceProfile(env, p.workspaceId),
   ]);
-  return { senders, lists, topics, postalAddress: profile.physicalAddress ?? null };
+  return { senders, segments, topics, postalAddress: profile.physicalAddress ?? null };
 }
 
 // Settings write: the address reaches every campaign body, so the limits snapshot is refreshed at once.

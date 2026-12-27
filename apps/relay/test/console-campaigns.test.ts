@@ -102,11 +102,11 @@ describe("campaign lifecycle console", () => {
     const { owner, workspaceId } = await workspaceFor(email, name);
     const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
     const client = clientFor(env, workspaceId);
-    const list = await client.createList(workspaceId, appId, { name: "L", consentSource: "express_optin" });
+    const list = await client.createSegment(workspaceId, appId, { name: "L", consentSource: "express_optin" });
     await client.addMember(workspaceId, list.id, { email: "ann@x.com", firstName: "Ann" });
     const campaign = await createCampaign(env, owner, appId, { name: "Spring" });
     await seedVerifiedSender(workspaceId, appId);
-    await client.updateCampaign(workspaceId, campaign.id, { ...BODY, fromEmail: "relay@a6n.ai", listIds: [list.id] });
+    await client.updateCampaign(workspaceId, campaign.id, { ...BODY, fromEmail: "relay@a6n.ai", segmentIds: [list.id] });
     await setPostalAddress(env, owner, "1 Main St");
     return { owner, workspaceId, campaignId: campaign.id };
   }
@@ -220,15 +220,15 @@ describe("hook-audience campaigns console", () => {
     await expect(scheduleCampaign(env, owner, campaign.id, Date.now())).rejects.toThrow("audience_hook_missing");
   });
 
-  it("refuses a hook-to-lists switch while the saved bodies use {{data.*}}", async () => {
+  it("refuses a hook-to-segments switch while the saved bodies use {{data.*}}", async () => {
     const { owner } = await workspaceFor("cmp-switch@example.com", "Cmp Switch Co");
     const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
     const campaign = await createCampaign(env, owner, appId, { name: "Switched" });
     await updateCampaign(env, owner, campaign.id, { audienceKind: "hook", audienceQuery: "all", html: "<p>{{data.plan}}</p>", text: "{{data.plan}}" });
-    await expect(updateCampaign(env, owner, campaign.id, { audienceKind: "lists" })).rejects.toMatchObject({ status: 409 });
+    await expect(updateCampaign(env, owner, campaign.id, { audienceKind: "segments" })).rejects.toMatchObject({ status: 409 });
     expect(
       campaignProblems(
-        { fromEmail: "a@x.com", subject: "s", html: "{{data.plan}}", text: "x", listIds: ["l"], audienceKind: "lists", hookReady: false },
+        { fromEmail: "a@x.com", subject: "s", html: "{{data.plan}}", text: "x", segmentIds: ["l"], audienceKind: "segments", hookReady: false },
         "100 Main St",
       ),
     ).toContain("data_fields_need_hook");
@@ -252,7 +252,7 @@ describe("campaign pages", () => {
     const html = await page(campaign.id, cookie);
     expect(html).toContain("Review campaign");
     expect(html).toContain("Edit details");
-    expect(html).toContain("No list chosen");
+    expect(html).toContain("No segment chosen");
   });
 
   it("shows what a sent campaign contained", async () => {
@@ -269,7 +269,7 @@ describe("campaign pages", () => {
     expect(html).toContain(">50%<");
 
     const member = await addMember(workspaceId, "cmp-report-member@example.com", "member");
-    await clientFor(env, workspaceId).listLists(workspaceId, appId);
+    await clientFor(env, workspaceId).listSegments(workspaceId, appId);
     await runInDurableObject(clientFor(env, workspaceId), (_instance, state) => {
       state.storage.sql.exec("UPDATE campaign SET status = 'paused' WHERE id = ?", campaign.id);
     });

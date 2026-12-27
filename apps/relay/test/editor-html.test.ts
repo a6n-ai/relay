@@ -20,7 +20,7 @@ describe("canEditVisually", () => {
 });
 
 describe("htmlToPlain", () => {
-  it("keeps paragraphs, lists and where a link goes", () => {
+  it("keeps paragraphs, segments and where a link goes", () => {
     const html = '<p>Hello <strong>Sam</strong> &amp; co</p><ul><li>one</li><li>two</li></ul><p>Read <a href="https://a.co/x">the guide</a></p>';
     expect(htmlToPlain(html)).toBe("Hello Sam & co\n\n- one\n- two\n\nRead the guide (https://a.co/x)");
   });

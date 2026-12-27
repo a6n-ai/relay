@@ -5,13 +5,13 @@ description: The pieces of Relay - workspaces, apps, API keys, sender addresses,
 
 ## Workspace
 
-A workspace is your team's space in Relay. It holds your domains, apps, lists and team members. You join one by invite. Members have a role: owner, admin, member or billing.
+A workspace is your team's space in Relay. It holds your domains, apps, segments and team members. You join one by invite. Members have a role: owner, admin, member or billing.
 
 A workspace has a monthly send quota. See [Limits](/docs/sending/limits/).
 
 ## App
 
-An app is one product or environment that sends mail. It has its own API keys, default senders, lists, templates, campaigns and webhooks. Create apps under **Apps**.
+An app is one product or environment that sends mail. It has its own API keys, default senders, segments, templates, campaigns and webhooks. Create apps under **Apps**.
 
 ## API key
 
@@ -35,9 +35,9 @@ Every message has a stream: `transactional`, `tracked` or `marketing`. The strea
 
 A message is one email to one recipient. It moves through `queued`, `sent`, `failed` or `suppressed`. See [Messages](/docs/sending/messages/).
 
-## Lists, contacts and campaigns
+## Segments, contacts and campaigns
 
-A list holds contacts and records where their consent came from. A campaign sends one email to a list, or to an audience your app supplies. See [Lists](/docs/audiences/lists/) and [Campaigns](/docs/campaigns/campaigns/).
+A segment holds contacts and records where their consent came from. A campaign sends one email to a segment, or to an audience your app supplies. See [Segments](/docs/audiences/segments/) and [Campaigns](/docs/campaigns/campaigns/).
 
 ## Suppression
 

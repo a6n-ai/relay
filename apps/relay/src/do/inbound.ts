@@ -1,3 +1,4 @@
+import { ensureMailContact } from "./mail-people";
 import { and, eq, or, sql } from "drizzle-orm";
 import { ownedRaw, r2Keys } from "../core/r2-keys";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
@@ -256,6 +257,7 @@ export async function storeInbound(deps: InboundDeps, workspaceId: string, job: 
         .onConflictDoNothing()
         .returning({ id: schema.message.id })
         .all();
+      if (inserted.length > 0 && !job.personal) ensureMailContact(storage.sql, parsed.fromEmail, parsed.fromName, Date.now());
       if (inserted.length === 0) {
         const existing = db
           .select({ id: schema.message.id, rawKey: schema.message.rawKey, contentHash: schema.message.contentHash, threadId: schema.message.threadId })

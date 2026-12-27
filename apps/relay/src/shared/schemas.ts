@@ -3,6 +3,9 @@ import { EMAIL_MAX, ID_MAX, NAME_MAX, SUBJECT_MAX } from "./limits";
 import { STREAMS } from "./mail";
 
 export const emailSchema = z.string().trim().toLowerCase().max(EMAIL_MAX).email();
+export const phoneSchema = z.string().regex(/^\+[1-9]\d{6,14}$/, "phone must be in international format");
+// What a person types: "+65 8123-4567" is the number +6581234567.
+export const typedPhoneSchema = z.string().overwrite((s) => s.replace(/[\s().-]/g, "")).regex(/^\+[1-9]\d{6,14}$/, "phone must be in international format");
 export const idSchema = z.string().min(1).max(ID_MAX);
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 export const slugSchema = z.string().regex(SLUG_RE);
@@ -13,12 +16,19 @@ const subjectLineSchema = z.string().refine(noLineBreak, "subject must not conta
 // Authored subjects (templates, campaigns) are capped; a send's subject is not, since a rendered template subject can be longer.
 export const subjectSchema = subjectLineSchema.max(SUBJECT_MAX);
 
-export const memberInput = z.object({
-  email: emailSchema,
-  firstName: z.string().trim().max(NAME_MAX).optional(),
-  lastName: z.string().trim().max(NAME_MAX).optional(),
-  consentAt: z.number().int().positive().refine((at) => at <= Date.now(), "consentAt is in the future").optional(),
-});
+const pastDate = (name: string) => z.number().int().positive().refine((at) => at <= Date.now(), `${name} is in the future`);
+// Each channel has its own yes. consentAt is for email and starts as now when an email is given; a WhatsApp yes always has to be stated.
+export const memberInput = z
+  .object({
+    email: emailSchema.optional(),
+    phone: typedPhoneSchema.optional(),
+    firstName: z.string().trim().max(NAME_MAX).optional(),
+    lastName: z.string().trim().max(NAME_MAX).optional(),
+    consentAt: pastDate("consentAt").optional(),
+    whatsappConsentAt: pastDate("whatsappConsentAt").optional(),
+  })
+  .refine((m) => m.email !== undefined || m.phone !== undefined, "email or phone is required")
+  .refine((m) => m.whatsappConsentAt === undefined || m.phone !== undefined, "whatsappConsentAt needs a phone");
 
 export type MemberInput = z.output<typeof memberInput>;
 

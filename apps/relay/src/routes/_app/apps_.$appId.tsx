@@ -7,6 +7,7 @@ import { Badge } from "@foundry/ui/admin/badge";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { KeyRoundIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { ConnectSection } from "../../components/apps/connect-section";
 import { loadApp } from "../../components/apps/load-app";
 import { FormActions, FormBody, FormPanel } from "../../components/form/form-parts";
 import { RenameForm } from "../../components/form/rename-form";
@@ -37,6 +38,7 @@ const when = (at: number) => <CellWhen when={formatDate(at)} text={formatWhen(at
 
 function AppPage() {
   const data = Route.useLoaderData();
+  const { shell } = Route.useRouteContext();
   const router = useRouter();
   const canWrite = useCan({ tenant: ["write"] });
   const [keyOpen, setKeyOpen] = useState(false);
@@ -46,7 +48,7 @@ function AppPage() {
   if (!data) {
     return <PageDenied crumbs={[{ label: "Apps", to: "/apps" }, { label: "App" }]} />;
   }
-  const { app, keys, standing, mailboxes } = data;
+  const { app, keys, hook, standing, mailboxes } = data;
   const editable = canWrite && !app.archivedAt;
   const revoking = keys.find((k) => k.id === revokeId);
   const renaming = keys.find((k) => k.id === renameId);
@@ -115,6 +117,12 @@ function AppPage() {
             </Entity>
           ))}
         </EntitySection>
+        <ConnectSection
+          appId={app.id}
+          hook={hook}
+          lastRequest={keys.reduce<number | null>((last, k) => (k.lastRequest && k.lastRequest > (last ?? 0) ? k.lastRequest : last), null)}
+          sameAccount={shell.platformAdmin || hook?.kind === "binding"}
+        />
         <PersonalMailboxes mailboxes={mailboxes} title="Personal mailboxes" description="Members who were given a mailbox on this app. Rename, close or remove them here." />
       </FormPanel>
       <CreateDialog

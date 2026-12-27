@@ -11,9 +11,10 @@ import { coreDb } from "../db/core/client";
 import { address } from "../db/core/schema";
 import { getWorkspaceProfile } from "../core/workspace-profile";
 import { securityDb } from "../db/security/client";
-import { addressGrant, member, team, teamMember } from "../db/security/schema";
+import { addressGrant } from "../db/security/schema";
 import type { Env } from "../env";
 import { allows } from "../shared/permissions";
+import { granteesOf } from "./grantees";
 import type { Principal } from "./principal";
 import { codeOf, RelayError } from "../shared/errors";
 import { type MessageStatus } from "../shared/mail";
@@ -42,19 +43,11 @@ export async function messageAccess(env: Env, p: Principal): Promise<MessageAcce
   return { out, inbound: await grantedAddressIds(env, p) };
 }
 
-// Plain queries, no subquery: the member row, then the user's teams in this workspace, then the grants that name either.
+// Plain queries, no subquery: the user's member row and teams, then the grants that name either.
 export async function grantedAddressIds(env: Env, p: Principal): Promise<string[]> {
   if (!p.userId) return [];
   const db = securityDb(env);
-  const [self] = await db
-    .select({ id: member.id })
-    .from(member)
-    .where(and(eq(member.organizationId, p.workspaceId), eq(member.userId, p.userId)));
-  const teams = await db
-    .select({ id: teamMember.teamId })
-    .from(teamMember)
-    .innerJoin(team, eq(team.id, teamMember.teamId))
-    .where(and(eq(teamMember.userId, p.userId), eq(team.organizationId, p.workspaceId)));
+  const { memberId, teamIds } = await granteesOf(env, p);
   const own = p.userId
     ? await coreDb(env)
         .select({ id: address.id })
@@ -62,10 +55,10 @@ export async function grantedAddressIds(env: Env, p: Principal): Promise<string[
         .where(and(eq(address.workspaceId, p.workspaceId), eq(address.kind, "personal"), eq(address.ownerUserId, p.userId)))
     : [];
   // Without a grantee, the workspace filter alone would match every grant in it.
-  if (!self && teams.length === 0) return own.map((a) => a.id);
+  if (!memberId && teamIds.length === 0) return own.map((a) => a.id);
   const grantee = or(
-    self ? eq(addressGrant.memberId, self.id) : undefined,
-    teams.length > 0 ? inArray(addressGrant.teamId, teams.map((t) => t.id)) : undefined,
+    memberId ? eq(addressGrant.memberId, memberId) : undefined,
+    teamIds.length > 0 ? inArray(addressGrant.teamId, teamIds) : undefined,
   );
   const rows = await db
     .select({ addressId: addressGrant.addressId })

@@ -1,19 +1,19 @@
-import type { Campaign, ListSummary } from "@relay/sdk";
+import type { Campaign, SegmentSummary } from "@relay/sdk";
 import { formatWhen } from "./format";
 
-function audience(c: Campaign, lists?: ListSummary[]): string {
+function audience(c: Campaign, segments?: SegmentSummary[]): string {
   if (c.audienceKind === "hook") return c.audienceQuery ? `Rule: ${c.audienceQuery}` : "Rule";
-  const names = c.listIds.map((id) => lists?.find((l) => l.id === id)?.name);
+  const names = c.segmentIds.map((id) => segments?.find((l) => l.id === id)?.name);
   if (names.length > 0 && names.every((n): n is string => Boolean(n))) return names.join(", ");
-  return `${c.listIds.length} ${c.listIds.length === 1 ? "list" : "lists"}`;
+  return `${c.segmentIds.length} ${c.segmentIds.length === 1 ? "segment" : "segments"}`;
 }
 
 /** What the campaign is: who it is from, what it says, who gets it and when. Run times appear once it has run. */
-export function CampaignSummary({ campaign: c, lists }: { campaign: Campaign; lists?: ListSummary[] }) {
+export function CampaignSummary({ campaign: c, segments }: { campaign: Campaign; segments?: SegmentSummary[] }) {
   const rows: [string, string][] = [
     ["From", c.fromEmail ?? "Not set"],
     ["Subject", c.subject || "Not set"],
-    ["Audience", audience(c, lists)],
+    ["Audience", audience(c, segments)],
     ["Send time", c.scheduledAt ? formatWhen(c.scheduledAt) : "Not scheduled"],
   ];
   if (c.startedAt) rows.push(["Started", formatWhen(c.startedAt)]);

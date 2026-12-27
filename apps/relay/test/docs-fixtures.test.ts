@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ZodType } from "zod";
-import { campaignCreateInput, campaignPatch, listInput, membersImportInput, listPatch, sessionCreateInput, templateInput, templatePatch } from "../src/services/schemas";
+import { campaignCreateInput, campaignPatch, segmentInput, membersImportInput, membersReplaceInput, segmentPatch, sessionCreateInput, templateInput, templatePatch } from "../src/services/schemas";
 import { automationInput, automationPatch } from "../src/console/schemas";
 import { accessRequestInput } from "../src/services/access-requests";
 import { addBody } from "../src/routes/api/v1/suppressions";
@@ -8,6 +8,7 @@ import { hookInputSchema } from "../src/core/audience-hook";
 import { memberInput } from "../src/shared/schemas";
 import { sendBody, templateSendSchema } from "../src/shared/schemas";
 import { webhookInputSchema, webhookPatchSchema } from "../src/core/webhooks";
+import { whatsappSendSchema } from "../src/services/whatsapp-messages";
 import { scheduleBody } from "../src/routes/api/v1/campaigns.$id.$action";
 
 type Endpoint = { route: string; title: string; method: string; path: string; schema?: string; body?: unknown };
@@ -18,10 +19,11 @@ const SCHEMAS: Record<string, { route: string; schema: ZodType }> = {
   sendTemplate: { route: "templates.send.ts", schema: templateSendSchema },
   templateCreate: { route: "templates.ts", schema: templateInput },
   templatePatch: { route: "templates.$id.ts", schema: templatePatch },
-  listCreate: { route: "lists.ts", schema: listInput },
-  listPatch: { route: "lists.$id.ts", schema: listPatch },
-  member: { route: "lists.$id.members.ts", schema: memberInput },
-  membersImport: { route: "lists.$id.import.ts", schema: membersImportInput },
+  segmentCreate: { route: "segments.ts", schema: segmentInput },
+  segmentPatch: { route: "segments.$id.ts", schema: segmentPatch },
+  member: { route: "segments.$id.members.ts", schema: memberInput },
+  membersReplace: { route: "segments.$id.members.ts", schema: membersReplaceInput },
+  membersImport: { route: "segments.$id.import.ts", schema: membersImportInput },
   campaignCreate: { route: "campaigns.ts", schema: campaignCreateInput },
   campaignPatch: { route: "campaigns.$id.ts", schema: campaignPatch },
   campaignSchedule: { route: "campaigns.$id.$action.ts", schema: scheduleBody },
@@ -33,6 +35,7 @@ const SCHEMAS: Record<string, { route: string; schema: ZodType }> = {
   automationPatch: { route: "automations.$id.ts", schema: automationPatch },
   audienceHook: { route: "audience-hook.ts", schema: hookInputSchema },
   accessRequest: { route: "access-requests.ts", schema: accessRequestInput },
+  whatsappSend: { route: "whatsapp.messages.ts", schema: whatsappSendSchema },
 };
 
 const files = import.meta.glob<Endpoint[]>("../../relay-docs/src/fixtures/*.json", { eager: true, import: "default" });

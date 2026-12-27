@@ -39,13 +39,13 @@ export const inviteInput = z.preprocess(
 export const postalAddress = z.string().trim().min(1).max(300);
 export const automationInput = z.object({
   name,
-  listId: id,
+  segmentId: id,
   templateId: id,
   fromEmail: emailSchema,
   topicId: id.nullable().optional(),
   delayHours: z.number().int().min(0).max(AUTOMATION_DELAY_MAX),
 });
-export const automationPatch = automationInput.omit({ listId: true }).partial();
+export const automationPatch = automationInput.omit({ segmentId: true }).partial();
 export const topicInput = z.object({
   name,
   description: z.string().trim().max(TOPIC_DESCRIPTION_MAX),

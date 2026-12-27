@@ -16,8 +16,8 @@ export type CampaignView = {
   subject: string;
   html: string;
   text: string;
-  listIds: string[];
-  audienceKind: "lists" | "hook";
+  segmentIds: string[];
+  audienceKind: "segments" | "hook";
   audienceQuery: string | null;
   topicId: string | null;
   section: string | null;
@@ -52,24 +52,64 @@ export type ConsentSource = "purchase" | "express_optin" | "event_signup" | "imp
 
 type MemberState = "subscribed" | "suppressed";
 
-export type ListView = {
+export const CONTACT_STATUSES = ["subscribed", "unsubscribed", "suppressed"] as const;
+export type ContactStatus = (typeof CONTACT_STATUSES)[number];
+
+export type SegmentRef = { id: string; name: string; appId: string };
+
+export type ContactView = {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  section: string | null;
+  tags: string[];
+  segments: SegmentRef[];
+  /** Null when there is no email to send to, or the person is in no segment. */
+  status: ContactStatus | null;
+  createdAt: number;
+};
+
+export type ContactDetailView = ContactView & {
+  memberships: { memberId: string; segmentId: string; name: string; appId: string; consentSource: ConsentSource; consentAt: number | null; whatsappConsentAt: number | null }[];
+  /** Segments this person could join. */
+  otherSegments: SegmentRef[];
+  optedOut: string[];
+  topics: { name: string; appId: string; subscribed: boolean }[];
+  labels: { sections: string[]; tags: string[] };
+};
+
+export type ContactChatView = { id: string; numberId: string; phone: string; status: "open" | "solved"; lastMessageAt: number; preview: string };
+
+/** A contact with the mail and chats its reader can open. */
+export type ContactPageView = ContactDetailView & { mail: ContactMailView[]; chats: ContactChatView[] };
+
+export type SegmentView = {
   id: string;
   appId: string;
   name: string;
   consentSource: ConsentSource;
   consentNote: string | null;
   members: number;
+  /** Members who said yes to email, and to WhatsApp. */
+  emailMembers: number;
+  whatsappMembers: number;
   createdAt: number;
 };
 
 export type MemberView = {
   id: string;
-  email: string;
+  contactId: string;
+  email: string | null;
+  phone: string | null;
   firstName: string | null;
   lastName: string | null;
   source: "manual" | "import";
-  consentAt: number;
-  state: MemberState;
+  /** Null when the person was added by phone only: they never said yes to email. */
+  consentAt: number | null;
+  whatsappConsentAt: number | null;
+  state: MemberState | null;
   optedOut: string[];
   createdAt: number;
 };
@@ -93,7 +133,7 @@ export type AutomationView = {
   id: string;
   appId: string;
   name: string;
-  listId: string;
+  segmentId: string;
   templateId: string;
   fromEmail: string;
   topicId: string | null;
@@ -207,19 +247,7 @@ export type ThreadDetailView = {
   reply: ReplyView;
 };
 
-export type CustomerRowView = {
-  email: string;
-  name: string | null;
-  lastAt: number;
-  lastSubject: string | null;
-  lastDirection: "in" | "out";
-  messageCount: number;
-  campaignCount: number;
-  section: string | null;
-  tags: string[];
-};
-
-export type CustomerEntryView = {
+export type ContactMailView = {
   id: string;
   kind: "campaign" | "received" | "reply" | "app";
   appId: string;
@@ -233,4 +261,11 @@ export type CustomerEntryView = {
   campaignName: string | null;
   section: string | null;
   tags: string[];
+};
+
+export type AccessView = {
+  grants: { id: string; kind: "member" | "team"; targetId: string; label: string }[];
+  // People and teams that can be given access.
+  members: { id: string; label: string }[];
+  teams: { id: string; label: string }[];
 };
