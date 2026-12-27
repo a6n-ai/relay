@@ -2,7 +2,7 @@ import { type FormEvent, useState } from "react";
 import { addMemberFn } from "../../console/lists.fns";
 import type { ContactDetailView } from "../../shared/views";
 import { ChoiceField } from "../form/choice-field";
-import { FormActions, FormBody, FormError } from "../form/form-parts";
+import { FormActions, FormBody } from "../form/form-parts";
 import { useSubmit } from "../lib/use-submit";
 import { AgreedField } from "./agreed-field";
 
@@ -10,7 +10,7 @@ export function AddToListForm({ contact, appLabel, done }: { contact: ContactDet
   const [listId, setListId] = useState(contact.otherLists.length === 1 ? contact.otherLists[0].id : "");
   const [email, setEmail] = useState(contact.email !== null);
   const [whatsapp, setWhatsapp] = useState(false);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -41,7 +41,6 @@ export function AddToListForm({ contact, appLabel, done }: { contact: ContactDet
         {contact.email ? <AgreedField checked={email} onChange={setEmail} label="They agreed to email" /> : null}
         {contact.phone ? <AgreedField checked={whatsapp} onChange={setWhatsapp} label="They agreed to WhatsApp messages" /> : null}
       </div>
-      <FormError message={error} />
       <FormActions
         cancel
         submitLabel="Add to list"

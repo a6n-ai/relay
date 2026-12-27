@@ -7,7 +7,7 @@ import X from "lucide-react/icons/x";
 import { type FormEvent, useState } from "react";
 import { ChoiceField } from "../../components/form/choice-field";
 import { Field } from "../../components/form/field";
-import { FormActions, FormError } from "../../components/form/form-parts";
+import { FormActions } from "../../components/form/form-parts";
 import { TextField } from "../../components/form/text-field";
 import { useCan } from "../../components/lib/use-can";
 import { useSubmit } from "../../components/lib/use-submit";
@@ -74,7 +74,7 @@ function NewTemplatePage() {
   const [minutes, setMinutes] = useState("10");
   const [packageName, setPackageName] = useState("");
   const [signatureHash, setSignatureHash] = useState("");
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
 
   if (!canManage || !page) return <PageDenied crumbs={crumbs} />;
   if (accounts.length === 0) return <PageDenied crumbs={crumbs} reason="not-found" label="WhatsApp number" />;
@@ -152,7 +152,6 @@ function NewTemplatePage() {
       onSubmit={submit}
       actions={
         <>
-          <FormError message={error} />
           <FormActions
             onCancel={() => void navigate({ to: "/whatsapp/templates" })}
             submitLabel="Create template"

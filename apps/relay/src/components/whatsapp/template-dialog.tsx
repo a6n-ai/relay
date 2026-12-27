@@ -5,7 +5,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { fetchWhatsAppTemplates, replyWhatsAppFn } from "../../console/whatsapp.fns";
 import { badTemplateValue, fillText, languageName, templateNote, templateParts } from "../../shared/whatsapp-template";
 import { ChoiceField } from "../form/choice-field";
-import { FormActions, FormBody, FormError } from "../form/form-parts";
+import { FormActions, FormBody } from "../form/form-parts";
 import { TextField } from "../form/text-field";
 import { Hint } from "../form/text";
 import { useSubmit } from "../lib/use-submit";
@@ -89,7 +89,7 @@ function TemplateValuesForm({ template, conversationId, onOpenChange, onSent }: 
   // One per button that needs a value, in the order of the buttons.
   const asking = parts.buttons.filter((b) => b.needs);
   const [buttons, setButtons] = useState<string[]>(asking.map(() => ""));
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   // One key for this message: a second click, or a retry after a dropped connection, goes out once.
   const key = useRef(crypto.randomUUID());
   const set = (list: string[], i: number, value: string) => list.map((v, at) => (at === i ? value : v));
@@ -158,7 +158,6 @@ function TemplateValuesForm({ template, conversationId, onOpenChange, onSent }: 
           buttons: parts.buttons.map((b) => b.text),
         }}
       />
-      <FormError message={error} />
       <FormActions cancel submitLabel="Send template" pending={pending} pendingLabel="Sending…" disabled={missing} disabledReason={mediaHeader && !file ? "Choose a file first." : "Fill in every value first."} />
     </FormBody>
   );

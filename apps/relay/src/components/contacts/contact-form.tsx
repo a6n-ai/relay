@@ -1,3 +1,4 @@
+import { showError } from "@foundry/ui/toast";
 import { type FormEvent, useId, useState } from "react";
 import { createContactFn, updateContactDetailsFn } from "../../console/contacts.fns";
 import { LABEL_MAX, NAME_MAX } from "../../shared/limits";
@@ -5,7 +6,7 @@ import { emailSchema, typedPhoneSchema } from "../../shared/schemas";
 import type { ContactDetailView } from "../../shared/views";
 import { splitTags } from "../campaigns/edit-labels-dialog";
 import { FixedField } from "../form/fixed-field";
-import { FormActions, FormBody, FormError } from "../form/form-parts";
+import { FormActions, FormBody } from "../form/form-parts";
 import { TextField } from "../form/text-field";
 import { useSubmit } from "../lib/use-submit";
 
@@ -25,7 +26,7 @@ export function ContactForm({ contact, sections, done }: { contact?: ContactDeta
   const [tags, setTags] = useState(contact?.tags.join(", ") ?? "");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const sectionsId = useId();
   const reachable = Boolean(email.trim() || phone.trim());
 
@@ -35,7 +36,10 @@ export function ContactForm({ contact, sections, done }: { contact?: ContactDeta
     const badPhone = phone.trim() !== "" && !typedPhoneSchema.safeParse(phone).success;
     setEmailError(badEmail ? "Enter a valid email address." : null);
     setPhoneError(badPhone ? PHONE_ERROR : null);
-    if (badEmail || badPhone) return;
+    if (badEmail || badPhone) {
+      showError(badEmail ? "Enter a valid email address." : PHONE_ERROR);
+      return;
+    }
     const input = {
       email: email.trim() || null,
       phone: phone.trim() || null,
@@ -100,7 +104,6 @@ export function ContactForm({ contact, sections, done }: { contact?: ContactDeta
         ))}
       </datalist>
       <TextField id="contact-tags" label="Tags" hint="Separate tags with commas." value={tags} onChange={(e) => setTags(e.target.value)} />
-      <FormError message={error} />
       <FormActions
         cancel
         submitLabel={contact ? "Save contact" : "Add contact"}
