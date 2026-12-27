@@ -214,7 +214,9 @@ export function sectionTabs(
       active: appTabs[2] === "settings" ? String(search.tab ?? "general") : (appTabs[2] ?? "overview"),
     };
   }
-  const domainId = /^\/domains\/([^/]+)$/.exec(path)?.[1];
+  // Adding an address from a domain is still that domain's Addresses page.
+  const addingTo = path === "/domains/addresses/new" && typeof search.domainId === "string" ? search.domainId : undefined;
+  const domainId = addingTo ?? /^\/domains\/([^/]+)$/.exec(path)?.[1];
   if (domainId && domainId !== "new") {
     const page = (tab: string, label: string, icon: LucideIcon): SectionTab => ({ id: tab, label, icon, to: "/domains/$domainId", params: { domainId }, search: { tab } });
     return {
@@ -226,7 +228,7 @@ export function sectionTabs(
         page("addresses", "Addresses", AtSign),
         ...(platformAdmin ? [page("settings", "Settings", Settings)] : []),
       ],
-      active: String(search.tab ?? "records"),
+      active: addingTo ? "addresses" : String(search.tab ?? "records"),
     };
   }
   const items = NAV.flatMap((g) => g.items);

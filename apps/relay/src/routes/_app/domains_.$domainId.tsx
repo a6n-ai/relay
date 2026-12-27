@@ -8,9 +8,10 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { AddressList } from "../../components/domains/address-list";
+import { BounceAddressForm } from "../../components/domains/bounce-address-form";
 import { RecordsTable } from "../../components/domains/dns-records";
 import { DomainSettings } from "../../components/domains/domain-settings";
-import { DomainSteps } from "../../components/domains/domain-steps";
+import { SetupStep, SetupSteps } from "../../components/domains/setup-steps";
 import { FormPanel } from "../../components/form/form-parts";
 import { errorText } from "../../components/lib/error-text";
 import { formatWhen } from "../../components/lib/format-date";
@@ -99,7 +100,7 @@ function DomainPage() {
   const here: Crumb = { label: d.domain, to: "/domains/$domainId", params: { domainId } };
   if (tab === "addresses") {
     const add = canWrite ? (
-      <Button variant={addresses.length > 0 ? "default" : "outline"} render={<Link to="/domains/addresses/new" search={{ domain: d.domain }} />}>
+      <Button variant={addresses.length > 0 ? "default" : "outline"} render={<Link to="/domains/addresses/new" search={{ domainId }} />}>
         Add address
       </Button>
     ) : undefined;
@@ -133,6 +134,23 @@ function DomainPage() {
       </>
     );
   }
+  const facts = (
+    <DescriptionList columns={3}>
+      <Description title="Added" content={formatWhen(d.createdAt)} />
+      <Description title="DNS provider" content={d.host?.provider ?? "Not found"} />
+      <Description title="Sending region" content={d.sesRegion} />
+    </DescriptionList>
+  );
+  const tables = (
+    <>
+      <RecordSection title="DKIM" description="Signs your mail, so inboxes can tell it is really from you. Needed before you can send.">
+        <RecordsTable records={dkim} zone={d.host?.zone} label="DKIM" />
+      </RecordSection>
+      <RecordSection title="SPF" description="Lists Relay as allowed to send for this domain, and brings back mail that could not be delivered.">
+        <RecordsTable records={spf} zone={d.host?.zone} label="SPF" />
+      </RecordSection>
+    </>
+  );
   return (
     <>
       <PageHeader
@@ -152,26 +170,44 @@ function DomainPage() {
         }
       />
       <FormPanel className="max-w-none gap-10">
-        <DescriptionList columns={3}>
-          <Description title="Added" content={formatWhen(d.createdAt)} />
-          <Description title="DNS provider" content={d.host?.provider ?? "Not found"} />
-          <Description title="Sending region" content={d.sesRegion} />
-        </DescriptionList>
         {/* Once verified, the badge says it all. */}
-        {d.status === "verified" ? null : <DomainSteps domain={d} />}
-        {d.status !== "verified" ? (
-          <Note>Add these records at {provider}. You can send from {d.domain} once the DKIM records are verified.</Note>
-        ) : spfMissing ? (
-          <Note variant="warning">
-            Mail is going out, but SPF is not set up for this domain. Add the SPF records at {provider} so mailbox providers see {d.domain} as the sender.
-          </Note>
-        ) : null}
-        <RecordSection title="DKIM" description="Signs your mail, so inboxes can tell it is really from you. Needed before you can send.">
-          <RecordsTable records={dkim} zone={d.host?.zone} label="DKIM" />
-        </RecordSection>
-        <RecordSection title="SPF" description="Lists Relay as allowed to send for this domain, and brings back mail that could not be delivered.">
-          <RecordsTable records={spf} zone={d.host?.zone} label="SPF" />
-        </RecordSection>
+        {d.status === "verified" ? (
+          <>
+            {facts}
+            {spfMissing ? (
+              <Note variant="warning">
+                Mail is going out, but SPF is not set up for this domain. Add the SPF records at {provider} so mailbox providers see {d.domain} as the sender.
+              </Note>
+            ) : null}
+            {tables}
+          </>
+        ) : (
+          <SetupSteps>
+            <SetupStep state="done" title="Domain">
+              {facts}
+            </SetupStep>
+            <SetupStep
+              state={d.status === "failed" ? "failed" : "current"}
+              title="Add your DNS records"
+              description={
+                d.status === "failed"
+                  ? `The check failed. Compare these records with the ones at ${provider}.`
+                  : `Add these records at ${provider}. Relay keeps checking, which can take a few hours.`
+              }
+              action={
+                d.host?.provider === "Cloudflare" ? (
+                  <Button variant="outline" render={<a href={`https://dash.cloudflare.com/?to=/:account/${d.host.zone}/dns/records`} target="_blank" rel="noreferrer" />}>
+                    Open Cloudflare
+                  </Button>
+                ) : undefined
+              }
+            >
+              <div className="flex min-w-0 flex-col gap-10">{tables}</div>
+            </SetupStep>
+            <SetupStep state="next" title="Ready to send" description={`You can send from ${d.domain} once the DKIM records are verified.`} />
+          </SetupSteps>
+        )}
+        {canWrite ? <BounceAddressForm key={d.bounce?.domain ?? ""} domainId={domainId} domain={d.domain} bounce={d.bounce} suggested={spf[0]?.name} /> : null}
       </FormPanel>
     </>
   );

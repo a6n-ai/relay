@@ -12,6 +12,7 @@ import {
   listDomains,
   openDomain,
   removeAddress,
+  setBounceDomain,
   updateAddress,
 } from "../src/services/domains";
 import { memoryDns } from "../src/core/dns";
@@ -496,7 +497,7 @@ describe("the bounce domain", { timeout: 60_000 }, () => {
     memorySesIdentity.preset(REGION, name, identity);
     const { id } = await addDomain(env, actor, { domain: name });
     const spf = async () => (await domainRecords(env, actor, id)).filter((r) => r.purpose === "spf");
-    return { spf, check: () => checkDomain(env, actor, id), mailFrom: async () => (await memorySesIdentity.get(REGION, name))?.mailFrom };
+    return { spf, open: () => openDomain(env, actor, id), set: (label: string) => setBounceDomain(env, actor, id, label), check: () => checkDomain(env, actor, id), mailFrom: async () => (await memorySesIdentity.get(REGION, name))?.mailFrom };
   }
 
   it("is switched on only once its records are in DNS, and never holds sending back", async () => {
@@ -534,5 +535,46 @@ describe("the bounce domain", { timeout: 60_000 }, () => {
     publish("send.bounce-refused.test");
     vi.spyOn(memorySesIdentity, "setMailFrom").mockRejectedValueOnce(new Error("AccessDenied"));
     expect(await d.check()).toMatchObject({ status: "verified", bounces: "refused" });
+  });
+
+  it("can be named by hand, before its records exist and in place of another", async () => {
+    const d = await domainWith("bounce-pick.test", live);
+    expect((await d.open()).bounce).toBeNull();
+    await d.set(" Bounces ");
+    expect((await d.open()).bounce).toEqual({ domain: "bounces.bounce-pick.test", on: false });
+    expect((await d.spf()).map((r) => [r.name, r.status])).toEqual([
+      ["bounces.bounce-pick.test", "missing"],
+      ["bounces.bounce-pick.test", "missing"],
+    ]);
+    await d.set("mail");
+    expect(await d.mailFrom()).toMatchObject({ domain: "mail.bounce-pick.test" });
+    const set = vi.spyOn(memorySesIdentity, "setMailFrom");
+    await d.set("mail");
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("refuses a bad name, a name that sends its own mail, and says so when the provider refuses", async () => {
+    const d = await domainWith("bounce-bad.test", live);
+    for (const bad of ["", "a.b", "-x", "a b", "a@b"]) await expect(d.set(bad)).rejects.toThrow("invalid bounce name");
+    const own = await domainWith("bounce-own.test", live);
+    await coreDb(env).insert(sendingDomain).values({ workspaceId: "wsp_bounce_x", domain: "news.bounce-own.test", sesRegion: REGION, status: "verified" });
+    await expect(own.set("news")).rejects.toThrow("bounce name taken");
+    vi.spyOn(memorySesIdentity, "setMailFrom").mockRejectedValueOnce(new Error("AccessDenied"));
+    await expect(d.set("send")).rejects.toThrow("bounce refused");
+    expect(await d.mailFrom()).toBeNull();
+  });
+
+  it("can be named while adding the domain, which is still added when only the name is refused", async () => {
+    const a = await workspaceFor("bounce-add@example.com", "bounce-add");
+    const actor = await requireActor(env, headersFor(a.cookie), WRITE);
+    await expect(addDomain(env, actor, { domain: "bounce-add.test", bounceName: "a.b" })).rejects.toThrow("invalid bounce name");
+    expect(await listDomains(env, actor)).toHaveLength(0);
+
+    expect(await addDomain(env, actor, { domain: "bounce-add.test", bounceName: "news" })).not.toHaveProperty("bounceRefused");
+    expect((await memorySesIdentity.get(REGION, "bounce-add.test"))?.mailFrom?.domain).toBe("news.bounce-add.test");
+
+    vi.spyOn(memorySesIdentity, "setMailFrom").mockRejectedValueOnce(new Error("AccessDenied"));
+    expect(await addDomain(env, actor, { domain: "bounce-add2.test", bounceName: "news" })).toMatchObject({ bounceRefused: true });
+    expect(await listDomains(env, actor)).toHaveLength(2);
   });
 });

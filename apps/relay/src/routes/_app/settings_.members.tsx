@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
-import { PencilIcon, SendIcon, Users } from "lucide-react";
+import { MailPlusIcon, PencilIcon, SendIcon, Users } from "lucide-react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { PageDenied } from "../../components/page/page-denied";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
@@ -21,6 +21,7 @@ import { fetchRoles } from "../../console/roles.fns";
 import { canGrant } from "../../shared/permissions";
 import { InviteForm } from "../../components/settings/invite-form";
 import { SuspendedNotice } from "../../components/settings/suspended-notice";
+import { GiveMailboxForm } from "../../components/mailboxes/give-mailbox-form";
 import { type PersonalMailbox, usePersonalMailboxActions } from "../../components/mailboxes/personal-mailboxes";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
@@ -94,14 +95,18 @@ function MembersPage(): ReactNode {
   const [removing, setRemoving] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [changing, setChanging] = useState<string | null>(null);
+  const [giving, setGiving] = useState<string | null>(null);
   const confirm = (action: () => Promise<unknown>, success: string) => confirmAction(action, success, () => router.invalidate());
 
   if (people === null) {
     return <PageDenied />;
   }
   const boxes = canManageMail ? personal : [];
-  const byEmail = new Map(boxes.map((m) => [m.email.toLowerCase(), m]));
-  const memberEmails = new Set(people?.members.map((m) => m.email.toLowerCase()));
+  // Matched by owner: a mailbox given after joining differs from the email its owner signs in with.
+  const byOwner = new Map(boxes.map((m) => [m.ownerUserId, m]));
+  const memberUsers = new Set<string | null>(people?.members.map((m) => m.userId));
+  const apps = liveApps(shell.apps);
+  const canGive = canManageMail && !suspended && apps.length > 0 && domains.some((d) => d.status === "verified");
   const all: Row[] | undefined = people && [
     ...people.members.map((m) => ({
       key: `member:${m.id}`,
@@ -111,7 +116,7 @@ function MembersPage(): ReactNode {
       email: m.email,
       role: Object.keys(m.extras).length > 0 ? `${m.roleLabel} + extras` : m.roleLabel,
       status: "active" as const,
-      mailbox: byEmail.get(m.email.toLowerCase()) ?? null,
+      mailbox: byOwner.get(m.userId) ?? null,
     })),
     ...people.invites
       .filter((i) => i.status === "pending" || i.status === "expired")
@@ -126,13 +131,13 @@ function MembersPage(): ReactNode {
         mailbox: null,
       })),
     ...boxes
-      .filter((m) => !memberEmails.has(m.email.toLowerCase()))
+      .filter((m) => !memberUsers.has(m.ownerUserId))
       .map((m) => ({ key: `mailbox:${m.id}`, kind: "mailbox" as const, id: m.id, name: m.ownerName, email: m.email, role: "", status: "former" as const, mailbox: m })),
   ];
   const needle = q.trim().toLowerCase();
   const rows = all?.filter(
     (r) =>
-      (!needle || `${r.name} ${r.email}`.toLowerCase().includes(needle)) &&
+      (!needle || `${r.name} ${r.email} ${r.mailbox?.email ?? ""}`.toLowerCase().includes(needle)) &&
       (!search.status || r.status === search.status) &&
       (!search.mailbox || mailboxState(r.mailbox) === search.mailbox),
   );
@@ -148,6 +153,7 @@ function MembersPage(): ReactNode {
     const member = people?.members.find((m) => m.id === r.id);
     return [
       { label: "Edit access", icon: PencilIcon, hidden: !canManage || !member?.canEdit || (!ownerActor && member?.roles.includes("owner")), onSelect: () => setChanging(r.id) },
+      { label: "Give mailbox", icon: MailPlusIcon, hidden: !canGive || r.mailbox !== null, onSelect: () => setGiving(r.id) },
       ...box,
       { label: "Remove member", destructive: true, hidden: !canRemove || !member?.canEdit, onSelect: () => setRemoving(r.id) },
     ];
@@ -157,6 +163,7 @@ function MembersPage(): ReactNode {
   const quick = (r: Row) => (r.kind === "mailbox" ? undefined : menu(r).find((a) => !a.hidden && !a.destructive && a.onSelect && a.icon));
 
   const changingMember = people?.members.find((m) => m.id === changing);
+  const givingMember = people?.members.find((m) => m.id === giving);
   const removingMember = people?.members.find((m) => m.id === removing);
   const cancellingInvite = people?.invites.find((i) => i.id === cancelling);
   const filtered = needle || search.status || search.mailbox;
@@ -177,7 +184,7 @@ function MembersPage(): ReactNode {
       >
         {canInvite && !suspended ? (
           <CreateDialog trigger="Invite member" title="Invite member" open={open} onOpenChange={setOpen}>
-            {(done) => <InviteForm done={done} grants={grants} domains={domains} apps={liveApps(shell.apps)} customRoles={customRoles} />}
+            {(done) => <InviteForm done={done} grants={grants} domains={domains} apps={apps} customRoles={customRoles} />}
           </CreateDialog>
         ) : null}
       </Toolbar>
@@ -188,7 +195,7 @@ function MembersPage(): ReactNode {
           { header: "Role", secondary: true, cell: (r) => (r.role ? <Badge variant="outline">{r.role}</Badge> : "—") },
           { header: "Status", cell: (r) => (r.status === "former" ? <Badge variant="outline">Former member</Badge> : <StatusBadge status={r.status} />) },
           ...(canManageMail
-            ? [{ header: "Mailbox", secondary: true, cell: (r: Row) => (r.mailbox ? <Badge variant={r.mailbox.closed ? "neutral" : "success"}>{r.mailbox.closed ? "Closed" : "Open"}</Badge> : "—") }]
+            ? [{ header: "Mailbox", secondary: true, cell: (r: Row) => (!r.mailbox ? "—" : r.mailbox.closed ? <Badge variant="neutral">Closed</Badge> : r.mailbox.email) }]
             : []),
         ]}
         quick={(r) => {
@@ -208,6 +215,9 @@ function MembersPage(): ReactNode {
         }
       />
       {mailboxActions.dialogs}
+      <CreateDialog title={`Give ${givingMember?.name ?? "this member"} a mailbox`} open={giving !== null} onOpenChange={(o) => !o && setGiving(null)}>
+        {(done) => (givingMember ? <GiveMailboxForm key={givingMember.id} member={givingMember} domains={domains} appId={apps[0]?.id ?? ""} done={done} /> : null)}
+      </CreateDialog>
       {changingMember ? (
         <EditAccessDialog
           key={changingMember.id}

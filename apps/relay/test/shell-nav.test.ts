@@ -123,5 +123,9 @@ describe("sectionTabs", () => {
     expect(labels(true)).toEqual(["Records", "Addresses", "Settings"]);
     expect(sectionTabs(grantsFor(["owner"]), "/domains/dom_1", { tab: "addresses" }, pageOf)).toMatchObject({ back: "/domains", active: "addresses" });
     expect(sectionTabs(grantsFor(["owner"]), "/domains/new", {}, pageOf)).toBeNull();
+    const adding = sectionTabs(grantsFor(["owner"]), "/domains/addresses/new", { domainId: "dom_1" }, pageOf);
+    expect(adding).toMatchObject({ back: "/domains", active: "addresses" });
+    expect(adding?.tabs[0].params).toEqual({ domainId: "dom_1" });
+    expect(sectionTabs(grantsFor(["owner"]), "/domains/addresses/new", {}, pageOf)).toBeNull();
   });
 });

@@ -65,7 +65,7 @@ async function claimedByAnother(env: Env, workspaceId: string, domain: string): 
 // From the database only, for forms that just pick a domain: listDomains asks the mail provider about every one.
 export async function listDomainChoices(env: Env, p: Principal) {
   return coreDb(env)
-    .select({ domain: sendingDomain.domain, status: sendingDomain.status })
+    .select({ id: sendingDomain.id, domain: sendingDomain.domain, status: sendingDomain.status })
     .from(sendingDomain)
     .where(eq(sendingDomain.workspaceId, p.workspaceId))
     .orderBy(asc(sendingDomain.createdAt));
@@ -100,11 +100,14 @@ export async function openDomain(env: Env, p: Principal, id: string) {
   const identity = await sesRead.logAndAssumeUnknown(env, row.sesRegion, row.domain, id);
   const [records, host] = await Promise.all([recordsWithStatus(env, row, identity), dnsHost(env, row.domain)]);
   const { domain, sesRegion, status, protected: isProtected, releasable, createdAt, verifiedAt } = row;
-  return { id, domain, sesRegion, status, protected: isProtected, releasable, createdAt, verifiedAt, records, host };
+  const bounce = identity?.mailFrom ? { domain: identity.mailFrom.domain, on: identity.mailFrom.status === "SUCCESS" } : null;
+  return { id, domain, sesRegion, status, protected: isProtected, releasable, createdAt, verifiedAt, records, host, bounce };
 }
 
-export async function addDomain(env: Env, p: Principal, input: { domain: string; sesRegion?: string }): Promise<{ id: string }> {
+export async function addDomain(env: Env, p: Principal, input: { domain: string; sesRegion?: string; bounceName?: string }): Promise<{ id: string; bounceRefused?: boolean }> {
   const domain = normaliseDomain(input.domain);
+  // Checked before anything is made, so a bad name never leaves a half-added domain.
+  if (input.bounceName !== undefined) await bounceDomainOf(env, input.bounceName, domain);
   const profile = await getWorkspaceProfile(env, p.workspaceId);
   const sesRegion = input.sesRegion ?? profile.defaultSesRegion;
   if (!isSesRegion(sesRegion)) throw new RelayError("unknown region");
@@ -157,7 +160,15 @@ export async function addDomain(env: Env, p: Principal, input: { domain: string;
     await checkDomain(env, p, row.id);
   }
   await refreshWorkspaceLimits(env, p.workspaceId);
-  return row;
+  if (input.bounceName === undefined) return row;
+  try {
+    await setBounceDomain(env, p, row.id, input.bounceName);
+    return row;
+  } catch (err) {
+    // The domain is added and can send; only its bounce address is still to be set.
+    console.error("bounce domain not set while adding", row.id, describeError(err));
+    return { ...row, bounceRefused: true };
+  }
 }
 
 // Bounces move to the domain's own name only once its records are in DNS, and a bounce domain set up elsewhere is never replaced.
@@ -188,6 +199,34 @@ export async function checkDomain(env: Env, p: Principal, id: string): Promise<{
     .where(eq(sendingDomain.id, id));
   if (status !== row.status) await refreshWorkspaceLimits(env, p.workspaceId);
   return { status, dkimStatus, bounces: await turnOnBounces(env, row, identity) };
+}
+
+const BOUNCE_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+async function bounceDomainOf(env: Env, name: string, domain: string): Promise<string> {
+  const label = name.trim().toLowerCase();
+  if (!BOUNCE_LABEL.test(label)) throw new RelayError("invalid bounce name");
+  const bounceDomain = `${label}.${domain}`;
+  // The provider does not allow a bounce domain that mail is also sent from.
+  const [sender] = await coreDb(env).select({ id: sendingDomain.id }).from(sendingDomain).where(eq(sendingDomain.domain, bounceDomain));
+  if (sender) throw new RelayError("bounce name taken");
+  return bounceDomain;
+}
+
+// Chosen by a person, so it may replace the name in use. Mail falls back to the provider's bounce domain until the new name's records are found.
+export async function setBounceDomain(env: Env, p: Principal, id: string, name: string): Promise<void> {
+  const row = await ownDomain(env, p, id);
+  const bounceDomain = await bounceDomainOf(env, name, row.domain);
+  const identity = await sesRead.failClosed(env, row.sesRegion, row.domain);
+  if (!identity) throw new RelayError("bounce refused");
+  if (identity.mailFrom?.domain === bounceDomain && identity.mailFrom.status !== "FAILED") return;
+  try {
+    await sesIdentityApi(env).setMailFrom(row.sesRegion, row.domain, bounceDomain);
+  } catch (err) {
+    console.error("bounce domain refused", row.id, describeError(err));
+    throw new RelayError("bounce refused");
+  }
+  await audit(env, p, "domain.bounce", id, { bounceDomain });
 }
 
 export async function listAddresses(env: Env, p: Principal) {

@@ -189,13 +189,21 @@ Resources:
             Resource:
               - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/*"
               - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:identity/*"
+          # Always on, apart from self-serve: Relay sets the bounce domain when a domain is added or checked. It cannot
+          # create or delete an identity with this.
+          - Sid: SesIdentityBounceDomain
+            Effect: Allow
+            Action: ses:PutEmailIdentityMailFromAttributes
+            Resource:
+              - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/*"
+              - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:identity/*"
           # Customer self-serve domains: identity create/delete in both regions, and sends from them (the
           # configuration-set ARNs are authorized separately, so the sets stay restricted). Off by default.
           - !If
             - SelfServeIdentities
             - Sid: SesIdentityManage
               Effect: Allow
-              Action: [ses:CreateEmailIdentity, ses:DeleteEmailIdentity, ses:PutEmailIdentityMailFromAttributes]
+              Action: [ses:CreateEmailIdentity, ses:DeleteEmailIdentity]
               Resource:
                 - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/*"
                 - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:identity/*"
