@@ -42,6 +42,44 @@ describe("RelayRpc.campaignSenders", () => {
   });
 });
 
+describe("RelayRpc lists", () => {
+  it("keeps a group's list equal to what the app sends, and leaves the people themselves", async () => {
+    const { rpc, key1, key2, ws } = await seed("rpc-group");
+    const list = await rpc.createList(key1, { name: "Lapsed (customer group)", consentSource: "purchase" });
+    const first = [{ email: "ann@x.test", firstName: "Ann" }, { email: "bob@x.test" }, { phone: "+14165550101" }];
+    expect(await rpc.replaceMembers(key1, list.id, first)).toEqual({ added: 3, existing: 0, suppressed: 0, conflicts: 0, removed: 0 });
+    const next = [{ email: "Bob@x.test" }, { email: "cat@x.test" }, { phone: "+1 416 555 0101" }];
+    expect(await rpc.replaceMembers(key1, list.id, next)).toEqual({ added: 1, existing: 2, suppressed: 0, conflicts: 0, removed: 1 });
+    const { rows } = await rpc.listMembers(key1, list.id);
+    expect(rows.map((r) => r.email ?? r.phone).sort()).toEqual(["+14165550101", "bob@x.test", "cat@x.test"]);
+    expect(await runInDurableObject(clientFor(env, ws), (_, state) => state.storage.sql.exec("SELECT id FROM contact").toArray().length)).toBe(4);
+
+    // A wrong key changes nothing, and a bad row refuses the whole call before anyone is removed.
+    const refused = async (call: Promise<unknown>) => call.then(() => "ok", (e: Error) => e.message);
+    expect(await refused(rpc.replaceMembers(key2, list.id, []))).toBe("not found");
+    expect(await refused(rpc.replaceMembers(key1, list.id, [{ email: "nope" }]))).not.toBe("ok");
+    expect((await rpc.getList(key1, list.id)).members).toBe(3);
+    expect(await refused(rpc.getList(key2, list.id))).toBe("not found");
+    expect(await rpc.replaceMembers(key1, list.id, [])).toMatchObject({ removed: 3 });
+  });
+
+  it("finds members by email, phone or name, and reads a wildcard as text", async () => {
+    const { rpc, key1 } = await seed("rpc-search");
+    const list = await rpc.createList(key1, { name: "All", consentSource: "purchase" });
+    await rpc.importMembers(key1, list.id, [{ email: "ann@x.test", firstName: "Ann", lastName: "Lee" }, { email: "bob@x.test", phone: "+14165550102" }]);
+    const find = async (q: string) => (await rpc.listMembers(key1, list.id, undefined, q)).rows.map((r) => r.email);
+    expect([await find("ANN"), await find("ann le"), await find("+1 416 555"), await find("%"), await find("")]).toEqual([
+      ["ann@x.test"], ["ann@x.test"], ["bob@x.test"], [], expect.arrayContaining(["ann@x.test", "bob@x.test"]),
+    ]);
+  });
+
+  it("refuses a WhatsApp send from a number the app does not have", async () => {
+    const { rpc, key1 } = await seed("rpc-wa");
+    const send = rpc.sendWhatsApp(key1, { from: "+15550002222", to: "+14165550101", type: "text", text: { body: "Hi" } });
+    expect(await send.then(() => "ok", (e: Error) => e.message)).not.toBe("ok");
+  });
+});
+
 describe("RelayRpc scope", () => {
   it("shows a list only to the app that created it", async () => {
     const { rpc, key1, key2 } = await seed("rpc-lists");

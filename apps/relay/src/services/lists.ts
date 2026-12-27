@@ -51,10 +51,11 @@ export async function listMembers(
   p: Principal,
   listId: string,
   cursor?: string,
+  q?: string,
 ): Promise<{ rows: MemberView[]; nextCursor: string | null }> {
   await ownedList(env, p, listId);
   if (cursor !== undefined && !decodeCursor(cursor)) throw new RelayError("invalid cursor");
-  const page = await clientFor(env, p.workspaceId).listMembers(p.workspaceId, listId, cursor);
+  const page = await clientFor(env, p.workspaceId).listMembers(p.workspaceId, listId, cursor, q?.trim() || undefined);
   return { rows: page.rows, nextCursor: page.nextCursor };
 }
 
@@ -78,6 +79,16 @@ async function importRows<E extends Record<string, number>>(env: Env, p: Princip
   const counts = { ...result, ...extra };
   await audit(env, p, "list.import", listId, counts);
   return counts;
+}
+
+/** Makes the list hold exactly these people, for a group another app keeps, such as Tiffin Grab's customer groups. */
+export async function replaceMembers(env: Env, p: Principal, listId: string, rows: MemberInput[]) {
+  await ownedList(env, p, listId);
+  const { added, existing, suppressed, conflicts, removed } = await clientFor(env, p.workspaceId).replaceMembers(p.workspaceId, listId, rows);
+  const result = { added, existing, suppressed, conflicts, removed };
+  // Most syncs change nothing, and an audit row for each would bury the ones that did.
+  if (result.added || result.removed) await audit(env, p, "list.replace", listId, result);
+  return result;
 }
 
 export function importMembers(env: Env, p: Principal, listId: string, rows: MemberInput[]) {

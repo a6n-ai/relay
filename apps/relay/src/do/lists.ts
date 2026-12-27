@@ -1,5 +1,5 @@
 import { newId } from "../shared/ids";
-import { ensureContact } from "./contacts";
+import { contactSearch, ensureContact } from "./contacts";
 import { keysetBefore, keysetSlice, parseCursor } from "../core/cursor";
 import { type ConsentSource, type ListView, type MemberView } from "../shared/views";
 import type { MemberInput } from "../shared/schemas";
@@ -109,17 +109,20 @@ export function listMemberRows(
   listId: string,
   isSuppressed: (email: string) => boolean,
   cursor?: string,
+  q?: string,
 ): { rows: MemberView[]; nextCursor: string | null } | null {
   const after = parseCursor(cursor);
   if (sql.exec("SELECT id FROM contact_list WHERE id = ?", listId).toArray().length === 0) return null;
   const keyset = after ? keysetBefore(after, "m.created_at", "m.id") : null;
+  const search = q ? contactSearch(q) : null;
   const fetched = sql
     .exec<MemberRow>(
       `${MEMBERS}
-       WHERE m.list_id = ? ${keyset ? `AND ${keyset.sql}` : ""}
+       WHERE m.list_id = ? ${keyset ? `AND ${keyset.sql}` : ""} ${search ? `AND ${search.sql}` : ""}
        ORDER BY m.created_at DESC, m.id DESC LIMIT ?`,
       listId,
       ...(keyset?.bindings ?? []),
+      ...(search?.bindings ?? []),
       PAGE_SIZE + 1,
     )
     .toArray();
@@ -201,6 +204,20 @@ export function importMemberRow(
   const input = clean(raw);
   if (blocked(input, isSuppressed)) return "suppressed";
   return insertMember(sql, listId, appId, input, "import");
+}
+
+// Takes out everyone the caller did not name. A person counts as named by their email, or by phone when that is all the caller gave.
+export function removeOtherMembers(sql: SqlStorage, listId: string, keep: MemberInput[]): number {
+  const emails = keep.flatMap((m) => (m.email ? [m.email.trim().toLowerCase()] : []));
+  const phones = keep.flatMap((m) => (m.phone && !m.email ? [m.phone] : []));
+  return sql
+    .exec(
+      `DELETE FROM contact_list_member WHERE list_id = ? AND contact_id NOT IN (
+         SELECT id FROM contact WHERE email IN (SELECT value FROM json_each(?)) OR phone IN (SELECT value FROM json_each(?))
+       ) RETURNING id`,
+      listId, JSON.stringify(emails), JSON.stringify(phones),
+    )
+    .toArray().length;
 }
 
 export function removeMemberRow(sql: SqlStorage, listId: string, memberId: string): boolean {

@@ -40,6 +40,17 @@ export function ensureContact(sql: SqlStorage, who: { email?: string; phone?: st
   return c.id;
 }
 
+// Matches the email, phone or full name of `contact c`.
+export function contactSearch(q: string): { sql: string; bindings: string[] } {
+  const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  // Numbers are saved without spaces, so "+65 8123" has to find +6581234567. Text with a letter in it is never a number.
+  const digits = /^[\d\s().+-]+$/.test(q) ? q.replace(/[\s().-]/g, "") : "";
+  return {
+    sql: "(c.email LIKE ? ESCAPE '\\' OR (? <> '' AND instr(c.phone, ?) > 0) OR trim(COALESCE(c.first_name, '') || ' ' || COALESCE(c.last_name, '')) LIKE ? ESCAPE '\\')",
+    bindings: [like, digits, digits, like],
+  };
+}
+
 export type ContactQuery = { q?: string; listId?: string; status?: ContactStatus; section?: string; tag?: string; cursor?: string };
 
 // What email this person can get. No campaign reaches someone who joined no list by email, so they are not called subscribed.
@@ -76,10 +87,8 @@ export function listContactRows(
     add(keyset.sql, ...keyset.bindings);
   }
   if (q.q) {
-    const like = `%${q.q.replace(/[\\%_]/g, "\\$&")}%`;
-    // Numbers are saved without spaces, so "+65 8123" has to find +6581234567. Text with a letter in it is never a number.
-    const digits = /^[\d\s().+-]+$/.test(q.q) ? q.q.replace(/[\s().-]/g, "") : "";
-    add("(c.email LIKE ? ESCAPE '\\' OR (? <> '' AND instr(c.phone, ?) > 0) OR trim(COALESCE(c.first_name, '') || ' ' || COALESCE(c.last_name, '')) LIKE ? ESCAPE '\\')", like, digits, digits, like);
+    const search = contactSearch(q.q);
+    add(search.sql, ...search.bindings);
   }
   if (q.listId) add("EXISTS (SELECT 1 FROM contact_list_member m WHERE m.contact_id = c.id AND m.list_id = ?)", q.listId);
   if (q.status) add(`(${STATUS}) = ?`, q.status);

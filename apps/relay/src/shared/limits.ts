@@ -11,6 +11,9 @@ export const EMAIL_MAX = 254;
 export const URL_MAX = 2048;
 export const SUBJECT_MAX = 300;
 export const MEMBERS_IMPORT_MAX = 1000;
+/** A replace has to carry the whole list, so it takes more than an import does. */
+export const MEMBERS_REPLACE_MAX = 10_000;
+export const MEMBER_SEARCH_MAX = 100;
 export const CSV_IMPORT_MAX_BYTES = 2_000_000;
 export const BODY_MAX = 500_000;
 /** Gmail cuts off a message past this size. */

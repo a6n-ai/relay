@@ -25,10 +25,12 @@ import {
   addMember,
   createList,
   deleteList,
+  getList,
   importMembers,
   listLists,
   listMembers,
   removeMember,
+  replaceMembers,
   updateList,
 } from "../services/lists";
 import {
@@ -37,6 +39,7 @@ import {
   sendMessage,
   sendTemplateMessage,
 } from "../services/messages";
+import { sendWhatsAppMessage, whatsappSendSchema } from "../services/whatsapp-messages";
 import { memberInput, sendBody, templateSendSchema } from "../shared/schemas";
 import {
   createTemplate,
@@ -46,7 +49,7 @@ import {
   templateOverrides,
   updateTemplate,
 } from "../services/templates";
-import { campaignCreateInput, campaignPatch, listInput, listPatch, membersImportInput, templateInput, templatePatch } from "../services/schemas";
+import { campaignCreateInput, campaignPatch, listInput, listPatch, memberSearch, membersImportInput, membersReplaceInput, templateInput, templatePatch } from "../services/schemas";
 import type { Env } from "../env";
 import { RelayError, statusOf } from "../shared/errors";
 import { STREAMS } from "../shared/mail";
@@ -82,6 +85,10 @@ export class RelayRpc extends WorkerEntrypoint<Env> {
     return withPrincipal(this.env, apiKey, (p) => sendTemplateMessage(this.env, p, templateSendSchema.parse(input)));
   }
 
+  async sendWhatsApp(apiKey: string, input: unknown) {
+    return withPrincipal(this.env, apiKey, (p) => sendWhatsAppMessage(this.env, p, whatsappSendSchema.parse(input)));
+  }
+
   async getMessage(apiKey: string, id: string) {
     return withPrincipal(this.env, apiKey, (p) => getMessage(this.env, p, id));
   }
@@ -110,8 +117,12 @@ export class RelayRpc extends WorkerEntrypoint<Env> {
     return withPrincipal(this.env, apiKey, (p) => deleteList(this.env, p, id));
   }
 
-  async listMembers(apiKey: string, listId: string, cursor?: string) {
-    return withPrincipal(this.env, apiKey, (p) => listMembers(this.env, p, listId, cursor));
+  async getList(apiKey: string, id: string) {
+    return withPrincipal(this.env, apiKey, (p) => getList(this.env, p, id));
+  }
+
+  async listMembers(apiKey: string, listId: string, cursor?: string, q?: string) {
+    return withPrincipal(this.env, apiKey, (p) => listMembers(this.env, p, listId, cursor, memberSearch.parse(q)));
   }
 
   async addMember(apiKey: string, listId: string, input: unknown) {
@@ -120,6 +131,10 @@ export class RelayRpc extends WorkerEntrypoint<Env> {
 
   async removeMember(apiKey: string, listId: string, memberId: string) {
     return withPrincipal(this.env, apiKey, (p) => removeMember(this.env, p, listId, memberId));
+  }
+
+  async replaceMembers(apiKey: string, listId: string, rows: unknown) {
+    return withPrincipal(this.env, apiKey, (p) => replaceMembers(this.env, p, listId, membersReplaceInput.parse({ rows }).rows));
   }
 
   async importMembers(apiKey: string, listId: string, rows: unknown) {

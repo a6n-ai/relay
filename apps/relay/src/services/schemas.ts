@@ -2,7 +2,7 @@ import type { EditorContent } from "@foundry/editor/content";
 import { z } from "zod";
 import { decodeCursor } from "../core/cursor";
 import { RelayError } from "../shared/errors";
-import { AUDIENCE_QUERY_MAX, BODY_MAX, CONSENT_NOTE_MAX, EMAIL_MAX, LABEL_MAX, MEMBERS_IMPORT_MAX, NAME_MAX, TAGS_MAX, TEMPLATE_NAME_MAX } from "../shared/limits";
+import { AUDIENCE_QUERY_MAX, BODY_MAX, CONSENT_NOTE_MAX, EMAIL_MAX, LABEL_MAX, MEMBER_SEARCH_MAX, MEMBERS_IMPORT_MAX, MEMBERS_REPLACE_MAX, NAME_MAX, TAGS_MAX, TEMPLATE_NAME_MAX } from "../shared/limits";
 import { MESSAGE_STATUSES } from "../shared/mail";
 import { CAMPAIGN_STATUSES } from "../shared/views";
 import { emailSchema, idSchema, memberInput, subjectSchema, typedPhoneSchema } from "../shared/schemas";
@@ -66,6 +66,8 @@ export const campaignCreateInput = z.object({
   audienceKind: z.enum(["lists", "hook"]).optional(),
   audienceQuery: z.string().max(AUDIENCE_QUERY_MAX).nullable().optional(),
 });
+export const membersReplaceInput = z.object({ rows: z.array(memberInput).max(MEMBERS_REPLACE_MAX) });
+export const memberSearch = z.string().max(MEMBER_SEARCH_MAX).optional();
 export const membersImportInput = z.object({ rows: z.array(memberInput).max(MEMBERS_IMPORT_MAX) });
 
 // The HTTP list routes answer a bad cursor as invalid input; the services behind them (and so RPC) answer invalid cursor.

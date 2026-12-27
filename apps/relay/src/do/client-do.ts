@@ -59,7 +59,7 @@ import { appHistory, deleteAppData, type AppHistory } from "./app-history";
 import { describeError } from "../core/log";
 import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, listSentCampaignRows, previewAudienceRows, recipientQuery, consentParams, updateCampaignRow, type CampaignListFilter, type CampaignPatch, type CampaignSummary } from "./campaigns";
 import { CLIENT_MIGRATIONS, migrate } from "./migrations";
-import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, updateListRow, type ImportResult, type ListInput } from "./lists";
+import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, removeOtherMembers, updateListRow, type ImportResult, type ListInput } from "./lists";
 import { maskEmails } from "../core/mask-emails";
 import { savedReplyTo } from "./reply-to";
 import { createTemplateRow, deleteTemplateRow, getTemplateRow, listTemplateRows, templateOverrideRows, updateTemplateRow, type TemplateInput, type RenderedTemplate, type TemplateOverride } from "./templates";
@@ -791,9 +791,9 @@ export class ClientDO extends DurableObject<Env> {
     this.ctx.storage.transactionSync(() => deleteListRow(this.ctx.storage.sql, id));
   }
 
-  async listMembers(workspaceId: string, listId: string, cursor?: string): Promise<{ rows: MemberView[]; nextCursor: string | null }> {
+  async listMembers(workspaceId: string, listId: string, cursor?: string, q?: string): Promise<{ rows: MemberView[]; nextCursor: string | null }> {
     await this.ready(workspaceId);
-    return listMemberRows(this.ctx.storage.sql, listId, (email) => this.suppressed(email, "marketing"), cursor) ?? fail("not found");
+    return listMemberRows(this.ctx.storage.sql, listId, (email) => this.suppressed(email, "marketing"), cursor, q) ?? fail("not found");
   }
 
   async addMember(workspaceId: string, listId: string, input: MemberInput): Promise<"added" | "existing"> {
@@ -809,21 +809,35 @@ export class ClientDO extends DurableObject<Env> {
 
   async importMembers(workspaceId: string, listId: string, rows: MemberInput[]): Promise<ImportResult> {
     await this.ready(workspaceId);
+    const total: ImportResult = { added: 0, existing: 0, suppressed: 0, conflicts: 0 };
+    for (let start = 0; start < Math.max(rows.length, 1); start += IMPORT_CHUNK) {
+      this.ctx.storage.transactionSync(() => this.putMembers(listId, rows.slice(start, start + IMPORT_CHUNK), total));
+    }
+    if (total.added > 0) await this.scheduleAlarmAt(earliestDue(this.ctx.storage.sql));
+    return total;
+  }
+
+  // One transaction, so a campaign never sees a half-updated group.
+  async replaceMembers(workspaceId: string, listId: string, rows: MemberInput[]): Promise<ImportResult & { removed: number }> {
+    await this.ready(workspaceId);
+    const total: ImportResult = { added: 0, existing: 0, suppressed: 0, conflicts: 0 };
+    const removed = this.ctx.storage.transactionSync(() => {
+      this.putMembers(listId, rows, total);
+      return removeOtherMembers(this.ctx.storage.sql, listId, rows);
+    });
+    if (total.added > 0) await this.scheduleAlarmAt(earliestDue(this.ctx.storage.sql));
+    return { ...total, removed };
+  }
+
+  private putMembers(listId: string, rows: MemberInput[], total: ImportResult): void {
     const sql = this.ctx.storage.sql;
     const list = sql.exec<{ app_id: string }>("SELECT app_id FROM contact_list WHERE id = ?", listId).toArray()[0];
     if (!list) return fail("not found");
-    const total: ImportResult = { added: 0, existing: 0, suppressed: 0, conflicts: 0 };
-    for (let start = 0; start < rows.length; start += IMPORT_CHUNK) {
-      this.ctx.storage.transactionSync(() => {
-        for (const row of rows.slice(start, start + IMPORT_CHUNK)) {
-          const outcome = importMemberRow(sql, listId, list.app_id, row, (email) => this.suppressed(email, "marketing"));
-          if (outcome === "added" && row.email) enrolAutomations(sql, listId, row.email.trim().toLowerCase(), Date.now());
-          total[outcome] += 1;
-        }
-      });
+    for (const row of rows) {
+      const outcome = importMemberRow(sql, listId, list.app_id, row, (email) => this.suppressed(email, "marketing"));
+      if (outcome === "added" && row.email) enrolAutomations(sql, listId, row.email.trim().toLowerCase(), Date.now());
+      total[outcome] += 1;
     }
-    if (total.added > 0) await this.scheduleAlarmAt(earliestDue(sql));
-    return total;
   }
 
   async removeMember(workspaceId: string, listId: string, memberId: string): Promise<void> {

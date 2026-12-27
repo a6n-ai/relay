@@ -44,6 +44,7 @@ console.log(sent.messageId, sent.status);
 | --- | --- |
 | `send(apiKey, input)` | Same as [Send a message](/docs/api/messages/). Returns `{ messageId, status, duplicate }`. |
 | `sendTemplate(apiKey, input)` | Same as [Send a template](/docs/api/templates/). Returns `{ messageId, status, duplicate }`. |
+| `sendWhatsApp(apiKey, input)` | Same as sending a WhatsApp message over HTTP. `from` must be a number of your app. |
 | `getMessage(apiKey, id)` | Returns the message, or `null` when it does not exist for your app. |
 | `messagesByKeys(apiKey, keys)` | Looks up messages by idempotency key. `keys` is 1 to 100 strings. Returns one entry per match with `key`, `messageId`, `status`, `sentAt`, `deliveredAt`, `bouncedAt`, `complainedAt`, `opens`, `clicks` and `error`. |
 
@@ -63,13 +64,15 @@ console.log(sent.messageId, sent.status);
 | Method | What it does |
 | --- | --- |
 | `listLists(apiKey)` | List every list of your app. |
+| `getList(apiKey, id)` | Get one list with its member counts. |
 | `createList(apiKey, input)` | Create a list. |
 | `updateList(apiKey, id, patch)` | Change the fields in `patch`. |
 | `deleteList(apiKey, id)` | Delete a list. |
-| `listMembers(apiKey, listId, cursor?)` | List members, 50 per page. |
+| `listMembers(apiKey, listId, cursor?, q?)` | List members, 50 per page. `q` finds them by email, phone or name. |
 | `addMember(apiKey, listId, input)` | Add one member. Returns `"added"` or `"existing"`. |
 | `removeMember(apiKey, listId, memberId)` | Remove one member. |
-| `importMembers(apiKey, listId, rows)` | Add up to 1,000 members. `rows` is the array itself, not `{ rows }`. Returns `{ added, existing, suppressed }`. |
+| `importMembers(apiKey, listId, rows)` | Add up to 1,000 members. `rows` is the array itself, not `{ rows }`. Returns `{ added, existing, suppressed, conflicts }`. |
+| `replaceMembers(apiKey, listId, rows)` | Make the list hold exactly these people, up to 10,000. Everyone else is removed from the list. Returns the import counts plus `removed`. Use it for a group your app keeps. |
 
 ## Campaigns
 
