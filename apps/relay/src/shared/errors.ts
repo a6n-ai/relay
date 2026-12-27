@@ -25,8 +25,6 @@ export const ERRORS = {
   "invalid key name": { status: 400, copy: "Key names can be up to 32 characters." },
   "invalid address": { status: 400, copy: "Enter a valid email address." },
   "invalid quota": { status: 400, copy: "Quota must be a whole number, 0 or more." },
-  "tenant not ready": { status: 409, copy: "A test email did not go through, so nothing was changed. Try again in a minute." },
-  "no verified domain": { status: 409, copy: "This workspace has no verified domain yet." },
   "unknown region": { status: 400, copy: "That sending region is not available." },
   "address must use one of your domains": { status: 400, copy: "Add the domain first, then create addresses on it." },
   "address already exists": { status: 409, copy: "That address is already set up." },

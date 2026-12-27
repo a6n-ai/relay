@@ -111,10 +111,10 @@ export function sesClient(region: string, env: Env, fetchImpl?: typeof fetch): A
 }
 
 // SES refuses the whole send when the domain or the configuration set is not linked to the tenant. Nothing went out.
-export const isTenantUnlinked = (err: unknown): boolean => err instanceof AwsError && /tenant not associated/i.test(err.message);
+const isTenantUnlinked = (err: unknown): boolean => err instanceof AwsError && /tenant not associated/i.test(err.message);
 
 // One send exactly as asked, with no fallback.
-export function strictSesTransport(env: Env, fetchImpl?: typeof fetch): SesTransport {
+function strictSesTransport(env: Env, fetchImpl?: typeof fetch): SesTransport {
   if (env.SES_TRANSPORT === "memory") return memorySesTransport;
   return {
     async send(req) {
