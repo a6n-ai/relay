@@ -43,6 +43,7 @@ import type { InboundJob } from "../core/jobs";
 import { newId } from "../shared/ids";
 import { readReplyContext, type ReplyContext, attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, markThreadUnreadRow, unreadCounts, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
 import { backfillThreads } from "./threads";
+import { contactDetailRow, type ContactInput, type ContactQuery, createContactRow, listContactRows, updateContactRow } from "./contacts";
 import { customerTimelineRows, listCustomerRows, setCustomerLabelRow } from "./customers";
 import type { CustomerEntryView, CustomerRowView } from "../shared/views";
 import { rebuildThreadSummaries, refreshThreadSummary } from "./thread-summary";
@@ -92,7 +93,7 @@ import type { MessageView, ReplyExtra, SendResult } from "./types";
 import type { AudiencePage, HookCall } from "../core/audience-protocol";
 import { createAutomationRow, deleteAutomationRow, earliestDue, enrolAutomations, listAutomationRows, nextAutomationAlarm, runDueAutomationRows, setAutomationEnabledRow, updateAutomationRow, type AutomationInput, type AutomationPatch } from "./automations";
 import { RelayError, codeOf, fail } from "../shared/errors";
-import { type DeliveryView, type CampaignStats, type AudiencePreview, type CampaignView, type ListView, type MemberView, type TemplateView, type AutomationView, type BlockSummary, type BlockImportRow } from "../shared/views";
+import { type DeliveryView, type CampaignStats, type AudiencePreview, type CampaignView, type ListView, type ContactDetailView, type MemberView, type TemplateView, type AutomationView, type BlockSummary, type BlockImportRow } from "../shared/views";
 import { MESSAGE_BOUNCED, MESSAGE_COMPLAINED, WHATSAPP_RECEIVED, WHATSAPP_STATUS, type Stream, type SuppressionReason } from "../shared/mail";
 import { DAY_MS, isSuspended, WEBHOOK_ATTEMPTS_DEFAULT, webhookRetryDelaySeconds } from "../shared/limits";
 
@@ -544,6 +545,27 @@ export class ClientDO extends DurableObject<Env> {
   ): Promise<{ rows: ThreadRow[]; nextCursor: string | null; unreadCount: number }> {
     await this.ready(workspaceId);
     return listThreadRows(this.ctx.storage, userId, q, access);
+  }
+
+  async listContacts(workspaceId: string, q: ContactQuery) {
+    await this.ready(workspaceId);
+    const sql = this.ctx.storage.sql;
+    return { ...listContactRows(sql, q), lists: listListRows(sql).map(({ id, name, appId }) => ({ id, name, appId })) };
+  }
+
+  async getContact(workspaceId: string, id: string): Promise<ContactDetailView | null> {
+    await this.ready(workspaceId);
+    return contactDetailRow(this.ctx.storage.sql, id);
+  }
+
+  async createContact(workspaceId: string, input: ContactInput): Promise<string> {
+    await this.ready(workspaceId);
+    return this.ctx.storage.transactionSync(() => createContactRow(this.ctx.storage.sql, input, Date.now()));
+  }
+
+  async updateContact(workspaceId: string, id: string, input: ContactInput): Promise<void> {
+    await this.ready(workspaceId);
+    this.ctx.storage.transactionSync(() => updateContactRow(this.ctx.storage.sql, id, input, Date.now()));
   }
 
   async listCustomers(

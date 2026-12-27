@@ -195,17 +195,17 @@ describe("console shell", { timeout: 60_000 }, () => {
     expect(await (await getPage("/", owner)).text()).not.toContain("back to menu");
   });
 
-  it("shows the Lists nav item to an owner and hides it from billing", async () => {
+  it("shows the Audience nav item to an owner and hides it from billing", async () => {
     const owner = await cookieFor("owner-lists-nav@example.com", "admin");
     const wsId = await createWorkspace(owner, "Lists Nav Co");
     await setActive(owner, wsId);
-    expect(await (await getPage("/", owner)).text()).toContain('href="/lists"');
+    expect(await (await getPage("/", owner)).text()).toContain('href="/audience"');
 
     await addMember(wsId, "billing-lists-nav@example.com", "billing");
     const billing = await signIn("billing-lists-nav@example.com");
     await setActive(billing, wsId);
     const html = await (await getPage("/", billing)).text();
-    expect(html).not.toContain('href="/lists"');
+    expect(html).not.toContain('href="/audience"');
   });
 
   it("shows the Campaigns nav item to an owner and hides it from billing", async () => {

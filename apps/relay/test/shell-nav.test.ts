@@ -75,6 +75,11 @@ describe("createItems", () => {
 });
 
 describe("sectionTabs", () => {
+  it("puts contacts and lists under Audience", () => {
+    for (const path of ["/audience", "/audience/con_1", "/lists/ctl_1"])
+      expect(sectionTabs(grantsFor(["owner"]), path, {}, pageOf)).toMatchObject({ id: "audience", title: "Audience", active: path.startsWith("/lists") ? "lists" : "contacts" });
+  });
+
   it("lists the Mail tabs", () => {
     expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)).toMatchObject({ id: "messages", title: "Mail", active: "sent" });
     const tabs = sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)?.tabs ?? [];

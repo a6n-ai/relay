@@ -7,7 +7,7 @@ description: Create lists of contacts, add and import people, and export a list.
 
 ## Create a list in the console
 
-1. Open **Lists** and click **New list**.
+1. Open **Audience**, then **Lists**, and click **New list**.
 2. Choose the app if you have more than one.
 3. Name the list, for example `Newsletter subscribers`.
 4. Pick the **Consent** source and add an optional note. See [Consent](/docs/audiences/consent/).

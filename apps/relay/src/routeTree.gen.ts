@@ -22,6 +22,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAppsRouteImport } from './routes/_app/apps'
+import { Route as AppAudienceRouteImport } from './routes/_app/audience'
 import { Route as AppCampaignsRouteImport } from './routes/_app/campaigns'
 import { Route as AppDomainsRouteImport } from './routes/_app/domains'
 import { Route as AppListsRouteImport } from './routes/_app/lists'
@@ -37,6 +38,7 @@ import { Route as UTokenRouteImport } from './routes/u.$token'
 import { Route as AppAdminRequestsRouteImport } from './routes/_app/admin_.requests'
 import { Route as AppAppsAppIdRouteImport } from './routes/_app/apps_.$appId'
 import { Route as AppAppsNewRouteImport } from './routes/_app/apps_.new'
+import { Route as AppAudienceContactIdRouteImport } from './routes/_app/audience_.$contactId'
 import { Route as AppCampaignsCampaignIdRouteImport } from './routes/_app/campaigns_.$campaignId'
 import { Route as AppCampaignsAutomationsRouteImport } from './routes/_app/campaigns_.automations'
 import { Route as AppCampaignsNewRouteImport } from './routes/_app/campaigns_.new'
@@ -176,6 +178,11 @@ const AppAppsRoute = AppAppsRouteImport.update({
   path: '/apps',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAudienceRoute = AppAudienceRouteImport.update({
+  id: '/audience',
+  path: '/audience',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCampaignsRoute = AppCampaignsRouteImport.update({
   id: '/campaigns',
   path: '/campaigns',
@@ -249,6 +256,11 @@ const AppAppsAppIdRoute = AppAppsAppIdRouteImport.update({
 const AppAppsNewRoute = AppAppsNewRouteImport.update({
   id: '/apps_/new',
   path: '/apps/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAudienceContactIdRoute = AppAudienceContactIdRouteImport.update({
+  id: '/audience_/$contactId',
+  path: '/audience/$contactId',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCampaignsCampaignIdRoute = AppCampaignsCampaignIdRouteImport.update({
@@ -648,6 +660,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/admin': typeof AppAdminRoute
   '/apps': typeof AppAppsRoute
+  '/audience': typeof AppAudienceRoute
   '/campaigns': typeof AppCampaignsRoute
   '/domains': typeof AppDomainsRoute
   '/lists': typeof AppListsRoute
@@ -663,6 +676,7 @@ export interface FileRoutesByFullPath {
   '/admin/requests': typeof AppAdminRequestsRoute
   '/apps/$appId': typeof AppAppsAppIdRoute
   '/apps/new': typeof AppAppsNewRoute
+  '/audience/$contactId': typeof AppAudienceContactIdRoute
   '/campaigns/$campaignId': typeof AppCampaignsCampaignIdRoute
   '/campaigns/automations': typeof AppCampaignsAutomationsRoute
   '/campaigns/new': typeof AppCampaignsNewRoute
@@ -750,6 +764,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/admin': typeof AppAdminRoute
   '/apps': typeof AppAppsRoute
+  '/audience': typeof AppAudienceRoute
   '/campaigns': typeof AppCampaignsRoute
   '/domains': typeof AppDomainsRoute
   '/lists': typeof AppListsRoute
@@ -766,6 +781,7 @@ export interface FileRoutesByTo {
   '/admin/requests': typeof AppAdminRequestsRoute
   '/apps/$appId': typeof AppAppsAppIdRoute
   '/apps/new': typeof AppAppsNewRoute
+  '/audience/$contactId': typeof AppAudienceContactIdRoute
   '/campaigns/$campaignId': typeof AppCampaignsCampaignIdRoute
   '/campaigns/automations': typeof AppCampaignsAutomationsRoute
   '/campaigns/new': typeof AppCampaignsNewRoute
@@ -855,6 +871,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_app/admin': typeof AppAdminRoute
   '/_app/apps': typeof AppAppsRoute
+  '/_app/audience': typeof AppAudienceRoute
   '/_app/campaigns': typeof AppCampaignsRoute
   '/_app/domains': typeof AppDomainsRoute
   '/_app/lists': typeof AppListsRoute
@@ -871,6 +888,7 @@ export interface FileRoutesById {
   '/_app/admin_/requests': typeof AppAdminRequestsRoute
   '/_app/apps_/$appId': typeof AppAppsAppIdRoute
   '/_app/apps_/new': typeof AppAppsNewRoute
+  '/_app/audience_/$contactId': typeof AppAudienceContactIdRoute
   '/_app/campaigns_/$campaignId': typeof AppCampaignsCampaignIdRoute
   '/_app/campaigns_/automations': typeof AppCampaignsAutomationsRoute
   '/_app/campaigns_/new': typeof AppCampaignsNewRoute
@@ -961,6 +979,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/admin'
     | '/apps'
+    | '/audience'
     | '/campaigns'
     | '/domains'
     | '/lists'
@@ -976,6 +995,7 @@ export interface FileRouteTypes {
     | '/admin/requests'
     | '/apps/$appId'
     | '/apps/new'
+    | '/audience/$contactId'
     | '/campaigns/$campaignId'
     | '/campaigns/automations'
     | '/campaigns/new'
@@ -1063,6 +1083,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/admin'
     | '/apps'
+    | '/audience'
     | '/campaigns'
     | '/domains'
     | '/lists'
@@ -1079,6 +1100,7 @@ export interface FileRouteTypes {
     | '/admin/requests'
     | '/apps/$appId'
     | '/apps/new'
+    | '/audience/$contactId'
     | '/campaigns/$campaignId'
     | '/campaigns/automations'
     | '/campaigns/new'
@@ -1167,6 +1189,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/_app/admin'
     | '/_app/apps'
+    | '/_app/audience'
     | '/_app/campaigns'
     | '/_app/domains'
     | '/_app/lists'
@@ -1183,6 +1206,7 @@ export interface FileRouteTypes {
     | '/_app/admin_/requests'
     | '/_app/apps_/$appId'
     | '/_app/apps_/new'
+    | '/_app/audience_/$contactId'
     | '/_app/campaigns_/$campaignId'
     | '/_app/campaigns_/automations'
     | '/_app/campaigns_/new'
@@ -1393,6 +1417,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAppsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/audience': {
+      id: '/_app/audience'
+      path: '/audience'
+      fullPath: '/audience'
+      preLoaderRoute: typeof AppAudienceRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/campaigns': {
       id: '/_app/campaigns'
       path: '/campaigns'
@@ -1496,6 +1527,13 @@ declare module '@tanstack/react-router' {
       path: '/apps/new'
       fullPath: '/apps/new'
       preLoaderRoute: typeof AppAppsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/audience_/$contactId': {
+      id: '/_app/audience_/$contactId'
+      path: '/audience/$contactId'
+      fullPath: '/audience/$contactId'
+      preLoaderRoute: typeof AppAudienceContactIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/campaigns_/$campaignId': {
@@ -2022,6 +2060,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppAppsRoute: typeof AppAppsRoute
+  AppAudienceRoute: typeof AppAudienceRoute
   AppCampaignsRoute: typeof AppCampaignsRoute
   AppDomainsRoute: typeof AppDomainsRoute
   AppListsRoute: typeof AppListsRoute
@@ -2034,6 +2073,7 @@ interface AppRouteChildren {
   AppAdminRequestsRoute: typeof AppAdminRequestsRoute
   AppAppsAppIdRoute: typeof AppAppsAppIdRoute
   AppAppsNewRoute: typeof AppAppsNewRoute
+  AppAudienceContactIdRoute: typeof AppAudienceContactIdRoute
   AppCampaignsCampaignIdRoute: typeof AppCampaignsCampaignIdRoute
   AppCampaignsAutomationsRoute: typeof AppCampaignsAutomationsRoute
   AppCampaignsNewRoute: typeof AppCampaignsNewRoute
@@ -2073,6 +2113,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppAppsRoute: AppAppsRoute,
+  AppAudienceRoute: AppAudienceRoute,
   AppCampaignsRoute: AppCampaignsRoute,
   AppDomainsRoute: AppDomainsRoute,
   AppListsRoute: AppListsRoute,
@@ -2085,6 +2126,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRequestsRoute: AppAdminRequestsRoute,
   AppAppsAppIdRoute: AppAppsAppIdRoute,
   AppAppsNewRoute: AppAppsNewRoute,
+  AppAudienceContactIdRoute: AppAudienceContactIdRoute,
   AppCampaignsCampaignIdRoute: AppCampaignsCampaignIdRoute,
   AppCampaignsAutomationsRoute: AppCampaignsAutomationsRoute,
   AppCampaignsNewRoute: AppCampaignsNewRoute,

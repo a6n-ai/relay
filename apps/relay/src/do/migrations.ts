@@ -515,6 +515,7 @@ ALTER TABLE message ADD COLUMN topic_id TEXT;`,
 );
 CREATE UNIQUE INDEX contact_email ON contact (email);
 CREATE UNIQUE INDEX contact_phone ON contact (phone);
+CREATE INDEX contact_created ON contact (created_at, id);
 INSERT INTO contact (id, email, first_name, last_name, created_at, updated_at)
   SELECT 'con_' || hex(randomblob(6)), email, NULLIF(first_name, ''), NULLIF(last_name, ''), first_at, first_at FROM (
     SELECT email, first_name, last_name, MIN(created_at) OVER (PARTITION BY email) AS first_at,

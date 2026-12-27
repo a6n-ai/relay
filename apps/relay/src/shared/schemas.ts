@@ -3,6 +3,9 @@ import { EMAIL_MAX, ID_MAX, NAME_MAX, SUBJECT_MAX } from "./limits";
 import { STREAMS } from "./mail";
 
 export const emailSchema = z.string().trim().toLowerCase().max(EMAIL_MAX).email();
+export const phoneSchema = z.string().regex(/^\+[1-9]\d{6,14}$/, "phone must be in international format");
+// What a person types: "+65 8123-4567" is the number +6581234567.
+export const typedPhoneSchema = z.string().transform((s) => s.replace(/[\s().-]/g, "")).pipe(phoneSchema);
 export const idSchema = z.string().min(1).max(ID_MAX);
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 export const slugSchema = z.string().regex(SLUG_RE);

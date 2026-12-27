@@ -6,12 +6,11 @@ import { whatsappNumber } from "../db/core/schema";
 import { clientFor } from "../do/client";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
+import { phoneSchema as phone } from "../shared/schemas";
 import { WHATSAPP_CAPTION_MAX, WHATSAPP_TEXT_MAX } from "../shared/whatsapp";
 import { TEMPLATE_LIMITS } from "../shared/whatsapp-template";
 import { sealLoginCode } from "./whatsapp-numbers";
 import type { KeyPrincipal } from "./principal";
-
-const phone = z.string().regex(/^\+[1-9]\d{6,14}$/, "phone must be in international format");
 
 const common = {
   from: phone,

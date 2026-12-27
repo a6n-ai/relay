@@ -92,7 +92,16 @@ const NAV: RawGroup[] = [
         ],
       },
       { id: "templates", to: "/templates", icon: FileText, need: { template: ["read"] } },
-      { id: "lists", to: "/lists", icon: List, need: { list: ["read"] } },
+      {
+        id: "audience",
+        to: "/audience",
+        icon: Users,
+        label: "Audience",
+        children: [
+          { id: "contacts", icon: Users, to: "/audience", need: { list: ["read"] } },
+          { id: "lists", icon: List, to: "/lists", need: { list: ["read"] } },
+        ],
+      },
     ],
   },
   {
@@ -221,5 +230,5 @@ export function sectionTabs(
   // The delivery log and a single message are where mail an app sent lives, so they read as Sent.
   const logPage = path.startsWith("/messages") && tabs.some((t) => t.id === "sent") ? "sent" : undefined;
   const active = tabs.some((t) => t.id === child) ? (child as string) : (logPage ?? tabs.find((t) => t.to === path)?.id ?? tabs[0].id);
-  return { id: item.id, title: pageOf(item.to)?.title ?? item.id, tabs, active };
+  return { id: item.id, title: item.label ?? pageOf(item.to)?.title ?? item.id, tabs, active };
 }

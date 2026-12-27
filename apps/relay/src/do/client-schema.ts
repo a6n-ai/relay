@@ -274,6 +274,7 @@ export const contact = sqliteTable(
     check("contact_phone_shape", sql`${t.phone} GLOB '+[1-9]*'`),
     uniqueIndex("contact_email").on(t.email),
     uniqueIndex("contact_phone").on(t.phone),
+    index("contact_created").on(t.createdAt, t.id),
   ],
 );
 

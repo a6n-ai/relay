@@ -8,6 +8,7 @@ export const STATUS = {
   sent: { tone: "success", label: "Sent" },
   opened: { tone: "success", label: "Opened" },
   suppressed: { tone: "neutral", label: "Suppressed" },
+  unsubscribed: { tone: "neutral", label: "Unsubscribed" },
   subscribed: { tone: "success", label: "Subscribed" },
   draft: { tone: "neutral", label: "Draft" },
   scheduled: { tone: "info", label: "Scheduled" },

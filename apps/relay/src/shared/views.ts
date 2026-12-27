@@ -52,6 +52,32 @@ export type ConsentSource = "purchase" | "express_optin" | "event_signup" | "imp
 
 type MemberState = "subscribed" | "suppressed";
 
+export const CONTACT_STATUSES = ["subscribed", "unsubscribed", "suppressed"] as const;
+export type ContactStatus = (typeof CONTACT_STATUSES)[number];
+
+export type ContactListRef = { id: string; name: string; appId: string };
+
+export type ContactView = {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  section: string | null;
+  tags: string[];
+  lists: ContactListRef[];
+  /** Null when there is no email to send to, or the person is in no list. */
+  status: ContactStatus | null;
+  createdAt: number;
+};
+
+export type ContactDetailView = ContactView & {
+  memberships: { memberId: string; listId: string; name: string; appId: string; consentSource: ConsentSource; consentAt: number }[];
+  optedOut: string[];
+  topics: { name: string; appId: string; subscribed: boolean }[];
+  labels: { sections: string[]; tags: string[] };
+};
+
 export type ListView = {
   id: string;
   appId: string;
