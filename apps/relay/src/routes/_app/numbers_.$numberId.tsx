@@ -10,9 +10,9 @@ import { type Crumb, PageHeader } from "../../components/shell/page-header";
 import { addNumberGrantFn, fetchNumberAccess, removeNumberGrantFn } from "../../console/whatsapp.fns";
 
 const DESCRIPTION = "Who can read and answer messages to this number.";
-const crumbs = (label: string): Crumb[] => [{ label: "WhatsApp numbers", to: "/whatsapp/numbers" }, { label }];
+const crumbs = (label: string): Crumb[] => [{ label: "WhatsApp numbers", to: "/numbers" }, { label }];
 
-export const Route = createFileRoute("/_app/whatsapp_/numbers_/$numberId")({
+export const Route = createFileRoute("/_app/numbers_/$numberId")({
   loader: ({ params }) => fetchNumberAccess({ data: { numberId: params.numberId } }),
   pendingComponent: () => <ListSkeleton description={DESCRIPTION} crumbs={crumbs("Number")} columns={2} />,
   component: NumberPage,
@@ -34,7 +34,7 @@ function NumberPage() {
           <Description
             title="WhatsApp account"
             content={
-              <Link to="/whatsapp/numbers/accounts/$accountId" params={{ accountId: number.accountId }} className="underline underline-offset-4">
+              <Link to="/settings/whatsapp/$accountId" params={{ accountId: number.accountId }} className="underline underline-offset-4">
                 {number.accountName || "Open account"}
               </Link>
             }

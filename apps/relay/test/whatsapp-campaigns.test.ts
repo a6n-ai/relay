@@ -12,6 +12,7 @@ import type { KeyPrincipal, Principal } from "../src/services/principal";
 import {
   cancelCampaign, createCampaign, getCampaign, listCampaigns, pauseCampaign, previewWhatsAppAudience, resumeCampaign, uploadCampaignFile,
 } from "../src/services/whatsapp-campaigns";
+import { listAllCampaigns } from "../src/services/campaign-list";
 import { sendWhatsAppMessage } from "../src/services/whatsapp-messages";
 import { addWhatsAppNumber, findWhatsAppNumber } from "../src/services/whatsapp-numbers";
 import { type WhatsAppCampaignInput, whatsappCampaignSchema } from "../src/shared/whatsapp-campaign";
@@ -187,6 +188,28 @@ describe("WhatsApp campaigns", { timeout: 60_000 }, () => {
     await expect(getCampaign(env, t.stranger, id)).rejects.toThrow("not found");
     expect((await listCampaigns(env, t.stranger)).campaigns).toHaveLength(0);
     expect((await listCampaigns(env, t.owner)).campaigns).toMatchObject([{ id, numberId: t.numberId }]);
+  });
+
+  it("lists email and WhatsApp campaigns together, newest first, across pages", async () => {
+    const t = await setup(1);
+
+    await t.create();
+    for (let i = 0; i < 55; i++) await t.stub.createCampaign(t.workspaceId, t.appId, `Email ${i}`);
+    await t.create();
+    const seen: { id: string; channel: string; createdAt: number }[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await listAllCampaigns(env, t.owner, { appId: t.appId, cursor });
+      seen.push(...page.rows);
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor);
+    expect(seen).toHaveLength(57);
+    expect(new Set(seen.map((c) => c.id)).size).toBe(57);
+    expect(seen.map((c) => c.createdAt)).toEqual([...seen.map((c) => c.createdAt)].sort((a, b) => b - a));
+    expect((await listAllCampaigns(env, t.owner, { appId: t.appId, channel: "whatsapp" })).rows.map((c) => c.channel)).toEqual(["whatsapp", "whatsapp"]);
+    // Someone without the number still sees the email campaigns, and none of its WhatsApp ones.
+    const others = await listAllCampaigns(env, t.stranger, { appId: t.appId });
+    expect(others.rows.every((c) => c.channel === "email")).toBe(true);
   });
 
   it("uploads the header's file once and uses it for everyone", async () => {

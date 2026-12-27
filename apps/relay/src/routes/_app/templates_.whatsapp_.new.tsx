@@ -23,12 +23,12 @@ import {
   fillText, placeholders, TEMPLATE_LANGUAGES, TEMPLATE_LIMITS, type TemplateButtonInput, templateProblem, type UtilityTemplateInput,
 } from "../../shared/whatsapp-template";
 
-export const Route = createFileRoute("/_app/whatsapp_/templates_/new")({
+export const Route = createFileRoute("/_app/templates_/whatsapp_/new")({
   loader: () => fetchWhatsAppTemplates({ data: {} }),
   component: NewTemplatePage,
 });
 
-const crumbs: Crumb[] = [{ label: "WhatsApp templates", to: "/whatsapp/templates" }, { label: "New template" }];
+const crumbs: Crumb[] = [{ label: "WhatsApp templates", to: "/templates/whatsapp" }, { label: "New template" }];
 
 type Kind = "UTILITY" | "MARKETING" | "AUTHENTICATION";
 type ButtonType = TemplateButtonInput["type"];
@@ -120,7 +120,7 @@ function NewTemplatePage() {
         return createWhatsAppTemplateFn({ data: { ...common, ...utility(handle) } });
       },
       "Could not create this template.",
-      { success: "Template sent to Meta for review", description: name, invalidate: false, after: () => navigate({ to: "/whatsapp/templates" }) },
+      { success: "Template sent to Meta for review", description: name, invalidate: false, after: () => navigate({ to: "/templates/whatsapp" }) },
     );
   }
 
@@ -149,7 +149,7 @@ function NewTemplatePage() {
       actions={
         <>
           <FormActions
-            onCancel={() => void navigate({ to: "/whatsapp/templates" })}
+            onCancel={() => void navigate({ to: "/templates/whatsapp" })}
             submitLabel="Create template"
             pending={pending}
             pendingLabel="Creating…"

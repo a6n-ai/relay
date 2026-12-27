@@ -15,9 +15,9 @@ import { CampaignNumbers } from "../../components/whatsapp/campaign-numbers";
 import { cancelWhatsAppCampaignFn, fetchWhatsAppCampaign, pauseWhatsAppCampaignFn, resumeWhatsAppCampaignFn } from "../../console/whatsapp.fns";
 import { copyOf } from "../../shared/errors";
 
-const crumb: Crumb = { label: "WhatsApp campaigns", to: "/whatsapp/campaigns" };
+const crumb: Crumb = { label: "Campaigns", to: "/campaigns" };
 
-export const Route = createFileRoute("/_app/whatsapp_/campaigns_/$campaignId")({
+export const Route = createFileRoute("/_app/campaigns_/whatsapp_/$campaignId")({
   loader: ({ params }) => fetchWhatsAppCampaign({ data: { id: params.campaignId } }),
   pendingComponent: DetailSkeleton,
   component: WhatsAppCampaignPage,

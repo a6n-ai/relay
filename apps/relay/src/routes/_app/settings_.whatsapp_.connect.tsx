@@ -20,9 +20,9 @@ import { showNotAdded } from "../../components/whatsapp/not-added";
 import { connectOwnAppFn, connectSignupFn, fetchWhatsAppSignup } from "../../console/whatsapp.fns";
 import { liveApps } from "../../shared/scope";
 
-const crumbs: Crumb[] = [{ label: "WhatsApp numbers", to: "/whatsapp/numbers" }, { label: "Connect account" }];
+const crumbs: Crumb[] = [{ label: "WhatsApp", to: "/settings/whatsapp" }, { label: "Connect account" }];
 
-export const Route = createFileRoute("/_app/whatsapp_/numbers_/connect")({
+export const Route = createFileRoute("/_app/settings_/whatsapp_/connect")({
   loader: () => fetchWhatsAppSignup(),
   pendingComponent: () => <FormSkeleton crumbs={crumbs} />,
   component: ConnectPage,
@@ -72,7 +72,7 @@ function ConnectPage() {
       invalidate: false,
       after: (connected) => {
         showNotAdded(connected);
-        return navigate({ to: "/whatsapp/numbers/accounts/$accountId", params: { accountId: connected.id } });
+        return navigate({ to: "/settings/whatsapp/$accountId", params: { accountId: connected.id } });
       },
     });
 
@@ -98,7 +98,7 @@ function ConnectPage() {
       onSubmit={(event) => void submit(event)}
       actions={
         <FormActions
-          onCancel={() => void navigate({ to: "/whatsapp/numbers" })}
+          onCancel={() => void navigate({ to: "/settings/whatsapp" })}
           submitLabel={way === "relay" ? "Continue with Meta" : "Connect account"}
           pending={pending}
           pendingLabel="Connecting…"

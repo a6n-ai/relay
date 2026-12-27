@@ -12,7 +12,6 @@ import {
   createCampaign,
   deleteCampaign,
   getCampaign,
-  listCampaigns,
   pauseCampaign,
   previewAudience,
   resumeCampaign,
@@ -24,6 +23,8 @@ import {
 } from "../services/campaigns";
 import { checkCampaign, openCampaignEditor, saveCampaignDraft, undoCampaignConversion } from "../services/campaign-editor";
 import { emailValue } from "../services/schemas";
+import { listAllCampaigns } from "../services/campaign-list";
+import { CAMPAIGN_CHANNELS } from "../shared/campaign-channel";
 
 const VIEW = READ("campaign", "read");
 const EDIT = WRITE("campaign", "write");
@@ -32,8 +33,8 @@ const SEND = WRITE("campaign", "send");
 
 // Null means the role cannot see campaigns: the page shows a denied state instead of an error.
 export const fetchCampaigns = createServerFn({ method: "GET" })
-  .validator(validate(z.object({ appId: id, cursor: z.string().max(254).optional() })))
-  .handler(({ data }) => read(VIEW, (p) => listCampaigns(env, p, data.appId, data.cursor)));
+  .validator(validate(z.object({ appId: id, cursor: z.string().max(254).optional(), channel: z.enum(CAMPAIGN_CHANNELS).optional() })))
+  .handler(({ data }) => read(VIEW, (p) => listAllCampaigns(env, p, data)));
 
 export const fetchCampaignStats = createServerFn({ method: "GET" })
   .validator(validate(z.object({ id })))

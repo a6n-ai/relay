@@ -32,7 +32,7 @@ export function CampaignPane({ id, version, onClose }: { id: string | undefined;
           {back}
           <h2 className="min-w-0 flex-1 truncate text-base font-semibold tracking-tight">{campaign.name}</h2>
           <StatusBadge status={campaign.status} />
-          <Button variant="outline" render={<Link to="/whatsapp/campaigns/$campaignId" params={{ campaignId: id }} />}>
+          <Button variant="outline" render={<Link to="/campaigns/whatsapp/$campaignId" params={{ campaignId: id }} />}>
             View report
           </Button>
         </div>

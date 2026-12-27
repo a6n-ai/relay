@@ -8,12 +8,12 @@ A WhatsApp campaign sends an approved template to the contacts on one or more se
 ## Before you start
 
 - **Connect a number.** See [Connect an account](/docs/whatsapp/connect/).
-- **Get a template approved.** Create it under **WhatsApp**, **Templates**. Choose **Marketing** for offers and news. Meta usually answers within a day.
+- **Get a template approved.** Create it under **Templates**, **WhatsApp**. Choose **Marketing** for offers and news. Meta usually answers within a day.
 - **Have people who agreed.** Relay sends only to contacts with a phone number and a WhatsApp consent date. Agreeing to email does not count.
 
 ## Send a campaign
 
-1. Go to **WhatsApp**, **Campaigns** and select **New campaign**.
+1. Go to **Campaigns**, select **New campaign** and choose **WhatsApp** as the channel.
 2. Name it and choose the template.
 3. Fill in each value. Use the same text for everyone, or the contact's first name with words for when there is none.
 4. Choose the segments. Relay shows how many people will get the message.
@@ -35,7 +35,7 @@ When the limit is used up, the campaign waits and goes on by itself as the limit
 
 ## Results
 
-The campaign shows as one entry in the **Campaigns** tab of the WhatsApp inbox, and its report counts sent, delivered, read and failed messages as they happen. When someone answers, their conversation appears in the inbox.
+The campaign is listed under **Campaigns** with your email campaigns. It also shows as one entry in the **Campaigns** tab of the WhatsApp inbox, and its report counts sent, delivered, read and failed messages as they happen. When someone answers, their conversation appears in the inbox.
 
 People who turn off read receipts count as delivered, not read.
 

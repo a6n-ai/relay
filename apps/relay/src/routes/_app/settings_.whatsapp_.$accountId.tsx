@@ -20,9 +20,9 @@ import { showNotAdded } from "../../components/whatsapp/not-added";
 import { disconnectAccountFn, fetchWhatsAppAccount, replaceTokenFn } from "../../console/whatsapp.fns";
 
 const DESCRIPTION = "How Relay reaches this WhatsApp account.";
-const crumbs = (label: string): Crumb[] => [{ label: "WhatsApp numbers", to: "/whatsapp/numbers" }, { label }];
+const crumbs = (label: string): Crumb[] => [{ label: "WhatsApp", to: "/settings/whatsapp" }, { label }];
 
-export const Route = createFileRoute("/_app/whatsapp_/numbers_/accounts_/$accountId")({
+export const Route = createFileRoute("/_app/settings_/whatsapp_/$accountId")({
   loader: ({ params }) => fetchWhatsAppAccount({ data: { accountId: params.accountId } }),
   pendingComponent: () => <ListSkeleton description={DESCRIPTION} crumbs={crumbs("Account")} columns={2} />,
   component: AccountPage,
@@ -71,7 +71,7 @@ function AccountPage() {
             content={
               <span className="flex flex-wrap gap-x-3">
                 {data.numbers.map((n) => (
-                  <Link key={n.id} to="/whatsapp/numbers/$numberId" params={{ numberId: n.id }} className="underline underline-offset-4">
+                  <Link key={n.id} to="/numbers/$numberId" params={{ numberId: n.id }} className="underline underline-offset-4">
                     {n.phone}
                   </Link>
                 ))}
@@ -101,7 +101,7 @@ function AccountPage() {
               {connected ? "Replace token" : "Connect again"}
             </Button>
           ) : connected ? null : (
-            <Button variant="outline" render={<Link to="/whatsapp/numbers/connect" />}>
+            <Button variant="outline" render={<Link to="/settings/whatsapp/connect" />}>
               Connect again
             </Button>
           )}

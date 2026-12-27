@@ -116,21 +116,27 @@ export const dropWhatsAppCampaign = (sql: SqlStorage, id: string): void => {
   sql.exec("DELETE FROM wa_campaign WHERE id = ? AND status = 'scheduled'", id);
 };
 
-export function listWhatsAppCampaigns(sql: SqlStorage, numberIds: string[], cursor?: string): { rows: WhatsAppCampaignRow[]; nextCursor: string | null } {
+export function listWhatsAppCampaigns(
+  sql: SqlStorage,
+  numberIds: string[],
+  cursor?: string,
+  appId?: string,
+): { rows: (WhatsAppCampaignRow & { createdAt: number })[]; nextCursor: string | null } {
   const after = parseCursor(cursor);
   const keyset = after ? keysetBefore(after) : null;
   const rows = sql
     .exec<Stored & { createdAt: number }>(
       `SELECT ${COLUMNS}, created_at AS createdAt FROM wa_campaign
-       WHERE number_id IN (SELECT value FROM json_each(?)) ${keyset ? `AND ${keyset.sql}` : ""}
+       WHERE number_id IN (SELECT value FROM json_each(?)) ${appId === undefined ? "" : "AND app_id = ?"} ${keyset ? `AND ${keyset.sql}` : ""}
        ORDER BY created_at DESC, id DESC LIMIT ?`,
       JSON.stringify(numberIds),
+      ...(appId === undefined ? [] : [appId]),
       ...(keyset?.bindings ?? []),
       PAGE_SIZE + 1,
     )
     .toArray();
   const { page, nextCursor } = keysetSlice(rows, PAGE_SIZE);
-  return { rows: page.map(({ createdAt: _, ...r }) => rowOf(r)), nextCursor };
+  return { rows: page.map(({ createdAt, ...r }) => ({ ...rowOf(r), createdAt })), nextCursor };
 }
 
 export function getWhatsAppCampaign(sql: SqlStorage, id: string): (WhatsAppCampaignView & { failures: { error: string | null; people: number }[] }) | null {

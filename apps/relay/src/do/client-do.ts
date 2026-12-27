@@ -355,9 +355,9 @@ export class ClientDO extends DurableObject<Env> {
     this.whatsappChanged();
   }
 
-  async listWhatsAppCampaigns(workspaceId: string, numberIds: string[], cursor?: string) {
+  async listWhatsAppCampaigns(workspaceId: string, numberIds: string[], cursor?: string, appId?: string) {
     await this.ready(workspaceId);
-    return listWhatsAppCampaigns(this.ctx.storage.sql, numberIds, cursor);
+    return listWhatsAppCampaigns(this.ctx.storage.sql, numberIds, cursor, appId);
   }
 
   async getWhatsAppCampaign(workspaceId: string, id: string) {

@@ -7,6 +7,7 @@ import FileText from "lucide-react/icons/file-text";
 import KeyRound from "lucide-react/icons/key-round";
 import AtSign from "lucide-react/icons/at-sign";
 import ListChecks from "lucide-react/icons/list-checks";
+import Mail from "lucide-react/icons/mail";
 import MailX from "lucide-react/icons/mail-x";
 import Phone from "lucide-react/icons/phone";
 import Inbox from "lucide-react/icons/inbox";
@@ -81,12 +82,7 @@ const NAV: RawGroup[] = [
         id: "whatsapp",
         to: "/whatsapp",
         icon: MessageCircle,
-        children: [
-          { id: "whatsapp-inbox", icon: Inbox, label: "Inbox", to: "/whatsapp", need: { whatsapp: ["read"] } },
-          { id: "whatsapp-campaigns", icon: Megaphone, label: "Campaigns", to: "/whatsapp/campaigns", need: { campaign: ["read"] } },
-          { id: "whatsapp-templates", icon: FileText, label: "Templates", to: "/whatsapp/templates", need: { whatsapp: ["read"] } },
-          { id: "whatsapp-numbers", icon: Phone, label: "Numbers", to: "/whatsapp/numbers", need: { whatsapp: ["manage"] } },
-        ],
+        need: { whatsapp: ["read"] },
       },
       {
         id: "campaigns",
@@ -97,7 +93,16 @@ const NAV: RawGroup[] = [
           { id: "automations", icon: Workflow, to: "/campaigns/automations", need: { campaign: ["read"] } },
         ],
       },
-      { id: "templates", to: "/templates", icon: FileText, need: { template: ["read"] } },
+      {
+        id: "templates",
+        to: "/templates",
+        icon: FileText,
+        label: "Templates",
+        children: [
+          { id: "email-templates", icon: Mail, label: "Email", to: "/templates", need: { template: ["read"] } },
+          { id: "whatsapp-templates", icon: MessageCircle, label: "WhatsApp", to: "/templates/whatsapp", need: { whatsapp: ["read"] } },
+        ],
+      },
       {
         id: "audience",
         to: "/audience",
@@ -116,6 +121,7 @@ const NAV: RawGroup[] = [
     items: [
       { id: "apps", to: "/apps", icon: AppWindow },
       { id: "domains", to: "/domains", icon: Globe, need: { sending: ["write"] } },
+      { id: "numbers", to: "/numbers", icon: Phone, need: { whatsapp: ["manage"] } },
       {
         id: "settings",
         to: "/settings",
@@ -125,6 +131,7 @@ const NAV: RawGroup[] = [
           { id: "members", icon: Users, to: "/settings/members" },
           { id: "teams", icon: UsersRound, to: "/settings/teams" },
           { id: "roles", icon: KeyRound, to: "/settings/roles", need: { ac: ["read"] } },
+          { id: "whatsapp-accounts", icon: MessageCircle, label: "WhatsApp", to: "/settings/whatsapp", need: { whatsapp: ["manage"] } },
           { id: "ai", icon: Bot, label: "AI apps", to: "/settings/ai" },
         ],
       },

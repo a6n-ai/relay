@@ -1,20 +1,23 @@
 import { Button } from "@foundry/ui/admin/button";
 import { Checkbox } from "@foundry/ui/admin/checkbox";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { Label } from "@foundry/ui/label";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
-import { ChoiceField } from "../../components/form/choice-field";
-import { FormActions } from "../../components/form/form-parts";
-import { Hint } from "../../components/form/text";
-import { NameField, TextField } from "../../components/form/text-field";
-import { useLoad } from "../../components/lib/use-load";
-import { useSubmit } from "../../components/lib/use-submit";
-import { CreatePage, FormSection } from "../../components/page/create-page";
-import { PageDenied } from "../../components/page/page-denied";
-import type { Crumb } from "../../components/shell/page-header";
-import { HeaderFileField } from "../../components/whatsapp/header-file-field";
-import { filledLook, TemplatePreview } from "../../components/whatsapp/template-preview";
-import { uploadCampaignFile } from "../../components/whatsapp/upload-file";
+import { Link, useNavigate } from "@tanstack/react-router";
+import Phone from "lucide-react/icons/phone";
+import { type FormEvent, type ReactNode, useState } from "react";
+import { ChoiceField } from "../form/choice-field";
+import { FormActions } from "../form/form-parts";
+import { Hint } from "../form/text";
+import { NameField, TextField } from "../form/text-field";
+import { useCan } from "../lib/use-can";
+import { useLoad } from "../lib/use-load";
+import { useSubmit } from "../lib/use-submit";
+import { CreatePage, FormSection } from "../page/create-page";
+import { PageDenied } from "../page/page-denied";
+import { type Crumb, PageHeader } from "../shell/page-header";
+import { HeaderFileField } from "./header-file-field";
+import { filledLook, TemplatePreview } from "./template-preview";
+import { uploadCampaignFile } from "./upload-file";
 import { createWhatsAppCampaignFn, fetchWhatsAppCampaignOptions, previewWhatsAppAudienceFn } from "../../console/whatsapp.fns";
 import { CAMPAIGN_AHEAD_DAYS, CAMPAIGN_NAME_MAX, type CampaignValue, type WhatsAppAudience } from "../../shared/whatsapp-campaign";
 import { badTemplateValue, languageName, templateNote, templateParts } from "../../shared/whatsapp-template";
@@ -23,24 +26,34 @@ type Options = NonNullable<Awaited<ReturnType<typeof fetchWhatsAppCampaignOption
 type Template = Options["templates"][number];
 type Draft = { from: CampaignValue["from"]; words: string };
 
-const crumbs: Crumb[] = [{ label: "WhatsApp campaigns", to: "/whatsapp/campaigns" }, { label: "New campaign" }];
 const EMPTY: Draft = { from: "text", words: "" };
 const usable = (t: Template) => t.category !== "AUTHENTICATION" && templateNote(t) === null && !templateParts(t.components).unsupported;
 const valueOf = (d: Draft): CampaignValue => (d.from === "text" ? { from: "text", text: d.words.trim() } : { from: "first_name", fallback: d.words.trim() });
 
-export const Route = createFileRoute("/_app/whatsapp_/campaigns_/new")({
-  loader: () => fetchWhatsAppCampaignOptions(),
-  component: NewWhatsAppCampaignPage,
-});
+type Props = { crumbs: Crumb[]; channel: ReactNode };
 
-function NewWhatsAppCampaignPage() {
-  const options = Route.useLoaderData();
-  if (!options) return <PageDenied crumbs={crumbs} />;
-  if (options.numbers.length === 0) return <PageDenied crumbs={crumbs} reason="not-found" label="WhatsApp number" />;
-  return <CampaignForm options={options} />;
+export function NewWhatsAppCampaign({ options, ...props }: Props & { options: Options | null }) {
+  const canManage = useCan({ whatsapp: ["manage"] });
+  if (!options) return <PageDenied crumbs={props.crumbs} />;
+  if (options.numbers.length === 0)
+    return (
+      <>
+        <PageHeader crumbs={props.crumbs} />
+        <div className="grid gap-6 px-4 pb-4">
+          {props.channel}
+          <EmptyState
+            icon={Phone}
+            title="No WhatsApp number yet"
+            description={canManage ? "Connect a WhatsApp account to send campaigns from its numbers." : "Ask an owner or admin to share a number with you."}
+            action={canManage ? <Button variant="outline" render={<Link to="/settings/whatsapp/connect" />}>Connect account</Button> : undefined}
+          />
+        </div>
+      </>
+    );
+  return <CampaignForm options={options} {...props} />;
 }
 
-function CampaignForm({ options }: { options: Options }) {
+function CampaignForm({ options, crumbs, channel }: Props & { options: Options }) {
   const navigate = useNavigate();
   const { pending, run } = useSubmit();
   const [numberId, setNumberId] = useState(options.numbers[0].id);
@@ -112,7 +125,7 @@ function CampaignForm({ options }: { options: Options }) {
       {
         success: mode === "now" ? "Campaign sending" : "Campaign scheduled",
         invalidate: false,
-        after: () => navigate({ to: "/whatsapp/campaigns/$campaignId", params: { campaignId: id } }),
+        after: () => navigate({ to: "/campaigns/whatsapp/$campaignId", params: { campaignId: id } }),
       },
     );
   }
@@ -127,7 +140,7 @@ function CampaignForm({ options }: { options: Options }) {
       onSubmit={submit}
       actions={
         <FormActions
-          onCancel={() => void navigate({ to: "/whatsapp/campaigns" })}
+          onCancel={() => void navigate({ to: "/campaigns" })}
           submitLabel={mode === "now" ? "Send campaign" : "Schedule campaign"}
           pending={pending}
           pendingLabel={mode === "now" ? "Sending…" : "Scheduling…"}
@@ -137,6 +150,7 @@ function CampaignForm({ options }: { options: Options }) {
       }
     >
       <FormSection title="Details">
+        {channel}
         <NameField id="campaign-name" hint="Only your team sees it." maxLength={CAMPAIGN_NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />
         {options.numbers.length > 1 ? (
           <ChoiceField id="campaign-number" label="Send from" value={numberId} onChange={setNumberId} options={options.numbers.map((n) => ({ value: n.id, label: n.phone }))} />
@@ -146,7 +160,7 @@ function CampaignForm({ options }: { options: Options }) {
         {!template || !parts ? (
           <div className="grid justify-items-start gap-3">
             <Hint>This number has no approved templates to send.</Hint>
-            <Button variant="outline" render={<Link to="/whatsapp/templates" />}>View templates</Button>
+            <Button variant="outline" render={<Link to="/templates/whatsapp" />}>View templates</Button>
           </div>
         ) : (
           <>

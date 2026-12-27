@@ -61,13 +61,14 @@ export async function whatsappCampaignOptions(env: Env, p: Principal) {
   };
 }
 
-export async function listCampaigns(env: Env, p: Principal, q: { numberId?: string; cursor?: string } = {}) {
+export async function listCampaigns(env: Env, p: Principal, q: { numberId?: string; cursor?: string; appId?: string } = {}) {
   const numbers = await visibleNumbers(env, p);
   if (q.numberId && !numbers.some((n) => n.id === q.numberId)) throw new RelayError("not found");
   const { rows, nextCursor } = await clientFor(env, p.workspaceId).listWhatsAppCampaigns(
     p.workspaceId,
     q.numberId ? [q.numberId] : numbers.map((n) => n.id),
     q.cursor,
+    q.appId,
   );
   return { campaigns: rows, nextCursor, numbers: numbers.map(({ id, phone, active }) => ({ id, phone, active })), loadedAt: Date.now() };
 }

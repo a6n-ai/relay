@@ -33,7 +33,7 @@ describe("visibleNav", () => {
   it("shows the Roles tab to roles that can read roles", () => {
     const tabs = (roles: Parameters<typeof grantsFor>[0]) =>
       sectionTabs(grantsFor(roles), "/settings/roles", {}, pageOf)?.tabs.map((t) => t.label) ?? [];
-    expect(tabs(["owner"])).toEqual(["General", "Members", "Teams", "Roles", "AI apps"]);
+    expect(tabs(["owner"])).toEqual(["General", "Members", "Teams", "Roles", "WhatsApp", "AI apps"]);
     expect(tabs(["member"])).toContain("Roles");
     expect(tabs(["billing"])).not.toContain("Roles");
   });
@@ -41,7 +41,12 @@ describe("visibleNav", () => {
 
 describe("activeNav", () => {
   it.each([
-    ["/templates/abc", {}, { item: "templates" }],
+    ["/templates/abc", {}, { item: "templates", child: "email-templates" }],
+    ["/templates/whatsapp/new", {}, { item: "templates", child: "whatsapp-templates" }],
+    ["/campaigns/whatsapp/w1", {}, { item: "campaigns", child: "campaigns" }],
+    ["/settings/whatsapp/connect", {}, { item: "settings", child: "whatsapp-accounts" }],
+    ["/numbers/n1", {}, { item: "numbers" }],
+    ["/whatsapp", {}, { item: "whatsapp" }],
     ["/campaigns/c1", {}, { item: "campaigns", child: "campaigns" }],
     ["/mail", {}, { item: "messages", child: "inbox" }],
     ["/mail", { tab: "unread" }, { item: "messages", child: "inbox" }],

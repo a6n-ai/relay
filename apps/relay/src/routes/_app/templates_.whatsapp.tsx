@@ -24,7 +24,7 @@ type Template = NonNullable<Awaited<ReturnType<typeof fetchWhatsAppTemplates>>>[
 
 const CATEGORY: Record<string, string> = { UTILITY: "Update", AUTHENTICATION: "Login code", MARKETING: "Marketing" };
 
-export const Route = createFileRoute("/_app/whatsapp_/templates")({
+export const Route = createFileRoute("/_app/templates_/whatsapp")({
   staticData: { title: "WhatsApp templates", copy: "Messages you can send first. Meta approves each one." },
   validateSearch: (search: Record<string, unknown>): { q?: string } => ({ q: str(search.q) }),
   loader: () => fetchWhatsAppTemplates({ data: {} }),
@@ -62,7 +62,7 @@ function TemplatesPage() {
             <Button variant="outline" disabled={refreshing} onClick={() => void refresh()}>
               {refreshing ? "Refreshing…" : "Refresh templates"}
             </Button>
-            <Button render={<Link to="/whatsapp/templates/new" />}>New template</Button>
+            <Button render={<Link to="/templates/whatsapp/new" />}>New template</Button>
           </>
         ) : null}
       </Toolbar>
