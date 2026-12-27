@@ -8,6 +8,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { useLoad } from "../../components/lib/use-load";
 import { isNotFound } from "../../components/lib/scoped-load";
+import { shellCache } from "../../components/lib/shell-cache";
 import { TextField } from "../../components/form/text-field";
 import { ChoiceField } from "../../components/form/choice-field";
 import { type Facet } from "@foundry/ui/admin/filters";
@@ -22,7 +23,7 @@ import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { ResourceTable } from "../../components/page/resource-table";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { PageHeader } from "../../components/shell/page-header";
-import { fetchDeadLetters, fetchWorkspaceHealth, fetchWorkspaces, rebuildMailListFn, setHealthOverrideFn, setWorkspaceDailyQuotaFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
+import { fetchDeadLetters, fetchWorkspaceHealth, fetchWorkspaces, joinWorkspaceFn, rebuildMailListFn, setHealthOverrideFn, setWorkspaceDailyQuotaFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
 import { formatStorage } from "../../shared/bytes";
 import { SES_REGIONS } from "../../shared/regions";
 import { formatDate, formatWhen } from "../../components/lib/format-date";
@@ -255,6 +256,34 @@ function SendingHealthCard({ w, confirm }: { w: Workspace; confirm: Confirm }) {
   );
 }
 
+// Super admins open a workspace as a member its people can see, so joining is a step of its own.
+function AccessCard({ w, confirm }: { w: Workspace; confirm: Confirm }) {
+  const { shell } = Route.useRouteContext();
+  const joined = shell.workspaces.some((m) => m.id === w.id);
+  async function join() {
+    await joinWorkspaceFn({ data: { workspaceId: w.id } });
+    // The workspace menu is read from the cached shell, which does not have this workspace yet.
+    shellCache.clear();
+  }
+  return (
+    <SettingsCard
+      title="Your access"
+      description={joined ? "You are a member. Open it from the workspace menu." : "Join to open this workspace and set it up."}
+      action={
+        joined ? undefined : (
+          <ConfirmDialog
+            trigger="Join workspace"
+            title={`Join ${w.name}?`}
+            description="You become an admin and can see its mail, lists and settings. Its members see you in the member list."
+            confirmLabel="Join workspace"
+            onConfirm={() => confirm(join, `Joined ${w.name}`)}
+          />
+        )
+      }
+    />
+  );
+}
+
 type Run = (action: () => Promise<unknown>, success: string) => void;
 
 function ManageSheet({ w, run, confirm, refresh }: { w: Workspace; run: Run; confirm: (action: () => Promise<unknown>, success: string) => Promise<void>; refresh: () => Promise<void> }) {
@@ -262,6 +291,7 @@ function ManageSheet({ w, run, confirm, refresh }: { w: Workspace; run: Run; con
   return (
     <div className="grid min-h-0 flex-1 auto-rows-max gap-4 overflow-y-auto px-4 pb-4">
       <StatusCell w={w} />
+      <AccessCard w={w} confirm={confirm} />
       <LimitsCard w={w} refresh={refresh} />
       <SendingHealthCard w={w} confirm={confirm} />
       <SettingsCard title="Personal mailboxes">
