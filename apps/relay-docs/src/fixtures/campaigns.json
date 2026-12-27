@@ -20,8 +20,8 @@
           "status": "draft",
           "fromEmail": "news@northwind.test",
           "subject": "What is new in November",
-          "listIds": ["ctl_Example0001"],
-          "audienceKind": "lists",
+          "segmentIds": ["ctl_Example0001"],
+          "audienceKind": "segments",
           "audienceQuery": null,
           "scheduledAt": null,
           "runSeq": 0,
@@ -48,10 +48,10 @@
     "fields": [
       { "name": "name", "type": "string", "required": true, "description": "1 to 80 characters after trimming." },
       { "name": "templateId", "type": "string", "required": false, "description": "A template of your app to start from." },
-      { "name": "audienceKind", "type": "string", "required": false, "description": "lists or hook. Use hook to take recipients from your audience hook." },
+      { "name": "audienceKind", "type": "string", "required": false, "description": "segments or hook. Use hook to take recipients from your audience hook." },
       { "name": "audienceQuery", "type": "string or null", "required": false, "description": "Up to 1,000 characters, passed to your audience hook as audience." }
     ],
-    "body": { "name": "November news", "templateId": "tpl_Example0001", "audienceKind": "lists" },
+    "body": { "name": "November news", "templateId": "tpl_Example0001", "audienceKind": "segments" },
     "status": 201,
     "response": {
       "data": {
@@ -63,8 +63,8 @@
         "subject": "Your order is confirmed",
         "html": "<p>Hello from Northwind.</p>",
         "text": "Hello from Northwind.",
-        "listIds": [],
-        "audienceKind": "lists",
+        "segmentIds": [],
+        "audienceKind": "segments",
         "audienceQuery": null,
         "scheduledAt": null,
         "runSeq": 0,
@@ -101,8 +101,8 @@
         "subject": "What is new in November",
         "html": "<p>Hello from Northwind.</p>",
         "text": "Hello from Northwind.",
-        "listIds": ["ctl_Example0001"],
-        "audienceKind": "lists",
+        "segmentIds": ["ctl_Example0001"],
+        "audienceKind": "segments",
         "audienceQuery": null,
         "scheduledAt": null,
         "runSeq": 0,
@@ -130,11 +130,11 @@
       { "name": "subject", "type": "string", "required": false, "description": "Up to 300 characters, with no line breaks." },
       { "name": "html", "type": "string", "required": false, "description": "Up to 500,000 characters." },
       { "name": "text", "type": "string", "required": false, "description": "Up to 500,000 characters." },
-      { "name": "listIds", "type": "array of strings", "required": false, "description": "Up to 50 list ids of your app." },
-      { "name": "audienceKind", "type": "string", "required": false, "description": "lists or hook." },
+      { "name": "segmentIds", "type": "array of strings", "required": false, "description": "Up to 50 segment ids of your app." },
+      { "name": "audienceKind", "type": "string", "required": false, "description": "segments or hook." },
       { "name": "audienceQuery", "type": "string or null", "required": false, "description": "Up to 1,000 characters." }
     ],
-    "body": { "fromEmail": "news@northwind.test", "subject": "What is new in November", "listIds": ["ctl_Example0001"] },
+    "body": { "fromEmail": "news@northwind.test", "subject": "What is new in November", "segmentIds": ["ctl_Example0001"] },
     "status": 200,
     "response": {
       "data": {
@@ -146,8 +146,8 @@
         "subject": "What is new in November",
         "html": "<p>Hello from Northwind.</p>",
         "text": "Hello from Northwind.",
-        "listIds": ["ctl_Example0001"],
-        "audienceKind": "lists",
+        "segmentIds": ["ctl_Example0001"],
+        "audienceKind": "segments",
         "audienceQuery": null,
         "scheduledAt": null,
         "runSeq": 0,
@@ -164,10 +164,10 @@
       { "status": 400, "message": "invalid input", "when": "The body is not valid JSON or fails validation." },
       { "status": 400, "message": "unknown merge field", "when": "subject, html or text uses a merge field Relay does not know." },
       { "status": 400, "message": "sender not verified", "when": "fromEmail is not a verified sender of the app." },
-      { "status": 400, "message": "unknown list", "when": "A listIds entry is not a list of your app." },
+      { "status": 400, "message": "unknown segment", "when": "A segmentIds entry is not a segment of your app." },
       { "status": 404, "message": "not found", "when": "The campaign does not exist or belongs to another app." },
       { "status": 409, "message": "campaign not editable", "when": "The campaign is no longer a draft." },
-      { "status": 409, "message": "campaign not ready: data_fields_need_hook", "when": "You switch a hook campaign to lists while its bodies use data fields." }
+      { "status": 409, "message": "campaign not ready: data_fields_need_hook", "when": "You switch a hook campaign to segments while its bodies use data fields." }
     ]
   },
   {

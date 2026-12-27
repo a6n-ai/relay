@@ -28,7 +28,7 @@ export function CampaignDetails({ open, onClose, ...props }: Props & { open: boo
 function DetailsForm({ campaign, options, hookReady, appName, onClose }: Props & { onClose: () => void }) {
   const [name, setName] = useState(campaign.name);
   const [from, setFrom] = useState(campaign.fromEmail ?? "");
-  const [listIds, setListIds] = useState(campaign.listIds);
+  const [segmentIds, setSegmentIds] = useState(campaign.segmentIds);
   const [audienceKind, setAudienceKind] = useState(campaign.audienceKind);
   const [audienceQuery, setAudienceQuery] = useState(campaign.audienceQuery ?? "");
   const [topicId, setTopicId] = useState(campaign.topicId);
@@ -36,7 +36,7 @@ function DetailsForm({ campaign, options, hookReady, appName, onClose }: Props &
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    const patch = { name: name.trim(), fromEmail: from || null, topicId, listIds, audienceKind, audienceQuery: audienceQuery.trim() || null };
+    const patch = { name: name.trim(), fromEmail: from || null, topicId, segmentIds, audienceKind, audienceQuery: audienceQuery.trim() || null };
     await run(() => updateCampaignFn({ data: { id: campaign.id, patch } }), "Could not save these details.", { success: "Details saved", after: onClose });
   }
 
@@ -50,9 +50,9 @@ function DetailsForm({ campaign, options, hookReady, appName, onClose }: Props &
         id="campaign-audience"
         label="Audience"
         value={audienceKind}
-        onChange={(v) => setAudienceKind(v as "lists" | "hook")}
+        onChange={(v) => setAudienceKind(v as "segments" | "hook")}
         options={[
-          { value: "lists", label: "Lists", description: "Send to the contacts on the lists you pick." },
+          { value: "segments", label: "Segments", description: "Send to the contacts on the segments you pick." },
           {
             value: "hook",
             label: "App audience",
@@ -65,11 +65,11 @@ function DetailsForm({ campaign, options, hookReady, appName, onClose }: Props &
         <TextField id="campaign-audience-query" label="Audience filter" hint="Counted when it sends" value={audienceQuery} onChange={(e) => setAudienceQuery(e.target.value)} />
       ) : (
         <fieldset className="grid max-h-60 min-w-0 gap-2 overflow-y-auto">
-          <legend className="sr-only">Lists</legend>
-          {options.lists.length === 0 ? <Hint>No lists in this app yet.</Hint> : null}
-          {options.lists.map((l) => (
+          <legend className="sr-only">Segments</legend>
+          {options.segments.length === 0 ? <Hint>No segments in this app yet.</Hint> : null}
+          {options.segments.map((l) => (
             <Label key={l.id} className="min-w-0 font-normal">
-              <Checkbox checked={listIds.includes(l.id)} onCheckedChange={(on) => setListIds((ids) => (on === true ? [...ids, l.id] : ids.filter((x) => x !== l.id)))} />
+              <Checkbox checked={segmentIds.includes(l.id)} onCheckedChange={(on) => setSegmentIds((ids) => (on === true ? [...ids, l.id] : ids.filter((x) => x !== l.id)))} />
               <span className="min-w-0 wrap-anywhere">{l.name}</span>
             </Label>
           ))}

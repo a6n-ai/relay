@@ -8,7 +8,7 @@ describe("route search parsers", () => {
   it("trims a text filter and drops a blank one", () => {
     expect([trimmed("  a b "), trimmed("   "), trimmed(3)]).toEqual(["a b", undefined, undefined]);
   });
-  it("reads a URL flag only for the spellings the route lists", () => {
+  it("reads a URL flag only for the spellings the route segments", () => {
     expect([flag(1, 1, "1"), flag("1", 1, "1"), flag("true", 1, "1"), flag(true, 1, "1"), flag(undefined, 1, "1")]).toEqual([true, true, undefined, undefined, undefined]);
     expect([flag(true, true, "true"), flag("true", true, "true"), flag(1, true, "true"), flag("1", true, "true")]).toEqual([true, true, undefined, undefined]);
   });

@@ -44,9 +44,9 @@ export const Route = createFileRoute("/_app/campaigns_/automations")({
         if (!automations || "missing" in automations) return automations;
         // Names are only labels in the table, so a failed read leaves the ids visible instead of hiding the page.
         const [options, templates] = await Promise.all([fetchCampaignOptions({ data: { appId } }), fetchTemplates({ data: { appId } })]);
-        return { automations, lists: options?.lists ?? [], templates: templates?.rows ?? [] };
+        return { automations, segments: options?.segments ?? [], templates: templates?.rows ?? [] };
       },
-      { automations: [], lists: [], templates: [] },
+      { automations: [], segments: [], templates: [] },
     ),
   component: AutomationsPage,
 });
@@ -60,7 +60,7 @@ function AutomationsPage() {
   const navigate = useNavigate({ from: "/campaigns/automations" });
   const [deleting, setDeleting] = useState<AutomationView | null>(null);
   if (!loaded(page)) return <ScopedDenied page={page} />;
-  const { apps, appId, automations, lists, templates } = page;
+  const { apps, appId, automations, segments, templates } = page;
   const canCreate = canSend && Boolean(appId);
   const newButton = canCreate ? <Button render={<Link to="/campaigns/automations/new" search={{ appId: search.appId }} />}>New automation</Button> : null;
   const rows = automations.filter((a) => !search.status || a.enabled === (search.status === "on"));
@@ -75,7 +75,7 @@ function AutomationsPage() {
     },
   ];
   const showApp = !search.appId;
-  const listName = (id: string) => lists.find((l) => l.id === id)?.name ?? "—";
+  const segmentName = (id: string) => segments.find((l) => l.id === id)?.name ?? "—";
   const templateName = (id: string) => templates.find((t) => t.id === id)?.name ?? "—";
   const delayText = (a: AutomationView) => (a.delayHours === 0 ? "Right away" : `After ${a.delayHours} ${a.delayHours === 1 ? "hour" : "hours"}`);
   const openRow = (a: AutomationView) => ({ to: "/campaigns/automations/$automationId" as const, params: { automationId: a.id }, search: { appId: a.appId } });
@@ -101,7 +101,7 @@ function AutomationsPage() {
       <EmptyState
         icon={WorkflowIcon}
         title="No automations yet"
-        description="Send a template when someone joins a list."
+        description="Send a template when someone joins a segment."
         action={canCreate ? <Button variant="outline" render={<Link to="/campaigns/automations/new" search={{ appId: search.appId }} />}>New automation</Button> : undefined}
       />
     ) : (
@@ -142,7 +142,7 @@ function AutomationsPage() {
                 description={
                   <>
                     <span className="flex flex-wrap gap-x-3">
-                      {[showApp && appName(apps, a.appId, "—"), listName(a.listId), delayText(a), templateName(a.templateId)].map((fact, i) =>
+                      {[showApp && appName(apps, a.appId, "—"), segmentName(a.segmentId), delayText(a), templateName(a.templateId)].map((fact, i) =>
                         fact ? (
                           <span key={i} className="max-w-full truncate">
                             {fact}

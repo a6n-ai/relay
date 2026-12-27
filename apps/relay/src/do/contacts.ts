@@ -2,7 +2,7 @@ import { keysetBefore, keysetSlice, parseCursor } from "../core/cursor";
 import { RelayError } from "../shared/errors";
 import { newId } from "../shared/ids";
 import { PAGE_SIZE } from "../shared/limits";
-import type { ContactDetailView, ContactListRef, ContactStatus, ContactView } from "../shared/views";
+import type { ContactDetailView, SegmentRef, ContactStatus, ContactView } from "../shared/views";
 import { cleanSection, cleanTags } from "./campaigns";
 
 export type ContactName = { firstName?: string; lastName?: string };
@@ -51,25 +51,25 @@ export function contactSearch(q: string): { sql: string; bindings: string[] } {
   };
 }
 
-export type ContactQuery = { q?: string; listId?: string; status?: ContactStatus; section?: string; tag?: string; cursor?: string };
+export type ContactQuery = { q?: string; segmentId?: string; status?: ContactStatus; section?: string; tag?: string; cursor?: string };
 
-// What email this person can get. No campaign reaches someone who joined no list by email, so they are not called subscribed.
+// What email this person can get. No campaign reaches someone who joined no segment by email, so they are not called subscribed.
 const STATUS = `CASE
   WHEN c.email IS NULL THEN NULL
   WHEN EXISTS (SELECT 1 FROM suppression s WHERE s.email = c.email AND (s.stream IS NULL OR s.stream = 'marketing')) THEN 'suppressed'
   WHEN EXISTS (SELECT 1 FROM marketing_optout o WHERE o.email = c.email) THEN 'unsubscribed'
-  WHEN EXISTS (SELECT 1 FROM contact_list_member m WHERE m.contact_id = c.id AND m.consent_at IS NOT NULL) THEN 'subscribed'
+  WHEN EXISTS (SELECT 1 FROM segment_member m WHERE m.contact_id = c.id AND m.consent_at IS NOT NULL) THEN 'subscribed'
 END`;
 
-type Raw = Omit<ContactView, "tags" | "lists"> & { tags: string; lists: string };
+type Raw = Omit<ContactView, "tags" | "segments"> & { tags: string; segments: string };
 
 const SELECT = `SELECT c.id, c.email, c.phone, c.first_name AS firstName, c.last_name AS lastName, c.section, c.tags, c.created_at AS createdAt,
   ${STATUS} AS status,
   (SELECT json_group_array(json_object('id', l.id, 'name', l.name, 'appId', l.app_id))
-     FROM contact_list_member m JOIN contact_list l ON l.id = m.list_id WHERE m.contact_id = c.id) AS lists
+     FROM segment_member m JOIN segment l ON l.id = m.segment_id WHERE m.contact_id = c.id) AS segments
   FROM contact c`;
 
-const view = (r: Raw): ContactView => ({ ...r, tags: JSON.parse(r.tags) as string[], lists: JSON.parse(r.lists) as ContactListRef[] });
+const view = (r: Raw): ContactView => ({ ...r, tags: JSON.parse(r.tags) as string[], segments: JSON.parse(r.segments) as SegmentRef[] });
 
 export function listContactRows(
   sql: SqlStorage,
@@ -90,7 +90,7 @@ export function listContactRows(
     const search = contactSearch(q.q);
     add(search.sql, ...search.bindings);
   }
-  if (q.listId) add("EXISTS (SELECT 1 FROM contact_list_member m WHERE m.contact_id = c.id AND m.list_id = ?)", q.listId);
+  if (q.segmentId) add("EXISTS (SELECT 1 FROM segment_member m WHERE m.contact_id = c.id AND m.segment_id = ?)", q.segmentId);
   if (q.status) add(`(${STATUS}) = ?`, q.status);
   if (q.section) add("c.section = ?", q.section);
   if (q.tag) add("EXISTS (SELECT 1 FROM json_each(c.tags) WHERE value = ?)", q.tag);
@@ -113,15 +113,15 @@ export function contactDetailRow(sql: SqlStorage, id: string): ContactDetailView
     ...view(raw),
     memberships: sql
       .exec<ContactDetailView["memberships"][number]>(
-        `SELECT m.id AS memberId, l.id AS listId, l.name, l.app_id AS appId, l.consent_source AS consentSource, m.consent_at AS consentAt,
+        `SELECT m.id AS memberId, l.id AS segmentId, l.name, l.app_id AS appId, l.consent_source AS consentSource, m.consent_at AS consentAt,
                 m.whatsapp_consent_at AS whatsappConsentAt
-         FROM contact_list_member m JOIN contact_list l ON l.id = m.list_id WHERE m.contact_id = ? ORDER BY l.name, l.id`,
+         FROM segment_member m JOIN segment l ON l.id = m.segment_id WHERE m.contact_id = ? ORDER BY l.name, l.id`,
         id,
       )
       .toArray(),
-    otherLists: sql
-      .exec<ContactDetailView["otherLists"][number]>(
-        "SELECT id, name, app_id AS appId FROM contact_list WHERE id NOT IN (SELECT list_id FROM contact_list_member WHERE contact_id = ?) ORDER BY name, id",
+    otherSegments: sql
+      .exec<ContactDetailView["otherSegments"][number]>(
+        "SELECT id, name, app_id AS appId FROM segment WHERE id NOT IN (SELECT segment_id FROM segment_member WHERE contact_id = ?) ORDER BY name, id",
         id,
       )
       .toArray(),

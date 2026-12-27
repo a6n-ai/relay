@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { apiRoute, data, json, readJson } from "../../../api/route";
 import { memberInput } from "../../../shared/schemas";
-import { addMember, listMembers, replaceMembers } from "../../../services/lists";
+import { addMember, listMembers, replaceMembers } from "../../../services/segments";
 import { cursorParam, memberSearch, membersReplaceInput } from "../../../services/schemas";
 
-export const Route = createFileRoute("/api/v1/lists/$id/members")({
+export const Route = createFileRoute("/api/v1/segments/$id/members")({
   server: {
     handlers: {
       GET: apiRoute(async ({ env, p, params, request }) => {

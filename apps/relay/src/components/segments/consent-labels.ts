@@ -14,4 +14,4 @@ export const CONSENT_SHORT: Record<ConsentSource, string> = {
   import_other: "Other source",
 };
 
-export const consentHint = (source: ConsentSource) => `They are added with the list's consent: ${CONSENT_LABEL[source].toLowerCase()}.`;
+export const consentHint = (source: ConsentSource) => `They are added with the segment's consent: ${CONSENT_LABEL[source].toLowerCase()}.`;

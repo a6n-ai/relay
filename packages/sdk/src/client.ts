@@ -1,7 +1,7 @@
 import { automations } from "./automations";
 import { campaigns } from "./campaigns";
 import { RelayError } from "./error";
-import { lists } from "./lists";
+import { segments } from "./segments";
 import { messages } from "./messages";
 import { templates } from "./templates";
 
@@ -26,7 +26,7 @@ export class RelayClientBase {
   readonly campaigns = campaigns(this.request.bind(this));
   readonly messages = messages(this.request.bind(this));
   readonly automations = automations(this.request.bind(this));
-  readonly lists = lists(this.request.bind(this));
+  readonly segments = segments(this.request.bind(this));
   readonly templates = templates(this.request.bind(this));
 
   constructor(opts: RelayClientOptions) {

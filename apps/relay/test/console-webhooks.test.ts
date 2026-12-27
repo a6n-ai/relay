@@ -72,7 +72,7 @@ beforeEach(() => {
 });
 
 describe("console webhooks: create, list, update, delete", { timeout: 60_000 }, () => {
-  it("returns the secret once on create and never lists it", async () => {
+  it("returns the secret once on create and never segments it", async () => {
     const { owner } = await workspaceFor("hook-owner@example.com", "Hook Owner Co");
     const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
     const { webhook, secret } = await createWebhook(env, owner, appId, { url: HOOK_URL, events: ["mailbox.received"] });

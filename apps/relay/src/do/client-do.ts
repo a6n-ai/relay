@@ -78,7 +78,7 @@ import { appHistory, deleteAppData, type AppHistory } from "./app-history";
 import { describeError } from "../core/log";
 import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, listSentCampaignRows, previewAudienceRows, recipientQuery, consentParams, updateCampaignRow, type CampaignListFilter, type CampaignPatch, type CampaignSummary } from "./campaigns";
 import { CLIENT_MIGRATIONS, migrate } from "./migrations";
-import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, moveConsentForward, removeOtherMembers, updateListRow, type ImportResult, type ListInput } from "./lists";
+import { addMemberRow, createSegmentRow, deleteSegmentRow, listSegmentRows, listMemberRows, segmentRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, moveConsentForward, removeOtherMembers, updateSegmentRow, type ImportResult, type SegmentInput } from "./segments";
 import { maskEmails } from "../core/mask-emails";
 import { savedReplyTo } from "./reply-to";
 import { createTemplateRow, deleteTemplateRow, getTemplateRow, listTemplateRows, templateOverrideRows, updateTemplateRow, type TemplateInput, type RenderedTemplate, type TemplateOverride } from "./templates";
@@ -112,7 +112,7 @@ import type { MessageView, ReplyExtra, SendResult } from "./types";
 import type { AudiencePage, HookCall } from "../core/audience-protocol";
 import { createAutomationRow, deleteAutomationRow, earliestDue, enrolAutomations, listAutomationRows, nextAutomationAlarm, runDueAutomationRows, setAutomationEnabledRow, updateAutomationRow, type AutomationInput, type AutomationPatch } from "./automations";
 import { RelayError, codeOf, fail } from "../shared/errors";
-import { type DeliveryView, type CampaignStats, type AudiencePreview, type CampaignView, type ListView, type ContactDetailView, type MemberView, type TemplateView, type AutomationView, type BlockSummary, type BlockImportRow } from "../shared/views";
+import { type DeliveryView, type CampaignStats, type AudiencePreview, type CampaignView, type SegmentView, type ContactDetailView, type MemberView, type TemplateView, type AutomationView, type BlockSummary, type BlockImportRow } from "../shared/views";
 import { MESSAGE_BOUNCED, MESSAGE_COMPLAINED, WHATSAPP_RECEIVED, WHATSAPP_STATUS, type Stream, type SuppressionReason } from "../shared/mail";
 import { DAY_MS, isSuspended, WEBHOOK_ATTEMPTS_DEFAULT, webhookRetryDelaySeconds } from "../shared/limits";
 
@@ -582,7 +582,7 @@ export class ClientDO extends DurableObject<Env> {
   async listContacts(workspaceId: string, q: ContactQuery) {
     await this.ready(workspaceId);
     const sql = this.ctx.storage.sql;
-    return { ...listContactRows(sql, q), lists: listListRows(sql).map(({ id, name, appId }) => ({ id, name, appId })) };
+    return { ...listContactRows(sql, q), segments: listSegmentRows(sql).map(({ id, name, appId }) => ({ id, name, appId })) };
   }
 
   async getContact(workspaceId: string, id: string): Promise<ContactDetailView | null> {
@@ -810,92 +810,92 @@ export class ClientDO extends DurableObject<Env> {
     return this.ctx.storage.transactionSync(() => deleteWebhookRow(this.db, appId, id));
   }
 
-  async createList(workspaceId: string, appId: string, input: ListInput): Promise<ListView> {
+  async createSegment(workspaceId: string, appId: string, input: SegmentInput): Promise<SegmentView> {
     await this.ready(workspaceId);
-    return this.ctx.storage.transactionSync(() => createListRow(this.ctx.storage.sql, appId, input));
+    return this.ctx.storage.transactionSync(() => createSegmentRow(this.ctx.storage.sql, appId, input));
   }
 
-  // shortcut: unpaged and counts every member in one join; paginate and count per page once lists grow past a screen.
-  async listLists(workspaceId: string, appId?: string): Promise<ListView[]> {
+  // shortcut: unpaged and counts every member in one join; paginate and count per page once segments grow past a screen.
+  async listSegments(workspaceId: string, appId?: string): Promise<SegmentView[]> {
     await this.ready(workspaceId);
-    return listListRows(this.ctx.storage.sql, appId);
+    return listSegmentRows(this.ctx.storage.sql, appId);
   }
 
-  async getList(workspaceId: string, id: string): Promise<ListView | null> {
+  async getSegment(workspaceId: string, id: string): Promise<SegmentView | null> {
     await this.ready(workspaceId);
-    return listRow(this.ctx.storage.sql, id);
+    return segmentRow(this.ctx.storage.sql, id);
   }
 
-  async updateList(workspaceId: string, id: string, patch: Partial<ListInput>): Promise<ListView> {
+  async updateSegment(workspaceId: string, id: string, patch: Partial<SegmentInput>): Promise<SegmentView> {
     await this.ready(workspaceId);
-    return this.ctx.storage.transactionSync(() => updateListRow(this.ctx.storage.sql, id, patch) ?? fail("not found"));
+    return this.ctx.storage.transactionSync(() => updateSegmentRow(this.ctx.storage.sql, id, patch) ?? fail("not found"));
   }
 
-  async deleteList(workspaceId: string, id: string): Promise<void> {
+  async deleteSegment(workspaceId: string, id: string): Promise<void> {
     await this.ready(workspaceId);
-    this.ctx.storage.transactionSync(() => deleteListRow(this.ctx.storage.sql, id));
+    this.ctx.storage.transactionSync(() => deleteSegmentRow(this.ctx.storage.sql, id));
   }
 
-  async listMembers(workspaceId: string, listId: string, cursor?: string, q?: string): Promise<{ rows: MemberView[]; nextCursor: string | null }> {
+  async listMembers(workspaceId: string, segmentId: string, cursor?: string, q?: string): Promise<{ rows: MemberView[]; nextCursor: string | null }> {
     await this.ready(workspaceId);
-    return listMemberRows(this.ctx.storage.sql, listId, (email) => this.suppressed(email, "marketing"), cursor, q) ?? fail("not found");
+    return listMemberRows(this.ctx.storage.sql, segmentId, (email) => this.suppressed(email, "marketing"), cursor, q) ?? fail("not found");
   }
 
-  async addMember(workspaceId: string, listId: string, input: MemberInput): Promise<"added" | "existing"> {
+  async addMember(workspaceId: string, segmentId: string, input: MemberInput): Promise<"added" | "existing"> {
     await this.ready(workspaceId);
     const outcome = this.ctx.storage.transactionSync(() => {
-      const result = addMemberRow(this.ctx.storage.sql, listId, input, (email) => this.suppressed(email, "marketing"));
-      if (result === "added" && input.email) enrolAutomations(this.ctx.storage.sql, listId, input.email.trim().toLowerCase(), Date.now());
+      const result = addMemberRow(this.ctx.storage.sql, segmentId, input, (email) => this.suppressed(email, "marketing"));
+      if (result === "added" && input.email) enrolAutomations(this.ctx.storage.sql, segmentId, input.email.trim().toLowerCase(), Date.now());
       return result;
     });
     if (outcome === "added") await this.scheduleAlarmAt(earliestDue(this.ctx.storage.sql));
     return outcome;
   }
 
-  async importMembers(workspaceId: string, listId: string, rows: MemberInput[]): Promise<ImportResult> {
+  async importMembers(workspaceId: string, segmentId: string, rows: MemberInput[]): Promise<ImportResult> {
     await this.ready(workspaceId);
     const total: ImportResult = { added: 0, existing: 0, suppressed: 0, conflicts: 0 };
     for (let start = 0; start < Math.max(rows.length, 1); start += IMPORT_CHUNK) {
-      this.ctx.storage.transactionSync(() => this.putMembers(listId, rows.slice(start, start + IMPORT_CHUNK), total));
+      this.ctx.storage.transactionSync(() => this.putMembers(segmentId, rows.slice(start, start + IMPORT_CHUNK), total));
     }
     if (total.added > 0) await this.scheduleAlarmAt(earliestDue(this.ctx.storage.sql));
     return total;
   }
 
   // One transaction, so a campaign never sees a half-updated group.
-  async replaceMembers(workspaceId: string, listId: string, rows: MemberInput[]): Promise<ImportResult & { removed: number }> {
+  async replaceMembers(workspaceId: string, segmentId: string, rows: MemberInput[]): Promise<ImportResult & { removed: number }> {
     await this.ready(workspaceId);
     const total: ImportResult = { added: 0, existing: 0, suppressed: 0, conflicts: 0 };
     const removed = this.ctx.storage.transactionSync(() => {
-      this.putMembers(listId, rows, total);
-      moveConsentForward(this.ctx.storage.sql, listId, rows);
-      return removeOtherMembers(this.ctx.storage.sql, listId, rows);
+      this.putMembers(segmentId, rows, total);
+      moveConsentForward(this.ctx.storage.sql, segmentId, rows);
+      return removeOtherMembers(this.ctx.storage.sql, segmentId, rows);
     });
     if (total.added > 0) await this.scheduleAlarmAt(earliestDue(this.ctx.storage.sql));
     return { ...total, removed };
   }
 
-  private putMembers(listId: string, rows: MemberInput[], total: ImportResult): void {
+  private putMembers(segmentId: string, rows: MemberInput[], total: ImportResult): void {
     const sql = this.ctx.storage.sql;
-    const list = sql.exec<{ app_id: string }>("SELECT app_id FROM contact_list WHERE id = ?", listId).toArray()[0];
+    const list = sql.exec<{ app_id: string }>("SELECT app_id FROM segment WHERE id = ?", segmentId).toArray()[0];
     if (!list) return fail("not found");
     for (const row of rows) {
-      const outcome = importMemberRow(sql, listId, list.app_id, row, (email) => this.suppressed(email, "marketing"));
-      if (outcome === "added" && row.email) enrolAutomations(sql, listId, row.email.trim().toLowerCase(), Date.now());
+      const outcome = importMemberRow(sql, segmentId, list.app_id, row, (email) => this.suppressed(email, "marketing"));
+      if (outcome === "added" && row.email) enrolAutomations(sql, segmentId, row.email.trim().toLowerCase(), Date.now());
       total[outcome] += 1;
     }
   }
 
-  async removeMember(workspaceId: string, listId: string, memberId: string): Promise<void> {
+  async removeMember(workspaceId: string, segmentId: string, memberId: string): Promise<void> {
     await this.ready(workspaceId);
-    this.ctx.storage.transactionSync(() => removeMemberRow(this.ctx.storage.sql, listId, memberId) || fail("not found"));
+    this.ctx.storage.transactionSync(() => removeMemberRow(this.ctx.storage.sql, segmentId, memberId) || fail("not found"));
   }
   async createCampaign(
     workspaceId: string,
     appId: string,
     name: string,
     templateId?: string,
-    audience?: { audienceKind: "lists" | "hook"; audienceQuery: string | null },
+    audience?: { audienceKind: "segments" | "hook"; audienceQuery: string | null },
   ): Promise<CampaignView | "template_missing"> {
     await this.ready(workspaceId);
     const view = this.ctx.storage.transactionSync(() => createCampaignRow(this.ctx.storage.sql, appId, name, templateId, audience));
@@ -1125,8 +1125,8 @@ export class ClientDO extends DurableObject<Env> {
     const live = () => this.runIsLive(id, runSeq);
     if (!live()) return stopped();
     const campaign = sql
-      .exec<{ appId: string; fromEmail: string | null; subject: string; listIds: string; postalAddress: string | null; topicId: string | null; cursor: string | null }>(
-        "SELECT app_id AS appId, from_email AS fromEmail, subject, list_ids AS listIds, postal_address AS postalAddress, topic_id AS topicId, cursor FROM campaign WHERE id = ?",
+      .exec<{ appId: string; fromEmail: string | null; subject: string; segmentIds: string; postalAddress: string | null; topicId: string | null; cursor: string | null }>(
+        "SELECT app_id AS appId, from_email AS fromEmail, subject, segment_ids AS segmentIds, postal_address AS postalAddress, topic_id AS topicId, cursor FROM campaign WHERE id = ?",
         id,
       )
       .one();
@@ -1141,7 +1141,7 @@ export class ClientDO extends DurableObject<Env> {
         .exec<{ email: string; firstName: string | null; lastName: string | null }>(
           `SELECT email, firstName, lastName FROM (${recipientQuery()}) WHERE email > ? ORDER BY email LIMIT ?`,
           campaign.appId,
-          campaign.listIds,
+          campaign.segmentIds,
           ...consentParams(policy),
           cursor,
           ENQUEUE_BATCH,
@@ -1249,14 +1249,14 @@ export class ClientDO extends DurableObject<Env> {
   async previewAudience(
     workspaceId: string,
     appId: string,
-    listIds: string[],
+    segmentIds: string[],
     fromEmail: string | null,
     topicId: string | null = null,
     now = Date.now(),
   ): Promise<AudiencePreview> {
     await this.ready(workspaceId);
     const policy = consentPolicy((await this.limitsOrThrow(workspaceId)).country, now);
-    return previewAudienceRows(this.ctx.storage.sql, appId, listIds, fromEmail, (email) => this.suppressed(email, "marketing", null, topicId), policy);
+    return previewAudienceRows(this.ctx.storage.sql, appId, segmentIds, fromEmail, (email) => this.suppressed(email, "marketing", null, topicId), policy);
   }
 
   async listWebhookDeliveries(
@@ -2730,9 +2730,9 @@ export class ClientDO extends DurableObject<Env> {
     );
   }
 
-  async exportMembers(workspaceId: string, listId: string, afterEmail: string | null): Promise<{ rows: MemberView[]; next: string | null } | null> {
+  async exportMembers(workspaceId: string, segmentId: string, afterEmail: string | null): Promise<{ rows: MemberView[]; next: string | null } | null> {
     await this.ready(workspaceId);
-    return exportMemberRows(this.ctx.storage.sql, listId, (email) => this.suppressed(email, "marketing"), afterEmail);
+    return exportMemberRows(this.ctx.storage.sql, segmentId, (email) => this.suppressed(email, "marketing"), afterEmail);
   }
 
   // Lowers the alarm only: the sweeper and automation runs share one alarm, and neither may push the other later.

@@ -44,8 +44,8 @@ const call = (method: string, path: string, key?: string, body?: unknown) =>
 describe("/api/v1 auth and rate limit", () => {
   it("refuses every route without a bearer", async () => {
     for (const [method, path] of [
-      ["GET", "/lists"],
-      ["POST", "/lists"],
+      ["GET", "/segments"],
+      ["POST", "/segments"],
       ["GET", "/campaigns"],
       ["GET", "/templates"],
       ["PUT", "/audience-hook"],
@@ -57,20 +57,20 @@ describe("/api/v1 auth and rate limit", () => {
   it("gives 429 when the rate limiter refuses", async () => {
     const { key1 } = await seed("api-rate");
     limit.allow = false;
-    const res = await call("GET", "/lists", key1);
+    const res = await call("GET", "/segments", key1);
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: "rate limited" });
   });
 });
 
-describe("/api/v1 lists and campaigns", () => {
+describe("/api/v1 segments and campaigns", () => {
   it("creates a list with 201 and hides it from another app", async () => {
-    const { key1, key2 } = await seed("api-lists");
-    const created = await call("POST", "/lists", key1, { name: "Customers", consentSource: "express_optin" });
+    const { key1, key2 } = await seed("api-segments");
+    const created = await call("POST", "/segments", key1, { name: "Customers", consentSource: "express_optin" });
     expect(created.status).toBe(201);
     const { data } = (await created.json()) as { data: { id: string } };
-    expect((await call("GET", `/lists/${data.id}`, key2)).status).toBe(404);
-    expect((await call("GET", `/lists/${data.id}`, key1)).status).toBe(200);
+    expect((await call("GET", `/segments/${data.id}`, key2)).status).toBe(404);
+    expect((await call("GET", `/segments/${data.id}`, key1)).status).toBe(200);
   });
 
   it("returns 404 for an unknown campaign action", async () => {
@@ -98,7 +98,7 @@ describe("/api/v1 lists and campaigns", () => {
 
   it("returns 400 invalid input for a malformed JSON body", async () => {
     const { key1 } = await seed("api-malformed");
-    const res = await call("POST", "/lists", key1, "{not json");
+    const res = await call("POST", "/segments", key1, "{not json");
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "invalid input" });
   });
@@ -127,10 +127,10 @@ describe("/api/v1 audience hook", () => {
 describe("/api/v1 export", () => {
   it("starts the export with the header and neutralises a formula cell", async () => {
     const { key1 } = await seed("api-export");
-    const created = await call("POST", "/lists", key1, { name: "Export", consentSource: "express_optin" });
+    const created = await call("POST", "/segments", key1, { name: "Export", consentSource: "express_optin" });
     const { data } = (await created.json()) as { data: { id: string } };
-    await call("POST", `/lists/${data.id}/members`, key1, { email: "f@x.test", firstName: "=x" });
-    const res = await call("GET", `/lists/${data.id}/export`, key1);
+    await call("POST", `/segments/${data.id}/members`, key1, { email: "f@x.test", firstName: "=x" });
+    const res = await call("GET", `/segments/${data.id}/export`, key1);
     expect(res.status).toBe(200);
     const text = await res.text();
     expect(text.startsWith("email,first_name,")).toBe(true);

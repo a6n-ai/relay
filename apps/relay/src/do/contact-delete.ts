@@ -4,7 +4,7 @@ import { COUNTERPART } from "./mail-people";
 
 // Nothing may be sent to someone while they are being deleted, so this comes first.
 export function stopContact(sql: SqlStorage, contact: { id: string; email: string | null }): void {
-  sql.exec("DELETE FROM contact_list_member WHERE contact_id = ?", contact.id);
+  sql.exec("DELETE FROM segment_member WHERE contact_id = ?", contact.id);
   if (contact.email) sql.exec("DELETE FROM automation_run WHERE email = ?", contact.email);
 }
 

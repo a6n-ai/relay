@@ -42,10 +42,10 @@ describe("RelayRpc.campaignSenders", () => {
   });
 });
 
-describe("RelayRpc lists", () => {
+describe("RelayRpc segments", () => {
   it("keeps a group's list equal to what the app sends, and leaves the people themselves", async () => {
     const { rpc, key1, key2, ws } = await seed("rpc-group");
-    const list = await rpc.createList(key1, { name: "Lapsed (customer group)", consentSource: "purchase" });
+    const list = await rpc.createSegment(key1, { name: "Lapsed (customer group)", consentSource: "purchase" });
     const first = [{ email: "ann@x.test", firstName: "Ann" }, { email: "bob@x.test" }, { phone: "+14165550101" }];
     expect(await rpc.replaceMembers(key1, list.id, first)).toEqual({ added: 3, existing: 0, suppressed: 0, conflicts: 0, removed: 0 });
     const next = [{ email: "Bob@x.test" }, { email: "cat@x.test" }, { phone: "+1 416 555 0101" }];
@@ -58,14 +58,14 @@ describe("RelayRpc lists", () => {
     const refused = async (call: Promise<unknown>) => call.then(() => "ok", (e: Error) => e.message);
     expect(await refused(rpc.replaceMembers(key2, list.id, []))).toBe("not found");
     expect(await refused(rpc.replaceMembers(key1, list.id, [{ email: "nope" }]))).not.toBe("ok");
-    expect((await rpc.getList(key1, list.id)).members).toBe(3);
-    expect(await refused(rpc.getList(key2, list.id))).toBe("not found");
+    expect((await rpc.getSegment(key1, list.id)).members).toBe(3);
+    expect(await refused(rpc.getSegment(key2, list.id))).toBe("not found");
     expect(await rpc.replaceMembers(key1, list.id, [])).toMatchObject({ removed: 3 });
   });
 
   it("moves a person's yes to a later date on a full sync, never to an earlier one", async () => {
     const { rpc, key1 } = await seed("rpc-consent");
-    const list = await rpc.createList(key1, { name: "Buyers", consentSource: "purchase" });
+    const list = await rpc.createSegment(key1, { name: "Buyers", consentSource: "purchase" });
     const [may, june, july] = [Date.UTC(2026, 4, 1), Date.UTC(2026, 5, 1), Date.UTC(2026, 6, 1)];
     const dated = async (consentAt?: number) => {
       await rpc.replaceMembers(key1, list.id, [{ email: "Ann@x.test", consentAt }]);
@@ -76,7 +76,7 @@ describe("RelayRpc lists", () => {
 
   it("finds members by email, phone or name, and reads a wildcard as text", async () => {
     const { rpc, key1 } = await seed("rpc-search");
-    const list = await rpc.createList(key1, { name: "All", consentSource: "purchase" });
+    const list = await rpc.createSegment(key1, { name: "All", consentSource: "purchase" });
     await rpc.importMembers(key1, list.id, [{ email: "ann@x.test", firstName: "Ann", lastName: "Lee" }, { email: "bob@x.test", phone: "+14165550102" }]);
     const find = async (q: string) => (await rpc.listMembers(key1, list.id, undefined, q)).rows.map((r) => r.email);
     expect([await find("ANN"), await find("ann le"), await find("+1 416 555"), await find("%"), await find("")]).toEqual([
@@ -93,15 +93,15 @@ describe("RelayRpc lists", () => {
 
 describe("RelayRpc scope", () => {
   it("shows a list only to the app that created it", async () => {
-    const { rpc, key1, key2 } = await seed("rpc-lists");
-    const list = await rpc.createList(key1, { name: "Customers", consentSource: "express_optin" });
-    expect((await rpc.listLists(key1)).map((l) => l.id)).toContain(list.id);
-    expect((await rpc.listLists(key2)).map((l) => l.id)).not.toContain(list.id);
+    const { rpc, key1, key2 } = await seed("rpc-segments");
+    const list = await rpc.createSegment(key1, { name: "Customers", consentSource: "express_optin" });
+    expect((await rpc.listSegments(key1)).map((l) => l.id)).toContain(list.id);
+    expect((await rpc.listSegments(key2)).map((l) => l.id)).not.toContain(list.id);
   });
 
   it("answers another app's ids as not found and changes nothing", async () => {
     const { rpc, key1, key2 } = await seed("rpc-cross");
-    const list = await rpc.createList(key1, { name: "Mine", consentSource: "express_optin" });
+    const list = await rpc.createSegment(key1, { name: "Mine", consentSource: "express_optin" });
     const member = await rpc.addMember(key1, list.id, { email: "a@x.test" });
     expect(member).toBe("added");
     const campaign = await rpc.createCampaign(key1, { name: "Mine" });
@@ -114,7 +114,7 @@ describe("RelayRpc scope", () => {
 
   it("refuses a bad key as unauthorized", async () => {
     const { rpc } = await seed("rpc-bad-key");
-    await expect(rpc.listLists("not-a-key")).rejects.toThrow("unauthorized");
+    await expect(rpc.listSegments("not-a-key")).rejects.toThrow("unauthorized");
   });
 
   it("lists only event templates as overrides", async () => {

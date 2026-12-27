@@ -17,7 +17,7 @@
         "name": "grants",
         "type": "object",
         "required": true,
-        "description": "What the token may do, by resource: campaign (read, write, send), list (read, write, import), template (read, write), log (read). Anything else is refused."
+        "description": "What the token may do, by resource: campaign (read, write, send), segment (read, write, import), template (read, write), log (read). Anything else is refused."
       },
       {
         "name": "origin",

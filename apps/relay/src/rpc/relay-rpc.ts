@@ -1,3 +1,4 @@
+import { fromOldNames, withOldNames } from "./old-names";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { z } from "zod";
 import { resolveApiKey, withinRateLimit } from "../services/api-keys";
@@ -23,16 +24,16 @@ import type { BlockImportRow, BlockQuery } from "../shared/views";
 import type { SuppressionReason } from "../shared/mail";
 import {
   addMember,
-  createList,
-  deleteList,
-  getList,
+  createSegment,
+  deleteSegment,
+  getSegment,
   importMembers,
-  listLists,
+  listSegments,
   listMembers,
   removeMember,
   replaceMembers,
-  updateList,
-} from "../services/lists";
+  updateSegment,
+} from "../services/segments";
 import {
   getMessage,
   isSuppressed,
@@ -49,7 +50,7 @@ import {
   templateOverrides,
   updateTemplate,
 } from "../services/templates";
-import { campaignCreateInput, campaignPatch, listInput, listPatch, memberSearch, membersImportInput, membersReplaceInput, templateInput, templatePatch } from "../services/schemas";
+import { campaignCreateInput, campaignPatch, segmentInput, segmentPatch, memberSearch, membersImportInput, membersReplaceInput, templateInput, templatePatch } from "../services/schemas";
 import type { Env } from "../env";
 import { RelayError, statusOf } from "../shared/errors";
 import { STREAMS } from "../shared/mail";
@@ -101,60 +102,68 @@ export class RelayRpc extends WorkerEntrypoint<Env> {
     return withPrincipal(this.env, apiKey, (p) => campaignSenders(this.env, p));
   }
 
+  async listSegments(apiKey: string) {
+    return withPrincipal(this.env, apiKey, (p) => listSegments(this.env, p, p.appId));
+  }
+
+  // The old name, for the deployed Gharka. It goes with old-names.ts.
   async listLists(apiKey: string) {
-    return withPrincipal(this.env, apiKey, (p) => listLists(this.env, p, p.appId));
+    return this.listSegments(apiKey);
   }
 
-  async createList(apiKey: string, input: unknown) {
-    return withPrincipal(this.env, apiKey, (p) => createList(this.env, p, p.appId, listInput.parse(input)));
+  async createSegment(apiKey: string, input: unknown) {
+    return withPrincipal(this.env, apiKey, (p) => createSegment(this.env, p, p.appId, segmentInput.parse(input)));
   }
 
-  async updateList(apiKey: string, id: string, patch: unknown) {
-    return withPrincipal(this.env, apiKey, (p) => updateList(this.env, p, id, listPatch.parse(patch)));
+  async updateSegment(apiKey: string, id: string, patch: unknown) {
+    return withPrincipal(this.env, apiKey, (p) => updateSegment(this.env, p, id, segmentPatch.parse(patch)));
   }
 
-  async deleteList(apiKey: string, id: string) {
-    return withPrincipal(this.env, apiKey, (p) => deleteList(this.env, p, id));
+  async deleteSegment(apiKey: string, id: string) {
+    return withPrincipal(this.env, apiKey, (p) => deleteSegment(this.env, p, id));
   }
 
-  async getList(apiKey: string, id: string) {
-    return withPrincipal(this.env, apiKey, (p) => getList(this.env, p, id));
+  async getSegment(apiKey: string, id: string) {
+    return withPrincipal(this.env, apiKey, (p) => getSegment(this.env, p, id));
   }
 
-  async listMembers(apiKey: string, listId: string, cursor?: string, q?: string) {
-    return withPrincipal(this.env, apiKey, (p) => listMembers(this.env, p, listId, cursor, memberSearch.parse(q)));
+  async listMembers(apiKey: string, segmentId: string, cursor?: string, q?: string) {
+    return withPrincipal(this.env, apiKey, (p) => listMembers(this.env, p, segmentId, cursor, memberSearch.parse(q)));
   }
 
-  async addMember(apiKey: string, listId: string, input: unknown) {
-    return withPrincipal(this.env, apiKey, (p) => addMember(this.env, p, listId, memberInput.parse(input)));
+  async addMember(apiKey: string, segmentId: string, input: unknown) {
+    return withPrincipal(this.env, apiKey, (p) => addMember(this.env, p, segmentId, memberInput.parse(input)));
   }
 
-  async removeMember(apiKey: string, listId: string, memberId: string) {
-    return withPrincipal(this.env, apiKey, (p) => removeMember(this.env, p, listId, memberId));
+  async removeMember(apiKey: string, segmentId: string, memberId: string) {
+    return withPrincipal(this.env, apiKey, (p) => removeMember(this.env, p, segmentId, memberId));
   }
 
-  async replaceMembers(apiKey: string, listId: string, rows: unknown) {
-    return withPrincipal(this.env, apiKey, (p) => replaceMembers(this.env, p, listId, membersReplaceInput.parse({ rows }).rows));
+  async replaceMembers(apiKey: string, segmentId: string, rows: unknown) {
+    return withPrincipal(this.env, apiKey, (p) => replaceMembers(this.env, p, segmentId, membersReplaceInput.parse({ rows }).rows));
   }
 
-  async importMembers(apiKey: string, listId: string, rows: unknown) {
-    return withPrincipal(this.env, apiKey, (p) => importMembers(this.env, p, listId, membersImportInput.parse({ rows }).rows));
+  async importMembers(apiKey: string, segmentId: string, rows: unknown) {
+    return withPrincipal(this.env, apiKey, (p) => importMembers(this.env, p, segmentId, membersImportInput.parse({ rows }).rows));
   }
 
   async listCampaigns(apiKey: string, cursor?: string, filter?: unknown) {
-    return withPrincipal(this.env, apiKey, (p) => listCampaigns(this.env, p, p.appId, cursor, filter));
+    return withPrincipal(this.env, apiKey, async (p) => {
+      const page = await listCampaigns(this.env, p, p.appId, cursor, filter);
+      return { ...page, rows: page.rows.map(withOldNames) };
+    });
   }
 
   async getCampaign(apiKey: string, id: string) {
-    return withPrincipal(this.env, apiKey, (p) => getCampaign(this.env, p, id));
+    return withPrincipal(this.env, apiKey, async (p) => withOldNames(await getCampaign(this.env, p, id)));
   }
 
   async createCampaign(apiKey: string, input: unknown) {
-    return withPrincipal(this.env, apiKey, (p) => createCampaign(this.env, p, p.appId, campaignCreateInput.parse(input)));
+    return withPrincipal(this.env, apiKey, (p) => createCampaign(this.env, p, p.appId, campaignCreateInput.parse(fromOldNames(input))));
   }
 
   async updateCampaign(apiKey: string, id: string, patch: unknown) {
-    return withPrincipal(this.env, apiKey, (p) => updateCampaign(this.env, p, id, campaignPatch.parse(patch)));
+    return withPrincipal(this.env, apiKey, (p) => updateCampaign(this.env, p, id, campaignPatch.parse(fromOldNames(patch))));
   }
 
   async deleteCampaign(apiKey: string, id: string) {

@@ -89,7 +89,7 @@ describe("ClientDO sweeper alarm", () => {
     await runInDurableObject<ClientDO, void>(stub, (inst, state) => {
       inst.db.update(schema.message).set({ createdAt: now - 21 * MIN, updatedAt: now - 21 * MIN }).where(eq(schema.message.id, sent.messageId)).run();
       state.storage.sql.exec(
-        "INSERT INTO automation (id, app_id, name, list_id, template_id, from_email, delay_hours, enabled, created_at, updated_at) VALUES ('aut_sweep1', 'app_1', 'A', 'ctl_none', 'tpl_none', 'relay@a6n.ai', 1, 1, 1, 1)",
+        "INSERT INTO automation (id, app_id, name, segment_id, template_id, from_email, delay_hours, enabled, created_at, updated_at) VALUES ('aut_sweep1', 'app_1', 'A', 'ctl_none', 'tpl_none', 'relay@a6n.ai', 1, 1, 1, 1)",
       );
       state.storage.sql.exec(
         "INSERT INTO automation_run (automation_id, email, due_at, status, created_at) VALUES ('aut_sweep1', 'a@x.com', ?, 'pending', 1)",

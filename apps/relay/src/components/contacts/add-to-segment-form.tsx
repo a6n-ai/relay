@@ -1,13 +1,13 @@
 import { type FormEvent, useState } from "react";
-import { addMemberFn } from "../../console/lists.fns";
+import { addMemberFn } from "../../console/segments.fns";
 import type { ContactDetailView } from "../../shared/views";
 import { ChoiceField } from "../form/choice-field";
 import { FormActions, FormBody } from "../form/form-parts";
 import { useSubmit } from "../lib/use-submit";
 import { AgreedField } from "./agreed-field";
 
-export function AddToListForm({ contact, appLabel, done }: { contact: ContactDetailView; appLabel: (appId: string) => string; done: () => void }) {
-  const [listId, setListId] = useState(contact.otherLists.length === 1 ? contact.otherLists[0].id : "");
+export function AddToSegmentForm({ contact, appLabel, done }: { contact: ContactDetailView; appLabel: (appId: string) => string; done: () => void }) {
+  const [segmentId, setSegmentId] = useState(contact.otherSegments.length === 1 ? contact.otherSegments[0].id : "");
   const [email, setEmail] = useState(contact.email !== null);
   const [whatsapp, setWhatsapp] = useState(false);
   const { pending, run } = useSubmit();
@@ -18,13 +18,13 @@ export function AddToListForm({ contact, appLabel, done }: { contact: ContactDet
       () =>
         addMemberFn({
           data: {
-            listId,
+            segmentId,
             member: { email: email && contact.email ? contact.email : undefined, phone: contact.phone ?? undefined },
             whatsappAgreed: whatsapp,
           },
         }),
-      "Could not add this person to the list.",
-      { success: "Added to list", after: done },
+      "Could not add this person to the segment.",
+      { success: "Added to segment", after: done },
     );
   }
 
@@ -32,10 +32,10 @@ export function AddToListForm({ contact, appLabel, done }: { contact: ContactDet
     <FormBody onSubmit={submit}>
       <ChoiceField
         id="add-to-list"
-        label="List"
-        value={listId}
-        onChange={setListId}
-        options={contact.otherLists.map((l) => ({ value: l.id, label: l.name, description: appLabel(l.appId) }))}
+        label="Segment"
+        value={segmentId}
+        onChange={setSegmentId}
+        options={contact.otherSegments.map((l) => ({ value: l.id, label: l.name, description: appLabel(l.appId) }))}
       />
       <div className="grid gap-3">
         {contact.email ? <AgreedField checked={email} onChange={setEmail} label="They agreed to email" /> : null}
@@ -43,11 +43,11 @@ export function AddToListForm({ contact, appLabel, done }: { contact: ContactDet
       </div>
       <FormActions
         cancel
-        submitLabel="Add to list"
+        submitLabel="Add to segment"
         pending={pending}
         pendingLabel="Adding…"
-        disabled={!listId || !(email || whatsapp)}
-        disabledReason={listId ? "Tick what they agreed to." : "Choose a list first."}
+        disabled={!segmentId || !(email || whatsapp)}
+        disabledReason={segmentId ? "Tick what they agreed to." : "Choose a segment first."}
       />
     </FormBody>
   );

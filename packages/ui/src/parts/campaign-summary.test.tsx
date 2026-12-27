@@ -1,4 +1,4 @@
-import type { Campaign, ListSummary } from "@relay/sdk";
+import type { Campaign, SegmentSummary } from "@relay/sdk";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CampaignSummary } from "./campaign-summary";
@@ -12,8 +12,8 @@ const base: Campaign = {
   status: "draft",
   fromEmail: "hello@shop.test",
   subject: "Spring is here",
-  listIds: ["l1", "l2"],
-  audienceKind: "lists",
+  segmentIds: ["l1", "l2"],
+  audienceKind: "segments",
   audienceQuery: null,
   scheduledAt: null,
   runSeq: 0,
@@ -26,23 +26,23 @@ const base: Campaign = {
   html: "<p>x</p>",
   text: "x",
 };
-const list = (id: string, name: string): ListSummary => ({ id, appId: "a1", name, consentSource: "import_other", consentNote: null, members: 3, createdAt: 0 });
+const list = (id: string, name: string): SegmentSummary => ({ id, appId: "a1", name, consentSource: "import_other", consentNote: null, members: 3, createdAt: 0 });
 
 describe("CampaignSummary", () => {
-  it("names the lists when it has them", () => {
-    render(<CampaignSummary campaign={base} lists={[list("l1", "Members"), list("l2", "Trials")]} />);
+  it("names the segments when it has them", () => {
+    render(<CampaignSummary campaign={base} segments={[list("l1", "Members"), list("l2", "Trials")]} />);
     expect(screen.getByText("Members, Trials")).toBeTruthy();
   });
 
-  it("counts the lists when a name is missing", () => {
-    render(<CampaignSummary campaign={base} lists={[list("l1", "Members")]} />);
-    expect(screen.getByText("2 lists")).toBeTruthy();
+  it("counts the segments when a name is missing", () => {
+    render(<CampaignSummary campaign={base} segments={[list("l1", "Members")]} />);
+    expect(screen.getByText("2 segments")).toBeTruthy();
   });
 
-  it("reads a rule audience as the rule, never as zero lists", () => {
-    render(<CampaignSummary campaign={{ ...base, audienceKind: "hook", audienceQuery: "active", listIds: [] }} />);
+  it("reads a rule audience as the rule, never as zero segments", () => {
+    render(<CampaignSummary campaign={{ ...base, audienceKind: "hook", audienceQuery: "active", segmentIds: [] }} />);
     expect(screen.getByText("Rule: active")).toBeTruthy();
-    expect(screen.queryByText(/0 lists/)).toBeNull();
+    expect(screen.queryByText(/0 segments/)).toBeNull();
   });
 
   it("a draft is not scheduled and has no run times", () => {

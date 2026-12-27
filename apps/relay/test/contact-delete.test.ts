@@ -7,7 +7,7 @@ import { address } from "../src/db/core/schema";
 import { clientFor } from "../src/do/client";
 import { addApp } from "../src/services/apps";
 import { deleteContact, getContact, listContacts } from "../src/services/contacts";
-import { addMember as addListMember, createList } from "../src/services/lists";
+import { addMember as addListMember, createSegment } from "../src/services/segments";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -28,7 +28,7 @@ async function setup(slug: string) {
   await setActive(cookie, workspaceId);
   const owner = await requireActor(env, headersFor(cookie));
   const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
-  const list = await createList(env, owner, appId, { name: "News", consentSource: "express_optin" });
+  const list = await createSegment(env, owner, appId, { name: "News", consentSource: "express_optin" });
   await addListMember(env, owner, list.id, { email: "ana@x.test", phone: "+6591110001" });
   await addListMember(env, owner, list.id, { email: "bo@x.test", phone: "+6591110002" });
   const { rows } = await listContacts(env, owner, {});
@@ -83,7 +83,7 @@ describe("deleting a contact", { timeout: 90_000 }, () => {
       const ids = (table: string, col = "id") => sql.exec<{ v: string }>(`SELECT ${col} AS v FROM ${table} ORDER BY 1`).toArray().map((r) => r.v);
       return {
         contact: ids("contact", "email"),
-        member: ids("contact_list_member", "contact_id"),
+        member: ids("segment_member", "contact_id"),
         message: ids("message"),
         chats: [ids("wa_contact"), ids("wa_conversation"), ids("wa_message"), ids("wa_media", "message_id"), ids("wa_note")],
         stops: [ids("marketing_optout", "email"), ids("wa_optout", "identity_hash")],

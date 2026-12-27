@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { requireActor } from "../src/console/actor";
 import { addApp } from "../src/services/apps";
 import { addAddress, addDomain } from "../src/services/domains";
-import { createList } from "../src/services/lists";
+import { createSegment } from "../src/services/segments";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -104,7 +104,7 @@ describe("campaign, template, automation, list and import pages", { timeout: 60_
       ["/campaigns/new", "New campaign", 'id="campaign-name"'],
       ["/templates/new", "New template", "Opening a new template"],
       ["/campaigns/automations/new", "New automation", 'id="automation-name"'],
-      ["/lists/new", "New list", 'id="list-name"'],
+      ["/segments/new", "New segment", 'id="list-name"'],
     ] as const) {
       const ok = await get(path, cookie);
       expect(ok.status, path).toBe(200);
@@ -122,7 +122,7 @@ describe("campaign, template, automation, list and import pages", { timeout: 60_
     }
 
     for (const role of [member, billing]) {
-      const text = await (await get(`/lists/lst_000000000000/import?appId=${appId}`, role)).text();
+      const text = await (await get(`/segments/lst_000000000000/import?appId=${appId}`, role)).text();
       expect(text).toContain("Not available to your role");
     }
   });
@@ -133,14 +133,14 @@ describe("campaign, template, automation, list and import pages", { timeout: 60_
     await setActive(cookie, workspaceId);
     const actor = await requireActor(env, headersFor(cookie), { permission: { tenant: ["write"] }, write: true });
     const { id: appId } = await addApp(env, actor, { name: "Web", slug: "web" });
-    const list = await createList(env, actor, appId, { name: "Newsletter", consentSource: "express_optin" });
+    const list = await createSegment(env, actor, appId, { name: "Newsletter", consentSource: "express_optin" });
     const member = await addMember(workspaceId, "create-pages-t4b-member@example.com", "member");
     const billing = await addMember(workspaceId, "create-pages-t4b-billing@example.com", "billing");
 
-    const ok = await (await get(`/lists/${list.id}/import?appId=${appId}`, cookie)).text();
+    const ok = await (await get(`/segments/${list.id}/import?appId=${appId}`, cookie)).text();
     expect(ok).toContain("CSV file");
     expect(ok).toContain("Choose a CSV file first.");
-    expect(await (await get(`/lists/lst_000000000000/import?appId=${appId}`, cookie)).text()).toContain("List not found");
+    expect(await (await get(`/segments/lst_000000000000/import?appId=${appId}`, cookie)).text()).toContain("Segment not found");
 
     const automationPath = "/campaigns/automations/aut_000000000000";
     expect(await (await get(automationPath, cookie)).text()).toContain("Automation not found");
@@ -153,7 +153,7 @@ describe("campaign, template, automation, list and import pages", { timeout: 60_
   it("sends an owner with no app to create one first", async () => {
     const cookie = await cookieFor("create-pages-t4-empty@example.com", "admin");
     await setActive(cookie, await createWorkspace(cookie, "Create Pages T4 Empty"));
-    for (const path of ["/campaigns/new", "/templates/new", "/campaigns/automations/new", "/lists/new"]) {
+    for (const path of ["/campaigns/new", "/templates/new", "/campaigns/automations/new", "/segments/new"]) {
       expect(await (await get(path, cookie)).text(), path).toContain("Create an app first");
     }
   });

@@ -68,7 +68,7 @@ function NewCampaignPage() {
   return (
     <CreatePage
       crumbs={crumbs}
-      description="Write a message and send it to the people on your lists."
+      description="Write a message and send it to the people on your segments."
       onSubmit={submit}
       actions={
         <FormActions

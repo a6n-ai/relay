@@ -47,7 +47,7 @@ function withoutPhone(sql: SqlStorage, row: Row, now: number): string {
   // The operator gave the number to someone else. That person never said yes to WhatsApp, so the yes goes with the old number.
   if (row.linkedPhone && person.phone === row.linkedPhone) {
     sql.exec("UPDATE contact SET phone = NULL, updated_at = ? WHERE id = ?", now, person.id);
-    sql.exec("UPDATE contact_list_member SET whatsapp_consent_at = NULL WHERE contact_id = ?", person.id);
+    sql.exec("UPDATE segment_member SET whatsapp_consent_at = NULL WHERE contact_id = ?", person.id);
   }
   return person.id;
 }
@@ -66,7 +66,7 @@ function blankContact(sql: SqlStorage, now: number): string {
 function dropBlank(sql: SqlStorage, id: string): void {
   sql.exec(
     `DELETE FROM contact WHERE id = ? AND email IS NULL AND phone IS NULL AND section IS NULL AND tags = '[]'
-       AND NOT EXISTS (SELECT 1 FROM contact_list_member WHERE contact_id = contact.id)
+       AND NOT EXISTS (SELECT 1 FROM segment_member WHERE contact_id = contact.id)
        AND NOT EXISTS (SELECT 1 FROM wa_contact WHERE contact_id = contact.id)`,
     id,
   );

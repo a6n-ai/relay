@@ -17,7 +17,7 @@ Match on the status first, then on the message. Messages never change between ca
 | --- | --- |
 | `invalid input` | The body is not valid JSON, a field fails validation, a cursor is not one Relay issued, a members import has more than 1,000, or a campaign `at` is outside the allowed window. |
 | `unknown merge field` | A template or campaign uses a merge field Relay does not know. |
-| `unknown list` | A campaign update names a list that is not in your app. |
+| `unknown segment` | A campaign update names a segment that is not in your app. |
 | `sender not verified` | A campaign update sets `fromEmail` to an address that is not a verified sender. |
 | `unsubscribe link required` | A marketing message lacks `{{unsubscribe_url}}` in its html or text. |
 | `unsubscribe only on marketing` | A template with an unsubscribe link is sent on a stream other than marketing. |
@@ -49,15 +49,15 @@ Match on the status first, then on the message. Messages never change between ca
 | `template disabled` | A template send names a template that is not enabled. |
 | `template event taken` | Another template of the app already uses the event. |
 | `template in use` | An automation still uses the template. |
-| `list in use` | A scheduled, sending or paused campaign uses the list. |
-| `address suppressed` | The address is on the suppression list, so it cannot join a list. |
+| `segment in use` | A scheduled, sending or paused campaign uses the segment. |
+| `address suppressed` | The address is on the suppression list, so it cannot join a segment. |
 | `campaign not editable` | The campaign is no longer a draft. |
 | `campaign not sending` | You paused a campaign that is not sending. |
 | `campaign not paused` | You resumed a campaign that is not paused. |
 | `campaign not cancellable` | The campaign is not scheduled, sending or paused. |
-| `campaign not ready: data_fields_need_hook` | A campaign update would switch a hook campaign to lists while its bodies use data fields. |
+| `campaign not ready: data_fields_need_hook` | A campaign update would switch a hook campaign to segments while its bodies use data fields. |
 | `campaign not ready: <problems>` | The draft is incomplete. `<problems>` is a comma-separated list of `from_missing`, `subject_missing`, `html_missing`, `text_missing`, `audience_empty`, `audience_hook_missing`, `data_fields_need_hook`, `unsubscribe_missing` and `postal_address_missing`. |
-| `unknown list` | A campaign names a list that is not in your app. |
+| `unknown segment` | A campaign names a segment that is not in your app. |
 
 ## 422 unprocessable
 

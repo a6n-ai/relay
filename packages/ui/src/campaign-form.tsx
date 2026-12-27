@@ -4,7 +4,7 @@ import { Label } from "@foundry/ui/label";
 import { withFooter } from "@relay/email/footer";
 import { htmlToText } from "@relay/email/text";
 import { CAMPAIGN_VARIABLES, CAMPAIGN_VARIABLE_SAMPLES, findUnknownVariables } from "@relay/email/variables";
-import type { Campaign, CampaignPatch, ListSummary } from "@relay/sdk";
+import type { Campaign, CampaignPatch, SegmentSummary } from "@relay/sdk";
 import { useRef, useState, type ReactNode } from "react";
 import type { CampaignRun } from "./campaign-view";
 import { useRelayQuery } from "./hooks";
@@ -28,15 +28,15 @@ type Values = {
   subject: string;
   html: string;
   text: string;
-  listIds: string[];
+  segmentIds: string[];
   audienceKind: Campaign["audienceKind"];
   audienceQuery: string;
 };
-const BLANK: Values = { name: "", fromEmail: "", subject: "", html: "", text: "", listIds: [], audienceKind: "lists", audienceQuery: "" };
+const BLANK: Values = { name: "", fromEmail: "", subject: "", html: "", text: "", segmentIds: [], audienceKind: "segments", audienceQuery: "" };
 const MAX_AUDIENCE = 1000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const valuesOf = (c: Campaign): Values => ({ name: c.name, fromEmail: c.fromEmail ?? "", subject: c.subject, html: c.html, text: c.text, listIds: c.listIds, audienceKind: c.audienceKind, audienceQuery: c.audienceQuery ?? "" });
+const valuesOf = (c: Campaign): Values => ({ name: c.name, fromEmail: c.fromEmail ?? "", subject: c.subject, html: c.html, text: c.text, segmentIds: c.segmentIds, audienceKind: c.audienceKind, audienceQuery: c.audienceQuery ?? "" });
 
 const trimmed = (v: Values): Values => ({ ...v, name: v.name.trim(), fromEmail: v.fromEmail.trim(), subject: v.subject.trim(), html: v.html.trim(), text: v.text.trim() });
 
@@ -56,7 +56,7 @@ function audienceBlock(v: Values, hasSlot: boolean): string | null {
     if (v.audienceQuery.length > MAX_AUDIENCE) return "That audience is too large. Narrow the segment.";
     return null;
   }
-  return v.listIds.length === 0 ? "Choose at least one list." : null;
+  return v.segmentIds.length === 0 ? "Choose at least one segment." : null;
 }
 
 const sameIds = (a: string[], b: string[]) => a.length === b.length && [...a].sort().every((id, i) => id === [...b].sort()[i]);
@@ -68,7 +68,7 @@ function diff(next: Values, base: Values): CampaignPatch {
   if (next.subject !== base.subject) patch.subject = next.subject;
   if (next.html !== base.html) patch.html = next.html;
   if (next.text !== base.text) patch.text = next.text;
-  if (!sameIds(next.listIds, base.listIds)) patch.listIds = next.listIds;
+  if (!sameIds(next.segmentIds, base.segmentIds)) patch.segmentIds = next.segmentIds;
   if (next.audienceKind !== base.audienceKind) patch.audienceKind = next.audienceKind;
   if (next.audienceQuery !== base.audienceQuery) patch.audienceQuery = next.audienceQuery || null;
   return patch;
@@ -77,7 +77,7 @@ function diff(next: Values, base: Values): CampaignPatch {
 type StepKey = "content" | "audience" | "review";
 
 type FormProps = {
-  lists: ListSummary[];
+  segments: SegmentSummary[];
   onDone: (id: string) => void;
   audience?: AudienceProp;
   /** The app's verified senders, its default first. With any, From is picked from these and never typed. */
@@ -144,7 +144,7 @@ type Props = FormProps & {
 };
 
 /** The campaign flow on a campaign the host already holds (none: a new one): Content, Audience, Review and Send. */
-export function CampaignEditor({ campaign, lists, onDone, audience, senders = [], footer, writes, run, variables = CAMPAIGN_VARIABLES, samples = CAMPAIGN_VARIABLE_SAMPLES, step: stepProp, onStep }: Props) {
+export function CampaignEditor({ campaign, segments, onDone, audience, senders = [], footer, writes, run, variables = CAMPAIGN_VARIABLES, samples = CAMPAIGN_VARIABLE_SAMPLES, step: stepProp, onStep }: Props) {
   const [values, setValues] = useState<Values>(() => {
     const held = campaign ? valuesOf(campaign) : BLANK;
     // A draft holding some other address takes the default; a campaign already sent keeps what it was sent from.
@@ -207,7 +207,7 @@ export function CampaignEditor({ campaign, lists, onDone, audience, senders = []
   const shown = { ...FOOTER_SAMPLES, ...samples, ...(footer?.address ? { postal_address: footer.address } : {}) };
   const unknown = findUnknownVariables(`${values.subject}\n${values.html}`, known);
   const problems = unknown.map((k) => `The email uses {{${k}}}, which is not available.`);
-  const names = values.listIds.map((id) => lists.find((l) => l.id === id)?.name ?? id);
+  const names = values.segmentIds.map((id) => segments.find((l) => l.id === id)?.name ?? id);
   const sending = run !== undefined && !readOnly;
   const finishBlock = readOnly ? null : problems.length > 0 ? "Fix the problems above first." : sending && mode === "later" && !at ? "Pick a send time." : null;
 
@@ -356,17 +356,17 @@ export function CampaignEditor({ campaign, lists, onDone, audience, senders = []
               </fieldset>
             ) : (
               <fieldset className="grid gap-2" disabled={readOnly}>
-                <legend className="mb-1 text-sm font-medium">Lists</legend>
-                {lists.length === 0 ? <p className="text-sm text-muted-foreground">No lists yet.</p> : null}
-                {lists.map((l) => (
+                <legend className="mb-1 text-sm font-medium">Segments</legend>
+                {segments.length === 0 ? <p className="text-sm text-muted-foreground">No segments yet.</p> : null}
+                {segments.map((l) => (
                   <div key={l.id} className="flex items-center gap-2 text-sm">
                     <input
                       id={`relay-cf-list-${l.id}`}
                       type="checkbox"
                       className="size-4 accent-primary"
-                      checked={values.listIds.includes(l.id)}
+                      checked={values.segmentIds.includes(l.id)}
                       disabled={readOnly}
-                      onChange={(e) => set("listIds", e.target.checked ? [...values.listIds, l.id] : values.listIds.filter((x) => x !== l.id))}
+                      onChange={(e) => set("segmentIds", e.target.checked ? [...values.segmentIds, l.id] : values.segmentIds.filter((x) => x !== l.id))}
                     />
                     <label htmlFor={`relay-cf-list-${l.id}`}>{l.name}</label>
                     <span className="text-muted-foreground">{l.members} members</span>

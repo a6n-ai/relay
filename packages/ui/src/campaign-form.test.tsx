@@ -1,4 +1,4 @@
-import { RelayError, type Campaign, type ListSummary, type RelayClient } from "@relay/sdk";
+import { RelayError, type Campaign, type SegmentSummary, type RelayClient } from "@relay/sdk";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CampaignEditor, CampaignForm, type AudienceProp } from "./campaign-form";
@@ -13,7 +13,7 @@ vi.mock("./parts/email-code-pane", () => ({
 
 afterEach(cleanup);
 
-const lists: ListSummary[] = [
+const segments: SegmentSummary[] = [
   { id: "l1", appId: "a1", name: "Customers", consentSource: "purchase", consentNote: null, members: 5, createdAt: 0 },
   { id: "l2", appId: "a1", name: "Newsletter", consentSource: "express_optin", consentNote: null, members: 9, createdAt: 0 },
 ];
@@ -25,8 +25,8 @@ const existing = (status: Campaign["status"] = "draft"): Campaign => ({
   status,
   fromEmail: "hello@shop.test",
   subject: "Hi",
-  listIds: ["l1"],
-  audienceKind: "lists",
+  segmentIds: ["l1"],
+  audienceKind: "segments",
   audienceQuery: null,
   scheduledAt: null,
   runSeq: 0,
@@ -51,7 +51,7 @@ function setup(over: Record<string, unknown> = {}, id?: string, audience?: Audie
   const onDone = vi.fn();
   render(
     <RelayProvider client={{ campaigns } as unknown as RelayClient}>
-      <CampaignForm id={id} lists={lists} onDone={onDone} audience={audience} />
+      <CampaignForm id={id} segments={segments} onDone={onDone} audience={audience} />
     </RelayProvider>,
   );
   return { campaigns, onDone };
@@ -68,7 +68,7 @@ const next = () => fireEvent.click(screen.getByRole("button", { name: "Continue"
 const toAudience = async () => {
   fillContent();
   next();
-  await screen.findByText("Lists");
+  await screen.findByText("Segments");
 };
 const toReview = async () => {
   await toAudience();
@@ -100,7 +100,7 @@ describe("CampaignForm content step", () => {
     const { campaigns } = setup();
     fillContent();
     next();
-    await screen.findByText("Lists");
+    await screen.findByText("Segments");
     expect(campaigns.create).toHaveBeenCalledWith({ name: "Spring sale" });
     expect(campaigns.update).toHaveBeenCalledWith("c1", { fromEmail: "hello@shop.test", subject: "Hi", html: "<p>Hello</p>", text: "Hello" });
   });
@@ -127,7 +127,7 @@ describe("CampaignForm content step", () => {
     next();
     await screen.findByText("busy");
     next();
-    await screen.findByText("Lists");
+    await screen.findByText("Segments");
     expect(campaigns.create).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenCalledTimes(2);
   });
@@ -140,7 +140,7 @@ describe("CampaignForm content step", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     next();
     release(existing());
-    await screen.findByText("Lists");
+    await screen.findByText("Segments");
     expect(campaigns.create).toHaveBeenCalledTimes(1);
   });
 
@@ -168,23 +168,23 @@ describe("CampaignForm content step", () => {
   });
 });
 
-describe("CampaignForm audience step with lists", () => {
-  it("needs a list before Continue", async () => {
+describe("CampaignForm audience step with segments", () => {
+  it("needs a segment before Continue", async () => {
     setup();
     await toAudience();
-    expect(screen.getByText("Choose at least one list.")).toBeTruthy();
+    expect(screen.getByText("Choose at least one segment.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByLabelText("Newsletter"));
     expect((screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("sends the chosen lists on Continue", async () => {
+  it("sends the chosen segments on Continue", async () => {
     const { campaigns } = setup();
     await toAudience();
     fireEvent.click(screen.getByLabelText("Customers"));
     next();
     await screen.findByText("When to send");
-    expect(campaigns.update).toHaveBeenLastCalledWith("c1", { listIds: ["l1"] });
+    expect(campaigns.update).toHaveBeenLastCalledWith("c1", { segmentIds: ["l1"] });
   });
 });
 
@@ -196,7 +196,7 @@ describe("CampaignForm audience slot", () => {
     await screen.findByText("pick");
   };
 
-  it("with an audience prop the lists are not rendered and the slot is", async () => {
+  it("with an audience prop the segments are not rendered and the slot is", async () => {
     setup({}, undefined, picker);
     await toSlot();
     expect(screen.queryByLabelText("Customers")).toBeNull();
@@ -254,7 +254,7 @@ describe("CampaignForm review and send", () => {
     fillContent();
     type("Email HTML", "<p>Hi {{nope}}</p>");
     next();
-    await screen.findByText("Lists");
+    await screen.findByText("Segments");
     fireEvent.click(screen.getByLabelText("Customers"));
     next();
     await screen.findByText("When to send");
@@ -301,7 +301,7 @@ describe("CampaignForm edit", () => {
     await screen.findByLabelText("Subject");
     type("Subject", "Hello there");
     next();
-    await screen.findByText("Lists");
+    await screen.findByText("Segments");
     expect(campaigns.create).not.toHaveBeenCalled();
     expect(campaigns.update).toHaveBeenCalledWith("c1", { subject: "Hello there" });
   });
@@ -310,7 +310,7 @@ describe("CampaignForm edit", () => {
     const { campaigns } = setup({}, "c1");
     await screen.findByLabelText("Subject");
     next();
-    await screen.findByText("Lists");
+    await screen.findByText("Segments");
     expect(campaigns.update).not.toHaveBeenCalled();
   });
 
@@ -339,7 +339,7 @@ describe("CampaignForm edit", () => {
 describe("CampaignEditor's review", () => {
   it("previews the footer that will be added", () => {
     const writes = { create: vi.fn(), update: vi.fn() };
-    render(<CampaignEditor campaign={existing()} lists={lists} writes={writes} onDone={vi.fn()} step="review" onStep={vi.fn()} />);
+    render(<CampaignEditor campaign={existing()} segments={segments} writes={writes} onDone={vi.fn()} step="review" onStep={vi.fn()} />);
     expect(document.querySelector("iframe")!.getAttribute("srcdoc")).toContain("Unsubscribe");
     screen.getByText(/added at the end/);
   });
@@ -349,7 +349,7 @@ describe("CampaignEditor and the fields Relay fills", () => {
   it("previews them filled, and does not call them unavailable", () => {
     const writes = { create: vi.fn(), update: vi.fn() };
     const campaign = { ...existing(), html: '<p>Hi</p><p>{{postal_address}}</p><a href="{{unsubscribe_url}}">Leave</a>' };
-    render(<CampaignEditor campaign={campaign} lists={lists} writes={writes} onDone={vi.fn()} step="review" onStep={vi.fn()} />);
+    render(<CampaignEditor campaign={campaign} segments={segments} writes={writes} onDone={vi.fn()} step="review" onStep={vi.fn()} />);
     expect(screen.queryByRole("alert")).toBeNull();
     const preview = document.querySelector("iframe")!.getAttribute("srcdoc")!;
     expect(preview).toContain("Your postal address");
@@ -361,7 +361,7 @@ describe("CampaignEditor's footer preview", () => {
   it("shows the sender's name and the real postal address", () => {
     const writes = { create: vi.fn(), update: vi.fn() };
     const footer = { address: "130 Westmore Drive", names: { "hello@shop.test": "Tiffin Grab" } };
-    render(<CampaignEditor campaign={existing()} lists={lists} writes={writes} onDone={vi.fn()} step="review" onStep={vi.fn()} footer={footer} />);
+    render(<CampaignEditor campaign={existing()} segments={segments} writes={writes} onDone={vi.fn()} step="review" onStep={vi.fn()} footer={footer} />);
     const preview = document.querySelector("iframe")!.getAttribute("srcdoc")!;
     expect(preview).toContain("subscribed to updates from Tiffin Grab.");
     expect(preview).toContain("130 Westmore Drive");
@@ -379,7 +379,7 @@ describe("CampaignEditor with the app's senders", () => {
 
   it("shows the only sender instead of asking for one, and saves it", async () => {
     const w = writes();
-    render(<CampaignEditor lists={lists} writes={w} onDone={vi.fn()} senders={["info@shop.test"]} />);
+    render(<CampaignEditor segments={segments} writes={w} onDone={vi.fn()} senders={["info@shop.test"]} />);
     expect(screen.queryByRole("textbox", { name: "From email" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "From email" })).toBeNull();
     screen.getByText("info@shop.test");
@@ -390,7 +390,7 @@ describe("CampaignEditor with the app's senders", () => {
 
   it("offers a choice when there are several, the first chosen", async () => {
     const w = writes();
-    render(<CampaignEditor lists={lists} writes={w} onDone={vi.fn()} senders={["info@shop.test", "hi@shop.test"]} />);
+    render(<CampaignEditor segments={segments} writes={w} onDone={vi.fn()} senders={["info@shop.test", "hi@shop.test"]} />);
     const from = screen.getByRole<HTMLSelectElement>("combobox", { name: "From email" });
     expect(from.value).toBe("info@shop.test");
     fireEvent.change(from, { target: { value: "hi@shop.test" } });
@@ -401,18 +401,18 @@ describe("CampaignEditor with the app's senders", () => {
 
   it("replaces a draft's address that is not one of them", async () => {
     const w = writes();
-    render(<CampaignEditor campaign={{ ...existing(), fromEmail: "typed@elsewhere.test" }} lists={lists} writes={w} onDone={vi.fn()} senders={["info@shop.test"]} />);
+    render(<CampaignEditor campaign={{ ...existing(), fromEmail: "typed@elsewhere.test" }} segments={segments} writes={w} onDone={vi.fn()} senders={["info@shop.test"]} />);
     save();
     await waitFor(() => expect(w.update).toHaveBeenCalledWith("c1", { fromEmail: "info@shop.test" }));
   });
 
   it("keeps what a sent campaign was sent from", () => {
-    render(<CampaignEditor campaign={{ ...existing("sent"), fromEmail: "old@shop.test" }} lists={lists} writes={writes()} onDone={vi.fn()} senders={["info@shop.test"]} step="content" onStep={vi.fn()} />);
+    render(<CampaignEditor campaign={{ ...existing("sent"), fromEmail: "old@shop.test" }} segments={segments} writes={writes()} onDone={vi.fn()} senders={["info@shop.test"]} step="content" onStep={vi.fn()} />);
     screen.getByDisplayValue("old@shop.test");
   });
 
   it("still asks when the host knows no sender", () => {
-    render(<CampaignEditor lists={lists} writes={writes()} onDone={vi.fn()} senders={[]} />);
+    render(<CampaignEditor segments={segments} writes={writes()} onDone={vi.fn()} senders={[]} />);
     screen.getByRole("textbox", { name: "From email" });
   });
 });
@@ -423,10 +423,10 @@ describe("CampaignEditor with the host's writes", () => {
   it("without run, the last step saves and hands over", async () => {
     const w = writes();
     const onDone = vi.fn();
-    render(<CampaignEditor lists={lists} writes={w} onDone={onDone} />);
+    render(<CampaignEditor segments={segments} writes={w} onDone={onDone} />);
     fillContent();
     next();
-    await screen.findByText("Lists");
+    await screen.findByText("Segments");
     fireEvent.click(screen.getByLabelText("Customers"));
     next();
     fireEvent.click(await screen.findByRole("button", { name: "Save campaign" }));
@@ -436,22 +436,22 @@ describe("CampaignEditor with the host's writes", () => {
 
   it("shows a plain Error's message and stays", async () => {
     const w = writes({ create: vi.fn().mockRejectedValue(new Error("Relay is busy. Try again.")) });
-    render(<CampaignEditor lists={lists} writes={w} onDone={vi.fn()} />);
+    render(<CampaignEditor segments={segments} writes={w} onDone={vi.fn()} />);
     fillContent();
     next();
     expect((await screen.findByRole("alert")).textContent).toBe("Relay is busy. Try again.");
   });
 
   it("a host step past an unfinished one falls back to it", () => {
-    render(<CampaignEditor lists={lists} writes={writes()} onDone={vi.fn()} step="review" onStep={vi.fn()} />);
+    render(<CampaignEditor segments={segments} writes={writes()} onDone={vi.fn()} step="review" onStep={vi.fn()} />);
     expect(screen.queryByText("When to send")).toBeNull();
     expect(screen.getByLabelText("Name")).toBeTruthy();
   });
 
   it("lets the host keep the step in the URL", () => {
     const onStep = vi.fn();
-    render(<CampaignEditor campaign={existing()} lists={lists} writes={writes()} onDone={vi.fn()} step="audience" onStep={onStep} />);
-    expect(screen.getByText("Lists")).toBeTruthy();
+    render(<CampaignEditor campaign={existing()} segments={segments} writes={writes()} onDone={vi.fn()} step="audience" onStep={onStep} />);
+    expect(screen.getByText("Segments")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(onStep).toHaveBeenCalledWith("content");
   });

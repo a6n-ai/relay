@@ -13,16 +13,16 @@ export { webhookInputSchema, webhookPatchSchema } from "../core/webhooks";
 export const id = idSchema;
 export const name = z.string().trim().min(1).max(NAME_MAX);
 export const consentSource = z.enum(["purchase", "express_optin", "event_signup", "import_other"]);
-export const listInput = z.object({ name, consentSource, consentNote: z.string().trim().max(CONSENT_NOTE_MAX).optional() });
-export const listPatch = listInput.partial();
+export const segmentInput = z.object({ name, consentSource, consentNote: z.string().trim().max(CONSENT_NOTE_MAX).optional() });
+export const segmentPatch = segmentInput.partial();
 export const campaignPatch = z.object({
   name: name.optional(),
   fromEmail: emailSchema.nullable().optional(),
   subject: subjectSchema.optional(),
   html: z.string().max(BODY_MAX).optional(),
   text: z.string().max(BODY_MAX).optional(),
-  listIds: z.array(id).max(50).optional(),
-  audienceKind: z.enum(["lists", "hook"]).optional(),
+  segmentIds: z.array(id).max(50).optional(),
+  audienceKind: z.enum(["segments", "hook"]).optional(),
   audienceQuery: z.string().max(AUDIENCE_QUERY_MAX).nullable().optional(),
   topicId: id.nullable().optional(),
   section: z.string().trim().max(LABEL_MAX).nullable().optional(),
@@ -59,14 +59,14 @@ export const emailValue = z.object({
 export const campaignCreateInput = z.object({
   name,
   templateId: idSchema.optional(),
-  audienceKind: z.enum(["lists", "hook"]).optional(),
+  audienceKind: z.enum(["segments", "hook"]).optional(),
   audienceQuery: z.string().max(AUDIENCE_QUERY_MAX).nullable().optional(),
 });
 export const membersReplaceInput = z.object({ rows: z.array(memberInput).max(MEMBERS_REPLACE_MAX) });
 export const memberSearch = z.string().max(MEMBER_SEARCH_MAX).optional();
 export const membersImportInput = z.object({ rows: z.array(memberInput).max(MEMBERS_IMPORT_MAX) });
 
-// The HTTP list routes answer a bad cursor as invalid input; the services behind them (and so RPC) answer invalid cursor.
+// The HTTP segment routes answer a bad cursor as invalid input; the services behind them (and so RPC) answer invalid cursor.
 export function cursorParam(request: Request): string | undefined {
   const cursor = new URL(request.url).searchParams.get("cursor") ?? undefined;
   if (cursor !== undefined && !decodeCursor(cursor)) throw new RelayError("invalid input");

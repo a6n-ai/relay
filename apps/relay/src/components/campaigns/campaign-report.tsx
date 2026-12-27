@@ -19,7 +19,7 @@ import { LetterPreview } from "./letter-preview";
 import { rate } from "./rate";
 import { useCan } from "../lib/use-can";
 import { Hint, SectionTitle } from "../form/text";
-import { type AudiencePreview, type CampaignStats, type CampaignView, type ListView } from "../../shared/views";
+import { type AudiencePreview, type CampaignStats, type CampaignView, type SegmentView } from "../../shared/views";
 import { useLoad } from "../lib/use-load";
 
 // A paused campaign stores a code on its row, not an Error.
@@ -36,7 +36,7 @@ export function CampaignReport({
 }: {
   campaign: CampaignView;
   stats: CampaignStats;
-  options: { lists: ListView[] } | null;
+  options: { segments: SegmentView[] } | null;
   crumbs: Crumb[];
   badge: ReactNode;
 }) {
@@ -105,13 +105,13 @@ export function CampaignReport({
       ],
     ],
   ];
-  const listNames = campaign.listIds.map((listId) => options?.lists.find((l) => l.id === listId)?.name).filter(Boolean);
+  const segmentNames = campaign.segmentIds.map((segmentId) => options?.segments.find((l) => l.id === segmentId)?.name).filter(Boolean);
   const sentTo =
     campaign.audienceKind === "hook"
       ? `App audience${campaign.audienceQuery ? `: ${campaign.audienceQuery}` : ""}`
-      : listNames.length > 0
-        ? listNames.join(", ")
-        : `${campaign.listIds.length} ${campaign.listIds.length === 1 ? "list" : "lists"}`;
+      : segmentNames.length > 0
+        ? segmentNames.join(", ")
+        : `${campaign.segmentIds.length} ${campaign.segmentIds.length === 1 ? "segment" : "segments"}`;
   const times = [
     campaign.scheduledAt !== null ? `Scheduled ${formatWhen(campaign.scheduledAt)}` : null,
     campaign.startedAt !== null ? `Started ${formatWhen(campaign.startedAt)}` : null,

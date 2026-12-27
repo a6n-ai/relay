@@ -236,8 +236,8 @@ export const inboundFailure = sqliteTable("inbound_failure", {
 });
 
 // Mirrors migrations.ts; the SQL there is what runs.
-export const contactList = sqliteTable(
-  "contact_list",
+export const segment = sqliteTable(
+  "segment",
   {
     id: text("id").primaryKey().$defaultFn(() => newId("ctl")),
     appId: text("app_id").notNull(),
@@ -250,8 +250,8 @@ export const contactList = sqliteTable(
   },
   (t) => [
     check("contact_list_consent", sql`${t.consentSource} IN ('purchase', 'express_optin', 'event_signup', 'import_other')`),
-    index("contact_list_app_created").on(t.appId, t.createdAt, t.id),
-    uniqueIndex("contact_list_import_ref").on(t.appId, t.importRef).where(sql`${t.importRef} IS NOT NULL`),
+    index("segment_app_created").on(t.appId, t.createdAt, t.id),
+    uniqueIndex("segment_import_ref").on(t.appId, t.importRef).where(sql`${t.importRef} IS NOT NULL`),
   ],
 );
 
@@ -278,11 +278,11 @@ export const contact = sqliteTable(
   ],
 );
 
-export const contactListMember = sqliteTable(
-  "contact_list_member",
+export const segmentMember = sqliteTable(
+  "segment_member",
   {
     id: text("id").primaryKey().$defaultFn(() => newId("clm")),
-    listId: text("list_id").notNull(),
+    segmentId: text("segment_id").notNull(),
     appId: text("app_id").notNull(),
     contactId: text("contact_id").notNull(),
     source: text("source").notNull(),
@@ -292,9 +292,9 @@ export const contactListMember = sqliteTable(
   },
   (t) => [
     check("member_source", sql`${t.source} IN ('manual', 'import')`),
-    uniqueIndex("contact_list_member_list_contact").on(t.listId, t.contactId),
-    index("contact_list_member_list_created").on(t.listId, t.createdAt, t.id),
-    index("contact_list_member_contact").on(t.contactId),
+    uniqueIndex("segment_member_segment_contact").on(t.segmentId, t.contactId),
+    index("segment_member_segment_created").on(t.segmentId, t.createdAt, t.id),
+    index("segment_member_contact").on(t.contactId),
   ],
 );
 
@@ -374,8 +374,8 @@ export const campaign = sqliteTable(
     subject: text("subject").notNull().default(""),
     html: text("html").notNull().default(""),
     text: text("text").notNull().default(""),
-    listIds: text("list_ids").notNull().default("[]"),
-    audienceKind: text("audience_kind").notNull().default("lists"),
+    segmentIds: text("segment_ids").notNull().default("[]"),
+    audienceKind: text("audience_kind").notNull().default("segments"),
     audienceQuery: text("audience_query"),
     templateId: text("template_id"),
     topicId: text("topic_id"),
@@ -468,7 +468,7 @@ export const automation = sqliteTable(
     id: text("id").primaryKey().$defaultFn(() => newId("aut")),
     appId: text("app_id").notNull(),
     name: text("name").notNull(),
-    listId: text("list_id").notNull(),
+    segmentId: text("segment_id").notNull(),
     templateId: text("template_id").notNull(),
     fromEmail: text("from_email").notNull(),
     topicId: text("topic_id"),
@@ -479,7 +479,7 @@ export const automation = sqliteTable(
   },
   (t) => [
     check("automation_delay", sql`${t.delayHours} BETWEEN 0 AND 720`),
-    index("automation_list").on(t.listId),
+    index("automation_segment").on(t.segmentId),
   ],
 );
 

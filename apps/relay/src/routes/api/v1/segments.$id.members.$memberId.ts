@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { apiRoute } from "../../../api/route";
-import { removeMember } from "../../../services/lists";
+import { removeMember } from "../../../services/segments";
 
-export const Route = createFileRoute("/api/v1/lists/$id/members/$memberId")({
+export const Route = createFileRoute("/api/v1/segments/$id/members/$memberId")({
   server: {
     handlers: {
       DELETE: apiRoute(async ({ env, p, params }) => {

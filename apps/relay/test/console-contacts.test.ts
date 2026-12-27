@@ -7,7 +7,7 @@ import { securityAudit } from "../src/db/security/schema";
 import { clientFor } from "../src/do/client";
 import { addApp } from "../src/services/apps";
 import { createContact, getContact, listContacts, updateContactDetails } from "../src/services/contacts";
-import { addMember as addListMember, createList } from "../src/services/lists";
+import { addMember as addListMember, createSegment } from "../src/services/segments";
 import { contactInput } from "../src/services/schemas";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive, signIn } from "./console-helpers";
 import { applyMigrations } from "./migrate";
@@ -33,7 +33,7 @@ async function setup(slug: string) {
   await setActive(cookie, workspaceId);
   const owner = await requireActor(env, headersFor(cookie));
   const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
-  const list = await createList(env, owner, appId, { name: "News", consentSource: "express_optin" });
+  const list = await createSegment(env, owner, appId, { name: "News", consentSource: "express_optin" });
   return { cookie, workspaceId, owner, appId, list };
 }
 
@@ -59,7 +59,7 @@ describe("contacts", () => {
     expect(await find({ q: "8123" })).toEqual(["+6581234567"]);
     expect(await find({ q: "+65 8123-45" })).toEqual(["+6581234567"]);
     expect(await find({ q: "0_o" })).toEqual(["100_off@x.test"]);
-    expect(await find({ listId: list.id })).toEqual(["ana@x.test", "bo@x.test", "cy@x.test"]);
+    expect(await find({ segmentId: list.id })).toEqual(["ana@x.test", "bo@x.test", "cy@x.test"]);
     expect(await find({ status: "subscribed" })).toEqual(["ana@x.test"]);
     expect(await find({ status: "unsubscribed" })).toEqual(["bo@x.test"]);
     expect(await find({ status: "suppressed" })).toEqual(["cy@x.test"]);
@@ -112,7 +112,7 @@ describe("contacts", () => {
     await updateContactDetails(env, owner, id, input({ email: "ana@x.test", phone: "+6581234567", firstName: "Ana", tags: ["B", "b"] }));
     const saved = await getContact(env, owner, id);
     expect(saved).toMatchObject({ phone: "+6581234567", firstName: "Ana", tags: ["b"], status: "unsubscribed", optedOut: ["shop.test"] });
-    expect(saved.memberships).toMatchObject([{ listId: list.id, name: "News", consentSource: "express_optin" }]);
+    expect(saved.memberships).toMatchObject([{ segmentId: list.id, name: "News", consentSource: "express_optin" }]);
     expect(await refused(() => updateContactDetails(env, owner, id, input({ email: "new@x.test" })))).toBe("contact email fixed");
     expect(await refused(() => updateContactDetails(env, owner, id, input({ phone: "+6581234567" })))).toBe("contact email fixed");
     const audits = await securityDb(env).select().from(securityAudit).where(eq(securityAudit.target, id));
@@ -138,7 +138,7 @@ describe("contacts", () => {
     const listed = await (await page("/audience", cookie)).text();
     expect(listed).toContain("Ana Lim");
     expect(listed).toContain("Add contact");
-    expect(await (await page(`/audience/${id}`, cookie)).text()).toContain("Not in a list");
+    expect(await (await page(`/audience/${id}`, cookie)).text()).toContain("Not in a segment");
     expect(await (await page("/audience/con_missing00000", cookie)).text()).toContain("Contact not found");
 
     await addMember(workspaceId, "billing-con@example.com", "billing");

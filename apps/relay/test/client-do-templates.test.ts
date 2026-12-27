@@ -11,7 +11,7 @@ const stubFor = (ws: string) => env.CLIENT.get(env.CLIENT.idFromName(ws));
 const refused = (call: Promise<unknown>) => call.then(() => "resolved", (e: Error) => e.message);
 
 describe("template library in the workspace DO", () => {
-  it("creates a template, then lists it", async () => {
+  it("creates a template, then segments it", async () => {
     const ws = "ws_tpl_list";
     const stub = stubFor(ws);
     const created = await stub.createTemplate(ws, "app_1", { name: "Welcome", subject: "Hi" });
@@ -44,7 +44,7 @@ describe("template library in the workspace DO", () => {
     const tpl = (await stub.createTemplate(ws, "app_1", { name: "Used" })) as { id: string };
     await runInDurableObject(stub, (_instance, state) => {
       state.storage.sql.exec(
-        "INSERT INTO automation (id, app_id, name, list_id, template_id, from_email, delay_hours, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO automation (id, app_id, name, segment_id, template_id, from_email, delay_hours, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         "aut_inuse0000001", "app_1", "Auto", "ctl_x", tpl.id, "a@x.com", 0, 1, 1,
       );
     });

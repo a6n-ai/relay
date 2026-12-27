@@ -106,7 +106,7 @@ function find(node: ReactNode, test: (props: Record<string, any>) => boolean): R
 
 describe("TextField", () => {
   it("puts the error on the field and wires aria", () => {
-    const html = renderToStaticMarkup(createElement(TextField, { id: "n", label: "Name", hint: "Shown in lists.", error: "Enter a name.", value: "", onChange: () => {} }));
+    const html = renderToStaticMarkup(createElement(TextField, { id: "n", label: "Name", hint: "Shown in segments.", error: "Enter a name.", value: "", onChange: () => {} }));
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('aria-describedby="n-error n-hint"');
     expect(html).toContain('id="n-error"');
@@ -213,15 +213,15 @@ describe("SettingsCard footer", () => {
 
 describe("EmptyChoice", () => {
   it("says there is nothing yet and links to where one is made", () => {
-    const tree = EmptyChoice({ id: "list", label: "List", message: "No lists yet.", link: { to: "/lists/new", search: { appId: "app_1" } }, linkLabel: "Create a list" });
-    const link = find(tree, (p) => p.to === "/lists/new");
+    const tree = EmptyChoice({ id: "list", label: "List", message: "No segments yet.", link: { to: "/segments/new", search: { appId: "app_1" } }, linkLabel: "Create a list" });
+    const link = find(tree, (p) => p.to === "/segments/new");
     expect(link?.search).toEqual({ appId: "app_1" });
     expect(link?.children).toBe("Create a list");
-    expect(find(tree, (p) => Array.isArray(p.children) && p.children[0] === "No lists yet.")).toBeTruthy();
+    expect(find(tree, (p) => Array.isArray(p.children) && p.children[0] === "No segments yet.")).toBeTruthy();
   });
   it("shows an error when the pick is empty, and labels the group", () => {
-    const tree = EmptyChoice({ id: "list", label: "List", message: "No lists yet.", link: { to: "/lists/new" }, linkLabel: "Create a list", error: "Choose a list." });
-    expect(find(tree, (p) => p.error === "Choose a list.")).toBeTruthy();
+    const tree = EmptyChoice({ id: "list", label: "List", message: "No segments yet.", link: { to: "/segments/new" }, linkLabel: "Create a list", error: "Choose a segment." });
+    expect(find(tree, (p) => p.error === "Choose a segment.")).toBeTruthy();
     const group = find(tree, (p) => p.role === "group");
     expect(group?.["aria-labelledby"]).toBe("list-label");
     expect(group?.["aria-describedby"]).toBe("list-error");

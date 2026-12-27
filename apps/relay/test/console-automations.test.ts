@@ -4,7 +4,7 @@ import { requireActor } from "../src/console/actor";
 import { addApp } from "../src/services/apps";
 import { createAutomation, listAutomations } from "../src/services/automations";
 import { clientFor } from "../src/do/client";
-import { createList } from "../src/services/lists";
+import { createSegment } from "../src/services/segments";
 import { createTemplate } from "../src/services/templates";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
@@ -22,15 +22,15 @@ async function workspaceFor(email: string, name: string) {
   return { workspaceId, owner, cookie };
 }
 
-const input = { name: "Welcome", listId: "ctl_none", templateId: "tpl_none", fromEmail: "relay@a6n.ai", delayHours: 0 };
+const input = { name: "Welcome", segmentId: "ctl_none", templateId: "tpl_none", fromEmail: "relay@a6n.ai", delayHours: 0 };
 
 describe("automations console", () => {
   it("lists automations as entity rows, with a switch only for senders", async () => {
     const { owner, workspaceId, cookie } = await workspaceFor("aut-rows@example.com", "Aut Rows Co");
     const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
-    const list = await createList(env, owner, appId, { name: "Joiners", consentSource: "express_optin" });
+    const list = await createSegment(env, owner, appId, { name: "Joiners", consentSource: "express_optin" });
     const template = await createTemplate(env, owner, appId, { name: "Hello", subject: "s", html: "<p>x</p>", text: "x" });
-    await clientFor(env, workspaceId).createAutomation(workspaceId, appId, { ...input, listId: list.id, templateId: template.id });
+    await clientFor(env, workspaceId).createAutomation(workspaceId, appId, { ...input, segmentId: list.id, templateId: template.id });
     const member = await addMember(workspaceId, "aut-rows-member@example.com", "member");
     const page = async (as: string) => (await SELF.fetch(`${ORIGIN}/campaigns/automations?appId=${appId}`, { headers: { cookie: as } })).text();
 

@@ -31,7 +31,7 @@ export function ConsentFields({
         ))}
       </ChoiceboxGroup>
       {noteOpen ? (
-        <Field id={`${idPrefix}-note`} label="Note (optional)" hint="Kept with the list as your record of where they came from.">
+        <Field id={`${idPrefix}-note`} label="Note (optional)" hint="Kept with the segment as your record of where they came from.">
           <Textarea id={`${idPrefix}-note`} aria-describedby={`${idPrefix}-note-hint`} rows={2} maxLength={CONSENT_NOTE_MAX} value={note} onChange={(e) => onNote(e.target.value)} placeholder="Where did these contacts come from?" />
         </Field>
       ) : (

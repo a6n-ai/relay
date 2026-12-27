@@ -1,7 +1,7 @@
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
-import type { Campaign, CampaignStats, ListSummary, RelayClient } from "@relay/sdk";
+import type { Campaign, CampaignStats, SegmentSummary, RelayClient } from "@relay/sdk";
 import { useState } from "react";
 import { useRelay } from "./provider";
 import { useRelayQuery } from "./hooks";
@@ -20,7 +20,7 @@ export function CampaignView({ id, onBack, onEdit }: { id: string; onBack: () =>
   const client = useRelay();
   const campaign = useRelayQuery([id], (c) => c.campaigns.get(id));
   const stats = useRelayQuery([id], (c) => c.campaigns.stats(id));
-  const lists = useRelayQuery(["lists"], (c) => c.lists.list());
+  const segments = useRelayQuery(["segments"], (c) => c.segments.list());
   const failed = campaign.error ?? stats.error;
   if (failed)
     return (
@@ -44,8 +44,8 @@ export function CampaignView({ id, onBack, onEdit }: { id: string; onBack: () =>
     <CampaignDetail
       campaign={campaign.data}
       stats={stats.data}
-      // A lists failure only costs the names: the audience then reads as a count.
-      lists={lists.data ?? undefined}
+      // A segments failure only costs the names: the audience then reads as a count.
+      segments={segments.data ?? undefined}
       onBack={onBack}
       onEdit={onEdit}
       run={async (what) => {
@@ -61,7 +61,7 @@ export function CampaignView({ id, onBack, onEdit }: { id: string; onBack: () =>
 export function CampaignDetail({
   campaign: c,
   stats: s,
-  lists,
+  segments,
   samples,
   run,
   onBack,
@@ -69,7 +69,7 @@ export function CampaignDetail({
 }: {
   campaign: Campaign;
   stats: CampaignStats;
-  lists?: ListSummary[];
+  segments?: SegmentSummary[];
   samples?: Record<string, string>;
   run: (what: CampaignRun) => Promise<void>;
   onBack: () => void;
@@ -161,7 +161,7 @@ export function CampaignDetail({
 
       <FormError message={act.error} />
 
-      <CampaignSummary campaign={c} lists={lists} />
+      <CampaignSummary campaign={c} segments={segments} />
 
       <div className="flex items-center gap-3">
         <MeterBar percent={percent} />

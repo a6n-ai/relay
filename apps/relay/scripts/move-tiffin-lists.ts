@@ -56,7 +56,7 @@ for (let cursor: string | null = ""; cursor !== null; ) {
   cursor = page.nextCursor;
 }
 const missing = missingBlocks(blocks, held);
-const inRelay = new Map((await relay<{ data: { id: string; name: string }[] }>("GET", "/lists")).data.map((l) => [l.name, l.id]));
+const inRelay = new Map((await relay<{ data: { id: string; name: string }[] }>("GET", "/segments")).data.map((l) => [l.name, l.id]));
 
 console.log(`Tiffin Grab: ${lists.length} lists to copy (${SKIP.size} left out), ${members.length} members, ${blocks.length} blocks`);
 console.log(`Phones left out: ${plan.sharedPhones} shared by several emails, ${plan.olderPhones} older, ${plan.badPhones} unreadable`);
@@ -73,7 +73,7 @@ for (const { list, rows } of plan.lists) {
     continue;
   }
   id ??= (
-    await relay<{ data: { id: string } }>("POST", "/lists", {
+    await relay<{ data: { id: string } }>("POST", "/segments", {
       name: list.name,
       consentSource: list.consent_source,
       consentNote: list.consent_note ?? undefined,
@@ -81,7 +81,7 @@ for (const { list, rows } of plan.lists) {
   ).data.id;
   const total: Totals = { added: 0, existing: 0, suppressed: 0, conflicts: 0 };
   for (const part of chunks(rows, IMPORT_MAX)) {
-    const { data } = await relay<{ data: Totals }>("POST", `/lists/${id}/import`, { rows: part });
+    const { data } = await relay<{ data: Totals }>("POST", `/segments/${id}/import`, { rows: part });
     for (const k of Object.keys(total) as (keyof Totals)[]) total[k] += data[k];
   }
   const problem = problemWith(rows.length, total);

@@ -45,49 +45,49 @@ const call = (method: string, path: string, bearer?: string, origin?: string, bo
 const created = async (path: string, key: string, body: unknown): Promise<string> =>
   ((await (await call("POST", path, key, undefined, body)).json()) as { data: { id: string } }).data.id;
 
-const makeList = (key: string) => created("/lists", key, { name: "L", consentSource: "purchase" });
+const makeList = (key: string) => created("/segments", key, { name: "L", consentSource: "purchase" });
 const makeTemplate = (key: string) => created("/templates", key, { name: "T" });
 
 describe("lists with a list.read token", () => {
   it("lists and gets its own app's lists with CORS, and 404s another app's list", async () => {
-    const { keyA, keyB, mint } = await seed("lt-lists");
+    const { keyA, keyB, mint } = await seed("lt-segments");
     const own = await makeList(keyA);
     const other = await makeList(keyB);
-    const token = await mint({ list: ["read"] });
+    const token = await mint({ segment: ["read"] });
 
-    const listed = await call("GET", "/lists", token, ORIGIN);
+    const listed = await call("GET", "/segments", token, ORIGIN);
     expect(listed.status).toBe(200);
     expect(listed.headers.get("access-control-allow-origin")).toBe(ORIGIN);
     expect(((await listed.json()) as { data: { id: string }[] }).data.map((l) => l.id)).toEqual([own]);
 
-    const got = await call("GET", `/lists/${own}`, token, ORIGIN);
+    const got = await call("GET", `/segments/${own}`, token, ORIGIN);
     expect(got.status).toBe(200);
     expect(got.headers.get("access-control-allow-origin")).toBe(ORIGIN);
-    const miss = await call("GET", `/lists/${other}`, token, ORIGIN);
+    const miss = await call("GET", `/segments/${other}`, token, ORIGIN);
     expect(miss.status).toBe(404);
     expect(miss.headers.get("access-control-allow-origin")).toBe(ORIGIN);
   });
 
   it("refuses writes, members, import and export, and a campaign.read token", async () => {
-    const { keyA, mint } = await seed("lt-lists-no");
+    const { keyA, mint } = await seed("lt-segments-no");
     const id = await makeList(keyA);
-    const token = await mint({ list: ["read"] });
+    const token = await mint({ segment: ["read"] });
     const refused = [
-      call("POST", "/lists", token, ORIGIN, { name: "X", consentSource: "purchase" }),
-      call("PATCH", `/lists/${id}`, token, ORIGIN, { name: "X" }),
-      call("DELETE", `/lists/${id}`, token, ORIGIN),
-      call("GET", `/lists/${id}/members`, token, ORIGIN),
-      call("POST", `/lists/${id}/members`, token, ORIGIN, { email: "a@b.test", consentSource: "purchase" }),
-      call("POST", `/lists/${id}/import`, token, ORIGIN, { rows: [] }),
-      call("GET", `/lists/${id}/export`, token, ORIGIN),
-      call("GET", "/lists", await mint({ campaign: ["read"] }), ORIGIN),
+      call("POST", "/segments", token, ORIGIN, { name: "X", consentSource: "purchase" }),
+      call("PATCH", `/segments/${id}`, token, ORIGIN, { name: "X" }),
+      call("DELETE", `/segments/${id}`, token, ORIGIN),
+      call("GET", `/segments/${id}/members`, token, ORIGIN),
+      call("POST", `/segments/${id}/members`, token, ORIGIN, { email: "a@b.test", consentSource: "purchase" }),
+      call("POST", `/segments/${id}/import`, token, ORIGIN, { rows: [] }),
+      call("GET", `/segments/${id}/export`, token, ORIGIN),
+      call("GET", "/segments", await mint({ campaign: ["read"] }), ORIGIN),
     ];
     expect((await Promise.all(refused)).map((r) => r.status)).toEqual(Array(refused.length).fill(403));
   });
 
   it("answers preflight for a registered origin", async () => {
-    await seed("lt-lists-pre");
-    const res = await SELF.fetch("https://relay.test/api/v1/lists/lst_x", {
+    await seed("lt-segments-pre");
+    const res = await SELF.fetch("https://relay.test/api/v1/segments/lst_x", {
       method: "OPTIONS",
       headers: { origin: ORIGIN, "access-control-request-method": "GET" },
     });

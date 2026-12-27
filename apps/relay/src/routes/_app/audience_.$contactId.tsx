@@ -7,14 +7,14 @@ import { Entity, EntityContent } from "@foundry/ui/admin/entity";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { ListIcon } from "lucide-react";
 import { useState } from "react";
-import { AddToListForm } from "../../components/contacts/add-to-list-form";
+import { AddToSegmentForm } from "../../components/contacts/add-to-segment-form";
 import { ContactForm, contactName } from "../../components/contacts/contact-form";
 import { ContactHistory } from "../../components/contacts/contact-history";
 import { FormPanel } from "../../components/form/form-parts";
 import { formatDate } from "../../components/lib/format-date";
 import { confirmAction } from "../../components/lib/run-action";
 import { useCan } from "../../components/lib/use-can";
-import { CONSENT_LABEL } from "../../components/lists/consent-labels";
+import { CONSENT_LABEL } from "../../components/segments/consent-labels";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { DangerCard } from "../../components/page/danger-card";
 import { EntitySection } from "../../components/page/entity-section";
@@ -25,7 +25,7 @@ import { StatusBadge } from "../../components/page/status-badge";
 import { Toolbar } from "../../components/page/toolbar";
 import { type Crumb, PageHeader } from "../../components/shell/page-header";
 import { deleteContactFn, fetchContact } from "../../console/contacts.fns";
-import { removeMemberFn } from "../../console/lists.fns";
+import { removeMemberFn } from "../../console/segments.fns";
 import { DELETE_CONTACT } from "../../shared/permissions";
 import { appName } from "../../shared/scope";
 
@@ -42,18 +42,18 @@ function ContactPage() {
   const { shell } = Route.useRouteContext();
   const router = useRouter();
   const navigate = useNavigate();
-  const canWrite = useCan({ list: ["write"] });
+  const canWrite = useCan({ segment: ["write"] });
   const canDelete = useCan(DELETE_CONTACT);
   const [editing, setEditing] = useState(false);
   const [joining, setJoining] = useState(false);
-  const [removing, setRemoving] = useState<{ memberId: string; listId: string; name: string } | null>(null);
+  const [removing, setRemoving] = useState<{ memberId: string; segmentId: string; name: string } | null>(null);
   if (!contact) return <PageDenied crumbs={[ROOT, { label: "Contact" }]} />;
   if ("missing" in contact) return <PageDenied crumbs={[ROOT, { label: "Contact" }]} reason="not-found" label="Contact not found" />;
   const name = contactName(contact);
   const refresh = () => void router.invalidate();
-  const addToList = (
+  const addToSegment = (
     <Button variant="outline" onClick={() => setJoining(true)}>
-      Add to list
+      Add to segment
     </Button>
   );
 
@@ -89,15 +89,15 @@ function ContactPage() {
       ) : null}
       <FormPanel className="max-w-none">
         <EntitySection
-          title="Lists"
+          title="Segments"
           description="Where this person said yes, and to what."
-          action={canWrite && contact.memberships.length > 0 && contact.otherLists.length > 0 ? addToList : undefined}
+          action={canWrite && contact.memberships.length > 0 && contact.otherSegments.length > 0 ? addToSegment : undefined}
           empty={
             <EmptyState
               icon={ListIcon}
-              title="Not in a list"
-              description="Campaigns reach people through lists."
-              action={canWrite && contact.otherLists.length > 0 ? addToList : undefined}
+              title="Not in a segment"
+              description="Campaigns reach people through segments."
+              action={canWrite && contact.otherSegments.length > 0 ? addToSegment : undefined}
             />
           }
         >
@@ -108,8 +108,8 @@ function ContactPage() {
                 <RowMenu
                   label={`${m.name} actions`}
                   actions={[
-                    { label: "Open list", onSelect: () => void navigate({ to: "/lists/$listId", params: { listId: m.listId }, search: { appId: m.appId } }) },
-                    { label: "Remove from list", destructive: true, hidden: !canWrite, onSelect: () => setRemoving(m) },
+                    { label: "Open segment", onSelect: () => void navigate({ to: "/segments/$segmentId", params: { segmentId: m.segmentId }, search: { appId: m.appId } }) },
+                    { label: "Remove from segment", destructive: true, hidden: !canWrite, onSelect: () => setRemoving(m) },
                   ]}
                 />
               }
@@ -135,7 +135,7 @@ function ContactPage() {
         {canDelete ? (
           <DangerCard
             title="Delete contact"
-            description="Deletes their details, emails and WhatsApp chats for everyone, and takes them off every list. Mail in personal mailboxes stays. If they unsubscribed or sent STOP, that still holds."
+            description="Deletes their details, emails and WhatsApp chats for everyone, and takes them off every segment. Mail in personal mailboxes stays. If they unsubscribed or sent STOP, that still holds."
             buttonLabel="Delete contact"
             confirmTitle={`Delete ${name}?`}
             confirmDescription="This cannot be undone. If they write again, they come back as a new contact."
@@ -156,9 +156,9 @@ function ContactPage() {
           />
         )}
       </CreateDialog>
-      <CreateDialog title="Add to list" open={joining} onOpenChange={setJoining}>
+      <CreateDialog title="Add to segment" open={joining} onOpenChange={setJoining}>
         {(done) => (
-          <AddToListForm
+          <AddToSegmentForm
             contact={contact}
             appLabel={(appId) => appName(shell.apps, appId, "")}
             done={() => {
@@ -169,14 +169,14 @@ function ContactPage() {
         )}
       </CreateDialog>
       <ConfirmDialog
-        title={removing ? `Remove ${name} from ${removing.name}?` : "Remove from this list?"}
-        description="Campaigns to this list stop reaching them. The contact stays."
-        confirmLabel="Remove from list"
+        title={removing ? `Remove ${name} from ${removing.name}?` : "Remove from this segment?"}
+        description="Campaigns to this segment stop reaching them. The contact stays."
+        confirmLabel="Remove from segment"
         open={removing !== null}
         onOpenChange={(o) => (o ? undefined : setRemoving(null))}
         onConfirm={async () => {
           if (removing)
-            await confirmAction(() => removeMemberFn({ data: { listId: removing.listId, memberId: removing.memberId } }), "Removed from list", () => router.invalidate());
+            await confirmAction(() => removeMemberFn({ data: { segmentId: removing.segmentId, memberId: removing.memberId } }), "Removed from segment", () => router.invalidate());
         }}
       />
     </>

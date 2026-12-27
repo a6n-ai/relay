@@ -21,7 +21,7 @@ import { PageHeader } from "../../components/shell/page-header";
 import { fetchContacts } from "../../console/contacts.fns";
 import { CONTACT_STATUSES, type ContactStatus } from "../../shared/views";
 
-type AudienceSearch = { q?: string; listId?: string; status?: ContactStatus; section?: string; tag?: string; cursor?: string };
+type AudienceSearch = { q?: string; segmentId?: string; status?: ContactStatus; section?: string; tag?: string; cursor?: string };
 
 const STATUS_LABEL: Record<ContactStatus, string> = { subscribed: "Subscribed", unsubscribed: "Unsubscribed", suppressed: "Suppressed" };
 const asStatus = (v: unknown): ContactStatus | undefined => CONTACT_STATUSES.find((s) => s === v);
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_app/audience")({
   staticData: { title: "Contacts", copy: "Everyone you can reach, once each." },
   validateSearch: (raw: Record<string, unknown>): AudienceSearch => ({
     q: trimmed(raw.q),
-    listId: str(raw.listId),
+    segmentId: str(raw.segmentId),
     status: asStatus(raw.status),
     section: str(raw.section),
     tag: str(raw.tag),
@@ -46,7 +46,7 @@ function AudiencePage() {
   const page = whileLoading(Route.useLoaderData());
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/audience" });
-  const canWrite = useCan({ list: ["write"] });
+  const canWrite = useCan({ segment: ["write"] });
   const [query, setQuery] = useUrlFilter("q", { resetCursor: true });
   const [adding, setAdding] = useState(false);
   if (page === null) return <PageDenied crumbs={[{ label: "Contacts" }]} />;
@@ -54,11 +54,11 @@ function AudiencePage() {
   const option = (value: string) => ({ value, label: value });
   const facets = [
     { key: "status", label: "Email status", options: CONTACT_STATUSES.map((value) => ({ value, label: STATUS_LABEL[value] })) },
-    ...(page?.lists.length ? [{ key: "listId", label: "List", options: page.lists.map((l) => ({ value: l.id, label: l.name })) }] : []),
+    ...(page?.segments.length ? [{ key: "segmentId", label: "Segment", options: page.segments.map((l) => ({ value: l.id, label: l.name })) }] : []),
     ...(page?.labels.sections.length ? [{ key: "section", label: "Section", options: page.labels.sections.map(option) }] : []),
     ...(page?.labels.tags.length ? [{ key: "tag", label: "Tag", options: page.labels.tags.map(option) }] : []),
   ];
-  const narrowed = Boolean(search.q || search.listId || search.status || search.section || search.tag);
+  const narrowed = Boolean(search.q || search.segmentId || search.status || search.section || search.tag);
   const { cursor: _cursor, ...filters } = search;
 
   return (
@@ -76,7 +76,7 @@ function AudiencePage() {
                   ...prev,
                   cursor: undefined,
                   status: asStatus(next.status),
-                  listId: str(next.listId),
+                  segmentId: str(next.segmentId),
                   section: str(next.section),
                   tag: str(next.tag),
                 }),
@@ -104,13 +104,13 @@ function AudiencePage() {
           { header: "Email", secondary: true, cell: (c) => (c.email ? <span className="flex max-w-56"><MiddleTruncate value={c.email} tail={12} /></span> : "—") },
           { header: "Phone", secondary: true, cell: (c) => c.phone ?? "—" },
           {
-            header: "Lists",
+            header: "Segments",
             secondary: true,
             cell: (c) =>
-              c.lists.length ? (
+              c.segments.length ? (
                 <span className="flex max-w-44 gap-1">
-                  <span className="truncate">{c.lists[0].name}</span>
-                  {c.lists.length > 1 ? <span className="text-muted-foreground">+{c.lists.length - 1}</span> : null}
+                  <span className="truncate">{c.segments[0].name}</span>
+                  {c.segments.length > 1 ? <span className="text-muted-foreground">+{c.segments.length - 1}</span> : null}
                 </span>
               ) : (
                 "—"
@@ -126,7 +126,7 @@ function AudiencePage() {
           <EmptyState
             icon={UsersIcon}
             title={narrowed ? "No contacts match" : "No contacts yet"}
-            description={narrowed ? "Try a different search or filter." : "Add people here, or import them into a list."}
+            description={narrowed ? "Try a different search or filter." : "Add people here, or import them into a segment."}
             action={!narrowed && canWrite ? <Button variant="outline" onClick={() => setAdding(true)}>Add contact</Button> : undefined}
           />
         }

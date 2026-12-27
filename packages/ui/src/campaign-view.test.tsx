@@ -13,8 +13,8 @@ const campaign = (status: Campaign["status"]): Campaign => ({
   status,
   fromEmail: "hello@shop.test",
   subject: "Hi",
-  listIds: ["l1"],
-  audienceKind: "lists",
+  segmentIds: ["l1"],
+  audienceKind: "segments",
   audienceQuery: null,
   scheduledAt: null,
   runSeq: 1,
@@ -30,7 +30,7 @@ const campaign = (status: Campaign["status"]): Campaign => ({
 
 const stats: CampaignStats = { total: 10, queued: 0, sent: 8, failed: 0, suppressed: 0, delivered: 7, opened: 4, clicked: 2, bounced: 1, complained: 0, unsubscribed: 0 };
 
-function setup(status: Campaign["status"], over: Record<string, unknown> = {}, lists: { list: () => Promise<unknown> } = { list: vi.fn().mockResolvedValue([]) }) {
+function setup(status: Campaign["status"], over: Record<string, unknown> = {}, segments: { list: () => Promise<unknown> } = { list: vi.fn().mockResolvedValue([]) }) {
   const campaigns = {
     get: vi.fn().mockResolvedValue(campaign(status)),
     stats: vi.fn().mockResolvedValue(stats),
@@ -43,7 +43,7 @@ function setup(status: Campaign["status"], over: Record<string, unknown> = {}, l
   const onBack = vi.fn();
   const onEdit = vi.fn();
   render(
-    <RelayProvider client={{ campaigns, lists } as unknown as RelayClient}>
+    <RelayProvider client={{ campaigns, segments } as unknown as RelayClient}>
       <CampaignView id="c1" onBack={onBack} onEdit={onEdit} />
     </RelayProvider>,
   );
@@ -171,16 +171,16 @@ describe("CampaignDetail on data the host holds", () => {
   });
 });
 
-describe("CampaignView lists", () => {
-  it("names the audience from the app's lists", async () => {
+describe("CampaignView segments", () => {
+  it("names the audience from the app's segments", async () => {
     setup("draft", {}, { list: vi.fn().mockResolvedValue([{ id: "l1", appId: "a1", name: "Members", consentSource: "import_other", consentNote: null, members: 3, createdAt: 0 }]) });
     expect(await screen.findByText("Members")).toBeTruthy();
   });
 
-  it("still shows the campaign when the lists cannot be read", async () => {
+  it("still shows the campaign when the segments cannot be read", async () => {
     setup("draft", {}, { list: vi.fn().mockRejectedValue(new Error("nope")) });
     expect(await screen.findByText("Spring sale")).toBeTruthy();
-    expect(await screen.findByText("1 list")).toBeTruthy();
+    expect(await screen.findByText("1 segment")).toBeTruthy();
   });
 });
 
@@ -196,9 +196,9 @@ describe("CampaignDetail content", () => {
     expect(screen.getByText("No content yet")).toBeTruthy();
   });
 
-  it("names the audience from the lists it is given", () => {
-    const lists = [{ id: "l1", appId: "a1", name: "Members", consentSource: "import_other", consentNote: null, members: 3, createdAt: 0 }] as never;
-    render(<CampaignDetail campaign={campaign("draft")} stats={stats} lists={lists} run={vi.fn()} onBack={vi.fn()} onEdit={vi.fn()} />);
+  it("names the audience from the segments it is given", () => {
+    const segments = [{ id: "l1", appId: "a1", name: "Members", consentSource: "import_other", consentNote: null, members: 3, createdAt: 0 }] as never;
+    render(<CampaignDetail campaign={campaign("draft")} stats={stats} segments={segments} run={vi.fn()} onBack={vi.fn()} onEdit={vi.fn()} />);
     expect(screen.getByText("Members")).toBeTruthy();
   });
 });

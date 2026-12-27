@@ -38,7 +38,7 @@ describe("WhatsApp customers in Audience", () => {
       linkCustomers(sql, 5);
       const first = people(sql);
       linkCustomers(sql, 6);
-      return { first, again: people(sql), ana: linkOf(sql, "wac_1"), lists: sql.exec("SELECT * FROM contact_list_member").toArray() };
+      return { first, again: people(sql), ana: linkOf(sql, "wac_1"), segments: sql.exec("SELECT * FROM segment_member").toArray() };
     });
     expect(out.first.map(({ email, phone, name }) => [email, phone, name])).toEqual([
       ["ana@x.test", "+6591110001", "Ana de Cruz"],
@@ -48,7 +48,7 @@ describe("WhatsApp customers in Audience", () => {
     ]);
     expect(out.again).toEqual(out.first);
     expect(out.ana).toBe("con_ana");
-    expect(out.lists).toEqual([]);
+    expect(out.segments).toEqual([]);
   });
 
   it("follows a customer to a new number, but leaves a phone that staff changed", async () => {
@@ -70,9 +70,9 @@ describe("WhatsApp customers in Audience", () => {
       addCustomer(sql, "wac_old", { phone: "+6591110001", bsuid: "SG.1", name: "Old" });
       linkCustomers(sql, 1);
       const old = linkOf(sql, "wac_old") as string;
-      sql.exec("INSERT INTO contact_list (id, app_id, name, consent_source, created_at, updated_at) VALUES ('ctl_1', 'app_1', 'News', 'express_optin', 1, 1)");
+      sql.exec("INSERT INTO segment (id, app_id, name, consent_source, created_at, updated_at) VALUES ('ctl_1', 'app_1', 'News', 'express_optin', 1, 1)");
       sql.exec(
-        "INSERT INTO contact_list_member (id, list_id, app_id, contact_id, source, whatsapp_consent_at, created_at) VALUES ('clm_1', 'ctl_1', 'app_1', ?, 'manual', 1, 1)",
+        "INSERT INTO segment_member (id, segment_id, app_id, contact_id, source, whatsapp_consent_at, created_at) VALUES ('clm_1', 'ctl_1', 'app_1', ?, 'manual', 1, 1)",
         old,
       );
       sql.exec("UPDATE wa_contact SET phone = NULL WHERE id = 'wac_old'");
@@ -81,7 +81,7 @@ describe("WhatsApp customers in Audience", () => {
       return {
         people: people(sql).map((c) => [c.name, c.phone]),
         same: linkOf(sql, "wac_old") === old,
-        yes: sql.exec<{ at: number | null }>("SELECT whatsapp_consent_at AS at FROM contact_list_member").one().at,
+        yes: sql.exec<{ at: number | null }>("SELECT whatsapp_consent_at AS at FROM segment_member").one().at,
       };
     });
     expect(out).toEqual({ people: [["Old", null], ["New", "+6591110001"]], same: true, yes: null });

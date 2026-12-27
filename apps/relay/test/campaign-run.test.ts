@@ -46,14 +46,14 @@ async function setup(name: string, monthlyQuota = 100_000, dailyQuota = 0) {
 type Stub = DurableObjectStub<ClientDO>;
 
 async function listWith(stub: Stub, ws: string, emails: string[]): Promise<string> {
-  const list = await stub.createList(ws, "app_1", { name: "L", consentSource: "express_optin" });
+  const list = await stub.createSegment(ws, "app_1", { name: "L", consentSource: "express_optin" });
   for (const email of emails) await stub.addMember(ws, list.id, { email, firstName: "Ann" });
   return list.id;
 }
 
-async function readyCampaign(stub: Stub, ws: string, listIds: string[], at = 0) {
+async function readyCampaign(stub: Stub, ws: string, segmentIds: string[], at = 0) {
   const c = ((await stub.createCampaign(ws, "app_1", "C")) as { id: string });
-  await stub.updateCampaign(ws, c.id, { ...BODY, fromEmail: "relay@a6n.ai", listIds });
+  await stub.updateCampaign(ws, c.id, { ...BODY, fromEmail: "relay@a6n.ai", segmentIds });
   const scheduled = await stub.scheduleCampaign(ws, c.id, at, "1 Main St");
   if (typeof scheduled !== "object" || !("runSeq" in scheduled)) throw new Error("not scheduled");
   return { id: c.id, runSeq: scheduled.runSeq };
@@ -311,7 +311,7 @@ describe("campaign run", () => {
     const { ws, stub } = await setup("nopostal");
     const list = await listWith(stub, ws, range(0, 3));
     const c = ((await stub.createCampaign(ws, "app_1", "C")) as { id: string });
-    await stub.updateCampaign(ws, c.id, { ...BODY, fromEmail: "relay@a6n.ai", listIds: [list] });
+    await stub.updateCampaign(ws, c.id, { ...BODY, fromEmail: "relay@a6n.ai", segmentIds: [list] });
     expect(await stub.scheduleCampaign(ws, c.id, 0, null)).toEqual({ problems: ["postal_address_missing"] });
     expect(await stub.getCampaign(ws, c.id)).toMatchObject({ status: "draft" });
   });
@@ -320,7 +320,7 @@ describe("campaign run", () => {
     const { ws, stub } = await setup("footer");
     const list = await listWith(stub, ws, range(0, 3));
     const c = ((await stub.createCampaign(ws, "app_1", "C")) as { id: string });
-    await stub.updateCampaign(ws, c.id, { subject: "Hi", html: "<p>Hello</p>", text: "Hello", fromEmail: "relay@a6n.ai", listIds: [list] });
+    await stub.updateCampaign(ws, c.id, { subject: "Hi", html: "<p>Hello</p>", text: "Hello", fromEmail: "relay@a6n.ai", segmentIds: [list] });
     expect(await stub.scheduleCampaign(ws, c.id, Date.now() + 3_600_000, "1 Main St")).toHaveProperty("runSeq");
     const [row] = await rowsOf<{ html: string; sentHtml: string; sentText: string }>(
       stub,
@@ -337,7 +337,7 @@ describe("campaign run", () => {
     await coreDb(env).update(address).set({ displayName: "Tiffin Grab" }).where(eq(address.email, "relay@a6n.ai"));
     const list = await listWith(stub, ws, range(0, 3));
     const c = ((await stub.createCampaign(ws, "app_1", "C")) as { id: string });
-    await stub.updateCampaign(ws, c.id, { subject: "Hi", html: "<p>Hello</p>", text: "Hello", fromEmail: "relay@a6n.ai", listIds: [list] });
+    await stub.updateCampaign(ws, c.id, { subject: "Hi", html: "<p>Hello</p>", text: "Hello", fromEmail: "relay@a6n.ai", segmentIds: [list] });
     await stub.scheduleCampaign(ws, c.id, Date.now() + 3_600_000, "1 Main St");
     const [row] = await rowsOf<{ text: string }>(stub, "SELECT sent_text AS text FROM campaign WHERE id = ?", c.id);
     expect(row.text).toContain("subscribed to updates from Tiffin Grab.");

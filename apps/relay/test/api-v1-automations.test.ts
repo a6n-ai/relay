@@ -64,11 +64,11 @@ async function setup(slug: string) {
   await coreDb(env).update(workspaceProfile).set({ physicalAddress: "1 Main St" }).where(eq(workspaceProfile.workspaceId, t.ws.id));
   await client.refreshLimits(t.ws.id);
   const tpl = (await client.createTemplate(t.ws.id, t.appA, TEMPLATE)) as { id: string };
-  const list = await client.createList(t.ws.id, t.appA, { name: "L", consentSource: "express_optin" });
-  const input = { name: "Welcome", listId: list.id, templateId: tpl.id, fromEmail: `relay@${domain}`, delayHours: 0 };
+  const list = await client.createSegment(t.ws.id, t.appA, { name: "L", consentSource: "express_optin" });
+  const input = { name: "Welcome", segmentId: list.id, templateId: tpl.id, fromEmail: `relay@${domain}`, delayHours: 0 };
   const tplB = (await client.createTemplate(t.ws.id, t.appB, { ...TEMPLATE, name: "B" })) as { id: string };
-  const listB = await client.createList(t.ws.id, t.appB, { name: "LB", consentSource: "express_optin" });
-  const other = await client.createAutomation(t.ws.id, t.appB, { ...input, listId: listB.id, templateId: tplB.id });
+  const listB = await client.createSegment(t.ws.id, t.appB, { name: "LB", consentSource: "express_optin" });
+  const other = await client.createAutomation(t.ws.id, t.appB, { ...input, segmentId: listB.id, templateId: tplB.id });
   return { ...t, input, otherId: other.id };
 }
 
@@ -76,7 +76,7 @@ type One = { data: { id: string; name: string; enabled: boolean; appId: string }
 const created = async (token: string, input: unknown) => ((await (await call("POST", "/automations", token, ORIGIN, input)).json()) as One).data;
 
 describe("automation routes", () => {
-  it("creates, lists, gets, patches, enables, disables and deletes with a write token", async () => {
+  it("creates, segments, gets, patches, enables, disables and deletes with a write token", async () => {
     const t = await setup("aut-flow");
     const token = await t.mint({ campaign: ["read", "send"] });
     const res = await call("POST", "/automations", token, ORIGIN, t.input);

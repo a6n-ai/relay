@@ -15,7 +15,7 @@ export const healthPercent = (rate: number) => `${(rate * 100).toFixed(2)}%`;
 
 const WHY = {
   complaint_rate_high: "Too many people marked recent mail as spam. Send only to people who asked for it, and leave out anyone who has not opened it in months.",
-  bounce_rate_high: "Too many addresses on recent mail bounced. Remove old, bought or guessed addresses from your lists.",
+  bounce_rate_high: "Too many addresses on recent mail bounced. Remove old, bought or guessed addresses from your segments.",
 };
 
 function ReviewButton() {

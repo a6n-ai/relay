@@ -11,8 +11,8 @@ import { codeOf, RelayError, type ErrorCode } from "../shared/errors";
 import { checkTopic } from "./topics";
 import { type TemplateView, type AutomationView } from "../shared/views";
 
-export type AutomationInput = { name: string; listId: string; templateId: string; fromEmail: string; topicId?: string | null; delayHours: number };
-export type AutomationPatch = Partial<Omit<AutomationInput, "listId">>;
+export type AutomationInput = { name: string; segmentId: string; templateId: string; fromEmail: string; topicId?: string | null; delayHours: number };
+export type AutomationPatch = Partial<Omit<AutomationInput, "segmentId">>;
 
 
 type AutomationDeps = {
@@ -36,7 +36,7 @@ type Row = Omit<AutomationView, "enabled" | "pending" | "sent" | "skipped"> & { 
 function views(sql: SqlStorage, where: string, bindings: unknown[]): AutomationView[] {
   const rows = sql
     .exec<Row>(
-      `SELECT a.id, a.app_id AS appId, a.name, a.list_id AS listId, a.template_id AS templateId, a.from_email AS fromEmail, a.topic_id AS topicId,
+      `SELECT a.id, a.app_id AS appId, a.name, a.segment_id AS segmentId, a.template_id AS templateId, a.from_email AS fromEmail, a.topic_id AS topicId,
               a.delay_hours AS delayHours, a.enabled, a.created_at AS createdAt, a.updated_at AS updatedAt
        FROM automation a ${where} ORDER BY a.created_at DESC, a.id DESC`,
       ...bindings,
@@ -71,18 +71,18 @@ export function listAutomationRows(sql: SqlStorage, appId?: string): AutomationV
 
 // A template of another app is treated as missing, so an id from app B never reaches app A's automation.
 export function createAutomationRow(sql: SqlStorage, appId: string, input: AutomationInput): AutomationView {
-  if (sql.exec("SELECT id FROM contact_list WHERE id = ? AND app_id = ?", input.listId, appId).toArray().length === 0) throw new RelayError("unknown list");
+  if (sql.exec("SELECT id FROM segment WHERE id = ? AND app_id = ?", input.segmentId, appId).toArray().length === 0) throw new RelayError("unknown segment");
   const template = getTemplateRow(sql, input.templateId);
   if (!template || template.appId !== appId) throw new RelayError("unknown template");
   checkTopic(sql, appId, input.topicId);
   const id = newId("aut");
   const now = Date.now();
   sql.exec(
-    "INSERT INTO automation (id, app_id, name, list_id, template_id, from_email, topic_id, delay_hours, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+    "INSERT INTO automation (id, app_id, name, segment_id, template_id, from_email, topic_id, delay_hours, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
     id,
     appId,
     input.name,
-    input.listId,
+    input.segmentId,
     input.templateId,
     input.fromEmail,
     input.topicId ?? null,
@@ -115,7 +115,7 @@ export function updateAutomationRow(sql: SqlStorage, id: string, patch: Automati
 }
 
 export function readinessProblems(
-  auto: { fromEmail: string; listId: string },
+  auto: { fromEmail: string; segmentId: string },
   template: TemplateView | null,
   postalAddress: string | null,
 ): CampaignProblem[] {
@@ -125,8 +125,8 @@ export function readinessProblems(
       subject: template?.subject ?? "",
       html: template?.html ?? "",
       text: template?.text ?? "",
-      listIds: [auto.listId],
-      audienceKind: "lists",
+      segmentIds: [auto.segmentId],
+      audienceKind: "segments",
       hookReady: false,
     },
     postalAddress,
@@ -159,14 +159,14 @@ export function deleteAutomationRow(sql: SqlStorage, id: string): void {
 }
 
 // Called inside the add-member transaction. Only enabled automations enrol, and a repeat add keeps its first run.
-export function enrolAutomations(sql: SqlStorage, listId: string, email: string, now: number): void {
+export function enrolAutomations(sql: SqlStorage, segmentId: string, email: string, now: number): void {
   sql.exec(
     `INSERT OR IGNORE INTO automation_run (automation_id, email, due_at, status, created_at)
-     SELECT id, ?, ? + delay_hours * ${HOUR_MS}, 'pending', ? FROM automation WHERE list_id = ? AND enabled = 1`,
+     SELECT id, ?, ? + delay_hours * ${HOUR_MS}, 'pending', ? FROM automation WHERE segment_id = ? AND enabled = 1`,
     email,
     now,
     now,
-    listId,
+    segmentId,
   );
 }
 
@@ -218,7 +218,7 @@ async function sendTemplateForAutomation(
 
 const UNKNOWN_FAILURE_LIMIT = 3;
 
-type Due = { automationId: string; email: string; appId: string; listId: string; templateId: string; topicId: string | null; fromEmail: string };
+type Due = { automationId: string; email: string; appId: string; segmentId: string; templateId: string; topicId: string | null; fromEmail: string };
 
 // Refusals that clear once the workspace or queue recovers leave the run pending. A refusal about this one run's content or sender skips it
 // with that code, and so does any other refusal code or a send input that fails validation. An error that is no refusal (an R2 failure, a bug)
@@ -263,7 +263,7 @@ export async function runDueAutomationRows(
 ): Promise<{ sent: number; skipped: number; more: boolean; blocked: boolean }> {
   const due = sql
     .exec<Due>(
-      `SELECT r.automation_id AS automationId, r.email, a.app_id AS appId, a.list_id AS listId, a.template_id AS templateId, a.topic_id AS topicId, a.from_email AS fromEmail
+      `SELECT r.automation_id AS automationId, r.email, a.app_id AS appId, a.segment_id AS segmentId, a.template_id AS templateId, a.topic_id AS topicId, a.from_email AS fromEmail
        FROM automation_run r JOIN automation a ON a.id = r.automation_id
        WHERE r.status = 'pending' AND a.enabled = 1 AND r.due_at <= ?
        ORDER BY r.due_at, r.automation_id, r.email LIMIT ?`,
@@ -280,9 +280,9 @@ export async function runDueAutomationRows(
     const member = sql
       .exec<{ firstName: string | null; lastName: string | null; consentAt: number; consentSource: string }>(
         `SELECT c.first_name AS firstName, c.last_name AS lastName, m.consent_at AS consentAt, l.consent_source AS consentSource
-         FROM contact_list_member m JOIN contact_list l ON l.id = m.list_id JOIN contact c ON c.id = m.contact_id
-         WHERE m.list_id = ? AND c.email = ? AND m.consent_at IS NOT NULL`,
-        run.listId,
+         FROM segment_member m JOIN segment l ON l.id = m.segment_id JOIN contact c ON c.id = m.contact_id
+         WHERE m.segment_id = ? AND c.email = ? AND m.consent_at IS NOT NULL`,
+        run.segmentId,
         run.email,
       )
       .toArray()[0];

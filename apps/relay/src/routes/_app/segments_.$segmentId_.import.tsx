@@ -2,7 +2,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { FileUpload, FileUploadDropzone, FileUploadTrigger } from "@foundry/ui/file-upload";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import { consentHint } from "../../components/lists/consent-labels";
+import { consentHint } from "../../components/segments/consent-labels";
 import { PageDenied } from "../../components/page/page-denied";
 import { CreatePage, FormSection } from "../../components/page/create-page";
 import { FormActions, FormPanel } from "../../components/form/form-parts";
@@ -11,7 +11,7 @@ import { AgreedField } from "../../components/contacts/agreed-field";
 import { FormSkeleton } from "../../components/page/page-skeleton";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
-import { fetchListApp, fetchLists, importCsvFn } from "../../console/lists.fns";
+import { fetchSegmentApp, fetchSegments, importCsvFn } from "../../console/segments.fns";
 import { CSV_IMPORT_MAX_BYTES } from "../../shared/limits";
 import { str } from "../../components/lib/route-search";
 import { Description, DescriptionList } from "@foundry/ui/admin/description";
@@ -20,21 +20,21 @@ import type { Crumb } from "../../components/shell/page-header";
 import { showError } from "@foundry/ui/toast";
 
 
-export const Route = createFileRoute("/_app/lists_/$listId_/import")({
+export const Route = createFileRoute("/_app/segments_/$segmentId_/import")({
   validateSearch: (search: Record<string, unknown>): { appId?: string } => ({
     appId: str(search.appId),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId }),
   loader: async ({ deps, params }) => {
     if (!deps.appId) {
-      const appId = await fetchListApp({ data: { listId: params.listId } });
-      if (typeof appId === "string") throw redirect({ to: "/lists/$listId/import", params, search: { appId } });
+      const appId = await fetchSegmentApp({ data: { segmentId: params.segmentId } });
+      if (typeof appId === "string") throw redirect({ to: "/segments/$segmentId/import", params, search: { appId } });
     }
-    const lists = deps.appId ? await fetchLists({ data: { appId: deps.appId } }) : [];
-    if (!lists) return null;
-    return { list: "missing" in lists ? undefined : lists.find((l) => l.id === params.listId) };
+    const segments = deps.appId ? await fetchSegments({ data: { appId: deps.appId } }) : [];
+    if (!segments) return null;
+    return { segment: "missing" in segments ? undefined : segments.find((l) => l.id === params.segmentId) };
   },
-  pendingComponent: () => <FormSkeleton crumbs={[{ label: "Lists", to: "/lists" }, { label: "Import contacts" }]} fields={2} />,
+  pendingComponent: () => <FormSkeleton crumbs={[{ label: "Segments", to: "/segments" }, { label: "Import contacts" }]} fields={2} />,
   component: ImportPage,
 });
 
@@ -43,31 +43,31 @@ type Result = NonNullable<Awaited<ReturnType<typeof importCsvFn>>>;
 function ImportPage() {
   const page = Route.useLoaderData();
   const { appId } = Route.useSearch();
-  const { listId } = Route.useParams();
-  const canImport = useCan({ list: ["import"] });
+  const { segmentId } = Route.useParams();
+  const canImport = useCan({ segment: ["import"] });
   const navigate = useNavigate();
   const [files, setFiles] = useState<File[]>([]);
   const [whatsappAgreed, setWhatsappAgreed] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const { pending, run } = useSubmit();
-  const listsCrumb: Crumb = { label: "Lists", to: "/lists", search: { appId } };
-  const back = () => void navigate({ to: "/lists/$listId", params: { listId }, search: { appId } });
+  const segmentsCrumb: Crumb = { label: "Segments", to: "/segments", search: { appId } };
+  const back = () => void navigate({ to: "/segments/$segmentId", params: { segmentId }, search: { appId } });
 
   if (!page || !canImport) {
-    return <PageDenied crumbs={[listsCrumb, { label: "Import contacts" }]} />;
+    return <PageDenied crumbs={[segmentsCrumb, { label: "Import contacts" }]} />;
   }
-  const { list } = page;
-  if (!list) {
-    return <PageDenied crumbs={[listsCrumb, { label: "Import contacts" }]} reason="not-found" label="List not found" />;
+  const { segment } = page;
+  if (!segment) {
+    return <PageDenied crumbs={[segmentsCrumb, { label: "Import contacts" }]} reason="not-found" label="Segment not found" />;
   }
-  const crumbs: Crumb[] = [listsCrumb, { label: list.name, to: "/lists/$listId", params: { listId }, search: { appId } }, { label: "Import contacts" }];
+  const crumbs: Crumb[] = [segmentsCrumb, { label: segment.name, to: "/segments/$segmentId", params: { segmentId }, search: { appId } }, { label: "Import contacts" }];
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     const file = files[0];
     if (!file) return;
     await run(async () => {
-      const counts = await importCsvFn({ data: { listId, csv: await file.text(), whatsappAgreed } });
+      const counts = await importCsvFn({ data: { segmentId, csv: await file.text(), whatsappAgreed } });
       if (counts) setResult(counts);
       else showError("Could not import this file.");
     }, "Could not import this file.");
@@ -76,7 +76,7 @@ function ImportPage() {
   if (result) {
     const rows: [string, number, string?][] = [
       ["Added", result.added],
-      ["Already on the list", result.existing, "Missing details, such as a phone number, were filled in."],
+      ["Already on the segment", result.existing, "Missing details, such as a phone number, were filled in."],
       ["Suppressed", result.suppressed, "On your suppression list, so not added."],
       ["Doesn't match", result.conflicts, "The email and phone belong to different contacts, or a contact has another number saved."],
       ["Invalid", result.invalid, "Rows without a valid email or phone, or with a wrong date. Phone numbers need + and the country code."],
@@ -89,7 +89,7 @@ function ImportPage() {
           <SettingsCard
             title="Result"
             action={
-              <Button render={<Link to="/lists/$listId" params={{ listId }} search={{ appId }} />}>Back to list</Button>
+              <Button render={<Link to="/segments/$segmentId" params={{ segmentId }} search={{ appId }} />}>Back to segment</Button>
             }
           >
             <DescriptionList columns={2}>
@@ -115,7 +115,7 @@ function ImportPage() {
   return (
     <CreatePage
       crumbs={crumbs}
-      description={`Add people to ${list.name} from a CSV file.`}
+      description={`Add people to ${segment.name} from a CSV file.`}
       onSubmit={submit}
       actions={
         <FormActions
@@ -145,7 +145,7 @@ function ImportPage() {
             <FileUploadTrigger>Choose file</FileUploadTrigger>
           </FileUploadDropzone>
         </FileUpload>
-        <p className="text-xs text-muted-foreground">{consentHint(list.consentSource)}</p>
+        <p className="text-xs text-muted-foreground">{consentHint(segment.consentSource)}</p>
         <AgreedField checked={whatsappAgreed} onChange={setWhatsappAgreed} label="Everyone with a phone number in this file agreed to WhatsApp messages" />
       </FormSection>
     </CreatePage>

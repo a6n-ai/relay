@@ -160,7 +160,7 @@ describe("member access", () => {
 
   it("keeps extras when the main role changes", async () => {
     const { headers, workspaceId, p, a } = await team("acc-keep");
-    await createRole(env, p, headers, { name: "support", statements: { list: ["read"] } });
+    await createRole(env, p, headers, { name: "support", statements: { segment: ["read"] } });
     await setMemberAccess(env, p, headers, { memberId: a, role: "member", extras: { campaign: ["send"] } });
     await setMemberAccess(env, p, headers, { memberId: a, role: "support", extras: { campaign: ["send"] } });
     const [m] = await db.select({ role: member.role }).from(member).where(eq(member.id, a));

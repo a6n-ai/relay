@@ -177,7 +177,7 @@ export async function workspaceHealth(env: Env, workspaceId: string) {
   return { sent, bounced, complained, level, reason, rates, overrideUntil, reviewAt };
 }
 
-// A day's override after the super admin has looked at the lists. It is audited because it lifts the one guard that protects every client's sending reputation.
+// A day's override after the super admin has looked at the segments. It is audited because it lifts the one guard that protects every client's sending reputation.
 export async function setHealthOverride(env: Env, admin: PlatformAdmin, workspaceId: string, on: boolean): Promise<number | null> {
   await requireWorkspace(env, workspaceId);
   const until = await clientFor(env, workspaceId).setHealthOverride(workspaceId, on);

@@ -29,13 +29,13 @@ The AI acts as you. It can never do more than your role in each workspace allows
 
 | Permission | What it covers |
 | --- | --- |
-| See | Workspaces, apps, domains, the message log, lists, campaigns and the mailboxes you can open |
-| Change | Create and edit apps, domains, addresses, templates, lists, draft campaigns and webhooks |
+| See | Workspaces, apps, domains, the message log, segments, campaigns and the mailboxes you can open |
+| Change | Create and edit apps, domains, addresses, templates, segments, draft campaigns and webhooks |
 | Send | Send email, reply to people, start campaigns and create API keys |
 
 Some actions stay in the console: inviting people, changing roles, deleting a domain or a workspace, and emailing an address again after it was blocked.
 
-For anything that deletes, emails a whole list, sends your email events to a server or changes a running automation, the AI must state that you agreed. That depends on the AI app asking you, so check what it is about to do.
+For anything that deletes, emails a whole segment, sends your email events to a server or changes a running automation, the AI must state that you agreed. That depends on the AI app asking you, so check what it is about to do.
 
 ## Teach your AI to use Relay
 

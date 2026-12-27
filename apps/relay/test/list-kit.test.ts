@@ -12,10 +12,10 @@ describe("list kit", () => {
   });
 
   it("falls back to list for unknown stored values", () => {
-    const store: Record<string, string> = { "relay-view:/apps": "bogus", "relay-view:/lists": "grid" };
+    const store: Record<string, string> = { "relay-view:/apps": "bogus", "relay-view:/segments": "grid" };
     vi.stubGlobal("localStorage", { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => void (store[k] = v) });
     expect(viewPref.read("/apps")).toBe("list");
-    expect(viewPref.read("/lists")).toBe("grid");
+    expect(viewPref.read("/segments")).toBe("grid");
     expect(viewPref.read("/none")).toBe("list");
     expect(viewPref.read("/none", "grid")).toBe("grid");
     expect(viewPref.read("/apps", "grid")).toBe("grid");

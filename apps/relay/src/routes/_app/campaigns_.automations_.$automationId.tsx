@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_app/campaigns_/automations_/$automationI
       if (isNotFound(err)) return null;
       throw err;
     });
-    return { automation, listName: options?.lists.find((l) => l.id === automation.listId)?.name };
+    return { automation, segmentName: options?.segments.find((l) => l.id === automation.segmentId)?.name };
   },
   pendingComponent: () => <FormSkeleton description="Settings for this automation." crumbs={[{ label: "Campaigns", to: "/campaigns" }, { label: "Automations", to: "/campaigns/automations" }, { label: "Automation" }]} fields={6} />,
   component: AutomationPage,
@@ -45,11 +45,11 @@ function AutomationPage() {
   if ("missing" in page) {
     return <PageDenied crumbs={crumbs("Automation")} reason="not-found" label="Automation not found" />;
   }
-  const { automation, listName } = page;
+  const { automation, segmentName } = page;
   return (
     <>
       <PageHeader crumbs={crumbs(automation.name)} description="Settings for this automation." />
-      <AutomationForm key={automation.id} apps={shell.apps} appId={automation.appId} automation={automation} listName={listName} />
+      <AutomationForm key={automation.id} apps={shell.apps} appId={automation.appId} automation={automation} segmentName={segmentName} />
     </>
   );
 }

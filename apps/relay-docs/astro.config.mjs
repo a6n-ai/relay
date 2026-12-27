@@ -57,7 +57,7 @@ export default defineConfig({
 				{
 					label: 'Audiences',
 					items: [
-						{ label: 'Lists', slug: 'audiences/lists' },
+						{ label: 'Segments', slug: 'audiences/segments' },
 						{ label: 'Contacts', slug: 'audiences/contacts' },
 						{ label: 'Consent', slug: 'audiences/consent' },
 						{ label: 'Suppressions', slug: 'audiences/suppressions' },
@@ -87,7 +87,7 @@ export default defineConfig({
 						{ label: 'Messages', slug: 'api/messages' },
 						{ label: 'WhatsApp', slug: 'api/whatsapp' },
 						{ label: 'Templates', slug: 'api/templates' },
-						{ label: 'Lists', slug: 'api/lists' },
+						{ label: 'Segments', slug: 'api/segments' },
 						{ label: 'Campaigns', slug: 'api/campaigns' },
 						{ label: 'Webhooks', slug: 'api/webhooks' },
 						{ label: 'Audience hook', slug: 'api/audience-hook' },

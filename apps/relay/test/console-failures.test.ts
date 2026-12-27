@@ -242,7 +242,7 @@ describe("inbound failures console", () => {
     expect((await listFailures(env, a.owner)).rows).toHaveLength(1);
   });
 
-  it("a suspended workspace lists failures but refuses replay", async () => {
+  it("a suspended workspace segments failures but refuses replay", async () => {
     const { cookie, owner, workspaceId } = await workspaceFor("fail-susp@example.com", "Fail Susp Co");
     const inbox = await inboxFor(owner, "failures-susp.test");
     const job = await stage(workspaceId, inbox);

@@ -1,6 +1,6 @@
 # Relay
 
-Sends email for other products and gives operators a console for workspaces, apps, campaigns, lists, templates, automations, messages and team.
+Sends email for other products and gives operators a console for workspaces, apps, campaigns, segments, templates, automations, messages and team.
 
 Consuming products talk to Relay with API keys or a Cloudflare service binding. They do not share Relay operator logins.
 
@@ -28,7 +28,7 @@ Sign in at <http://localhost:5173/sign-in> with `admin@example.com` and ask for 
 
 ### What needs AWS keys
 
-Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in `.dev.vars` for anything that talks to Amazon SES: adding, verifying or removing a sending domain, and sending mail (API, campaigns, automations). These reach the real AWS account. Sign-in, workspaces, apps, lists, templates and suppressions work without them. The seeded `example.com` domain stays unverified, so nothing can be sent from it.
+Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in `.dev.vars` for anything that talks to Amazon SES: adding, verifying or removing a sending domain, and sending mail (API, campaigns, automations). These reach the real AWS account. Sign-in, workspaces, apps, segments, templates and suppressions work without them. The seeded `example.com` domain stays unverified, so nothing can be sent from it.
 
 Checks: `pnpm typecheck` and `pnpm test`.
 

@@ -9,15 +9,15 @@ import { orMissing, read, run } from "./guard";
 import { READ, WRITE } from "./needs";
 import { validate } from "./schemas";
 
-const VIEW = READ("list", "read");
-const EDIT = WRITE("list", "write");
+const VIEW = READ("segment", "read");
+const EDIT = WRITE("segment", "write");
 
 export const fetchContacts = createServerFn({ method: "GET" })
   .validator(
     validate(
       z.object({
         q: z.string().trim().max(80).optional(),
-        listId: id.optional(),
+        segmentId: id.optional(),
         status: z.enum(CONTACT_STATUSES).optional(),
         section: z.string().max(LABEL_MAX).optional(),
         tag: z.string().max(LABEL_MAX).optional(),

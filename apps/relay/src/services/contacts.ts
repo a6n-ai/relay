@@ -5,7 +5,7 @@ import type { ContactInput, ContactQuery } from "../do/contacts";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
 import { allows, DELETE_CONTACT } from "../shared/permissions";
-import type { ContactPageView, ContactView, ListView } from "../shared/views";
+import type { ContactPageView, ContactView, SegmentView } from "../shared/views";
 import { messageAccess } from "./inbox";
 import { visibleNumbers } from "./whatsapp-inbox";
 import { audit, type Principal } from "./principal";
@@ -19,7 +19,7 @@ export async function listContacts(
   env: Env,
   p: Principal,
   q: ContactQuery,
-): Promise<{ rows: ContactView[]; nextCursor: string | null; labels: { sections: string[]; tags: string[] }; lists: Pick<ListView, "id" | "name" | "appId">[] }> {
+): Promise<{ rows: ContactView[]; nextCursor: string | null; labels: { sections: string[]; tags: string[] }; segments: Pick<SegmentView, "id" | "name" | "appId">[] }> {
   wholeWorkspace(p);
   if (q.cursor !== undefined && !decodeCursor(q.cursor)) throw new RelayError("invalid cursor");
   return clientFor(env, p.workspaceId).listContacts(p.workspaceId, q);

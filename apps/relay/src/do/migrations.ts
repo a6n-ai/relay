@@ -69,6 +69,28 @@ CREATE TABLE IF NOT EXISTS customer_label (
 );
 `;
 
+// Lists became segments. The campaign column default stays 'lists', so every insert names its audience_kind.
+const SEGMENTS = `
+ALTER TABLE contact_list RENAME TO segment;
+ALTER TABLE contact_list_member RENAME TO segment_member;
+ALTER TABLE segment_member RENAME COLUMN list_id TO segment_id;
+ALTER TABLE automation RENAME COLUMN list_id TO segment_id;
+ALTER TABLE campaign RENAME COLUMN list_ids TO segment_ids;
+UPDATE campaign SET audience_kind = 'segments' WHERE audience_kind = 'lists';
+DROP INDEX contact_list_app_created;
+DROP INDEX contact_list_import_ref;
+DROP INDEX contact_list_member_list_contact;
+DROP INDEX contact_list_member_list_created;
+DROP INDEX contact_list_member_contact;
+DROP INDEX automation_list;
+CREATE INDEX segment_app_created ON segment (app_id, created_at, id);
+CREATE UNIQUE INDEX segment_import_ref ON segment (app_id, import_ref) WHERE import_ref IS NOT NULL;
+CREATE UNIQUE INDEX segment_member_segment_contact ON segment_member (segment_id, contact_id);
+CREATE INDEX segment_member_segment_created ON segment_member (segment_id, created_at, id);
+CREATE INDEX segment_member_contact ON segment_member (contact_id);
+CREATE INDEX automation_segment ON automation (segment_id);
+`;
+
 const WHATSAPP = `
 CREATE TABLE IF NOT EXISTS wa_contact (
   id TEXT PRIMARY KEY NOT NULL,
@@ -550,6 +572,7 @@ CREATE INDEX contact_list_member_list_created ON contact_list_member (list_id, c
 CREATE INDEX contact_list_member_contact ON contact_list_member (contact_id);
 DROP TABLE customer_label;`,
 WHATSAPP,
+SEGMENTS,
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.

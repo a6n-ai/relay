@@ -15,7 +15,7 @@ import type { Env } from "../src/env";
 import { addApp } from "../src/services/apps";
 import { checkCampaign, openCampaignEditor, saveCampaignDraft, undoCampaignConversion } from "../src/services/campaign-editor";
 import { createCampaign, getCampaign, scheduleCampaign, testSendCampaign, updateCampaign } from "../src/services/campaigns";
-import { createList } from "../src/services/lists";
+import { createSegment } from "../src/services/segments";
 import { publishTemplate, saveTemplateDraft } from "../src/services/template-editor";
 import { createTemplate } from "../src/services/templates";
 import { cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
@@ -58,8 +58,8 @@ async function setup(name: string) {
 async function ready(name: string) {
   const t = await setup(name);
   await seedVerifiedSender(t.ws, t.appId, `${name}.test`);
-  const list = await createList(env, t.owner, t.appId, { name: "Everyone", consentSource: "express_optin" });
-  await updateCampaign(env, t.owner, t.id, { fromEmail: `relay@${name}.test`, listIds: [list.id] });
+  const list = await createSegment(env, t.owner, t.appId, { name: "Everyone", consentSource: "express_optin" });
+  await updateCampaign(env, t.owner, t.id, { fromEmail: `relay@${name}.test`, segmentIds: [list.id] });
   return t;
 }
 
@@ -147,8 +147,8 @@ describe("campaign editor", () => {
     ] as const) {
       const { owner, id, store, ws } = await ready(name);
       await coreDb(env).update(address).set({ replyTo: "sender@example.com" }).where(eq(address.email, `relay@${name}.test`));
-      const [listId] = (await getCampaign(env, owner, id)).listIds;
-      await store.addMember(ws, listId!, { email: "a@example.com" });
+      const [segmentId] = (await getCampaign(env, owner, id)).segmentIds;
+      await store.addMember(ws, segmentId!, { email: "a@example.com" });
       await saveCampaignDraft(env, owner, id, { rev: 0, value: { ...email("dal"), ...(own ? { replyTo: own } : {}) } });
 
       const test = await testSendCampaign(env, owner, id);

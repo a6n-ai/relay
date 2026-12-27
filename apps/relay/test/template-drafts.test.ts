@@ -33,7 +33,7 @@ function withTemplate(run: (sql: SqlStorage, id: string) => void): Promise<void>
 }
 const automation = (sql: SqlStorage, id: string, templateId: string, enabled = 1, from = "hi@example.com") =>
   sql.exec(
-    "INSERT INTO automation (id, app_id, name, list_id, template_id, from_email, delay_hours, enabled, created_at, updated_at) VALUES (?, 'app_1', ?, 'lst_1', ?, ?, 0, ?, 1, 1)",
+    "INSERT INTO automation (id, app_id, name, segment_id, template_id, from_email, delay_hours, enabled, created_at, updated_at) VALUES (?, 'app_1', ?, 'lst_1', ?, ?, 0, ?, 1, 1)",
     id,
     `Auto ${id}`,
     templateId,

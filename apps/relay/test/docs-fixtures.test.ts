@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ZodType } from "zod";
-import { campaignCreateInput, campaignPatch, listInput, membersImportInput, membersReplaceInput, listPatch, sessionCreateInput, templateInput, templatePatch } from "../src/services/schemas";
+import { campaignCreateInput, campaignPatch, segmentInput, membersImportInput, membersReplaceInput, segmentPatch, sessionCreateInput, templateInput, templatePatch } from "../src/services/schemas";
 import { automationInput, automationPatch } from "../src/console/schemas";
 import { accessRequestInput } from "../src/services/access-requests";
 import { addBody } from "../src/routes/api/v1/suppressions";
@@ -19,11 +19,11 @@ const SCHEMAS: Record<string, { route: string; schema: ZodType }> = {
   sendTemplate: { route: "templates.send.ts", schema: templateSendSchema },
   templateCreate: { route: "templates.ts", schema: templateInput },
   templatePatch: { route: "templates.$id.ts", schema: templatePatch },
-  listCreate: { route: "lists.ts", schema: listInput },
-  listPatch: { route: "lists.$id.ts", schema: listPatch },
-  member: { route: "lists.$id.members.ts", schema: memberInput },
-  membersReplace: { route: "lists.$id.members.ts", schema: membersReplaceInput },
-  membersImport: { route: "lists.$id.import.ts", schema: membersImportInput },
+  segmentCreate: { route: "segments.ts", schema: segmentInput },
+  segmentPatch: { route: "segments.$id.ts", schema: segmentPatch },
+  member: { route: "segments.$id.members.ts", schema: memberInput },
+  membersReplace: { route: "segments.$id.members.ts", schema: membersReplaceInput },
+  membersImport: { route: "segments.$id.import.ts", schema: membersImportInput },
   campaignCreate: { route: "campaigns.ts", schema: campaignCreateInput },
   campaignPatch: { route: "campaigns.$id.ts", schema: campaignPatch },
   campaignSchedule: { route: "campaigns.$id.$action.ts", schema: scheduleBody },

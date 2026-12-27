@@ -136,8 +136,8 @@ describe("browser-safe routes", () => {
 
 describe("routes that are not browser-safe", () => {
   it("reject tokens and send no CORS headers", async () => {
-    const { mint } = await seed("cors-lists");
-    const res = await call("GET", "/webhooks", await mint({ list: ["read"] }), ORIGIN);
+    const { mint } = await seed("cors-segments");
+    const res = await call("GET", "/webhooks", await mint({ segment: ["read"] }), ORIGIN);
     expect(res.status).toBe(403);
     expect(res.headers.get("access-control-allow-origin")).toBeNull();
     const pre = await SELF.fetch("https://relay.test/api/v1/webhooks", {

@@ -13,21 +13,21 @@ const DAY = 86_400_000;
 async function previewFor(country: string | undefined) {
   const ws = `ws_consent_${country ?? "none"}`;
   const stub = env.CLIENT.get(env.CLIENT.idFromName(ws));
-  const lists = {
-    express: await stub.createList(ws, "app_1", { name: "E", consentSource: "express_optin" }),
-    event: await stub.createList(ws, "app_1", { name: "V", consentSource: "event_signup" }),
-    purchase: await stub.createList(ws, "app_1", { name: "P", consentSource: "purchase" }),
-    imported: await stub.createList(ws, "app_1", { name: "I", consentSource: "import_other" }),
+  const segments = {
+    express: await stub.createSegment(ws, "app_1", { name: "E", consentSource: "express_optin" }),
+    event: await stub.createSegment(ws, "app_1", { name: "V", consentSource: "event_signup" }),
+    purchase: await stub.createSegment(ws, "app_1", { name: "P", consentSource: "purchase" }),
+    imported: await stub.createSegment(ws, "app_1", { name: "I", consentSource: "import_other" }),
   };
-  await stub.addMember(ws, lists.express.id, { email: "express@x.com" });
-  await stub.addMember(ws, lists.event.id, { email: "event@x.com" });
-  await stub.addMember(ws, lists.purchase.id, { email: "fresh@x.com", consentAt: Date.now() - 10 * DAY });
-  await stub.addMember(ws, lists.purchase.id, { email: "old@x.com", consentAt: Date.now() - 731 * DAY });
-  await stub.addMember(ws, lists.imported.id, { email: "import@x.com" });
+  await stub.addMember(ws, segments.express.id, { email: "express@x.com" });
+  await stub.addMember(ws, segments.event.id, { email: "event@x.com" });
+  await stub.addMember(ws, segments.purchase.id, { email: "fresh@x.com", consentAt: Date.now() - 10 * DAY });
+  await stub.addMember(ws, segments.purchase.id, { email: "old@x.com", consentAt: Date.now() - 731 * DAY });
+  await stub.addMember(ws, segments.imported.id, { email: "import@x.com" });
   await runInDurableObject(stub, (_i, state) => {
     state.storage.kv.put("limits:v2", { monthlyQuota: 0, postalAddress: "1 Main St", status: "active", senders: {}, fetchedAt: Date.now(), ...(country ? { country } : {}) });
   });
-  return stub.previewAudience(ws, "app_1", Object.values(lists).map((l) => l.id), null);
+  return stub.previewAudience(ws, "app_1", Object.values(segments).map((l) => l.id), null);
 }
 
 describe("consent follows the workspace country", () => {

@@ -175,15 +175,15 @@ describe("AI clients over MCP", () => {
     const full = await connect(cookie);
     const ws = await call(full.token, "create_workspace", { name: "Live", slug: "ai-live" });
     const app = (await call(full.token, "create_app", { name: "Shop", slug: "shop" })).data.id as string;
-    const list = await call(full.token, "create_list", { appId: app, list: { name: "New", consentSource: "express_optin" } });
+    const list = await call(full.token, "create_segment", { appId: app, segment: { name: "New", consentSource: "express_optin" } });
     expect(list.failed, list.text).toBe(false);
-    const add = (token: string, email: string, more = {}) => call(token, "add_contact", { listId: list.data.id, contact: { email }, ...more });
+    const add = (token: string, email: string, more = {}) => call(token, "add_contact", { segmentId: list.data.id, contact: { email }, ...more });
     const editor = await connect(cookie, "relay:read relay:write offline_access");
     const first = await add(editor.token, "one@example.com");
     expect(first.failed, first.text).toBe(false);
     await runInDurableObject(clientFor(env as Env, ws.data.id), (_do, state) => {
       state.storage.sql.exec(
-        "INSERT INTO automation (id, app_id, name, list_id, template_id, from_email, delay_hours, enabled, created_at, updated_at) VALUES ('aut_live', ?, 'Welcome', ?, 'tpl_x', 'a@example.com', 0, 1, 1, 1)",
+        "INSERT INTO automation (id, app_id, name, segment_id, template_id, from_email, delay_hours, enabled, created_at, updated_at) VALUES ('aut_live', ?, 'Welcome', ?, 'tpl_x', 'a@example.com', 0, 1, 1, 1)",
         app,
         list.data.id,
       );

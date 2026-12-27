@@ -169,7 +169,7 @@ function DomainPage() {
         <RecordSection title="DKIM" description="Signs your mail, so inboxes can tell it is really from you. Needed before you can send.">
           <RecordsTable records={dkim} zone={d.host?.zone} label="DKIM" />
         </RecordSection>
-        <RecordSection title="SPF" description="Lists Relay as allowed to send for this domain, and brings back mail that could not be delivered.">
+        <RecordSection title="SPF" description="Segments Relay as allowed to send for this domain, and brings back mail that could not be delivered.">
           <RecordsTable records={spf} zone={d.host?.zone} label="SPF" />
         </RecordSection>
       </FormPanel>

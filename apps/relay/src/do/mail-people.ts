@@ -7,7 +7,7 @@ const CURSOR = "mail_contacts_below";
 const BATCH = 1000;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}$/;
 
-/** Someone a workspace wrote to, or who wrote in, belongs in Audience. This adds them to no list. */
+/** Someone a workspace wrote to, or who wrote in, belongs in Audience. This adds them to no segment. */
 export function ensureMailContact(sql: SqlStorage, email: string | null, name: string | null, now: number): void {
   const address = email?.trim().toLowerCase();
   if (address && EMAIL.test(address)) ensureContact(sql, { email: address }, splitName(name), now);

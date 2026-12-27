@@ -17,7 +17,7 @@ Under **Content**, choose **Send from** (a verified sender), then fill the **Sub
 
 Under **Audience**, choose one:
 
-- **Lists.** Tick the lists. Relay shows how many will receive it, and how many are suppressed or lapsed.
+- **Segments.** Tick the segments. Relay shows how many will receive it, and how many are suppressed or lapsed.
 - **App audience.** Relay asks your server for the people. Connect it in the app's **Settings** tab first. See [Audience hook](/docs/audiences/audience-hook/).
 
 Click **Save campaign**.
@@ -28,10 +28,10 @@ The editor lists what is missing. You cannot schedule until the list is empty:
 
 - Choose a verified From address.
 - Add a subject, the HTML body and the plain text body.
-- Choose at least one list, or connect an app audience.
+- Choose at least one segment, or connect an app audience.
 - Add `{{unsubscribe_url}}` to the HTML and plain text.
 - Add a postal address and `{{postal_address}}` to the body. You can save the postal address from the editor.
-- `{{data.*}}` fields need the App audience, not a list.
+- `{{data.*}}` fields need the App audience, not a segment.
 
 ## Schedule it
 

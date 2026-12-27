@@ -77,7 +77,7 @@ describe("who receives an email with a topic", () => {
     const ws = "wsp_topic_campaign";
     const stub = await seed(ws);
     const topic = await stub.createTopic(ws, APP, WEEKLY);
-    const list = await stub.createList(ws, APP, { name: "L", consentSource: "express_optin" });
+    const list = await stub.createSegment(ws, APP, { name: "L", consentSource: "express_optin" });
     for (const email of ["a@x.com", "b@x.com"]) await stub.addMember(ws, list.id, { email });
     const { messageId } = await stub.send(ws, { ...mail, topicId: topic.id });
     await stub.setPreferences(ws, messageId, []);
@@ -85,7 +85,7 @@ describe("who receives an email with a topic", () => {
     expect(await stub.previewAudience(ws, APP, [list.id], FROM)).toMatchObject({ suppressed: 0, sendable: 2 });
 
     const campaign = (await stub.createCampaign(ws, APP, "C")) as { id: string };
-    const saved = await stub.updateCampaign(ws, campaign.id, { fromEmail: FROM, listIds: [list.id], topicId: topic.id, subject: "Hi", html: "<p>Hi</p>" });
+    const saved = await stub.updateCampaign(ws, campaign.id, { fromEmail: FROM, segmentIds: [list.id], topicId: topic.id, subject: "Hi", html: "<p>Hi</p>" });
     expect(saved.topicId).toBe(topic.id);
     await sql(ws, "UPDATE campaign SET status = 'sending', run_seq = 1 WHERE id = ?", campaign.id);
     await stub.campaignChunk(ws, campaign.id, 1);

@@ -91,8 +91,8 @@ describe("resolved grants", () => {
   });
 
   it("canGrant checks each action alone", () => {
-    const g: Grants = [{ campaign: ["read"] }, { list: ["write"] }];
-    expect(canGrant(g, { campaign: ["read"], list: ["write"] })).toBe(true);
-    expect(allows(g, { campaign: ["read"], list: ["write"] })).toBe(false);
+    const g: Grants = [{ campaign: ["read"] }, { segment: ["write"] }];
+    expect(canGrant(g, { campaign: ["read"], segment: ["write"] })).toBe(true);
+    expect(allows(g, { campaign: ["read"], segment: ["write"] })).toBe(false);
   });
 });

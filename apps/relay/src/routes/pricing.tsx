@@ -10,7 +10,7 @@ const TITLE = "Relay pricing";
 const DESCRIPTION = "Relay is in closed beta. Beta workspaces are invoiced by hand while billing is built.";
 
 const STEPS = [
-  { title: "You tell us what you send", line: "Receipts and codes from your app, campaigns to your own lists, or both. One workspace covers them." },
+  { title: "You tell us what you send", line: "Receipts and codes from your app, campaigns to your own segments, or both. One workspace covers them." },
   { title: "We agree a plan", line: "The quote is for your volume. There is no card form to fill in." },
   { title: "We invoice you by hand", line: "In Canadian dollars, US dollars or Indian rupees." },
 ] as const;

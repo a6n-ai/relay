@@ -46,7 +46,7 @@ export async function enableAutomation(env: Env, p: Principal, id: string, on: b
   const profile = await getWorkspaceProfile(env, p.workspaceId);
   const outcome = await clientFor(env, p.workspaceId).setAutomationEnabled(p.workspaceId, id, on, profile.physicalAddress ?? null);
   if ("problems" in outcome) {
-    // Automations send to lists, so {{data.*}} fields can never fill; say so instead of the generic checklist.
+    // Automations send to segments, so {{data.*}} fields can never fill; say so instead of the generic checklist.
     if (outcome.problems.includes("data_fields_need_hook")) throw new RelayError("automation uses data fields");
     throw new RelayError("automation not ready");
   }

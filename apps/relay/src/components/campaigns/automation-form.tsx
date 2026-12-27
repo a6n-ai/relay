@@ -65,44 +65,44 @@ export function AutomationForm({
   appId,
   scopedAppId,
   automation,
-  listName,
+  segmentName,
   crumbs = [],
 }: {
   apps: { id: string; name: string }[];
   appId: string;
   scopedAppId?: string;
   automation?: AutomationView;
-  listName?: string;
+  segmentName?: string;
   crumbs?: Crumb[]; // for the create page; an edit page draws its own header
 }) {
   const navigate = useNavigate();
   const [app, setApp] = useState(appId);
   const [name, setName] = useState(automation?.name ?? "");
-  const [listId, setListId] = useState("");
+  const [segmentId, setSegmentId] = useState("");
   const [templateId, setTemplateId] = useState(automation?.templateId ?? "");
   const [fromEmail, setFromEmail] = useState(automation?.fromEmail ?? "");
   const [topicId, setTopicId] = useState(automation?.topicId ?? null);
   const [delay, setDelay] = useState(String(automation?.delayHours ?? 0));
   const [choices, setChoices] = useState<{
-    lists: { id: string; name: string }[];
+    segments: { id: string; name: string }[];
     templates: { id: string; name: string }[];
     senders: string[];
     topics: TopicView[];
   } | null>(null);
-  const fe = useFieldErrors<"name" | "list" | "template" | "from" | "delay">();
+  const fe = useFieldErrors<"name" | "segment" | "template" | "from" | "delay">();
   const { pending, run } = useSubmit();
   const leaving = useRef(false);
 
   useEffect(() => setChoices(null), [app]);
   useLoad(() => Promise.all([fetchCampaignOptions({ data: { appId: app } }), fetchTemplates({ data: { appId: app } })]), [app], {
-    onData: ([options, templates]) => setChoices({ lists: options?.lists ?? [], templates: templates?.rows ?? [], senders: options?.senders ?? [], topics: options?.topics ?? [] }),
-    onError: () => setChoices({ lists: [], templates: [], senders: [], topics: [] }),
-    fallback: "Could not load the lists and templates.",
+    onData: ([options, templates]) => setChoices({ segments: options?.segments ?? [], templates: templates?.rows ?? [], senders: options?.senders ?? [], topics: options?.topics ?? [] }),
+    onError: () => setChoices({ segments: [], templates: [], senders: [], topics: [] }),
+    fallback: "Could not load the segments and templates.",
   });
 
   useEffect(() => {
     if (automation || !choices) return;
-    if (choices.lists.length === 1) setListId(choices.lists[0]?.id ?? "");
+    if (choices.segments.length === 1) setSegmentId(choices.segments[0]?.id ?? "");
     if (choices.templates.length === 1) setTemplateId(choices.templates[0]?.id ?? "");
   }, [choices, automation]);
 
@@ -118,7 +118,7 @@ export function AutomationForm({
     event.preventDefault();
     const missing = {
       ...(name.trim() ? {} : { name: "Enter a name." }),
-      ...(automation || listId ? {} : { list: "Choose a list." }),
+      ...(automation || segmentId ? {} : { segment: "Choose a segment." }),
       ...(templateId ? {} : { template: "Choose a template." }),
       ...(fromEmail ? {} : { from: "Choose a send-from address." }),
       ...(delay.trim() === "" ? { delay: "Enter a delay in hours." } : {}),
@@ -128,7 +128,7 @@ export function AutomationForm({
     await run(async () => {
       const delayHours = Number(delay);
       if (automation) await updateAutomationFn({ data: { id: automation.id, patch: { name: name.trim(), templateId, fromEmail, topicId, delayHours } } });
-      else await createAutomationFn({ data: { appId: app, automation: { name, listId, templateId, fromEmail, topicId, delayHours } } });
+      else await createAutomationFn({ data: { appId: app, automation: { name, segmentId, templateId, fromEmail, topicId, delayHours } } });
     }, automation ? "Could not save this automation." : "Could not create this automation.", {
       success: automation ? "Automation saved" : "Automation created",
       description: name.trim(),
@@ -140,9 +140,9 @@ export function AutomationForm({
     });
   }
 
-  const listOptions = (choices?.lists ?? []).map((l) => ({ value: l.id, label: l.name }));
+  const segmentOptions = (choices?.segments ?? []).map((l) => ({ value: l.id, label: l.name }));
   const templateOptions = (choices?.templates ?? []).map((t) => ({ value: t.id, label: t.name }));
-  const noLists = choices !== null && listOptions.length === 0;
+  const noSegments = choices !== null && segmentOptions.length === 0;
   const noTemplates = choices !== null && templateOptions.length === 0;
   async function remove() {
     if (!automation) return;
@@ -156,7 +156,7 @@ export function AutomationForm({
   const Section = automation ? SettingsCard : FormSection;
   const sections = (
     <>
-      <Section title="Trigger" description="Relay sends the message when someone joins this list.">
+      <Section title="Trigger" description="Relay sends the message when someone joins this segment.">
         <div className="grid gap-4">
           {automation ? (
             <FixedField label="App" value={apps.find((a) => a.id === app)?.name ?? "—"} hint="To use another app, create a new automation there." />
@@ -167,7 +167,7 @@ export function AutomationForm({
               value={app}
               onChange={(v) => {
                 setApp(v);
-                setListId("");
+                setSegmentId("");
                 setTemplateId("");
                 setFromEmail("");
                 setTopicId(null);
@@ -177,11 +177,11 @@ export function AutomationForm({
             />
           )}
           {automation ? (
-            <FixedField label="List" value={listName ?? "—"} hint="To use another list, create a new automation." />
-          ) : noLists ? (
-            <EmptyChoice id="automation-list" label="List" message="No lists yet." link={{ to: "/lists/new", search: { appId: app } }} linkLabel="Create a list" error={fe.errors.list} />
+            <FixedField label="Segment" value={segmentName ?? "—"} hint="To use another segment, create a new automation." />
+          ) : noSegments ? (
+            <EmptyChoice id="automation-segment" label="Segment" message="No segments yet." link={{ to: "/segments/new", search: { appId: app } }} linkLabel="Create a segment" error={fe.errors.segment} />
           ) : (
-            <ChoiceField id="automation-list" label="List" value={listId} onChange={setListId} options={listOptions} error={fe.errors.list} onClearError={() => fe.clear("list")} />
+            <ChoiceField id="automation-segment" label="Segment" value={segmentId} onChange={setSegmentId} options={segmentOptions} error={fe.errors.segment} onClearError={() => fe.clear("segment")} />
           )}
         </div>
       </Section>
@@ -224,7 +224,7 @@ export function AutomationForm({
   );
   if (!automation) {
     return (
-      <CreatePage crumbs={crumbs} description="Send a template automatically when someone joins a list." onSubmit={submit} actions={actions}>
+      <CreatePage crumbs={crumbs} description="Send a template automatically when someone joins a segment." onSubmit={submit} actions={actions}>
         {sections}
       </CreatePage>
     );

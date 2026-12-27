@@ -30,7 +30,7 @@ async function roleActor(workspaceId: string, email: string, role: "member" | "b
 const stub = (workspaceId: string) => clientFor(env, workspaceId);
 
 describe("suppressions console", () => {
-  it("normalises an added email and lists it as a manual, all-streams row", async () => {
+  it("normalises an added email and segments it as a manual, all-streams row", async () => {
     const { owner } = await workspaceFor("sup-add@example.com", "Sup Add Co");
     await addSuppression(env, owner, { email: "A@X.test " });
     const page = await listSuppressions(env, owner, {});

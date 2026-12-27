@@ -16,8 +16,8 @@ export type CampaignView = {
   subject: string;
   html: string;
   text: string;
-  listIds: string[];
-  audienceKind: "lists" | "hook";
+  segmentIds: string[];
+  audienceKind: "segments" | "hook";
   audienceQuery: string | null;
   topicId: string | null;
   section: string | null;
@@ -55,7 +55,7 @@ type MemberState = "subscribed" | "suppressed";
 export const CONTACT_STATUSES = ["subscribed", "unsubscribed", "suppressed"] as const;
 export type ContactStatus = (typeof CONTACT_STATUSES)[number];
 
-export type ContactListRef = { id: string; name: string; appId: string };
+export type SegmentRef = { id: string; name: string; appId: string };
 
 export type ContactView = {
   id: string;
@@ -65,16 +65,16 @@ export type ContactView = {
   lastName: string | null;
   section: string | null;
   tags: string[];
-  lists: ContactListRef[];
-  /** Null when there is no email to send to, or the person is in no list. */
+  segments: SegmentRef[];
+  /** Null when there is no email to send to, or the person is in no segment. */
   status: ContactStatus | null;
   createdAt: number;
 };
 
 export type ContactDetailView = ContactView & {
-  memberships: { memberId: string; listId: string; name: string; appId: string; consentSource: ConsentSource; consentAt: number | null; whatsappConsentAt: number | null }[];
-  /** Lists this person could join. */
-  otherLists: ContactListRef[];
+  memberships: { memberId: string; segmentId: string; name: string; appId: string; consentSource: ConsentSource; consentAt: number | null; whatsappConsentAt: number | null }[];
+  /** Segments this person could join. */
+  otherSegments: SegmentRef[];
   optedOut: string[];
   topics: { name: string; appId: string; subscribed: boolean }[];
   labels: { sections: string[]; tags: string[] };
@@ -85,7 +85,7 @@ export type ContactChatView = { id: string; numberId: string; phone: string; sta
 /** A contact with the mail and chats its reader can open. */
 export type ContactPageView = ContactDetailView & { mail: ContactMailView[]; chats: ContactChatView[] };
 
-export type ListView = {
+export type SegmentView = {
   id: string;
   appId: string;
   name: string;
@@ -133,7 +133,7 @@ export type AutomationView = {
   id: string;
   appId: string;
   name: string;
-  listId: string;
+  segmentId: string;
   templateId: string;
   fromEmail: string;
   topicId: string | null;

@@ -102,8 +102,8 @@ const NAV: RawGroup[] = [
         icon: Users,
         label: "Audience",
         children: [
-          { id: "contacts", icon: Users, to: "/audience", need: { list: ["read"] } },
-          { id: "lists", icon: List, to: "/lists", need: { list: ["read"] } },
+          { id: "contacts", icon: Users, to: "/audience", need: { segment: ["read"] } },
+          { id: "segments", icon: List, to: "/segments", need: { segment: ["read"] } },
           { id: "topics", icon: Tags, to: "/topics", need: { campaign: ["read"] } },
         ],
       },
@@ -138,7 +138,7 @@ const NAV: RawGroup[] = [
 const CREATE: CreateItem[] = [
   {
     id: "app", label: "App", to: "/apps/new", need: { tenant: ["write"] },
-    start: { icon: LayoutGrid, title: "Create an app", line: "An app groups the messages, lists and campaigns you send.", cta: "Create app" },
+    start: { icon: LayoutGrid, title: "Create an app", line: "An app groups the messages, segments and campaigns you send.", cta: "Create app" },
   },
   {
     id: "domain", label: "Domain", to: "/domains/new", need: { sending: ["write"] },
@@ -146,7 +146,7 @@ const CREATE: CreateItem[] = [
   },
   { id: "address", label: "Address", to: "/domains/addresses/new", need: { sending: ["write"] } },
   { id: "campaign", label: "Campaign", to: "/campaigns/new", need: { campaign: ["write"] } },
-  { id: "list", label: "List", to: "/lists/new", need: { list: ["write"] } },
+  { id: "segment", label: "Segment", to: "/segments/new", need: { segment: ["write"] } },
   { id: "template", label: "Template", to: "/templates/new", need: { template: ["write"] } },
   { id: "automation", label: "Automation", to: "/campaigns/automations/new", need: { campaign: ["send"] }, menu: false },
   {
@@ -227,7 +227,7 @@ export function sectionTabs(
         { id: "webhooks", label: "Webhooks", icon: Webhook, to: "/apps/$appId/webhooks", params },
         { ...setting("general", "Settings", Settings), divider: true },
         setting("senders", "Senders", AtSign),
-        setting("audience", "Audience", Users),
+        setting("audience", "App audience", Users),
         ...(permitted(grants, { campaign: ["read"] }) ? [setting("pages", "Unsubscribe page", MailX)] : []),
         setting("advanced", "Advanced", SlidersHorizontal),
       ],

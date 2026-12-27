@@ -6,7 +6,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useRef, useState } from "react";
 import { checkCampaignFn, createCampaignFn, deleteCampaignFn, type openCampaignEditorFn, saveCampaignDraftFn, testSendCampaignFn, undoCampaignConversionFn } from "../../console/campaigns.fns";
 import { NAME_MAX } from "../../shared/limits";
-import type { CampaignView, ListView } from "../../shared/views";
+import type { CampaignView, SegmentView } from "../../shared/views";
 import { DraftAlert, DraftStatusText, EmailEditor } from "../email-editor/email-editor";
 import { useEmailChecks } from "../email-editor/email-review";
 import { isConflict, useDraft } from "../email-editor/use-draft";
@@ -20,13 +20,13 @@ import { type Crumb, PageHeader } from "../shell/page-header";
 import { CampaignDetails } from "./campaign-details";
 import { CampaignReview } from "./campaign-review";
 
-export type CampaignOptions = { senders: string[]; lists: ListView[]; topics: TopicView[]; postalAddress: string | null };
+export type CampaignOptions = { senders: string[]; segments: SegmentView[]; topics: TopicView[]; postalAddress: string | null };
 export type OpenCampaign = NonNullable<Awaited<ReturnType<typeof openCampaignEditorFn>>>;
 
-function audienceText(campaign: CampaignView, lists: ListView[]): string {
+function audienceText(campaign: CampaignView, segments: SegmentView[]): string {
   if (campaign.audienceKind === "hook") return "App audience";
-  const names = lists.filter((l) => campaign.listIds.includes(l.id)).map((l) => l.name);
-  return names.join(", ") || "No list chosen";
+  const names = segments.filter((l) => campaign.segmentIds.includes(l.id)).map((l) => l.name);
+  return names.join(", ") || "No segment chosen";
 }
 
 export function CampaignEditor({
@@ -153,7 +153,7 @@ export function CampaignEditor({
         <dl className="mr-auto flex min-w-0 flex-wrap gap-x-6 gap-y-1">
           <div className="flex min-w-0 gap-2">
             <dt className="text-muted-foreground">To</dt>
-            <dd className="truncate">{audienceText(campaign, options.lists)}</dd>
+            <dd className="truncate">{audienceText(campaign, options.segments)}</dd>
           </div>
         </dl>
         {canWrite ? (

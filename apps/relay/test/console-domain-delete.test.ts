@@ -51,7 +51,7 @@ async function seedMail(workspaceId: string, appId: string, domain: string, camp
       campaignId,
     );
     sql.exec(
-      "INSERT INTO automation (id, app_id, name, list_id, template_id, from_email, delay_hours, enabled, created_at, updated_at) VALUES ('aut_1', ?, 'Welcome', 'lst_1', 'tpl_1', ?, 0, 1, 1, 1)",
+      "INSERT INTO automation (id, app_id, name, segment_id, template_id, from_email, delay_hours, enabled, created_at, updated_at) VALUES ('aut_1', ?, 'Welcome', 'lst_1', 'tpl_1', ?, 0, 1, 1, 1)",
       appId,
       `hi@${domain}`,
     );

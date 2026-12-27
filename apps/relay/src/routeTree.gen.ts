@@ -25,9 +25,9 @@ import { Route as AppAppsRouteImport } from './routes/_app/apps'
 import { Route as AppAudienceRouteImport } from './routes/_app/audience'
 import { Route as AppCampaignsRouteImport } from './routes/_app/campaigns'
 import { Route as AppDomainsRouteImport } from './routes/_app/domains'
-import { Route as AppListsRouteImport } from './routes/_app/lists'
 import { Route as AppMailRouteImport } from './routes/_app/mail'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
+import { Route as AppSegmentsRouteImport } from './routes/_app/segments'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTemplatesRouteImport } from './routes/_app/templates'
 import { Route as AppTopicsRouteImport } from './routes/_app/topics'
@@ -46,13 +46,13 @@ import { Route as AppCampaignsNewRouteImport } from './routes/_app/campaigns_.ne
 import { Route as AppCampaignsTemplatesRouteImport } from './routes/_app/campaigns_.templates'
 import { Route as AppDomainsDomainIdRouteImport } from './routes/_app/domains_.$domainId'
 import { Route as AppDomainsNewRouteImport } from './routes/_app/domains_.new'
-import { Route as AppListsListIdRouteImport } from './routes/_app/lists_.$listId'
-import { Route as AppListsNewRouteImport } from './routes/_app/lists_.new'
 import { Route as AppMailCustomersRouteImport } from './routes/_app/mail_.customers'
 import { Route as AppMailNewRouteImport } from './routes/_app/mail_.new'
 import { Route as AppMessagesMessageIdRouteImport } from './routes/_app/messages_.$messageId'
 import { Route as AppMessagesFailuresRouteImport } from './routes/_app/messages_.failures'
 import { Route as AppMessagesSuppressionsRouteImport } from './routes/_app/messages_.suppressions'
+import { Route as AppSegmentsSegmentIdRouteImport } from './routes/_app/segments_.$segmentId'
+import { Route as AppSegmentsNewRouteImport } from './routes/_app/segments_.new'
 import { Route as AppSettingsAiRouteImport } from './routes/_app/settings_.ai'
 import { Route as AppSettingsInvitesRouteImport } from './routes/_app/settings_.invites'
 import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings_.members'
@@ -72,15 +72,15 @@ import { Route as ApiV1AccessRequestsRouteImport } from './routes/api/v1/access-
 import { Route as ApiV1AudienceHookRouteImport } from './routes/api/v1/audience-hook'
 import { Route as ApiV1AutomationsRouteImport } from './routes/api/v1/automations'
 import { Route as ApiV1CampaignsRouteImport } from './routes/api/v1/campaigns'
-import { Route as ApiV1ListsRouteImport } from './routes/api/v1/lists'
 import { Route as ApiV1MessagesRouteImport } from './routes/api/v1/messages'
+import { Route as ApiV1SegmentsRouteImport } from './routes/api/v1/segments'
 import { Route as ApiV1SessionsRouteImport } from './routes/api/v1/sessions'
 import { Route as ApiV1SuppressionsRouteImport } from './routes/api/v1/suppressions'
 import { Route as ApiV1TemplatesRouteImport } from './routes/api/v1/templates'
 import { Route as ApiV1WebhooksRouteImport } from './routes/api/v1/webhooks'
 import { Route as ApiWebhooksSesRouteImport } from './routes/api/webhooks/ses'
 import { Route as ApiWebhooksWhatsappRouteImport } from './routes/api/webhooks/whatsapp'
-import { Route as ListsListIdExportRouteImport } from './routes/lists.$listId.export'
+import { Route as SegmentsSegmentIdExportRouteImport } from './routes/segments.$segmentId.export'
 import { Route as AppAppsAppIdSettingsRouteImport } from './routes/_app/apps_.$appId_.settings'
 import { Route as AppAppsAppIdTopicsRouteImport } from './routes/_app/apps_.$appId_.topics'
 import { Route as AppAppsAppIdWebhooksRouteImport } from './routes/_app/apps_.$appId_.webhooks'
@@ -89,7 +89,7 @@ import { Route as AppCampaignsAutomationsNewRouteImport } from './routes/_app/ca
 import { Route as AppCampaignsTemplatesSplatRouteImport } from './routes/_app/campaigns_.templates_.$'
 import { Route as AppDomainsAddressesAddressIdRouteImport } from './routes/_app/domains_.addresses.$addressId'
 import { Route as AppDomainsAddressesNewRouteImport } from './routes/_app/domains_.addresses.new'
-import { Route as AppListsListIdImportRouteImport } from './routes/_app/lists_.$listId_.import'
+import { Route as AppSegmentsSegmentIdImportRouteImport } from './routes/_app/segments_.$segmentId_.import'
 import { Route as AppSettingsTeamsTeamIdRouteImport } from './routes/_app/settings_.teams_.$teamId'
 import { Route as AppWhatsappNumbersNumberIdRouteImport } from './routes/_app/whatsapp_.numbers_.$numberId'
 import { Route as AppWhatsappNumbersConnectRouteImport } from './routes/_app/whatsapp_.numbers_.connect'
@@ -99,8 +99,8 @@ import { Route as ApiConsoleWhatsappTemplateSampleRouteImport } from './routes/a
 import { Route as ApiConsoleWhatsappUploadsRouteImport } from './routes/api/console/whatsapp.uploads'
 import { Route as ApiV1AutomationsIdRouteImport } from './routes/api/v1/automations.$id'
 import { Route as ApiV1CampaignsIdRouteImport } from './routes/api/v1/campaigns.$id'
-import { Route as ApiV1ListsIdRouteImport } from './routes/api/v1/lists.$id'
 import { Route as ApiV1MessagesIdRouteImport } from './routes/api/v1/messages.$id'
+import { Route as ApiV1SegmentsIdRouteImport } from './routes/api/v1/segments.$id'
 import { Route as ApiV1SuppressionsEmailRouteImport } from './routes/api/v1/suppressions.$email'
 import { Route as ApiV1TemplatesIdRouteImport } from './routes/api/v1/templates.$id'
 import { Route as ApiV1TemplatesSendRouteImport } from './routes/api/v1/templates.send'
@@ -115,11 +115,11 @@ import { Route as ApiConsoleMessagesIdPartRouteImport } from './routes/api/conso
 import { Route as ApiV1AutomationsIdActionRouteImport } from './routes/api/v1/automations.$id.$action'
 import { Route as ApiV1CampaignsIdActionRouteImport } from './routes/api/v1/campaigns.$id.$action'
 import { Route as ApiV1CampaignsIdStatsRouteImport } from './routes/api/v1/campaigns.$id.stats'
-import { Route as ApiV1ListsIdExportRouteImport } from './routes/api/v1/lists.$id.export'
-import { Route as ApiV1ListsIdImportRouteImport } from './routes/api/v1/lists.$id.import'
-import { Route as ApiV1ListsIdMembersRouteImport } from './routes/api/v1/lists.$id.members'
+import { Route as ApiV1SegmentsIdExportRouteImport } from './routes/api/v1/segments.$id.export'
+import { Route as ApiV1SegmentsIdImportRouteImport } from './routes/api/v1/segments.$id.import'
+import { Route as ApiV1SegmentsIdMembersRouteImport } from './routes/api/v1/segments.$id.members'
 import { Route as ApiV1WhatsappMediaMessageIdRouteImport } from './routes/api/v1/whatsapp.media.$messageId'
-import { Route as ApiV1ListsIdMembersMemberIdRouteImport } from './routes/api/v1/lists.$id.members.$memberId'
+import { Route as ApiV1SegmentsIdMembersMemberIdRouteImport } from './routes/api/v1/segments.$id.members.$memberId'
 
 const SplatRoute = SplatRouteImport.update({
   id: '/$',
@@ -200,11 +200,6 @@ const AppDomainsRoute = AppDomainsRouteImport.update({
   path: '/domains',
   getParentRoute: () => AppRoute,
 } as any)
-const AppListsRoute = AppListsRouteImport.update({
-  id: '/lists',
-  path: '/lists',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppMailRoute = AppMailRouteImport.update({
   id: '/mail',
   path: '/mail',
@@ -213,6 +208,11 @@ const AppMailRoute = AppMailRouteImport.update({
 const AppMessagesRoute = AppMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSegmentsRoute = AppSegmentsRouteImport.update({
+  id: '/segments',
+  path: '/segments',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -305,16 +305,6 @@ const AppDomainsNewRoute = AppDomainsNewRouteImport.update({
   path: '/domains/new',
   getParentRoute: () => AppRoute,
 } as any)
-const AppListsListIdRoute = AppListsListIdRouteImport.update({
-  id: '/lists_/$listId',
-  path: '/lists/$listId',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppListsNewRoute = AppListsNewRouteImport.update({
-  id: '/lists_/new',
-  path: '/lists/new',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppMailCustomersRoute = AppMailCustomersRouteImport.update({
   id: '/mail_/customers',
   path: '/mail/customers',
@@ -338,6 +328,16 @@ const AppMessagesFailuresRoute = AppMessagesFailuresRouteImport.update({
 const AppMessagesSuppressionsRoute = AppMessagesSuppressionsRouteImport.update({
   id: '/messages_/suppressions',
   path: '/messages/suppressions',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSegmentsSegmentIdRoute = AppSegmentsSegmentIdRouteImport.update({
+  id: '/segments_/$segmentId',
+  path: '/segments/$segmentId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSegmentsNewRoute = AppSegmentsNewRouteImport.update({
+  id: '/segments_/new',
+  path: '/segments/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsAiRoute = AppSettingsAiRouteImport.update({
@@ -436,14 +436,14 @@ const ApiV1CampaignsRoute = ApiV1CampaignsRouteImport.update({
   path: '/api/v1/campaigns',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiV1ListsRoute = ApiV1ListsRouteImport.update({
-  id: '/api/v1/lists',
-  path: '/api/v1/lists',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiV1MessagesRoute = ApiV1MessagesRouteImport.update({
   id: '/api/v1/messages',
   path: '/api/v1/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1SegmentsRoute = ApiV1SegmentsRouteImport.update({
+  id: '/api/v1/segments',
+  path: '/api/v1/segments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1SessionsRoute = ApiV1SessionsRouteImport.update({
@@ -476,9 +476,9 @@ const ApiWebhooksWhatsappRoute = ApiWebhooksWhatsappRouteImport.update({
   path: '/api/webhooks/whatsapp',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ListsListIdExportRoute = ListsListIdExportRouteImport.update({
-  id: '/lists/$listId/export',
-  path: '/lists/$listId/export',
+const SegmentsSegmentIdExportRoute = SegmentsSegmentIdExportRouteImport.update({
+  id: '/segments/$segmentId/export',
+  path: '/segments/$segmentId/export',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAppsAppIdSettingsRoute = AppAppsAppIdSettingsRouteImport.update({
@@ -525,11 +525,12 @@ const AppDomainsAddressesNewRoute = AppDomainsAddressesNewRouteImport.update({
   path: '/domains/addresses/new',
   getParentRoute: () => AppRoute,
 } as any)
-const AppListsListIdImportRoute = AppListsListIdImportRouteImport.update({
-  id: '/lists_/$listId_/import',
-  path: '/lists/$listId/import',
-  getParentRoute: () => AppRoute,
-} as any)
+const AppSegmentsSegmentIdImportRoute =
+  AppSegmentsSegmentIdImportRouteImport.update({
+    id: '/segments_/$segmentId_/import',
+    path: '/segments/$segmentId/import',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSettingsTeamsTeamIdRoute = AppSettingsTeamsTeamIdRouteImport.update({
   id: '/settings_/teams_/$teamId',
   path: '/settings/teams/$teamId',
@@ -580,15 +581,15 @@ const ApiV1CampaignsIdRoute = ApiV1CampaignsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiV1CampaignsRoute,
 } as any)
-const ApiV1ListsIdRoute = ApiV1ListsIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => ApiV1ListsRoute,
-} as any)
 const ApiV1MessagesIdRoute = ApiV1MessagesIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => ApiV1MessagesRoute,
+} as any)
+const ApiV1SegmentsIdRoute = ApiV1SegmentsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiV1SegmentsRoute,
 } as any)
 const ApiV1SuppressionsEmailRoute = ApiV1SuppressionsEmailRouteImport.update({
   id: '/$email',
@@ -665,20 +666,20 @@ const ApiV1CampaignsIdStatsRoute = ApiV1CampaignsIdStatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => ApiV1CampaignsIdRoute,
 } as any)
-const ApiV1ListsIdExportRoute = ApiV1ListsIdExportRouteImport.update({
+const ApiV1SegmentsIdExportRoute = ApiV1SegmentsIdExportRouteImport.update({
   id: '/export',
   path: '/export',
-  getParentRoute: () => ApiV1ListsIdRoute,
+  getParentRoute: () => ApiV1SegmentsIdRoute,
 } as any)
-const ApiV1ListsIdImportRoute = ApiV1ListsIdImportRouteImport.update({
+const ApiV1SegmentsIdImportRoute = ApiV1SegmentsIdImportRouteImport.update({
   id: '/import',
   path: '/import',
-  getParentRoute: () => ApiV1ListsIdRoute,
+  getParentRoute: () => ApiV1SegmentsIdRoute,
 } as any)
-const ApiV1ListsIdMembersRoute = ApiV1ListsIdMembersRouteImport.update({
+const ApiV1SegmentsIdMembersRoute = ApiV1SegmentsIdMembersRouteImport.update({
   id: '/members',
   path: '/members',
-  getParentRoute: () => ApiV1ListsIdRoute,
+  getParentRoute: () => ApiV1SegmentsIdRoute,
 } as any)
 const ApiV1WhatsappMediaMessageIdRoute =
   ApiV1WhatsappMediaMessageIdRouteImport.update({
@@ -686,11 +687,11 @@ const ApiV1WhatsappMediaMessageIdRoute =
     path: '/$messageId',
     getParentRoute: () => ApiV1WhatsappMediaRoute,
   } as any)
-const ApiV1ListsIdMembersMemberIdRoute =
-  ApiV1ListsIdMembersMemberIdRouteImport.update({
+const ApiV1SegmentsIdMembersMemberIdRoute =
+  ApiV1SegmentsIdMembersMemberIdRouteImport.update({
     id: '/$memberId',
     path: '/$memberId',
-    getParentRoute: () => ApiV1ListsIdMembersRoute,
+    getParentRoute: () => ApiV1SegmentsIdMembersRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -709,9 +710,9 @@ export interface FileRoutesByFullPath {
   '/audience': typeof AppAudienceRoute
   '/campaigns': typeof AppCampaignsRoute
   '/domains': typeof AppDomainsRoute
-  '/lists': typeof AppListsRoute
   '/mail': typeof AppMailRoute
   '/messages': typeof AppMessagesRoute
+  '/segments': typeof AppSegmentsRoute
   '/settings': typeof AppSettingsRoute
   '/templates': typeof AppTemplatesRoute
   '/topics': typeof AppTopicsRoute
@@ -730,13 +731,13 @@ export interface FileRoutesByFullPath {
   '/campaigns/templates': typeof AppCampaignsTemplatesRoute
   '/domains/$domainId': typeof AppDomainsDomainIdRoute
   '/domains/new': typeof AppDomainsNewRoute
-  '/lists/$listId': typeof AppListsListIdRoute
-  '/lists/new': typeof AppListsNewRoute
   '/mail/customers': typeof AppMailCustomersRoute
   '/mail/new': typeof AppMailNewRoute
   '/messages/$messageId': typeof AppMessagesMessageIdRoute
   '/messages/failures': typeof AppMessagesFailuresRoute
   '/messages/suppressions': typeof AppMessagesSuppressionsRoute
+  '/segments/$segmentId': typeof AppSegmentsSegmentIdRoute
+  '/segments/new': typeof AppSegmentsNewRoute
   '/settings/ai': typeof AppSettingsAiRoute
   '/settings/invites': typeof AppSettingsInvitesRoute
   '/settings/members': typeof AppSettingsMembersRoute
@@ -756,15 +757,15 @@ export interface FileRoutesByFullPath {
   '/api/v1/audience-hook': typeof ApiV1AudienceHookRoute
   '/api/v1/automations': typeof ApiV1AutomationsRouteWithChildren
   '/api/v1/campaigns': typeof ApiV1CampaignsRouteWithChildren
-  '/api/v1/lists': typeof ApiV1ListsRouteWithChildren
   '/api/v1/messages': typeof ApiV1MessagesRouteWithChildren
+  '/api/v1/segments': typeof ApiV1SegmentsRouteWithChildren
   '/api/v1/sessions': typeof ApiV1SessionsRoute
   '/api/v1/suppressions': typeof ApiV1SuppressionsRouteWithChildren
   '/api/v1/templates': typeof ApiV1TemplatesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRouteWithChildren
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/api/webhooks/whatsapp': typeof ApiWebhooksWhatsappRoute
-  '/lists/$listId/export': typeof ListsListIdExportRoute
+  '/segments/$segmentId/export': typeof SegmentsSegmentIdExportRoute
   '/apps/$appId/settings': typeof AppAppsAppIdSettingsRoute
   '/apps/$appId/topics': typeof AppAppsAppIdTopicsRoute
   '/apps/$appId/webhooks': typeof AppAppsAppIdWebhooksRoute
@@ -773,7 +774,7 @@ export interface FileRoutesByFullPath {
   '/campaigns/templates/$': typeof AppCampaignsTemplatesSplatRoute
   '/domains/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/domains/addresses/new': typeof AppDomainsAddressesNewRoute
-  '/lists/$listId/import': typeof AppListsListIdImportRoute
+  '/segments/$segmentId/import': typeof AppSegmentsSegmentIdImportRoute
   '/settings/teams/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/whatsapp/numbers/$numberId': typeof AppWhatsappNumbersNumberIdRoute
   '/whatsapp/numbers/connect': typeof AppWhatsappNumbersConnectRoute
@@ -783,8 +784,8 @@ export interface FileRoutesByFullPath {
   '/api/console/whatsapp/uploads': typeof ApiConsoleWhatsappUploadsRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
-  '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
   '/api/v1/messages/$id': typeof ApiV1MessagesIdRoute
+  '/api/v1/segments/$id': typeof ApiV1SegmentsIdRouteWithChildren
   '/api/v1/suppressions/$email': typeof ApiV1SuppressionsEmailRoute
   '/api/v1/templates/$id': typeof ApiV1TemplatesIdRoute
   '/api/v1/templates/send': typeof ApiV1TemplatesSendRoute
@@ -799,11 +800,11 @@ export interface FileRoutesByFullPath {
   '/api/v1/automations/$id/$action': typeof ApiV1AutomationsIdActionRoute
   '/api/v1/campaigns/$id/$action': typeof ApiV1CampaignsIdActionRoute
   '/api/v1/campaigns/$id/stats': typeof ApiV1CampaignsIdStatsRoute
-  '/api/v1/lists/$id/export': typeof ApiV1ListsIdExportRoute
-  '/api/v1/lists/$id/import': typeof ApiV1ListsIdImportRoute
-  '/api/v1/lists/$id/members': typeof ApiV1ListsIdMembersRouteWithChildren
+  '/api/v1/segments/$id/export': typeof ApiV1SegmentsIdExportRoute
+  '/api/v1/segments/$id/import': typeof ApiV1SegmentsIdImportRoute
+  '/api/v1/segments/$id/members': typeof ApiV1SegmentsIdMembersRouteWithChildren
   '/api/v1/whatsapp/media/$messageId': typeof ApiV1WhatsappMediaMessageIdRoute
-  '/api/v1/lists/$id/members/$memberId': typeof ApiV1ListsIdMembersMemberIdRoute
+  '/api/v1/segments/$id/members/$memberId': typeof ApiV1SegmentsIdMembersMemberIdRoute
 }
 export interface FileRoutesByTo {
   '/$': typeof SplatRoute
@@ -820,9 +821,9 @@ export interface FileRoutesByTo {
   '/audience': typeof AppAudienceRoute
   '/campaigns': typeof AppCampaignsRoute
   '/domains': typeof AppDomainsRoute
-  '/lists': typeof AppListsRoute
   '/mail': typeof AppMailRoute
   '/messages': typeof AppMessagesRoute
+  '/segments': typeof AppSegmentsRoute
   '/settings': typeof AppSettingsRoute
   '/templates': typeof AppTemplatesRoute
   '/topics': typeof AppTopicsRoute
@@ -842,13 +843,13 @@ export interface FileRoutesByTo {
   '/campaigns/templates': typeof AppCampaignsTemplatesRoute
   '/domains/$domainId': typeof AppDomainsDomainIdRoute
   '/domains/new': typeof AppDomainsNewRoute
-  '/lists/$listId': typeof AppListsListIdRoute
-  '/lists/new': typeof AppListsNewRoute
   '/mail/customers': typeof AppMailCustomersRoute
   '/mail/new': typeof AppMailNewRoute
   '/messages/$messageId': typeof AppMessagesMessageIdRoute
   '/messages/failures': typeof AppMessagesFailuresRoute
   '/messages/suppressions': typeof AppMessagesSuppressionsRoute
+  '/segments/$segmentId': typeof AppSegmentsSegmentIdRoute
+  '/segments/new': typeof AppSegmentsNewRoute
   '/settings/ai': typeof AppSettingsAiRoute
   '/settings/invites': typeof AppSettingsInvitesRoute
   '/settings/members': typeof AppSettingsMembersRoute
@@ -868,15 +869,15 @@ export interface FileRoutesByTo {
   '/api/v1/audience-hook': typeof ApiV1AudienceHookRoute
   '/api/v1/automations': typeof ApiV1AutomationsRouteWithChildren
   '/api/v1/campaigns': typeof ApiV1CampaignsRouteWithChildren
-  '/api/v1/lists': typeof ApiV1ListsRouteWithChildren
   '/api/v1/messages': typeof ApiV1MessagesRouteWithChildren
+  '/api/v1/segments': typeof ApiV1SegmentsRouteWithChildren
   '/api/v1/sessions': typeof ApiV1SessionsRoute
   '/api/v1/suppressions': typeof ApiV1SuppressionsRouteWithChildren
   '/api/v1/templates': typeof ApiV1TemplatesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRouteWithChildren
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/api/webhooks/whatsapp': typeof ApiWebhooksWhatsappRoute
-  '/lists/$listId/export': typeof ListsListIdExportRoute
+  '/segments/$segmentId/export': typeof SegmentsSegmentIdExportRoute
   '/apps/$appId/settings': typeof AppAppsAppIdSettingsRoute
   '/apps/$appId/topics': typeof AppAppsAppIdTopicsRoute
   '/apps/$appId/webhooks': typeof AppAppsAppIdWebhooksRoute
@@ -885,7 +886,7 @@ export interface FileRoutesByTo {
   '/campaigns/templates/$': typeof AppCampaignsTemplatesSplatRoute
   '/domains/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/domains/addresses/new': typeof AppDomainsAddressesNewRoute
-  '/lists/$listId/import': typeof AppListsListIdImportRoute
+  '/segments/$segmentId/import': typeof AppSegmentsSegmentIdImportRoute
   '/settings/teams/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/whatsapp/numbers/$numberId': typeof AppWhatsappNumbersNumberIdRoute
   '/whatsapp/numbers/connect': typeof AppWhatsappNumbersConnectRoute
@@ -895,8 +896,8 @@ export interface FileRoutesByTo {
   '/api/console/whatsapp/uploads': typeof ApiConsoleWhatsappUploadsRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
-  '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
   '/api/v1/messages/$id': typeof ApiV1MessagesIdRoute
+  '/api/v1/segments/$id': typeof ApiV1SegmentsIdRouteWithChildren
   '/api/v1/suppressions/$email': typeof ApiV1SuppressionsEmailRoute
   '/api/v1/templates/$id': typeof ApiV1TemplatesIdRoute
   '/api/v1/templates/send': typeof ApiV1TemplatesSendRoute
@@ -911,11 +912,11 @@ export interface FileRoutesByTo {
   '/api/v1/automations/$id/$action': typeof ApiV1AutomationsIdActionRoute
   '/api/v1/campaigns/$id/$action': typeof ApiV1CampaignsIdActionRoute
   '/api/v1/campaigns/$id/stats': typeof ApiV1CampaignsIdStatsRoute
-  '/api/v1/lists/$id/export': typeof ApiV1ListsIdExportRoute
-  '/api/v1/lists/$id/import': typeof ApiV1ListsIdImportRoute
-  '/api/v1/lists/$id/members': typeof ApiV1ListsIdMembersRouteWithChildren
+  '/api/v1/segments/$id/export': typeof ApiV1SegmentsIdExportRoute
+  '/api/v1/segments/$id/import': typeof ApiV1SegmentsIdImportRoute
+  '/api/v1/segments/$id/members': typeof ApiV1SegmentsIdMembersRouteWithChildren
   '/api/v1/whatsapp/media/$messageId': typeof ApiV1WhatsappMediaMessageIdRoute
-  '/api/v1/lists/$id/members/$memberId': typeof ApiV1ListsIdMembersMemberIdRoute
+  '/api/v1/segments/$id/members/$memberId': typeof ApiV1SegmentsIdMembersMemberIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -934,9 +935,9 @@ export interface FileRoutesById {
   '/_app/audience': typeof AppAudienceRoute
   '/_app/campaigns': typeof AppCampaignsRoute
   '/_app/domains': typeof AppDomainsRoute
-  '/_app/lists': typeof AppListsRoute
   '/_app/mail': typeof AppMailRoute
   '/_app/messages': typeof AppMessagesRoute
+  '/_app/segments': typeof AppSegmentsRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/templates': typeof AppTemplatesRoute
   '/_app/topics': typeof AppTopicsRoute
@@ -956,13 +957,13 @@ export interface FileRoutesById {
   '/_app/campaigns_/templates': typeof AppCampaignsTemplatesRoute
   '/_app/domains_/$domainId': typeof AppDomainsDomainIdRoute
   '/_app/domains_/new': typeof AppDomainsNewRoute
-  '/_app/lists_/$listId': typeof AppListsListIdRoute
-  '/_app/lists_/new': typeof AppListsNewRoute
   '/_app/mail_/customers': typeof AppMailCustomersRoute
   '/_app/mail_/new': typeof AppMailNewRoute
   '/_app/messages_/$messageId': typeof AppMessagesMessageIdRoute
   '/_app/messages_/failures': typeof AppMessagesFailuresRoute
   '/_app/messages_/suppressions': typeof AppMessagesSuppressionsRoute
+  '/_app/segments_/$segmentId': typeof AppSegmentsSegmentIdRoute
+  '/_app/segments_/new': typeof AppSegmentsNewRoute
   '/_app/settings_/ai': typeof AppSettingsAiRoute
   '/_app/settings_/invites': typeof AppSettingsInvitesRoute
   '/_app/settings_/members': typeof AppSettingsMembersRoute
@@ -982,15 +983,15 @@ export interface FileRoutesById {
   '/api/v1/audience-hook': typeof ApiV1AudienceHookRoute
   '/api/v1/automations': typeof ApiV1AutomationsRouteWithChildren
   '/api/v1/campaigns': typeof ApiV1CampaignsRouteWithChildren
-  '/api/v1/lists': typeof ApiV1ListsRouteWithChildren
   '/api/v1/messages': typeof ApiV1MessagesRouteWithChildren
+  '/api/v1/segments': typeof ApiV1SegmentsRouteWithChildren
   '/api/v1/sessions': typeof ApiV1SessionsRoute
   '/api/v1/suppressions': typeof ApiV1SuppressionsRouteWithChildren
   '/api/v1/templates': typeof ApiV1TemplatesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRouteWithChildren
   '/api/webhooks/ses': typeof ApiWebhooksSesRoute
   '/api/webhooks/whatsapp': typeof ApiWebhooksWhatsappRoute
-  '/lists/$listId/export': typeof ListsListIdExportRoute
+  '/segments/$segmentId/export': typeof SegmentsSegmentIdExportRoute
   '/_app/apps_/$appId_/settings': typeof AppAppsAppIdSettingsRoute
   '/_app/apps_/$appId_/topics': typeof AppAppsAppIdTopicsRoute
   '/_app/apps_/$appId_/webhooks': typeof AppAppsAppIdWebhooksRoute
@@ -999,7 +1000,7 @@ export interface FileRoutesById {
   '/_app/campaigns_/templates_/$': typeof AppCampaignsTemplatesSplatRoute
   '/_app/domains_/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/_app/domains_/addresses/new': typeof AppDomainsAddressesNewRoute
-  '/_app/lists_/$listId_/import': typeof AppListsListIdImportRoute
+  '/_app/segments_/$segmentId_/import': typeof AppSegmentsSegmentIdImportRoute
   '/_app/settings_/teams_/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/_app/whatsapp_/numbers_/$numberId': typeof AppWhatsappNumbersNumberIdRoute
   '/_app/whatsapp_/numbers_/connect': typeof AppWhatsappNumbersConnectRoute
@@ -1009,8 +1010,8 @@ export interface FileRoutesById {
   '/api/console/whatsapp/uploads': typeof ApiConsoleWhatsappUploadsRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
-  '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
   '/api/v1/messages/$id': typeof ApiV1MessagesIdRoute
+  '/api/v1/segments/$id': typeof ApiV1SegmentsIdRouteWithChildren
   '/api/v1/suppressions/$email': typeof ApiV1SuppressionsEmailRoute
   '/api/v1/templates/$id': typeof ApiV1TemplatesIdRoute
   '/api/v1/templates/send': typeof ApiV1TemplatesSendRoute
@@ -1025,11 +1026,11 @@ export interface FileRoutesById {
   '/api/v1/automations/$id/$action': typeof ApiV1AutomationsIdActionRoute
   '/api/v1/campaigns/$id/$action': typeof ApiV1CampaignsIdActionRoute
   '/api/v1/campaigns/$id/stats': typeof ApiV1CampaignsIdStatsRoute
-  '/api/v1/lists/$id/export': typeof ApiV1ListsIdExportRoute
-  '/api/v1/lists/$id/import': typeof ApiV1ListsIdImportRoute
-  '/api/v1/lists/$id/members': typeof ApiV1ListsIdMembersRouteWithChildren
+  '/api/v1/segments/$id/export': typeof ApiV1SegmentsIdExportRoute
+  '/api/v1/segments/$id/import': typeof ApiV1SegmentsIdImportRoute
+  '/api/v1/segments/$id/members': typeof ApiV1SegmentsIdMembersRouteWithChildren
   '/api/v1/whatsapp/media/$messageId': typeof ApiV1WhatsappMediaMessageIdRoute
-  '/api/v1/lists/$id/members/$memberId': typeof ApiV1ListsIdMembersMemberIdRoute
+  '/api/v1/segments/$id/members/$memberId': typeof ApiV1SegmentsIdMembersMemberIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -1049,9 +1050,9 @@ export interface FileRouteTypes {
     | '/audience'
     | '/campaigns'
     | '/domains'
-    | '/lists'
     | '/mail'
     | '/messages'
+    | '/segments'
     | '/settings'
     | '/templates'
     | '/topics'
@@ -1070,13 +1071,13 @@ export interface FileRouteTypes {
     | '/campaigns/templates'
     | '/domains/$domainId'
     | '/domains/new'
-    | '/lists/$listId'
-    | '/lists/new'
     | '/mail/customers'
     | '/mail/new'
     | '/messages/$messageId'
     | '/messages/failures'
     | '/messages/suppressions'
+    | '/segments/$segmentId'
+    | '/segments/new'
     | '/settings/ai'
     | '/settings/invites'
     | '/settings/members'
@@ -1096,15 +1097,15 @@ export interface FileRouteTypes {
     | '/api/v1/audience-hook'
     | '/api/v1/automations'
     | '/api/v1/campaigns'
-    | '/api/v1/lists'
     | '/api/v1/messages'
+    | '/api/v1/segments'
     | '/api/v1/sessions'
     | '/api/v1/suppressions'
     | '/api/v1/templates'
     | '/api/v1/webhooks'
     | '/api/webhooks/ses'
     | '/api/webhooks/whatsapp'
-    | '/lists/$listId/export'
+    | '/segments/$segmentId/export'
     | '/apps/$appId/settings'
     | '/apps/$appId/topics'
     | '/apps/$appId/webhooks'
@@ -1113,7 +1114,7 @@ export interface FileRouteTypes {
     | '/campaigns/templates/$'
     | '/domains/addresses/$addressId'
     | '/domains/addresses/new'
-    | '/lists/$listId/import'
+    | '/segments/$segmentId/import'
     | '/settings/teams/$teamId'
     | '/whatsapp/numbers/$numberId'
     | '/whatsapp/numbers/connect'
@@ -1123,8 +1124,8 @@ export interface FileRouteTypes {
     | '/api/console/whatsapp/uploads'
     | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
-    | '/api/v1/lists/$id'
     | '/api/v1/messages/$id'
+    | '/api/v1/segments/$id'
     | '/api/v1/suppressions/$email'
     | '/api/v1/templates/$id'
     | '/api/v1/templates/send'
@@ -1139,11 +1140,11 @@ export interface FileRouteTypes {
     | '/api/v1/automations/$id/$action'
     | '/api/v1/campaigns/$id/$action'
     | '/api/v1/campaigns/$id/stats'
-    | '/api/v1/lists/$id/export'
-    | '/api/v1/lists/$id/import'
-    | '/api/v1/lists/$id/members'
+    | '/api/v1/segments/$id/export'
+    | '/api/v1/segments/$id/import'
+    | '/api/v1/segments/$id/members'
     | '/api/v1/whatsapp/media/$messageId'
-    | '/api/v1/lists/$id/members/$memberId'
+    | '/api/v1/segments/$id/members/$memberId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/$'
@@ -1160,9 +1161,9 @@ export interface FileRouteTypes {
     | '/audience'
     | '/campaigns'
     | '/domains'
-    | '/lists'
     | '/mail'
     | '/messages'
+    | '/segments'
     | '/settings'
     | '/templates'
     | '/topics'
@@ -1182,13 +1183,13 @@ export interface FileRouteTypes {
     | '/campaigns/templates'
     | '/domains/$domainId'
     | '/domains/new'
-    | '/lists/$listId'
-    | '/lists/new'
     | '/mail/customers'
     | '/mail/new'
     | '/messages/$messageId'
     | '/messages/failures'
     | '/messages/suppressions'
+    | '/segments/$segmentId'
+    | '/segments/new'
     | '/settings/ai'
     | '/settings/invites'
     | '/settings/members'
@@ -1208,15 +1209,15 @@ export interface FileRouteTypes {
     | '/api/v1/audience-hook'
     | '/api/v1/automations'
     | '/api/v1/campaigns'
-    | '/api/v1/lists'
     | '/api/v1/messages'
+    | '/api/v1/segments'
     | '/api/v1/sessions'
     | '/api/v1/suppressions'
     | '/api/v1/templates'
     | '/api/v1/webhooks'
     | '/api/webhooks/ses'
     | '/api/webhooks/whatsapp'
-    | '/lists/$listId/export'
+    | '/segments/$segmentId/export'
     | '/apps/$appId/settings'
     | '/apps/$appId/topics'
     | '/apps/$appId/webhooks'
@@ -1225,7 +1226,7 @@ export interface FileRouteTypes {
     | '/campaigns/templates/$'
     | '/domains/addresses/$addressId'
     | '/domains/addresses/new'
-    | '/lists/$listId/import'
+    | '/segments/$segmentId/import'
     | '/settings/teams/$teamId'
     | '/whatsapp/numbers/$numberId'
     | '/whatsapp/numbers/connect'
@@ -1235,8 +1236,8 @@ export interface FileRouteTypes {
     | '/api/console/whatsapp/uploads'
     | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
-    | '/api/v1/lists/$id'
     | '/api/v1/messages/$id'
+    | '/api/v1/segments/$id'
     | '/api/v1/suppressions/$email'
     | '/api/v1/templates/$id'
     | '/api/v1/templates/send'
@@ -1251,11 +1252,11 @@ export interface FileRouteTypes {
     | '/api/v1/automations/$id/$action'
     | '/api/v1/campaigns/$id/$action'
     | '/api/v1/campaigns/$id/stats'
-    | '/api/v1/lists/$id/export'
-    | '/api/v1/lists/$id/import'
-    | '/api/v1/lists/$id/members'
+    | '/api/v1/segments/$id/export'
+    | '/api/v1/segments/$id/import'
+    | '/api/v1/segments/$id/members'
     | '/api/v1/whatsapp/media/$messageId'
-    | '/api/v1/lists/$id/members/$memberId'
+    | '/api/v1/segments/$id/members/$memberId'
   id:
     | '__root__'
     | '/$'
@@ -1273,9 +1274,9 @@ export interface FileRouteTypes {
     | '/_app/audience'
     | '/_app/campaigns'
     | '/_app/domains'
-    | '/_app/lists'
     | '/_app/mail'
     | '/_app/messages'
+    | '/_app/segments'
     | '/_app/settings'
     | '/_app/templates'
     | '/_app/topics'
@@ -1295,13 +1296,13 @@ export interface FileRouteTypes {
     | '/_app/campaigns_/templates'
     | '/_app/domains_/$domainId'
     | '/_app/domains_/new'
-    | '/_app/lists_/$listId'
-    | '/_app/lists_/new'
     | '/_app/mail_/customers'
     | '/_app/mail_/new'
     | '/_app/messages_/$messageId'
     | '/_app/messages_/failures'
     | '/_app/messages_/suppressions'
+    | '/_app/segments_/$segmentId'
+    | '/_app/segments_/new'
     | '/_app/settings_/ai'
     | '/_app/settings_/invites'
     | '/_app/settings_/members'
@@ -1321,15 +1322,15 @@ export interface FileRouteTypes {
     | '/api/v1/audience-hook'
     | '/api/v1/automations'
     | '/api/v1/campaigns'
-    | '/api/v1/lists'
     | '/api/v1/messages'
+    | '/api/v1/segments'
     | '/api/v1/sessions'
     | '/api/v1/suppressions'
     | '/api/v1/templates'
     | '/api/v1/webhooks'
     | '/api/webhooks/ses'
     | '/api/webhooks/whatsapp'
-    | '/lists/$listId/export'
+    | '/segments/$segmentId/export'
     | '/_app/apps_/$appId_/settings'
     | '/_app/apps_/$appId_/topics'
     | '/_app/apps_/$appId_/webhooks'
@@ -1338,7 +1339,7 @@ export interface FileRouteTypes {
     | '/_app/campaigns_/templates_/$'
     | '/_app/domains_/addresses/$addressId'
     | '/_app/domains_/addresses/new'
-    | '/_app/lists_/$listId_/import'
+    | '/_app/segments_/$segmentId_/import'
     | '/_app/settings_/teams_/$teamId'
     | '/_app/whatsapp_/numbers_/$numberId'
     | '/_app/whatsapp_/numbers_/connect'
@@ -1348,8 +1349,8 @@ export interface FileRouteTypes {
     | '/api/console/whatsapp/uploads'
     | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
-    | '/api/v1/lists/$id'
     | '/api/v1/messages/$id'
+    | '/api/v1/segments/$id'
     | '/api/v1/suppressions/$email'
     | '/api/v1/templates/$id'
     | '/api/v1/templates/send'
@@ -1364,11 +1365,11 @@ export interface FileRouteTypes {
     | '/api/v1/automations/$id/$action'
     | '/api/v1/campaigns/$id/$action'
     | '/api/v1/campaigns/$id/stats'
-    | '/api/v1/lists/$id/export'
-    | '/api/v1/lists/$id/import'
-    | '/api/v1/lists/$id/members'
+    | '/api/v1/segments/$id/export'
+    | '/api/v1/segments/$id/import'
+    | '/api/v1/segments/$id/members'
     | '/api/v1/whatsapp/media/$messageId'
-    | '/api/v1/lists/$id/members/$memberId'
+    | '/api/v1/segments/$id/members/$memberId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1395,15 +1396,15 @@ export interface RootRouteChildren {
   ApiV1AudienceHookRoute: typeof ApiV1AudienceHookRoute
   ApiV1AutomationsRoute: typeof ApiV1AutomationsRouteWithChildren
   ApiV1CampaignsRoute: typeof ApiV1CampaignsRouteWithChildren
-  ApiV1ListsRoute: typeof ApiV1ListsRouteWithChildren
   ApiV1MessagesRoute: typeof ApiV1MessagesRouteWithChildren
+  ApiV1SegmentsRoute: typeof ApiV1SegmentsRouteWithChildren
   ApiV1SessionsRoute: typeof ApiV1SessionsRoute
   ApiV1SuppressionsRoute: typeof ApiV1SuppressionsRouteWithChildren
   ApiV1TemplatesRoute: typeof ApiV1TemplatesRouteWithChildren
   ApiV1WebhooksRoute: typeof ApiV1WebhooksRouteWithChildren
   ApiWebhooksSesRoute: typeof ApiWebhooksSesRoute
   ApiWebhooksWhatsappRoute: typeof ApiWebhooksWhatsappRoute
-  ListsListIdExportRoute: typeof ListsListIdExportRoute
+  SegmentsSegmentIdExportRoute: typeof SegmentsSegmentIdExportRoute
   ApiConsoleWhatsappMessageIdRoute: typeof ApiConsoleWhatsappMessageIdRoute
   ApiConsoleWhatsappTemplateSampleRoute: typeof ApiConsoleWhatsappTemplateSampleRoute
   ApiConsoleWhatsappUploadsRoute: typeof ApiConsoleWhatsappUploadsRoute
@@ -1527,13 +1528,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDomainsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/lists': {
-      id: '/_app/lists'
-      path: '/lists'
-      fullPath: '/lists'
-      preLoaderRoute: typeof AppListsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/mail': {
       id: '/_app/mail'
       path: '/mail'
@@ -1546,6 +1540,13 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/messages'
       preLoaderRoute: typeof AppMessagesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/segments': {
+      id: '/_app/segments'
+      path: '/segments'
+      fullPath: '/segments'
+      preLoaderRoute: typeof AppSegmentsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -1674,20 +1675,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDomainsNewRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/lists_/$listId': {
-      id: '/_app/lists_/$listId'
-      path: '/lists/$listId'
-      fullPath: '/lists/$listId'
-      preLoaderRoute: typeof AppListsListIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/lists_/new': {
-      id: '/_app/lists_/new'
-      path: '/lists/new'
-      fullPath: '/lists/new'
-      preLoaderRoute: typeof AppListsNewRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/mail_/customers': {
       id: '/_app/mail_/customers'
       path: '/mail/customers'
@@ -1721,6 +1708,20 @@ declare module '@tanstack/react-router' {
       path: '/messages/suppressions'
       fullPath: '/messages/suppressions'
       preLoaderRoute: typeof AppMessagesSuppressionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/segments_/$segmentId': {
+      id: '/_app/segments_/$segmentId'
+      path: '/segments/$segmentId'
+      fullPath: '/segments/$segmentId'
+      preLoaderRoute: typeof AppSegmentsSegmentIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/segments_/new': {
+      id: '/_app/segments_/new'
+      path: '/segments/new'
+      fullPath: '/segments/new'
+      preLoaderRoute: typeof AppSegmentsNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings_/ai': {
@@ -1856,18 +1857,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1CampaignsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/v1/lists': {
-      id: '/api/v1/lists'
-      path: '/api/v1/lists'
-      fullPath: '/api/v1/lists'
-      preLoaderRoute: typeof ApiV1ListsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/v1/messages': {
       id: '/api/v1/messages'
       path: '/api/v1/messages'
       fullPath: '/api/v1/messages'
       preLoaderRoute: typeof ApiV1MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/segments': {
+      id: '/api/v1/segments'
+      path: '/api/v1/segments'
+      fullPath: '/api/v1/segments'
+      preLoaderRoute: typeof ApiV1SegmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/sessions': {
@@ -1912,11 +1913,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWebhooksWhatsappRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lists/$listId/export': {
-      id: '/lists/$listId/export'
-      path: '/lists/$listId/export'
-      fullPath: '/lists/$listId/export'
-      preLoaderRoute: typeof ListsListIdExportRouteImport
+    '/segments/$segmentId/export': {
+      id: '/segments/$segmentId/export'
+      path: '/segments/$segmentId/export'
+      fullPath: '/segments/$segmentId/export'
+      preLoaderRoute: typeof SegmentsSegmentIdExportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/apps_/$appId_/settings': {
@@ -1975,11 +1976,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDomainsAddressesNewRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/lists_/$listId_/import': {
-      id: '/_app/lists_/$listId_/import'
-      path: '/lists/$listId/import'
-      fullPath: '/lists/$listId/import'
-      preLoaderRoute: typeof AppListsListIdImportRouteImport
+    '/_app/segments_/$segmentId_/import': {
+      id: '/_app/segments_/$segmentId_/import'
+      path: '/segments/$segmentId/import'
+      fullPath: '/segments/$segmentId/import'
+      preLoaderRoute: typeof AppSegmentsSegmentIdImportRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings_/teams_/$teamId': {
@@ -2045,19 +2046,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1CampaignsIdRouteImport
       parentRoute: typeof ApiV1CampaignsRoute
     }
-    '/api/v1/lists/$id': {
-      id: '/api/v1/lists/$id'
-      path: '/$id'
-      fullPath: '/api/v1/lists/$id'
-      preLoaderRoute: typeof ApiV1ListsIdRouteImport
-      parentRoute: typeof ApiV1ListsRoute
-    }
     '/api/v1/messages/$id': {
       id: '/api/v1/messages/$id'
       path: '/$id'
       fullPath: '/api/v1/messages/$id'
       preLoaderRoute: typeof ApiV1MessagesIdRouteImport
       parentRoute: typeof ApiV1MessagesRoute
+    }
+    '/api/v1/segments/$id': {
+      id: '/api/v1/segments/$id'
+      path: '/$id'
+      fullPath: '/api/v1/segments/$id'
+      preLoaderRoute: typeof ApiV1SegmentsIdRouteImport
+      parentRoute: typeof ApiV1SegmentsRoute
     }
     '/api/v1/suppressions/$email': {
       id: '/api/v1/suppressions/$email'
@@ -2157,26 +2158,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1CampaignsIdStatsRouteImport
       parentRoute: typeof ApiV1CampaignsIdRoute
     }
-    '/api/v1/lists/$id/export': {
-      id: '/api/v1/lists/$id/export'
+    '/api/v1/segments/$id/export': {
+      id: '/api/v1/segments/$id/export'
       path: '/export'
-      fullPath: '/api/v1/lists/$id/export'
-      preLoaderRoute: typeof ApiV1ListsIdExportRouteImport
-      parentRoute: typeof ApiV1ListsIdRoute
+      fullPath: '/api/v1/segments/$id/export'
+      preLoaderRoute: typeof ApiV1SegmentsIdExportRouteImport
+      parentRoute: typeof ApiV1SegmentsIdRoute
     }
-    '/api/v1/lists/$id/import': {
-      id: '/api/v1/lists/$id/import'
+    '/api/v1/segments/$id/import': {
+      id: '/api/v1/segments/$id/import'
       path: '/import'
-      fullPath: '/api/v1/lists/$id/import'
-      preLoaderRoute: typeof ApiV1ListsIdImportRouteImport
-      parentRoute: typeof ApiV1ListsIdRoute
+      fullPath: '/api/v1/segments/$id/import'
+      preLoaderRoute: typeof ApiV1SegmentsIdImportRouteImport
+      parentRoute: typeof ApiV1SegmentsIdRoute
     }
-    '/api/v1/lists/$id/members': {
-      id: '/api/v1/lists/$id/members'
+    '/api/v1/segments/$id/members': {
+      id: '/api/v1/segments/$id/members'
       path: '/members'
-      fullPath: '/api/v1/lists/$id/members'
-      preLoaderRoute: typeof ApiV1ListsIdMembersRouteImport
-      parentRoute: typeof ApiV1ListsIdRoute
+      fullPath: '/api/v1/segments/$id/members'
+      preLoaderRoute: typeof ApiV1SegmentsIdMembersRouteImport
+      parentRoute: typeof ApiV1SegmentsIdRoute
     }
     '/api/v1/whatsapp/media/$messageId': {
       id: '/api/v1/whatsapp/media/$messageId'
@@ -2185,12 +2186,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1WhatsappMediaMessageIdRouteImport
       parentRoute: typeof ApiV1WhatsappMediaRoute
     }
-    '/api/v1/lists/$id/members/$memberId': {
-      id: '/api/v1/lists/$id/members/$memberId'
+    '/api/v1/segments/$id/members/$memberId': {
+      id: '/api/v1/segments/$id/members/$memberId'
       path: '/$memberId'
-      fullPath: '/api/v1/lists/$id/members/$memberId'
-      preLoaderRoute: typeof ApiV1ListsIdMembersMemberIdRouteImport
-      parentRoute: typeof ApiV1ListsIdMembersRoute
+      fullPath: '/api/v1/segments/$id/members/$memberId'
+      preLoaderRoute: typeof ApiV1SegmentsIdMembersMemberIdRouteImport
+      parentRoute: typeof ApiV1SegmentsIdMembersRoute
     }
   }
 }
@@ -2201,9 +2202,9 @@ interface AppRouteChildren {
   AppAudienceRoute: typeof AppAudienceRoute
   AppCampaignsRoute: typeof AppCampaignsRoute
   AppDomainsRoute: typeof AppDomainsRoute
-  AppListsRoute: typeof AppListsRoute
   AppMailRoute: typeof AppMailRoute
   AppMessagesRoute: typeof AppMessagesRoute
+  AppSegmentsRoute: typeof AppSegmentsRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTemplatesRoute: typeof AppTemplatesRoute
   AppTopicsRoute: typeof AppTopicsRoute
@@ -2219,13 +2220,13 @@ interface AppRouteChildren {
   AppCampaignsTemplatesRoute: typeof AppCampaignsTemplatesRoute
   AppDomainsDomainIdRoute: typeof AppDomainsDomainIdRoute
   AppDomainsNewRoute: typeof AppDomainsNewRoute
-  AppListsListIdRoute: typeof AppListsListIdRoute
-  AppListsNewRoute: typeof AppListsNewRoute
   AppMailCustomersRoute: typeof AppMailCustomersRoute
   AppMailNewRoute: typeof AppMailNewRoute
   AppMessagesMessageIdRoute: typeof AppMessagesMessageIdRoute
   AppMessagesFailuresRoute: typeof AppMessagesFailuresRoute
   AppMessagesSuppressionsRoute: typeof AppMessagesSuppressionsRoute
+  AppSegmentsSegmentIdRoute: typeof AppSegmentsSegmentIdRoute
+  AppSegmentsNewRoute: typeof AppSegmentsNewRoute
   AppSettingsAiRoute: typeof AppSettingsAiRoute
   AppSettingsInvitesRoute: typeof AppSettingsInvitesRoute
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
@@ -2244,7 +2245,7 @@ interface AppRouteChildren {
   AppCampaignsTemplatesSplatRoute: typeof AppCampaignsTemplatesSplatRoute
   AppDomainsAddressesAddressIdRoute: typeof AppDomainsAddressesAddressIdRoute
   AppDomainsAddressesNewRoute: typeof AppDomainsAddressesNewRoute
-  AppListsListIdImportRoute: typeof AppListsListIdImportRoute
+  AppSegmentsSegmentIdImportRoute: typeof AppSegmentsSegmentIdImportRoute
   AppSettingsTeamsTeamIdRoute: typeof AppSettingsTeamsTeamIdRoute
   AppWhatsappNumbersNumberIdRoute: typeof AppWhatsappNumbersNumberIdRoute
   AppWhatsappNumbersConnectRoute: typeof AppWhatsappNumbersConnectRoute
@@ -2260,9 +2261,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppAudienceRoute: AppAudienceRoute,
   AppCampaignsRoute: AppCampaignsRoute,
   AppDomainsRoute: AppDomainsRoute,
-  AppListsRoute: AppListsRoute,
   AppMailRoute: AppMailRoute,
   AppMessagesRoute: AppMessagesRoute,
+  AppSegmentsRoute: AppSegmentsRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTemplatesRoute: AppTemplatesRoute,
   AppTopicsRoute: AppTopicsRoute,
@@ -2278,13 +2279,13 @@ const AppRouteChildren: AppRouteChildren = {
   AppCampaignsTemplatesRoute: AppCampaignsTemplatesRoute,
   AppDomainsDomainIdRoute: AppDomainsDomainIdRoute,
   AppDomainsNewRoute: AppDomainsNewRoute,
-  AppListsListIdRoute: AppListsListIdRoute,
-  AppListsNewRoute: AppListsNewRoute,
   AppMailCustomersRoute: AppMailCustomersRoute,
   AppMailNewRoute: AppMailNewRoute,
   AppMessagesMessageIdRoute: AppMessagesMessageIdRoute,
   AppMessagesFailuresRoute: AppMessagesFailuresRoute,
   AppMessagesSuppressionsRoute: AppMessagesSuppressionsRoute,
+  AppSegmentsSegmentIdRoute: AppSegmentsSegmentIdRoute,
+  AppSegmentsNewRoute: AppSegmentsNewRoute,
   AppSettingsAiRoute: AppSettingsAiRoute,
   AppSettingsInvitesRoute: AppSettingsInvitesRoute,
   AppSettingsMembersRoute: AppSettingsMembersRoute,
@@ -2304,7 +2305,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCampaignsTemplatesSplatRoute: AppCampaignsTemplatesSplatRoute,
   AppDomainsAddressesAddressIdRoute: AppDomainsAddressesAddressIdRoute,
   AppDomainsAddressesNewRoute: AppDomainsAddressesNewRoute,
-  AppListsListIdImportRoute: AppListsListIdImportRoute,
+  AppSegmentsSegmentIdImportRoute: AppSegmentsSegmentIdImportRoute,
   AppSettingsTeamsTeamIdRoute: AppSettingsTeamsTeamIdRoute,
   AppWhatsappNumbersNumberIdRoute: AppWhatsappNumbersNumberIdRoute,
   AppWhatsappNumbersConnectRoute: AppWhatsappNumbersConnectRoute,
@@ -2364,45 +2365,6 @@ const ApiV1CampaignsRouteWithChildren = ApiV1CampaignsRoute._addFileChildren(
   ApiV1CampaignsRouteChildren,
 )
 
-interface ApiV1ListsIdMembersRouteChildren {
-  ApiV1ListsIdMembersMemberIdRoute: typeof ApiV1ListsIdMembersMemberIdRoute
-}
-
-const ApiV1ListsIdMembersRouteChildren: ApiV1ListsIdMembersRouteChildren = {
-  ApiV1ListsIdMembersMemberIdRoute: ApiV1ListsIdMembersMemberIdRoute,
-}
-
-const ApiV1ListsIdMembersRouteWithChildren =
-  ApiV1ListsIdMembersRoute._addFileChildren(ApiV1ListsIdMembersRouteChildren)
-
-interface ApiV1ListsIdRouteChildren {
-  ApiV1ListsIdExportRoute: typeof ApiV1ListsIdExportRoute
-  ApiV1ListsIdImportRoute: typeof ApiV1ListsIdImportRoute
-  ApiV1ListsIdMembersRoute: typeof ApiV1ListsIdMembersRouteWithChildren
-}
-
-const ApiV1ListsIdRouteChildren: ApiV1ListsIdRouteChildren = {
-  ApiV1ListsIdExportRoute: ApiV1ListsIdExportRoute,
-  ApiV1ListsIdImportRoute: ApiV1ListsIdImportRoute,
-  ApiV1ListsIdMembersRoute: ApiV1ListsIdMembersRouteWithChildren,
-}
-
-const ApiV1ListsIdRouteWithChildren = ApiV1ListsIdRoute._addFileChildren(
-  ApiV1ListsIdRouteChildren,
-)
-
-interface ApiV1ListsRouteChildren {
-  ApiV1ListsIdRoute: typeof ApiV1ListsIdRouteWithChildren
-}
-
-const ApiV1ListsRouteChildren: ApiV1ListsRouteChildren = {
-  ApiV1ListsIdRoute: ApiV1ListsIdRouteWithChildren,
-}
-
-const ApiV1ListsRouteWithChildren = ApiV1ListsRoute._addFileChildren(
-  ApiV1ListsRouteChildren,
-)
-
 interface ApiV1MessagesRouteChildren {
   ApiV1MessagesIdRoute: typeof ApiV1MessagesIdRoute
 }
@@ -2413,6 +2375,48 @@ const ApiV1MessagesRouteChildren: ApiV1MessagesRouteChildren = {
 
 const ApiV1MessagesRouteWithChildren = ApiV1MessagesRoute._addFileChildren(
   ApiV1MessagesRouteChildren,
+)
+
+interface ApiV1SegmentsIdMembersRouteChildren {
+  ApiV1SegmentsIdMembersMemberIdRoute: typeof ApiV1SegmentsIdMembersMemberIdRoute
+}
+
+const ApiV1SegmentsIdMembersRouteChildren: ApiV1SegmentsIdMembersRouteChildren =
+  {
+    ApiV1SegmentsIdMembersMemberIdRoute: ApiV1SegmentsIdMembersMemberIdRoute,
+  }
+
+const ApiV1SegmentsIdMembersRouteWithChildren =
+  ApiV1SegmentsIdMembersRoute._addFileChildren(
+    ApiV1SegmentsIdMembersRouteChildren,
+  )
+
+interface ApiV1SegmentsIdRouteChildren {
+  ApiV1SegmentsIdExportRoute: typeof ApiV1SegmentsIdExportRoute
+  ApiV1SegmentsIdImportRoute: typeof ApiV1SegmentsIdImportRoute
+  ApiV1SegmentsIdMembersRoute: typeof ApiV1SegmentsIdMembersRouteWithChildren
+}
+
+const ApiV1SegmentsIdRouteChildren: ApiV1SegmentsIdRouteChildren = {
+  ApiV1SegmentsIdExportRoute: ApiV1SegmentsIdExportRoute,
+  ApiV1SegmentsIdImportRoute: ApiV1SegmentsIdImportRoute,
+  ApiV1SegmentsIdMembersRoute: ApiV1SegmentsIdMembersRouteWithChildren,
+}
+
+const ApiV1SegmentsIdRouteWithChildren = ApiV1SegmentsIdRoute._addFileChildren(
+  ApiV1SegmentsIdRouteChildren,
+)
+
+interface ApiV1SegmentsRouteChildren {
+  ApiV1SegmentsIdRoute: typeof ApiV1SegmentsIdRouteWithChildren
+}
+
+const ApiV1SegmentsRouteChildren: ApiV1SegmentsRouteChildren = {
+  ApiV1SegmentsIdRoute: ApiV1SegmentsIdRouteWithChildren,
+}
+
+const ApiV1SegmentsRouteWithChildren = ApiV1SegmentsRoute._addFileChildren(
+  ApiV1SegmentsRouteChildren,
 )
 
 interface ApiV1SuppressionsRouteChildren {
@@ -2487,15 +2491,15 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1AudienceHookRoute: ApiV1AudienceHookRoute,
   ApiV1AutomationsRoute: ApiV1AutomationsRouteWithChildren,
   ApiV1CampaignsRoute: ApiV1CampaignsRouteWithChildren,
-  ApiV1ListsRoute: ApiV1ListsRouteWithChildren,
   ApiV1MessagesRoute: ApiV1MessagesRouteWithChildren,
+  ApiV1SegmentsRoute: ApiV1SegmentsRouteWithChildren,
   ApiV1SessionsRoute: ApiV1SessionsRoute,
   ApiV1SuppressionsRoute: ApiV1SuppressionsRouteWithChildren,
   ApiV1TemplatesRoute: ApiV1TemplatesRouteWithChildren,
   ApiV1WebhooksRoute: ApiV1WebhooksRouteWithChildren,
   ApiWebhooksSesRoute: ApiWebhooksSesRoute,
   ApiWebhooksWhatsappRoute: ApiWebhooksWhatsappRoute,
-  ListsListIdExportRoute: ListsListIdExportRoute,
+  SegmentsSegmentIdExportRoute: SegmentsSegmentIdExportRoute,
   ApiConsoleWhatsappMessageIdRoute: ApiConsoleWhatsappMessageIdRoute,
   ApiConsoleWhatsappTemplateSampleRoute: ApiConsoleWhatsappTemplateSampleRoute,
   ApiConsoleWhatsappUploadsRoute: ApiConsoleWhatsappUploadsRoute,

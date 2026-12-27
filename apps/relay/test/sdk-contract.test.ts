@@ -14,7 +14,7 @@ import { applyMigrations, seedVerifiedSender } from "./migrate";
 
 const ORIGIN = "https://staff.example.test";
 const BASE = "https://relay.test";
-const GRANTS = { campaign: ["read", "write", "send"], list: ["read"], template: ["read"], log: ["read"] };
+const GRANTS = { campaign: ["read", "write", "send"], segment: ["read"], template: ["read"], log: ["read"] };
 const TEMPLATE = {
   name: "Welcome",
   subject: "Hi {{contact.first_name}}",
@@ -85,14 +85,14 @@ describe("server client", () => {
 describe("browser client", () => {
   it("runs the campaign flow", async () => {
     const t = await setup("sdk-campaigns");
-    const list = await t.stub.createList(t.ws.id, t.appA, { name: "L", consentSource: "express_optin" });
+    const list = await t.stub.createSegment(t.ws.id, t.appA, { name: "L", consentSource: "express_optin" });
     await t.stub.addMember(t.ws.id, list.id, { email: "ann@example.test", firstName: "Ann" });
     const b = browserWith((await sessionFor(t.relay, GRANTS)).token);
 
     const made = await b.campaigns.create({ name: "News" });
-    expect(made).toMatchObject({ id: expect.any(String), appId: t.appA, name: "News", status: "draft", listIds: [], scheduledAt: null });
-    const updated = await b.campaigns.update(made.id, { subject: "Hello", html: TEMPLATE.html, text: TEMPLATE.text, fromEmail: `relay@${t.domain}`, listIds: [list.id] });
-    expect(updated).toMatchObject({ subject: "Hello", listIds: [list.id], fromEmail: `relay@${t.domain}` });
+    expect(made).toMatchObject({ id: expect.any(String), appId: t.appA, name: "News", status: "draft", segmentIds: [], scheduledAt: null });
+    const updated = await b.campaigns.update(made.id, { subject: "Hello", html: TEMPLATE.html, text: TEMPLATE.text, fromEmail: `relay@${t.domain}`, segmentIds: [list.id] });
+    expect(updated).toMatchObject({ subject: "Hello", segmentIds: [list.id], fromEmail: `relay@${t.domain}` });
     expect(await b.campaigns.get(made.id)).toMatchObject({ id: made.id, html: TEMPLATE.html, text: TEMPLATE.text });
 
     const page = await b.campaigns.list();
@@ -118,7 +118,7 @@ describe("browser client", () => {
     expect(await b.campaigns.resume(made.id)).toEqual({ runSeq: expect.any(Number) });
 
     const second = await b.campaigns.create({ name: "Second" });
-    await b.campaigns.update(second.id, { subject: "Hello", html: TEMPLATE.html, text: TEMPLATE.text, fromEmail: `relay@${t.domain}`, listIds: [list.id] });
+    await b.campaigns.update(second.id, { subject: "Hello", html: TEMPLATE.html, text: TEMPLATE.text, fromEmail: `relay@${t.domain}`, segmentIds: [list.id] });
     await b.campaigns.schedule(second.id, Date.now() + 3_600_000);
     expect(await b.campaigns.cancel(second.id)).toEqual({ dropped: expect.any(Number) });
     expect((await b.campaigns.get(second.id)).status).toBe("cancelled");
@@ -133,10 +133,10 @@ describe("browser client", () => {
   it("runs the automation flow", async () => {
     const t = await setup("sdk-automations");
     const tpl = (await t.stub.createTemplate(t.ws.id, t.appA, TEMPLATE)) as { id: string };
-    const list = await t.stub.createList(t.ws.id, t.appA, { name: "L", consentSource: "express_optin" });
+    const list = await t.stub.createSegment(t.ws.id, t.appA, { name: "L", consentSource: "express_optin" });
     const b = browserWith((await sessionFor(t.relay, GRANTS)).token);
 
-    const made = await b.automations.create({ name: "Welcome", listId: list.id, templateId: tpl.id, fromEmail: `relay@${t.domain}`, delayHours: 1 });
+    const made = await b.automations.create({ name: "Welcome", segmentId: list.id, templateId: tpl.id, fromEmail: `relay@${t.domain}`, delayHours: 1 });
     expect(made).toMatchObject({ id: expect.any(String), appId: t.appA, enabled: false, delayHours: 1, pending: 0, sent: 0, skipped: 0 });
     expect((await b.automations.list()).map((a) => a.id)).toEqual([made.id]);
     expect((await b.automations.get(made.id)).name).toBe("Welcome");
@@ -147,10 +147,10 @@ describe("browser client", () => {
     expect((await failure(b.automations.get(made.id))).status).toBe(404);
   });
 
-  it("reads messages, lists and templates", async () => {
+  it("reads messages, segments and templates", async () => {
     const t = await setup("sdk-reads");
-    const list = await t.stub.createList(t.ws.id, t.appA, { name: "Staff", consentSource: "purchase" });
-    await t.stub.createList(t.ws.id, t.appB, { name: "Other", consentSource: "purchase" });
+    const list = await t.stub.createSegment(t.ws.id, t.appA, { name: "Staff", consentSource: "purchase" });
+    await t.stub.createSegment(t.ws.id, t.appB, { name: "Other", consentSource: "purchase" });
     const tpl = (await t.stub.createTemplate(t.ws.id, t.appA, TEMPLATE)) as { id: string };
     const msgId = newId("msg");
     await runInDurableObject(clientFor(env, t.ws.id), (_i, state) => {
@@ -169,9 +169,9 @@ describe("browser client", () => {
     expect(await b.messages.get(msgId)).toMatchObject({ id: msgId, subject: "Hi", html: null, attachments: [] });
     expect((await failure(b.messages.get("msg_missing"))).status).toBe(404);
 
-    const lists = await b.lists.list();
-    expect(lists.map((l) => [l.id, l.name, typeof l.members])).toEqual([[list.id, "Staff", "number"]]);
-    expect(await b.lists.get(list.id)).toMatchObject({ id: list.id, appId: t.appA, consentSource: "purchase", consentNote: null, members: 0 });
+    const segments = await b.segments.list();
+    expect(segments.map((l) => [l.id, l.name, typeof l.members])).toEqual([[list.id, "Staff", "number"]]);
+    expect(await b.segments.get(list.id)).toMatchObject({ id: list.id, appId: t.appA, consentSource: "purchase", consentNote: null, members: 0 });
 
     const templates = await b.templates.list();
     expect(templates.nextCursor).toBeNull();
@@ -183,7 +183,7 @@ describe("browser client", () => {
     const t = await setup("sdk-grants");
     const read = browserWith((await sessionFor(t.relay, { campaign: ["read"] })).token);
     expect((await failure(read.campaigns.create({ name: "X" }))).status).toBe(403);
-    expect((await failure(read.lists.list())).status).toBe(403);
+    expect((await failure(read.segments.list())).status).toBe(403);
     expect((await failure(read.messages.list())).status).toBe(403);
     expect((await failure(read.request("GET", "/suppressions"))).status).toBe(403);
     expect((await failure(read.request("POST", "/sessions", { body: { subject: { id: "s" }, grants: GRANTS, origin: ORIGIN } }))).status).toBe(403);

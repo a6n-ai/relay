@@ -49,7 +49,7 @@ const DESCRIPTION = "Name, websites, senders and audience for this app.";
 const TABS = [
   { value: "general", label: "General" },
   { value: "senders", label: "Senders" },
-  { value: "audience", label: "Audience" },
+  { value: "audience", label: "App audience" },
   { value: "pages", label: "Unsubscribe page" },
   { value: "advanced", label: "Advanced" },
 ] as const;
