@@ -136,6 +136,7 @@ export const messageEvent = sqliteTable(
       sql`${t.type} IN ('Send', 'Delivery', 'Bounce', 'Complaint', 'Reject', 'DeliveryDelay', 'RenderingFailure', 'Open', 'Click')`,
     ),
     index("message_event_message").on(t.messageId, t.occurredAt),
+    index("message_event_bounce").on(t.occurredAt, t.id).where(sql`${t.type} = 'Bounce'`),
   ],
 );
 

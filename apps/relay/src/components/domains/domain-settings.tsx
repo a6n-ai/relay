@@ -1,4 +1,5 @@
 import { Button } from "@foundry/ui/admin/button";
+import { Skeleton } from "@foundry/ui/skeleton";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { releaseDomainFn, setDomainProtectedFn } from "../../console/domains.fns";
@@ -7,7 +8,8 @@ import { DangerCard } from "../page/danger-card";
 import { SettingsCard } from "../page/settings-card";
 import { DomainDeleteDialog } from "./domain-delete-dialog";
 
-type Domain = { id: string; domain: string; protected: boolean; releasable: boolean };
+/** `protected` is undefined while the page loads. */
+type Domain = { id: string; domain: string; protected: boolean | undefined; releasable: boolean };
 
 export function DomainSettings({ domain: d }: { domain: Domain }) {
   const router = useRouter();
@@ -21,7 +23,7 @@ export function DomainSettings({ domain: d }: { domain: Domain }) {
       <SettingsCard
         title="Protection"
         description="A protected domain can't be released, and deleting it shows a warning. Use it for domains that send live mail."
-        footer={d.protected ? "This domain is protected." : "This domain is not protected."}
+        footer={d.protected === undefined ? <Skeleton className="h-5 w-48" /> : d.protected ? "This domain is protected." : "This domain is not protected."}
         action={
           <Button variant="outline" onClick={() => void protect(!d.protected)}>
             {d.protected ? "Unprotect domain" : "Protect domain"}

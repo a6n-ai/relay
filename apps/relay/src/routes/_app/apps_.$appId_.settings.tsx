@@ -49,7 +49,7 @@ const DESCRIPTION = "Name, websites, senders and audience for this app.";
 const TABS = [
   { value: "general", label: "General" },
   { value: "senders", label: "Senders" },
-  { value: "audience", label: "App audience" },
+  { value: "audience", label: "Customer source" },
   { value: "pages", label: "Unsubscribe page" },
   { value: "advanced", label: "Advanced" },
 ] as const;
@@ -310,11 +310,11 @@ function AudiencePanel({
     await run(async () => {
       const result = await setAudienceHookFn({ data: { appId, url: trimmed, enabled } });
       setSecret(result.secret);
-    }, "Could not save the App audience.", { success: "App audience saved" });
+    }, "Could not save the customer source.", { success: "Customer source saved" });
   }
 
   async function remove() {
-    await confirmAction(() => deleteAudienceHookFn({ data: { appId } }), "App audience removed", () => router.invalidate());
+    await confirmAction(() => deleteAudienceHookFn({ data: { appId } }), "Customer source removed", () => router.invalidate());
   }
 
   // The server only generates a secret on first save, so a rotation sends a fresh one and shows it here.
@@ -335,7 +335,7 @@ function AudiencePanel({
 
   async function connectBinding(binding: (typeof AUDIENCE_BINDINGS)[number]) {
     if (!bindWorkspaceId) return;
-    await confirmAction(() => setAudienceBindingFn({ data: { workspaceId: bindWorkspaceId, appId, binding } }), "App audience connected", () => router.invalidate());
+    await confirmAction(() => setAudienceBindingFn({ data: { workspaceId: bindWorkspaceId, appId, binding } }), "Customer source connected", () => router.invalidate());
   }
 
   // Only the platform admin can connect a binding, and only the customer app this app belongs to is offered; an app that matches none is offered all.
@@ -349,7 +349,7 @@ function AudiencePanel({
         {editable ? (
           <ConfirmDialog
             trigger="Remove audience"
-            title={`Remove the App audience${hook?.url ? ` for ${hostOf(hook.url)}` : ""}?`}
+            title={`Remove the customer source${hook?.url ? ` for ${hostOf(hook.url)}` : ""}?`}
             description="Campaigns that use it can't reach their audience until you connect one again."
             confirmLabel="Remove audience"
             onConfirm={remove}
@@ -382,7 +382,7 @@ function AudiencePanel({
 
   return (
     <SettingsForm
-      title="App audience"
+      title="Customer source"
       description="Relay calls this URL for the people a campaign reaches. Campaigns pick it under Audience."
       dirty={dirty}
       pending={pending}
@@ -411,7 +411,7 @@ function AudiencePanel({
             <Switch checked={enabled} onCheckedChange={setEnabled} disabled={!canWrite} />
             Enabled
           </Label>
-          {secret ? <SecretOnce secret={secret} label="Your App audience secret" onDone={() => setSecret(null)} /> : null}
+          {secret ? <SecretOnce secret={secret} label="Your customer source secret" onDone={() => setSecret(null)} /> : null}
         </>
       )}
     </SettingsForm>

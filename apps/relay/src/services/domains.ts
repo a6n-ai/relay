@@ -5,7 +5,7 @@ import { domainStateOf, endsWith, releasableFlag, sesRead, type DomainStatus } f
 import { dnsHost } from "../core/dns";
 import { describeError } from "../core/log";
 import type { BounceDomain, BounceState, DomainRecord } from "../shared/domains";
-import { recordsWithStatus } from "./domain-records";
+import { bounceRecords, recordsWithStatus } from "./domain-records";
 import { releasePendingRow } from "./domain-state";
 import { refreshWorkspaceLimits } from "./limits";
 import { joinTenant } from "./tenants";
@@ -238,6 +238,13 @@ async function bounceDomainOf(env: Env, name: string, domain: string): Promise<s
   const [sender] = await coreDb(env).select({ id: sendingDomain.id }).from(sendingDomain).where(eq(sendingDomain.domain, bounceDomain));
   if (sender) throw new RelayError("bounce name taken");
   return bounceDomain;
+}
+
+// Lets the records of a new name go in first, so the name in use keeps working until the switch.
+export async function checkBounceName(env: Env, p: Principal, id: string, name: string): Promise<{ bounceDomain: string; records: DomainRecord[] }> {
+  const row = await ownDomain(env, p, id);
+  const bounceDomain = await bounceDomainOf(env, name, row.domain);
+  return { bounceDomain, records: await bounceRecords(env, bounceDomain, row.sesRegion) };
 }
 
 // Chosen by a person, so it may replace the name in use. Mail falls back to the provider's bounce domain until the new name's records are found.

@@ -50,6 +50,7 @@ import { Route as AppDomainsNewRouteImport } from './routes/_app/domains_.new'
 import { Route as AppMailCustomersRouteImport } from './routes/_app/mail_.customers'
 import { Route as AppMailNewRouteImport } from './routes/_app/mail_.new'
 import { Route as AppMessagesMessageIdRouteImport } from './routes/_app/messages_.$messageId'
+import { Route as AppMessagesBouncesRouteImport } from './routes/_app/messages_.bounces'
 import { Route as AppMessagesFailuresRouteImport } from './routes/_app/messages_.failures'
 import { Route as AppMessagesSuppressionsRouteImport } from './routes/_app/messages_.suppressions'
 import { Route as AppSegmentsSegmentIdRouteImport } from './routes/_app/segments_.$segmentId'
@@ -88,6 +89,7 @@ import { Route as AppAppsAppIdWebhooksRouteImport } from './routes/_app/apps_.$a
 import { Route as AppCampaignsAutomationsAutomationIdRouteImport } from './routes/_app/campaigns_.automations_.$automationId'
 import { Route as AppCampaignsAutomationsNewRouteImport } from './routes/_app/campaigns_.automations_.new'
 import { Route as AppCampaignsTemplatesSplatRouteImport } from './routes/_app/campaigns_.templates_.$'
+import { Route as AppDomainsDomainIdBounceRouteImport } from './routes/_app/domains_.$domainId_.bounce'
 import { Route as AppDomainsAddressesAddressIdRouteImport } from './routes/_app/domains_.addresses.$addressId'
 import { Route as AppDomainsAddressesNewRouteImport } from './routes/_app/domains_.addresses.new'
 import { Route as AppSegmentsSegmentIdImportRouteImport } from './routes/_app/segments_.$segmentId_.import'
@@ -329,6 +331,11 @@ const AppMessagesMessageIdRoute = AppMessagesMessageIdRouteImport.update({
   path: '/messages/$messageId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMessagesBouncesRoute = AppMessagesBouncesRouteImport.update({
+  id: '/messages_/bounces',
+  path: '/messages/bounces',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMessagesFailuresRoute = AppMessagesFailuresRouteImport.update({
   id: '/messages_/failures',
   path: '/messages/failures',
@@ -521,6 +528,12 @@ const AppCampaignsTemplatesSplatRoute =
   AppCampaignsTemplatesSplatRouteImport.update({
     id: '/campaigns_/templates_/$',
     path: '/campaigns/templates/$',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDomainsDomainIdBounceRoute =
+  AppDomainsDomainIdBounceRouteImport.update({
+    id: '/domains_/$domainId_/bounce',
+    path: '/domains/$domainId/bounce',
     getParentRoute: () => AppRoute,
   } as any)
 const AppDomainsAddressesAddressIdRoute =
@@ -759,6 +772,7 @@ export interface FileRoutesByFullPath {
   '/mail/customers': typeof AppMailCustomersRoute
   '/mail/new': typeof AppMailNewRoute
   '/messages/$messageId': typeof AppMessagesMessageIdRoute
+  '/messages/bounces': typeof AppMessagesBouncesRoute
   '/messages/failures': typeof AppMessagesFailuresRoute
   '/messages/suppressions': typeof AppMessagesSuppressionsRoute
   '/segments/$segmentId': typeof AppSegmentsSegmentIdRoute
@@ -797,6 +811,7 @@ export interface FileRoutesByFullPath {
   '/campaigns/automations/$automationId': typeof AppCampaignsAutomationsAutomationIdRoute
   '/campaigns/automations/new': typeof AppCampaignsAutomationsNewRoute
   '/campaigns/templates/$': typeof AppCampaignsTemplatesSplatRoute
+  '/domains/$domainId/bounce': typeof AppDomainsDomainIdBounceRoute
   '/domains/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/domains/addresses/new': typeof AppDomainsAddressesNewRoute
   '/segments/$segmentId/import': typeof AppSegmentsSegmentIdImportRoute
@@ -875,6 +890,7 @@ export interface FileRoutesByTo {
   '/mail/customers': typeof AppMailCustomersRoute
   '/mail/new': typeof AppMailNewRoute
   '/messages/$messageId': typeof AppMessagesMessageIdRoute
+  '/messages/bounces': typeof AppMessagesBouncesRoute
   '/messages/failures': typeof AppMessagesFailuresRoute
   '/messages/suppressions': typeof AppMessagesSuppressionsRoute
   '/segments/$segmentId': typeof AppSegmentsSegmentIdRoute
@@ -913,6 +929,7 @@ export interface FileRoutesByTo {
   '/campaigns/automations/$automationId': typeof AppCampaignsAutomationsAutomationIdRoute
   '/campaigns/automations/new': typeof AppCampaignsAutomationsNewRoute
   '/campaigns/templates/$': typeof AppCampaignsTemplatesSplatRoute
+  '/domains/$domainId/bounce': typeof AppDomainsDomainIdBounceRoute
   '/domains/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/domains/addresses/new': typeof AppDomainsAddressesNewRoute
   '/segments/$segmentId/import': typeof AppSegmentsSegmentIdImportRoute
@@ -993,6 +1010,7 @@ export interface FileRoutesById {
   '/_app/mail_/customers': typeof AppMailCustomersRoute
   '/_app/mail_/new': typeof AppMailNewRoute
   '/_app/messages_/$messageId': typeof AppMessagesMessageIdRoute
+  '/_app/messages_/bounces': typeof AppMessagesBouncesRoute
   '/_app/messages_/failures': typeof AppMessagesFailuresRoute
   '/_app/messages_/suppressions': typeof AppMessagesSuppressionsRoute
   '/_app/segments_/$segmentId': typeof AppSegmentsSegmentIdRoute
@@ -1031,6 +1049,7 @@ export interface FileRoutesById {
   '/_app/campaigns_/automations_/$automationId': typeof AppCampaignsAutomationsAutomationIdRoute
   '/_app/campaigns_/automations_/new': typeof AppCampaignsAutomationsNewRoute
   '/_app/campaigns_/templates_/$': typeof AppCampaignsTemplatesSplatRoute
+  '/_app/domains_/$domainId_/bounce': typeof AppDomainsDomainIdBounceRoute
   '/_app/domains_/addresses/$addressId': typeof AppDomainsAddressesAddressIdRoute
   '/_app/domains_/addresses/new': typeof AppDomainsAddressesNewRoute
   '/_app/segments_/$segmentId_/import': typeof AppSegmentsSegmentIdImportRoute
@@ -1111,6 +1130,7 @@ export interface FileRouteTypes {
     | '/mail/customers'
     | '/mail/new'
     | '/messages/$messageId'
+    | '/messages/bounces'
     | '/messages/failures'
     | '/messages/suppressions'
     | '/segments/$segmentId'
@@ -1149,6 +1169,7 @@ export interface FileRouteTypes {
     | '/campaigns/automations/$automationId'
     | '/campaigns/automations/new'
     | '/campaigns/templates/$'
+    | '/domains/$domainId/bounce'
     | '/domains/addresses/$addressId'
     | '/domains/addresses/new'
     | '/segments/$segmentId/import'
@@ -1227,6 +1248,7 @@ export interface FileRouteTypes {
     | '/mail/customers'
     | '/mail/new'
     | '/messages/$messageId'
+    | '/messages/bounces'
     | '/messages/failures'
     | '/messages/suppressions'
     | '/segments/$segmentId'
@@ -1265,6 +1287,7 @@ export interface FileRouteTypes {
     | '/campaigns/automations/$automationId'
     | '/campaigns/automations/new'
     | '/campaigns/templates/$'
+    | '/domains/$domainId/bounce'
     | '/domains/addresses/$addressId'
     | '/domains/addresses/new'
     | '/segments/$segmentId/import'
@@ -1344,6 +1367,7 @@ export interface FileRouteTypes {
     | '/_app/mail_/customers'
     | '/_app/mail_/new'
     | '/_app/messages_/$messageId'
+    | '/_app/messages_/bounces'
     | '/_app/messages_/failures'
     | '/_app/messages_/suppressions'
     | '/_app/segments_/$segmentId'
@@ -1382,6 +1406,7 @@ export interface FileRouteTypes {
     | '/_app/campaigns_/automations_/$automationId'
     | '/_app/campaigns_/automations_/new'
     | '/_app/campaigns_/templates_/$'
+    | '/_app/domains_/$domainId_/bounce'
     | '/_app/domains_/addresses/$addressId'
     | '/_app/domains_/addresses/new'
     | '/_app/segments_/$segmentId_/import'
@@ -1754,6 +1779,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMessagesMessageIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/messages_/bounces': {
+      id: '/_app/messages_/bounces'
+      path: '/messages/bounces'
+      fullPath: '/messages/bounces'
+      preLoaderRoute: typeof AppMessagesBouncesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/messages_/failures': {
       id: '/_app/messages_/failures'
       path: '/messages/failures'
@@ -2018,6 +2050,13 @@ declare module '@tanstack/react-router' {
       path: '/campaigns/templates/$'
       fullPath: '/campaigns/templates/$'
       preLoaderRoute: typeof AppCampaignsTemplatesSplatRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/domains_/$domainId_/bounce': {
+      id: '/_app/domains_/$domainId_/bounce'
+      path: '/domains/$domainId/bounce'
+      fullPath: '/domains/$domainId/bounce'
+      preLoaderRoute: typeof AppDomainsDomainIdBounceRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/domains_/addresses/$addressId': {
@@ -2303,6 +2342,7 @@ interface AppRouteChildren {
   AppMailCustomersRoute: typeof AppMailCustomersRoute
   AppMailNewRoute: typeof AppMailNewRoute
   AppMessagesMessageIdRoute: typeof AppMessagesMessageIdRoute
+  AppMessagesBouncesRoute: typeof AppMessagesBouncesRoute
   AppMessagesFailuresRoute: typeof AppMessagesFailuresRoute
   AppMessagesSuppressionsRoute: typeof AppMessagesSuppressionsRoute
   AppSegmentsSegmentIdRoute: typeof AppSegmentsSegmentIdRoute
@@ -2323,6 +2363,7 @@ interface AppRouteChildren {
   AppCampaignsAutomationsAutomationIdRoute: typeof AppCampaignsAutomationsAutomationIdRoute
   AppCampaignsAutomationsNewRoute: typeof AppCampaignsAutomationsNewRoute
   AppCampaignsTemplatesSplatRoute: typeof AppCampaignsTemplatesSplatRoute
+  AppDomainsDomainIdBounceRoute: typeof AppDomainsDomainIdBounceRoute
   AppDomainsAddressesAddressIdRoute: typeof AppDomainsAddressesAddressIdRoute
   AppDomainsAddressesNewRoute: typeof AppDomainsAddressesNewRoute
   AppSegmentsSegmentIdImportRoute: typeof AppSegmentsSegmentIdImportRoute
@@ -2363,6 +2404,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMailCustomersRoute: AppMailCustomersRoute,
   AppMailNewRoute: AppMailNewRoute,
   AppMessagesMessageIdRoute: AppMessagesMessageIdRoute,
+  AppMessagesBouncesRoute: AppMessagesBouncesRoute,
   AppMessagesFailuresRoute: AppMessagesFailuresRoute,
   AppMessagesSuppressionsRoute: AppMessagesSuppressionsRoute,
   AppSegmentsSegmentIdRoute: AppSegmentsSegmentIdRoute,
@@ -2384,6 +2426,7 @@ const AppRouteChildren: AppRouteChildren = {
     AppCampaignsAutomationsAutomationIdRoute,
   AppCampaignsAutomationsNewRoute: AppCampaignsAutomationsNewRoute,
   AppCampaignsTemplatesSplatRoute: AppCampaignsTemplatesSplatRoute,
+  AppDomainsDomainIdBounceRoute: AppDomainsDomainIdBounceRoute,
   AppDomainsAddressesAddressIdRoute: AppDomainsAddressesAddressIdRoute,
   AppDomainsAddressesNewRoute: AppDomainsAddressesNewRoute,
   AppSegmentsSegmentIdImportRoute: AppSegmentsSegmentIdImportRoute,

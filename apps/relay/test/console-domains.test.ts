@@ -6,6 +6,7 @@ import { addApp } from "../src/services/apps";
 import {
   addAddress,
   addDomain,
+  checkBounceName,
   checkDomain,
   domainRecords,
   listAddresses,
@@ -527,7 +528,7 @@ describe("the bounce domain", { timeout: 60_000 }, () => {
     memorySesIdentity.preset(REGION, name, identity);
     const { id } = await addDomain(env, actor, { domain: name });
     const spf = async () => (await domainRecords(env, actor, id)).filter((r) => r.purpose === "spf");
-    return { spf, open: () => openDomain(env, actor, id), set: (label: string) => setBounceDomain(env, actor, id, label), check: () => checkDomain(env, actor, id), mailFrom: async () => (await memorySesIdentity.get(REGION, name))?.mailFrom };
+    return { look: (label: string) => checkBounceName(env, actor, id, label), spf, open: () => openDomain(env, actor, id), set: (label: string) => setBounceDomain(env, actor, id, label), check: () => checkDomain(env, actor, id), mailFrom: async () => (await memorySesIdentity.get(REGION, name))?.mailFrom };
   }
 
   it("is set as soon as a domain is added, and never holds sending back", async () => {
@@ -566,6 +567,16 @@ describe("the bounce domain", { timeout: 60_000 }, () => {
     const d = await domainWith("bounce-full.test", live);
     expect(await d.check()).toMatchObject({ status: "verified", bounces: "missing" });
     expect(await d.mailFrom()).toBeNull();
+  });
+
+  it("checks the records of a new name without touching the one in use", async () => {
+    const mailFrom = { domain: "send.bounce-next.test", status: "SUCCESS" as const, rejectsWithoutMx: false };
+    const d = await domainWith("bounce-next.test", { ...live, mailFrom });
+    expect(await d.look("Bounces")).toMatchObject({ bounceDomain: "bounces.bounce-next.test", records: [{ status: "missing" }, { status: "missing" }] });
+    publish("bounces.bounce-next.test");
+    expect((await d.look("bounces")).records.map((r) => r.status)).toEqual(["found", "found"]);
+    expect(await d.mailFrom()).toEqual(mailFrom);
+    await expect(d.look("no spaces")).rejects.toThrow("invalid bounce name");
   });
 
   it("starts over after the provider gave up, once its records exist", async () => {

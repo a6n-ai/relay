@@ -1,5 +1,17 @@
 // Puts a store back to when segments were lists. A test may have dropped some of the tables already.
+export function undoCampaigns(sql: SqlStorage): void {
+  if (sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'wa_campaign'").toArray().length === 0) return;
+  sql.exec(`DROP TABLE wa_campaign;
+DROP INDEX wa_message_campaign_person;
+DROP INDEX wa_message_campaign_status;
+DROP INDEX wa_message_template_sent;
+ALTER TABLE wa_message DROP COLUMN campaign_id;
+ALTER TABLE wa_message DROP COLUMN campaign_person;
+ALTER TABLE wa_conversation DROP COLUMN quiet;`);
+}
+
 export function undoSegments(sql: SqlStorage): void {
+  undoCampaigns(sql);
   const has = (table: string) => sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", table).toArray().length > 0;
   for (const index of ["segment_app_created", "segment_import_ref", "segment_member_segment_contact", "segment_member_segment_created", "segment_member_contact", "automation_segment"]) {
     sql.exec(`DROP INDEX IF EXISTS ${index}`);

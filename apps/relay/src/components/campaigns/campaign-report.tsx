@@ -105,7 +105,7 @@ export function CampaignReport({
   const segmentNames = campaign.segmentIds.map((segmentId) => options?.segments.find((l) => l.id === segmentId)?.name).filter(Boolean);
   const sentTo =
     campaign.audienceKind === "hook"
-      ? `App audience${campaign.audienceQuery ? `: ${campaign.audienceQuery}` : ""}`
+      ? `Customer source${campaign.audienceQuery ? `: ${campaign.audienceQuery}` : ""}`
       : segmentNames.length > 0
         ? segmentNames.join(", ")
         : `${campaign.segmentIds.length} ${campaign.segmentIds.length === 1 ? "segment" : "segments"}`;

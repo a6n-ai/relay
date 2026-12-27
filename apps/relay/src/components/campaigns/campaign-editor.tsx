@@ -24,7 +24,7 @@ export type CampaignOptions = { senders: string[]; segments: SegmentView[]; topi
 export type OpenCampaign = NonNullable<Awaited<ReturnType<typeof openCampaignEditorFn>>>;
 
 function audienceText(campaign: CampaignView, segments: SegmentView[]): string {
-  if (campaign.audienceKind === "hook") return "App audience";
+  if (campaign.audienceKind === "hook") return "Customer source";
   const names = segments.filter((l) => campaign.segmentIds.includes(l.id)).map((l) => l.name);
   return names.join(", ") || "No segment chosen";
 }

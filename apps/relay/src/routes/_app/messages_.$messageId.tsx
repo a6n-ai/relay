@@ -2,6 +2,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageDenied } from "../../components/page/page-denied";
 import { EventTimeline, type TimelineItem } from "../../components/messages/event-timeline";
+import { parseBounce } from "../../shared/bounces";
 import { formatWhen } from "../../components/lib/format-date";
 import { LetterView } from "../../components/letter-view";
 import { PageHeader } from "../../components/shell/page-header";
@@ -17,6 +18,11 @@ import { Description, DescriptionList } from "@foundry/ui/admin/description";
 import type { Crumb } from "../../components/shell/page-header";
 
 const crumbs: Crumb[] = [{ label: "Messages", to: "/messages" }, { label: "Message" }];
+
+const bounceText = (detail: string | null) => {
+  const { reason, diagnostic } = parseBounce(detail);
+  return diagnostic ? `${reason}. The receiving server said: ${diagnostic}` : reason;
+};
 
 export const Route = createFileRoute("/_app/messages_/$messageId")({
   validateSearch: (search: Record<string, unknown>): { images?: boolean } => ({
@@ -48,7 +54,7 @@ function MessagePage() {
       ? [{ label: "Received", at: m.createdAt }]
       : [{ label: "Queued", at: m.createdAt }, ...(m.sentAt === null ? [] : [{ label: "Sent", at: m.sentAt }])]),
     // The sentAt row above already says "Sent".
-    ...m.events.filter((e) => e.type !== "Send" || m.sentAt === null).map((e) => ({ label: e.type, at: e.occurredAt, detail: e.detail })),
+    ...m.events.filter((e) => e.type !== "Send" || m.sentAt === null).map((e) => ({ label: e.type, at: e.occurredAt, detail: e.type === "Bounce" ? bounceText(e.detail) : e.detail })),
     ...(m.status === "failed" ? [{ label: "Failed", at: m.updatedAt, detail: m.error }] : []),
   ];
 

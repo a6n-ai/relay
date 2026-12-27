@@ -31,6 +31,7 @@ describe("moving old lists to contacts", () => {
   it("keeps every member and makes one contact per person", async () => {
     const out = await inStore("contacts-move", (sql, storage) => {
       undoContacts(sql);
+      sql.exec("DROP INDEX IF EXISTS message_event_bounce");
       for (const [id, app] of [["ctl_a", "app_1"], ["ctl_b", "app_1"], ["ctl_c", "app_2"]])
         sql.exec("INSERT INTO contact_list (id, app_id, name, consent_source, created_at, updated_at) VALUES (?, ?, ?, 'express_optin', 1, 1)", id, app, id);
       const add = (id: string, list: string, app: string, email: string, first: string | null, last: string | null, source: string, consent: number, at: number) =>

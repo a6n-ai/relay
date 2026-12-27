@@ -129,6 +129,8 @@ import { createAutomationRow, deleteAutomationRow, earliestDue, enrolAutomations
 import { RelayError, codeOf, fail } from "../shared/errors";
 import { type DeliveryView, type CampaignStats, type AudiencePreview, type CampaignView, type SegmentView, type ContactDetailView, type MemberView, type TemplateView, type AutomationView, type BlockSummary, type BlockImportRow } from "../shared/views";
 import { MESSAGE_BOUNCED, MESSAGE_COMPLAINED, WHATSAPP_RECEIVED, WHATSAPP_STATUS, type Stream, type SuppressionReason } from "../shared/mail";
+import { bouncesByDomain, listBounceRows } from "./bounces";
+import type { BounceView, DomainBounces } from "../shared/bounces";
 import { DAY_MS, WEBHOOK_ATTEMPTS_DEFAULT, webhookRetryDelaySeconds } from "../shared/limits";
 
 // failed: indexes into the input whose transaction threw. They rolled back alone and must be retried.
@@ -744,6 +746,15 @@ export class ClientDO extends DurableObject<Env> {
   ): Promise<{ rows: MessageSummary[]; nextCursor: string | null }> {
     await this.ready(workspaceId);
     return listMessageRows(this.db, q, access);
+  }
+
+  async listBounces(
+    workspaceId: string,
+    q: { domain?: string; cursor?: string },
+    access: MessageAccess,
+  ): Promise<{ rows: BounceView[]; nextCursor: string | null; domains: DomainBounces[] }> {
+    await this.ready(workspaceId);
+    return { ...listBounceRows(this.db, q, access), domains: bouncesByDomain(this.db, access) };
   }
 
   async getMessageDetail(workspaceId: string, id: string, access: MessageAccess): Promise<MessageDetail | null> {
@@ -2021,7 +2032,7 @@ export class ClientDO extends DurableObject<Env> {
       .where(eq(schema.message.id, job.messageId))
       .get();
     if (!row || (row.sesMessageId && row.sesMessageId !== job.sesMessageId)) return null;
-    const detail = job.bounceType || job.link ? JSON.stringify({ bounceType: job.bounceType, link: job.link }) : null;
+    const detail = job.bounceType || job.link ? JSON.stringify({ bounceType: job.bounceType, bounceSubType: job.bounceSubType, diagnostic: job.diagnostic, link: job.link }) : null;
     const inserted = this.db
       .insert(schema.messageEvent)
       .values({

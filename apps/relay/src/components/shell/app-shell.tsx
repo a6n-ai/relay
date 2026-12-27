@@ -155,10 +155,11 @@ export function AppShell({ shell, find, children }: { shell: Shell; find?: React
   const groups = visibleNav(grants, shell.platformAdmin, shell.active !== null, pageOf);
   const active = activeNav(pathname, search as Record<string, unknown>);
   const openDomain = useMatch({ from: "/_app/domains_/$domainId", shouldThrow: false, select: (m) => (m.loaderData && "domain" in m.loaderData ? m.loaderData.domain : undefined) });
+  const settingUp = useMatch({ from: "/_app/domains_/$domainId_/bounce", shouldThrow: false, select: (m) => (m.loaderData && "domain" in m.loaderData ? m.loaderData.domain : undefined) });
   const addingTo = useMatch({ from: "/_app/domains_/addresses/new", shouldThrow: false, select: (m) => m.loaderData?.domains.find((d) => d.id === m.search.domainId) });
   const addressOf = useMatch({ from: "/_app/domains_/addresses/$addressId", shouldThrow: false, select: (m) => m.loaderData?.domain });
   // While an address loads, the domain page it was opened from is still the match, so the sidebar does not jump.
-  const domain = openDomain || addingTo || addressOf;
+  const domain = openDomain || settingUp || addingTo || addressOf;
   const section = shell.active ? sectionTabs(grants, pathname, search as Record<string, unknown>, pageOf, shell.platformAdmin, domain?.id) : null;
   const appName = shell.apps.find((a) => a.id === section?.tabs[0].params?.appId)?.name;
   return (
@@ -187,7 +188,7 @@ export function AppShell({ shell, find, children }: { shell: Shell; find?: React
           className={
             pageOf(pathname)?.wide
               ? "grid grid-cols-1 [&>*]:min-w-0"
-              : "grid grid-cols-[minmax(0,1fr)_minmax(0,72rem)_minmax(0,1fr)] [&>:not(header)]:col-start-2 [&>:not(header)]:min-w-0 [&>header]:col-span-full"
+              : "grid grid-cols-[minmax(0,1fr)_minmax(0,72rem)_minmax(0,1fr)] [&>:not(header)]:col-start-2 [&>:not(header)]:min-w-0 [&>header]:col-span-full [&>[inert]>:not(header)]:col-start-2 [&>[inert]>:not(header)]:min-w-0 [&>[inert]>header]:col-span-full"
           }
         >
           {children}

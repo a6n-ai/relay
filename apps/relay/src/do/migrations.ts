@@ -567,6 +567,7 @@ CREATE TABLE app_page (
 ALTER TABLE campaign ADD COLUMN topic_id TEXT;
 ALTER TABLE automation ADD COLUMN topic_id TEXT;
 ALTER TABLE message ADD COLUMN topic_id TEXT;`,
+  `CREATE INDEX message_event_bounce ON message_event (occurred_at, id) WHERE type = 'Bounce';`,
 // One person per workspace. List members point at a contact in place of holding an address and a name, and customer labels move onto it.
 // Members keep their ids, sources and dates. A person named differently in two lists keeps the newest name.
 `CREATE TABLE contact (

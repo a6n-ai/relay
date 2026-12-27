@@ -72,6 +72,7 @@ const NAV: RawGroup[] = [
           { id: "inbox", icon: Inbox, label: "Inbox", to: "/mail", need: { mailbox: ["read"] } },
           { id: "sent", icon: Send, label: "Sent", to: "/mail", search: { tab: "sent" }, need: { mailbox: ["read"] } },
           { id: "failures", icon: TriangleAlert, to: "/messages/failures", need: { mailbox: ["read"] }, divider: true },
+          { id: "bounces", icon: MailX, to: "/messages/bounces", need: { log: ["read"] } },
           { id: "suppressions", icon: Ban, to: "/messages/suppressions", need: { sending: ["read"] } },
           { id: "campaigns", icon: Megaphone, label: "Campaigns", to: "/mail", search: { tab: "campaigns" }, need: { campaign: ["read"] }, divider: true },
         ],
@@ -228,7 +229,7 @@ export function sectionTabs(
         { id: "webhooks", label: "Webhooks", icon: Webhook, to: "/apps/$appId/webhooks", params },
         { ...setting("general", "Settings", Settings), divider: true },
         setting("senders", "Senders", AtSign),
-        setting("audience", "App audience", Users),
+        setting("audience", "Customer source", Users),
         ...(permitted(grants, { campaign: ["read"] }) ? [setting("pages", "Unsubscribe page", MailX)] : []),
         setting("advanced", "Advanced", SlidersHorizontal),
       ],
@@ -238,7 +239,7 @@ export function sectionTabs(
   // Adding an address from a domain, or opening one, is still that domain's Addresses page.
   const addingTo = typeof search.domainId === "string" ? search.domainId : undefined;
   const inAddresses = path === "/domains/addresses/new" ? addingTo : /^\/domains\/addresses\/[^/]+$/.test(path) ? addressDomainId : undefined;
-  const domainId = inAddresses ?? /^\/domains\/([^/]+)$/.exec(path)?.[1];
+  const domainId = inAddresses ?? /^\/domains\/([^/]+)(?:\/bounce)?$/.exec(path)?.[1];
   if (domainId && domainId !== "new") {
     const page = (tab: string, label: string, icon: LucideIcon): SectionTab => ({ id: tab, label, icon, to: "/domains/$domainId", params: { domainId }, search: { tab } });
     return {

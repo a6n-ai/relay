@@ -46,6 +46,9 @@ async function statusInDns(env: Env, record: DnsRecord): Promise<RecordStatus> {
 const checkAll = (env: Env, records: DnsRecord[]) =>
   Promise.all(records.map(async (record): Promise<DomainRecord> => ({ ...record, status: await statusInDns(env, record) })));
 
+/** The records a bounce domain needs, before anything uses it. */
+export const bounceRecords = (env: Env, bounceDomain: string, region: string) => checkAll(env, spfOf(bounceDomain, region));
+
 /** The bounce records to add: under the first name that is free or already holds ours. */
 async function proposedSpf(env: Env, row: Row): Promise<DomainRecord[]> {
   let records: DomainRecord[] = [];

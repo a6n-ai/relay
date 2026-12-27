@@ -340,6 +340,7 @@ describe("thread grouping and backfill", () => {
       sql.exec("DROP TABLE IF EXISTS thread_read");
       sql.exec("DROP TABLE IF EXISTS message_mailbox");
       sql.exec("DROP INDEX IF EXISTS message_thread");
+      sql.exec("DROP INDEX message_event_bounce");
       sql.exec("DROP INDEX IF EXISTS message_app_rfc");
       sql.exec("ALTER TABLE message DROP COLUMN thread_id");
       sql.exec("ALTER TABLE message DROP COLUMN written_by");
@@ -387,6 +388,7 @@ describe("thread grouping and backfill", () => {
       sql.exec("DROP TABLE IF EXISTS thread_read");
       sql.exec("DROP TABLE IF EXISTS message_mailbox");
       sql.exec("DROP INDEX IF EXISTS message_thread");
+      sql.exec("DROP INDEX message_event_bounce");
       sql.exec("DROP INDEX IF EXISTS message_app_rfc");
       sql.exec("ALTER TABLE message DROP COLUMN thread_id");
       sql.exec("ALTER TABLE message DROP COLUMN written_by");

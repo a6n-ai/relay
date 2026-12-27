@@ -8,6 +8,7 @@ import { deleteDomain, previewDomainDelete } from "../services/domain-delete";
 import {
   addAddress,
   addDomain,
+  checkBounceName,
   checkDomain,
   openDomain,
   listAddresses,
@@ -46,6 +47,10 @@ export const addDomainFn = createServerFn({ method: "POST" })
 export const checkDomainFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id })))
   .handler(({ data }) => run(EDIT, (p) => checkDomain(env, p, data.id)));
+
+export const checkBounceNameFn = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ id, name: z.string().min(1).max(63) })))
+  .handler(({ data }) => run(VIEW, (p) => checkBounceName(env, p, data.id, data.name)));
 
 export const setBounceDomainFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id, name: z.string().min(1).max(63) })))

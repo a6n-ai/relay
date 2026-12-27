@@ -55,7 +55,7 @@ function DetailsForm({ campaign, options, hookReady, appName, onClose }: Props &
           { value: "segments", label: "Segments", description: "Send to the contacts on the segments you pick." },
           {
             value: "hook",
-            label: "App audience",
+            label: "Customer source",
             description: hookReady ? "Ask the app who should receive it." : "Connect an app audience in the app's settings first.",
             disabled: !hookReady,
           },

@@ -80,6 +80,14 @@ export async function listMessages(env: Env, p: Principal, q: MessageQuery) {
   return { rows, nextCursor, restricted: Array.isArray(access.inbound) };
 }
 
+export async function listBounces(env: Env, p: Principal, q: { domain?: string; cursor?: string }) {
+  const access = await messageAccess(env, p);
+  if (!access.out) throw new RelayError("forbidden");
+  if (q.cursor !== undefined && !decodeCursor(q.cursor)) throw new RelayError("invalid cursor");
+  const { rows, nextCursor, domains } = await clientFor(env, p.workspaceId).listBounces(p.workspaceId, { domain: q.domain?.toLowerCase(), cursor: q.cursor }, access);
+  return { rows, nextCursor, domains };
+}
+
 // A letter the reader may not see is a 404, the same as one that does not exist.
 export async function getMessage(
   env: Env,
