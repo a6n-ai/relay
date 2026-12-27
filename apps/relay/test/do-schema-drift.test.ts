@@ -15,6 +15,9 @@ const drizzleTables = Object.values(clientSchema)
   .filter((t) => is(t, SQLiteTable))
   .map((t) => getTableConfig(t as SQLiteTable));
 
+// Kept until their rows are moved by hand and the tables dropped. No code reads them.
+const LEFT_OVER = ["customer_label", "old_list_member"];
+
 const byName = (a: Column, b: Column) => a.name.localeCompare(b.name);
 
 describe("ClientDO schema drift", () => {
@@ -39,7 +42,7 @@ describe("ClientDO schema drift", () => {
       return { names, columns };
     });
 
-    expect(drizzleTables.map((t) => t.name).sort()).toEqual(actual.names);
+    expect(drizzleTables.map((t) => t.name).sort()).toEqual(actual.names.filter((n) => !LEFT_OVER.includes(n)));
     for (const table of drizzleTables) {
       const declared = table.columns.map((c) => ({ name: c.name, notNull: c.notNull })).sort(byName);
       expect(declared, table.name).toEqual(actual.columns[table.name]);

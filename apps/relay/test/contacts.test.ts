@@ -24,11 +24,11 @@ const contacts = (sql: SqlStorage) =>
     )
     .toArray();
 
-describe("moving old lists to contacts", () => {
+describe("old list members", () => {
   // The version just before contacts. Written out, so a migration added later cannot shift it.
   const BEFORE = 19;
 
-  it("keeps every member and makes one contact per person", async () => {
+  it("stay in their own table until they are moved by hand", async () => {
     const out = await inStore("contacts-move", (sql, storage) => {
       undoContacts(sql);
       sql.exec("DROP INDEX IF EXISTS message_event_bounce");
@@ -45,37 +45,25 @@ describe("moving old lists to contacts", () => {
       add("clm_4", "ctl_a", "app_1", "bo@x.test", null, null, "import", 44, 400);
       sql.exec("INSERT INTO customer_label (email, section, tags, updated_at) VALUES ('ana@x.test', 'VIP', '[\"lunch\"]', 5), ('cy@x.test', NULL, '[\"new\"]', 6)");
       sql.exec("INSERT INTO marketing_optout (email, domain, created_at) VALUES ('bo@x.test', 'shop.test', 1)");
-      const wasSent = sql.exec<{ email: string }>("SELECT DISTINCT email FROM contact_list_member WHERE app_id = 'app_1' ORDER BY email").toArray();
       storage.kv.put("schema_version", BEFORE);
-      const version = migrate(storage);
       return {
-        version,
-        wasSent,
+        version: migrate(storage),
         contacts: contacts(sql),
-        members: sql
-          .exec("SELECT m.id, m.segment_id AS list, m.app_id AS app, c.email, m.source, m.consent_at AS consent, m.whatsapp_consent_at AS wa, m.created_at AS at FROM segment_member m JOIN contact c ON c.id = m.contact_id ORDER BY m.id")
-          .toArray(),
-        now: recipients(sql, "app_1", ["ctl_a", "ctl_b"]),
-        bo: listMemberRows(sql, "ctl_a", open)!.rows.find((r) => r.email === "bo@x.test")!.optedOut,
-        left: sql.exec("SELECT name FROM sqlite_master WHERE name IN ('customer_label', 'contact_list_member_next')").toArray(),
+        kept: sql.exec("SELECT id, email, consent_at AS consent FROM old_list_member ORDER BY id").toArray(),
+        labels: sql.exec("SELECT email FROM customer_label ORDER BY email").toArray(),
       };
     });
-    expect(out.version).toBe(CLIENT_MIGRATIONS.length);
-    expect(out.contacts.map(({ id: _id, ...c }) => c)).toEqual([
-      { email: "ana@x.test", first: "Ana", last: "New", section: "VIP", tags: '["lunch"]' },
-      { email: "bo@x.test", first: null, last: null, section: null, tags: "[]" },
-      { email: "cy@x.test", first: null, last: null, section: null, tags: '["new"]' },
-    ]);
-    for (const c of out.contacts) expect(c.id).toMatch(/^con_[0-9A-Za-z_-]{12}$/);
-    expect(out.members).toEqual([
-      { id: "clm_1", list: "ctl_a", app: "app_1", email: "ana@x.test", source: "manual", consent: 11, wa: null, at: 100 },
-      { id: "clm_2", list: "ctl_b", app: "app_1", email: "ana@x.test", source: "import", consent: 22, wa: null, at: 200 },
-      { id: "clm_3", list: "ctl_c", app: "app_2", email: "ana@x.test", source: "import", consent: 33, wa: null, at: 300 },
-      { id: "clm_4", list: "ctl_a", app: "app_1", email: "bo@x.test", source: "import", consent: 44, wa: null, at: 400 },
-    ]);
-    expect(out.now.map((r) => ({ email: r.email }))).toEqual(out.wasSent);
-    expect(out.bo).toEqual(["shop.test"]);
-    expect(out.left).toEqual([]);
+    expect(out).toEqual({
+      version: CLIENT_MIGRATIONS.length,
+      contacts: [],
+      kept: [
+        { id: "clm_1", email: "ana@x.test", consent: 11 },
+        { id: "clm_2", email: "ana@x.test", consent: 22 },
+        { id: "clm_3", email: "ana@x.test", consent: 33 },
+        { id: "clm_4", email: "bo@x.test", consent: 44 },
+      ],
+      labels: [{ email: "ana@x.test" }, { email: "cy@x.test" }],
+    });
   });
 });
 

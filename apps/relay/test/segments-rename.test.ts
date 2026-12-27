@@ -1,9 +1,6 @@
 import { env } from "cloudflare:test";
-import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { runInDurableObject } from "cloudflare:test";
-import permissionMigration from "../drizzle/security/0010_segment_permission.sql?raw";
-import { securityDb } from "../src/db/security/client";
 import { CLIENT_MIGRATIONS, migrate } from "../src/do/migrations";
 import { fromOldNames, withOldNames } from "../src/rpc/old-names";
 import { applyMigrations } from "./migrate";
@@ -40,23 +37,12 @@ describe("lists become segments", () => {
       segments: [{ id: "ctl_a", name: "VIPs", import_ref: "tg:1" }],
       members: [{ id: "clm_1", segment_id: "ctl_a", contact_id: "con_1", consent_at: 5, created_at: 6 }],
       campaigns: [
-        { id: "cmp_a", segment_ids: '["ctl_a"]', audience_kind: "segments" },
+        { id: "cmp_a", segment_ids: '["ctl_a"]', audience_kind: "lists" },
         { id: "cmp_h", segment_ids: "[]", audience_kind: "hook" },
       ],
       automations: [{ id: "atm_1", segment_id: "ctl_a" }],
       old: [],
     });
-  });
-
-  it("carries the permission of saved keys over, and leaves the others alone", async () => {
-    const db = securityDb(env);
-    await db.run(sql`CREATE TABLE permission_check (permissions TEXT)`);
-    await db.run(sql`INSERT INTO permission_check VALUES ('{"list":["read","write"],"log":["read"]}'), ('{"log":["read"]}'), (NULL)`);
-    const statement = permissionMigration.split("--> statement-breakpoint").find((s) => s.includes("`apikey`"))!;
-    await db.run(sql.raw(statement.replace("`apikey`", "permission_check")));
-    const rows = await db.all<{ permissions: string | null }>(sql`SELECT permissions FROM permission_check`);
-    await db.run(sql`DROP TABLE permission_check`);
-    expect(rows.map((r) => r.permissions)).toEqual(['{"segment":["read","write"],"log":["read"]}', '{"log":["read"]}', null]);
   });
 });
 

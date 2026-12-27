@@ -296,7 +296,7 @@ describe("ClientDO migration 7", () => {
       return { version, audienceKind: row.audience_kind, tables: tables(storage.sql) };
     });
     expect(result.version).toBe(CLIENT_MIGRATIONS.length);
-    expect(result.audienceKind).toBe("segments");
+    expect(result.audienceKind).toBe("lists");
     expect(result.tables).toEqual(expect.arrayContaining(["template", "automation"]));
   });
 });

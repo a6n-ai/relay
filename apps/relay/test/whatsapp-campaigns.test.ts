@@ -102,7 +102,9 @@ describe("WhatsApp campaigns", { timeout: 60_000 }, () => {
     const t = await setup();
     const id = await t.create();
     batches.mockRejectedValueOnce(new Error("queue down"));
-    await expect(t.step(id)).rejects.toThrow();
+    // Caught inside the object: an error that crosses out of it also counts as unhandled.
+    const failed = await t.inDo((o) => o.whatsappCampaignStep(t.workspaceId, id, 1, 1000).then(() => null, (err: Error) => err.message));
+    expect(failed).toBe("queue down");
     expect(await t.messages()).toHaveLength(3);
     await t.step(id);
     expect(await t.messages()).toHaveLength(3);
