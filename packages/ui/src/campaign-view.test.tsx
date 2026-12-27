@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CampaignDetail, CampaignView } from "./campaign-view";
 import { RelayProvider } from "./provider";
+import { expectToast } from "./testing-toast";
 
 afterEach(cleanup);
 
@@ -127,14 +128,14 @@ describe("CampaignView", () => {
   it("shows the error text of a rejected action without throwing", async () => {
     const { campaigns } = setup("sending", { pause: vi.fn().mockRejectedValue(new RelayError("campaign not running", 409)) });
     fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("campaign not running");
+    await expectToast("campaign not running");
     expect(campaigns.get).toHaveBeenCalledTimes(1);
   });
 
   it("shows the access wording when an action is refused with a 403", async () => {
     setup("sending", { pause: vi.fn().mockRejectedValue(new RelayError("forbidden", 403)) });
     fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("You don't have access to this");
+    await expectToast("You don't have access to this");
   });
 
   it("shows the access state for a 403", async () => {
@@ -166,7 +167,7 @@ describe("CampaignDetail on data the host holds", () => {
     show("paused", vi.fn().mockRejectedValue(new Error("This campaign can no longer be cancelled.")));
     fireEvent.click(screen.getByText("Cancel campaign"));
     fireEvent.click(screen.getByText("Yes, cancel campaign"));
-    expect((await screen.findByRole("alert")).textContent).toBe("This campaign can no longer be cancelled.");
+    await expectToast("This campaign can no longer be cancelled.");
     expect(screen.getByText("Yes, cancel campaign")).toBeTruthy();
   });
 });

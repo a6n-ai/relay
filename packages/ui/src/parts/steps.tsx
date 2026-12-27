@@ -1,7 +1,7 @@
 import { Spinner } from "@foundry/ui/admin/spinner";
 import { Button } from "@foundry/ui/button";
 import { useState, type ReactNode } from "react";
-import { FormError, failureCopy } from "./error-state";
+import { ErrorToast, failureCopy } from "./error-state";
 
 export type Step = {
   key: string;
@@ -81,7 +81,7 @@ export function Stepper({ steps, step, onStep, onBefore, finish, actions }: Prop
       <div>{current.content}</div>
 
       <div className="grid gap-2">
-        <FormError message={state.error} />
+        <ErrorToast message={state.error} />
         {blocked ? <p className="text-sm text-muted-foreground">{blocked}</p> : null}
         <div className="flex flex-wrap items-center gap-2">
           {at > 0 ? (

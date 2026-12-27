@@ -1,11 +1,17 @@
 "use client";
 
 import { Button } from "@foundry/ui/button";
+import { showError } from "@foundry/ui/toast";
+import { useEffect } from "react";
 import type { SaveState } from "./autosave";
 
 const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 export function SaveStatus({ state, onRetry, onReload }: { state: SaveState; onRetry: () => void; onReload: () => void }) {
+  const problem =
+    state.status === "conflict" ? "This was changed in another tab. Reload to see that version." : state.status === "error" ? "Unable to save. Check your connection and try again." : null;
+  // The toast goes away, so the line with its button stays here until the save works.
+  useEffect(() => showError(problem), [problem]);
   if (state.status === "conflict")
     return (
       <span role="alert" className="flex items-center gap-2 text-xs text-warn">

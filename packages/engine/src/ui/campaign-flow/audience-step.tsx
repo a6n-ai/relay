@@ -6,6 +6,7 @@ import { Loader2Icon } from "lucide-react";
 import type { AudienceBreakdown } from "../../audience";
 import { apiFetch } from "@foundry/ui/api-fetch";
 import { Button } from "@foundry/ui/button";
+import { showError } from "@foundry/ui/toast";
 import { AudienceBuilder, type AudienceValue, type ContactListOption } from "../audience-builder";
 
 const EXCLUDED: { key: keyof AudienceBreakdown["excluded"]; label: string; filter?: string }[] = [
@@ -83,6 +84,7 @@ export const AudienceStep = forwardRef<
         } catch {
           if (mine !== seq.current) return;
           setStatus("error");
+          showError("Could not update the count. This number is out of date.");
           onEligible(-1);
         }
       });

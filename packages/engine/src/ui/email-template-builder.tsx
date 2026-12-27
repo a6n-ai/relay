@@ -111,6 +111,7 @@ export const EmailTemplateBuilder = forwardRef<
               value={subject}
               onChange={(e) => onSubjectChange(e.target.value)}
               aria-invalid={!!subjectError}
+              aria-describedby={subjectError ? "email-subject-error" : undefined}
               placeholder="What's this email about?"
               className={field}
             />
@@ -136,7 +137,7 @@ export const EmailTemplateBuilder = forwardRef<
           </p>
         )}
         {subjectError && (
-          <p className="text-destructive text-xs" role="alert">
+          <p id="email-subject-error" className="text-destructive text-xs" role="alert">
             {subjectError}
           </p>
         )}

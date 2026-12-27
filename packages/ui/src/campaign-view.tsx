@@ -7,7 +7,7 @@ import { useRelay } from "./provider";
 import { useRelayQuery } from "./hooks";
 import { CampaignSummary } from "./parts/campaign-summary";
 import { EmailPreview } from "./parts/email-preview";
-import { ErrorState, FormError, failureCopy } from "./parts/error-state";
+import { ErrorState, ErrorToast, failureCopy } from "./parts/error-state";
 import { MeterBar } from "./parts/meter-bar";
 import { StatTile } from "./parts/stat-tile";
 import { StatusBadge } from "./parts/status-badge";
@@ -159,7 +159,7 @@ export function CampaignDetail({
         </div>
       ) : null}
 
-      <FormError message={act.error} />
+      <ErrorToast message={act.error} />
 
       <CampaignSummary campaign={c} lists={lists} />
 

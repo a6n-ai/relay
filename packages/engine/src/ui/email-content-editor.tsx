@@ -203,7 +203,7 @@ export const EmailContentEditor = forwardRef<EmailContentEditorHandle, Props>(fu
             <p className="flex items-center gap-1.5 font-medium">
               <TriangleAlertIcon className="size-3.5" /> Couldn&apos;t render
             </p>
-            <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap font-mono">{reactError}</pre>
+            <pre id="email-code-error" className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap font-mono">{reactError}</pre>
           </div>
         )}
       </section>
