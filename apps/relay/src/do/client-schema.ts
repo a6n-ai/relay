@@ -286,7 +286,7 @@ export const contactListMember = sqliteTable(
     appId: text("app_id").notNull(),
     contactId: text("contact_id").notNull(),
     source: text("source").notNull(),
-    consentAt: integer("consent_at").notNull(),
+    consentAt: integer("consent_at"),
     whatsappConsentAt: integer("whatsapp_consent_at"),
     createdAt: integer("created_at").notNull(),
   },

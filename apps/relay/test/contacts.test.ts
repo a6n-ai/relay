@@ -1,8 +1,9 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { recipientQuery } from "../src/do/campaigns";
+import { type ContactInput, updateContactRow } from "../src/do/contacts";
 import { setCustomerLabelRow } from "../src/do/customers";
-import { addMemberRow, createListRow, deleteListRow, importMemberRow, listMemberRows, updateMemberRow } from "../src/do/lists";
+import { addMemberRow, createListRow, deleteListRow, importMemberRow, listMemberRows, listRow } from "../src/do/lists";
 import { CLIENT_MIGRATIONS, migrate } from "../src/do/migrations";
 import { applyMigrations } from "./migrate";
 import { undoContacts } from "./undo-contacts";
@@ -100,27 +101,64 @@ describe("contacts behind lists", () => {
       const a = createListRow(sql, "app_1", { name: "A", consentSource: "express_optin" });
       const b = createListRow(sql, "app_1", { name: "B", consentSource: "express_optin" });
       for (const l of [a, b]) addMemberRow(sql, l.id, { email: "eve@x.test", firstName: "Eve" }, open);
-      const id = listMemberRows(sql, a.id, open)!.rows[0].id;
-      const wrongList = updateMemberRow(sql, b.id, id, { firstName: "No", lastName: "" });
-      updateMemberRow(sql, a.id, id, { firstName: "Eva", lastName: "Lee" });
+      const id = listMemberRows(sql, a.id, open)!.rows[0].contactId;
+      updateContactRow(sql, id, { email: "eve@x.test", phone: null, firstName: "Eva", lastName: "Lee", section: null, tags: [] } satisfies ContactInput, 5);
       const inB = listMemberRows(sql, b.id, open)!.rows[0];
       deleteListRow(sql, a.id);
-      return { wrongList, inB, contacts: contacts(sql).length };
+      return { inB, contacts: contacts(sql).length };
     });
-    expect(out.wrongList).toBe(false);
     expect(out.inB).toMatchObject({ firstName: "Eva", lastName: "Lee" });
     expect(out.contacts).toBe(1);
   });
 
-  it("never picks a contact with only a phone for email", async () => {
+  it("never emails someone who joined by phone, even when their address is known", async () => {
     const out = await inStore("contacts-phone", (sql) => {
       const a = createListRow(sql, "app_1", { name: "A", consentSource: "express_optin" });
-      addMemberRow(sql, a.id, { email: "fay@x.test" }, open);
-      sql.exec("INSERT INTO contact (id, phone, created_at, updated_at) VALUES ('con_phone', '+6581234567', 1, 1)");
-      sql.exec("INSERT INTO contact_list_member (id, list_id, app_id, contact_id, source, consent_at, created_at) VALUES ('clm_phone', ?, 'app_1', 'con_phone', 'manual', 1, 1)", a.id);
-      return recipients(sql, "app_1", [a.id]).map((r) => r.email);
+      const b = createListRow(sql, "app_1", { name: "B", consentSource: "express_optin" });
+      addMemberRow(sql, a.id, { email: "fay@x.test", phone: "+6581234567" }, open);
+      addMemberRow(sql, b.id, { phone: "+6581234567", whatsappConsentAt: 50 }, open);
+      addMemberRow(sql, b.id, { phone: "+6590000000", whatsappConsentAt: 60 }, open);
+      const before = recipients(sql, "app_1", [b.id]);
+      const count = listRow(sql, b.id)!;
+      const again = addMemberRow(sql, b.id, { email: "fay@x.test", consentAt: 70 }, open);
+      return { a: recipients(sql, "app_1", [a.id]).length, before, count, again, after: recipients(sql, "app_1", [b.id]).map((r) => r.email), rows: listMemberRows(sql, b.id, open)!.rows };
     });
-    expect(out).toEqual(["fay@x.test"]);
+    expect(out.a).toBe(1);
+    expect(out.before).toEqual([]);
+    expect(out.count).toMatchObject({ members: 2, emailMembers: 0, whatsappMembers: 2 });
+    expect(out.again).toBe("existing");
+    expect(out.after).toEqual(["fay@x.test"]);
+    expect(out.rows.find((r) => r.email)).toMatchObject({ consentAt: 70, whatsappConsentAt: 50, state: "subscribed" });
+    expect(out.rows.find((r) => !r.email)).toMatchObject({ phone: "+6590000000", consentAt: null, state: null });
+  });
+
+  it("joins an email and a phone given together, and saves nothing when they belong to different people", async () => {
+    const out = await inStore("contacts-join", (sql) => {
+      const a = createListRow(sql, "app_1", { name: "A", consentSource: "express_optin" });
+      const put = (input: Parameters<typeof importMemberRow>[3]) => importMemberRow(sql, a.id, "app_1", input, open);
+      const outcomes = [
+        put({ email: "gus@x.test" }),
+        put({ email: "gus@x.test", phone: "+6581111111", whatsappConsentAt: 9 }),
+        put({ email: "hal@x.test" }),
+        // Hal's address with Gus's number, a new number for Gus, and Gus's number with a new address.
+        put({ email: "hal@x.test", phone: "+6581111111" }),
+        put({ email: "gus@x.test", phone: "+6582222222", whatsappConsentAt: 9 }),
+        put({ email: "ivy@x.test", phone: "+6581111111" }),
+      ];
+      return { outcomes, people: sql.exec("SELECT email, phone FROM contact ORDER BY email").toArray(), wa: listRow(sql, a.id)!.whatsappMembers };
+    });
+    expect(out.outcomes).toEqual(["added", "existing", "added", "conflicts", "conflicts", "conflicts"]);
+    expect(out.people).toEqual([{ email: "gus@x.test", phone: "+6581111111" }, { email: "hal@x.test", phone: null }]);
+    expect(out.wa).toBe(1);
+  });
+
+  it("keeps a blocked address out unless there is a phone to reach them on", async () => {
+    const out = await inStore("contacts-blocked", (sql) => {
+      const a = createListRow(sql, "app_1", { name: "A", consentSource: "express_optin" });
+      const blocked = () => true;
+      return [importMemberRow(sql, a.id, "app_1", { email: "jo@x.test" }, blocked), importMemberRow(sql, a.id, "app_1", { email: "jo@x.test", phone: "+6581234567", whatsappConsentAt: 1 }, blocked)];
+    });
+    expect(out).toEqual(["suppressed", "added"]);
   });
 
   it("labels an address as a contact, and clearing the labels keeps the person", async () => {

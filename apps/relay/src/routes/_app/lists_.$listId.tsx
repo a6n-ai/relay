@@ -30,18 +30,19 @@ import {
   addMemberFn,
   deleteListFn,
   fetchListMembers,
-  updateContactFn,
   fetchLists,
   fetchListApp,
   removeMemberFn,
   updateListFn,
 } from "../../console/lists.fns";
 import { FormError, FormBody, FormActions } from "../../components/form/form-parts";
-import { type ConsentSource, type MemberView } from "../../shared/views";
+import { type ConsentSource } from "../../shared/views";
 import { str } from "../../components/lib/route-search";
 import { appName } from "../../shared/scope";
 import { useSubmit } from "../../components/lib/use-submit";
-import { emailSchema } from "../../shared/schemas";
+import { emailSchema, typedPhoneSchema } from "../../shared/schemas";
+import { AgreedField } from "../../components/contacts/agreed-field";
+import { contactName, PHONE_ERROR, PHONE_HINT } from "../../components/contacts/contact-form";
 import type { Crumb } from "../../components/shell/page-header";
 
 type ListSearch = { appId?: string; cursor?: string; q?: string };
@@ -80,9 +81,8 @@ function ListDetailPage() {
   const isMobile = useIsMobile();
   const [query, setQuery] = useUrlFilter("q");
   const [editing, setEditing] = useState(false);
-  const [editingContact, setEditingContact] = useState<MemberView | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [removing, setRemoving] = useState<{ id: string; email: string } | null>(null);
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const [adding, setAdding] = useState(false);
   const listsCrumb: Crumb = { label: "Lists", to: "/lists", search: { appId: search.appId } };
   if (!page) {
@@ -101,7 +101,7 @@ function ListDetailPage() {
   }
   const q = query.trim().toLowerCase();
   const shown = q
-    ? members.rows.filter((m) => `${m.email} ${m.firstName ?? ""} ${m.lastName ?? ""}`.toLowerCase().includes(q))
+    ? members.rows.filter((m) => `${m.email ?? ""} ${m.phone ?? ""} ${m.firstName ?? ""} ${m.lastName ?? ""}`.toLowerCase().includes(q))
     : members.rows;
   const empty = (
     <EmptyState
@@ -130,7 +130,7 @@ function ListDetailPage() {
     <>
       <PageHeader crumbs={[listsCrumb, { label: list.name }]} />
       <DescriptionList columns={2} className="px-4 pb-2">
-        <Description title="Contacts" content={list.members} />
+        <Description title="Contacts" content={`${list.members} · ${list.emailMembers} agreed to email · ${list.whatsappMembers} to WhatsApp`} />
         <Description title="Consent" content={CONSENT_LABEL[list.consentSource]} />
         <Description title="App" content={appLabel} />
         <Description title="Note" content={list.consentNote} />
@@ -175,9 +175,6 @@ function ListDetailPage() {
       <CreateDialog title="Edit list" open={editing} onOpenChange={setEditing}>
         {(done) => <EditListForm list={list} appName={appLabel} done={done} />}
       </CreateDialog>
-      <CreateDialog title="Edit contact" open={editingContact !== null} onOpenChange={(o) => !o && setEditingContact(null)}>
-        {(done) => (editingContact ? <EditContactForm key={editingContact.id} listId={listId} member={editingContact} done={done} /> : null)}
-      </CreateDialog>
       <ConfirmDialog
         title={`Delete ${list.name}?`}
         description={`${list.members} ${list.members === 1 ? "contact" : "contacts"} will be removed from it. Campaigns that use this list will no longer send to it.`}
@@ -187,7 +184,7 @@ function ListDetailPage() {
         onConfirm={deleteList}
       />
       <ConfirmDialog
-        title={removing ? `Remove ${removing.email}?` : "Remove this contact?"}
+        title={removing ? `Remove ${removing.name}?` : "Remove this contact?"}
         description="They leave this list. Mail to them is not affected."
         confirmLabel="Remove contact"
         open={removing !== null}
@@ -201,38 +198,41 @@ function ListDetailPage() {
       <ResourceTable
         columns={[
           {
-            header: "Email",
+            header: "Contact",
             cell: (m) => (
-              <span className="flex w-36 sm:w-auto">
-                <MiddleTruncate value={m.email} tail={8} />
+              <span className="flex w-36 sm:w-auto sm:max-w-64">
+                {m.email ? <MiddleTruncate value={m.email} tail={8} /> : m.phone}
               </span>
             ),
           },
           { header: "Name", secondary: true, cell: (m) => [m.firstName, m.lastName].filter(Boolean).join(" ") || "—" },
-          { header: "Source", secondary: true, cell: (m) => (m.source === "import" ? "Import" : "Manual") },
+          { header: "WhatsApp", secondary: true, cell: (m) => (m.whatsappConsentAt ? "Agreed" : "—") },
           { header: "Added", secondary: true, cell: (m) => <CellWhen when={formatDate(m.createdAt)} text={formatWhen(m.createdAt)} /> },
           {
-            header: "Status",
-            cell: (m) => (
-              <div className="flex flex-wrap gap-1">
-                <StatusBadge status={m.state} />
-                {m.optedOut.map((domain) => (
-                  <Badge key={domain} variant="outline">
-                    Opted out: {domain}
-                  </Badge>
-                ))}
-              </div>
-            ),
+            header: "Email status",
+            cell: (m) =>
+              m.state && (m.consentAt || m.state === "suppressed") ? (
+                <div className="flex flex-wrap gap-1">
+                  <StatusBadge status={m.state} />
+                  {m.optedOut.map((domain) => (
+                    <Badge key={domain} variant="outline">
+                      Opted out: {domain}
+                    </Badge>
+                  ))}
+                </div>
+              ) : (
+                "—"
+              ),
           },
         ]}
         rows={shown}
         rowKey={(m) => m.id}
-        rowLabel={(m) => m.email}
+        rowLabel={contactName}
+        rowHref={(m) => ({ to: "/audience/$contactId", params: { contactId: m.contactId } })}
         menu={
           canWrite
             ? (m) => [
-                { label: "Edit contact", onSelect: () => setEditingContact(m) },
-                { label: "Remove contact", destructive: true, onSelect: () => setRemoving({ id: m.id, email: m.email }) },
+                { label: "Remove contact", destructive: true, onSelect: () => setRemoving({ id: m.id, name: contactName(m) }) },
               ]
             : undefined
         }
@@ -289,48 +289,31 @@ function EditListForm({
   );
 }
 
-function EditContactForm({ listId, member, done }: { listId: string; member: MemberView; done: () => void }) {
-  const [firstName, setFirstName] = useState(member.firstName ?? "");
-  const [lastName, setLastName] = useState(member.lastName ?? "");
-  const { pending, error, run } = useSubmit();
-  const dirty = firstName.trim() !== (member.firstName ?? "") || lastName.trim() !== (member.lastName ?? "");
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    await run(async () => {
-      await updateContactFn({ data: { listId, contactId: member.id, firstName, lastName } });
-    }, "Could not update this contact.", { success: "Contact updated", after: done });
-  }
-  return (
-    <FormBody onSubmit={submit}>
-      <FixedField label="Email" value={member.email} hint="Remove this contact and add the new address instead." />
-      <div className="grid grid-cols-2 gap-3">
-        <TextField id="contact-edit-first" label="First name" autoFocus value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-        <TextField id="contact-edit-last" label="Last name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
-      </div>
-      <FormError message={error} />
-      <FormActions cancel submitLabel="Save contact" pending={pending} pendingLabel="Saving…" disabled={!dirty} disabledReason="Change a name to save." />
-    </FormBody>
-  );
-}
-
 function AddContactForm({ listId, consent, done }: { listId: string; consent: ConsentSource; done: () => void }) {
   const [email, setEmail] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [named, setNamed] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const hasPhone = phone.trim() !== "";
+  const blocker = !email.trim() && !hasPhone ? "Enter an email or a phone number first." : !email.trim() && !whatsapp ? "Tick that they agreed to WhatsApp messages." : null;
   const { pending, error, run } = useSubmit();
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!emailSchema.safeParse(email).success) {
-      setEmailError("Enter a valid email address.");
-      return;
-    }
+    const badEmail = email.trim() !== "" && !emailSchema.safeParse(email).success;
+    const badPhone = hasPhone && !typedPhoneSchema.safeParse(phone).success;
+    setEmailError(badEmail ? "Enter a valid email address." : null);
+    setPhoneError(badPhone ? PHONE_ERROR : null);
+    if (badEmail || badPhone) return;
     await run(async () => {
       await addMemberFn({
         data: {
           listId,
-          member: { email, firstName: firstName.trim() || undefined, lastName: lastName.trim() || undefined },
+          member: { email: email.trim() || undefined, phone: phone.trim() || undefined, firstName: firstName.trim() || undefined, lastName: lastName.trim() || undefined },
+          whatsappAgreed: hasPhone && whatsapp,
         },
       });
     }, "Could not add this contact.", { success: "Contact added", after: done });
@@ -343,12 +326,22 @@ function AddContactForm({ listId, consent, done }: { listId: string; consent: Co
         hint={consentHint(consent)}
         type="email"
         autoFocus
-        required
         value={email}
         error={emailError}
         onClearError={() => setEmailError(null)}
         onChange={(e) => setEmail(e.target.value)}
       />
+      <TextField
+        id="contact-phone"
+        label="Phone"
+        hint={PHONE_HINT}
+        type="tel"
+        value={phone}
+        error={phoneError}
+        onClearError={() => setPhoneError(null)}
+        onChange={(e) => setPhone(e.target.value)}
+      />
+      {hasPhone ? <AgreedField checked={whatsapp} onChange={setWhatsapp} label="They agreed to WhatsApp messages" /> : null}
       {named ? (
         <div className="grid grid-cols-2 gap-3">
           <TextField id="contact-first" label="First name (optional)" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
@@ -362,7 +355,7 @@ function AddContactForm({ listId, consent, done }: { listId: string; consent: Co
         </div>
       )}
       <FormError message={error} />
-      <FormActions cancel submitLabel="Add contact" pending={pending} pendingLabel="Adding…" disabled={!email.trim()} disabledReason="Enter an email first." />
+      <FormActions cancel submitLabel="Add contact" pending={pending} pendingLabel="Adding…" disabled={blocker !== null} disabledReason={blocker ?? undefined} />
     </FormBody>
   );
 }

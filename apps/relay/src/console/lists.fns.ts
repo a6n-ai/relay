@@ -15,10 +15,9 @@ import {
   listLists,
   listMembers,
   removeMember,
-  updateContact,
   updateList,
 } from "../services/lists";
-import { CSV_IMPORT_MAX_BYTES, NAME_MAX } from "../shared/limits";
+import { CSV_IMPORT_MAX_BYTES } from "../shared/limits";
 
 const VIEW = READ("list", "read");
 const EDIT = WRITE("list", "write");
@@ -51,17 +50,14 @@ export const deleteListFn = createServerFn({ method: "POST" })
   .handler(({ data }) => run(EDIT, (p) => deleteList(env, p, data.id)));
 
 export const addMemberFn = createServerFn({ method: "POST" })
-  .validator(validate(z.object({ listId: id, member: memberInput })))
-  .handler(({ data }) => run(EDIT, (p) => addMember(env, p, data.listId, data.member)));
+  .validator(validate(z.object({ listId: id, member: memberInput, whatsappAgreed: z.boolean().optional() })))
+  // The date is the server's: a browser clock that runs ahead would be refused as the future.
+  .handler(({ data }) => run(EDIT, (p) => addMember(env, p, data.listId, { ...data.member, whatsappConsentAt: data.whatsappAgreed && data.member.phone ? Date.now() : undefined })));
 
 export const importCsvFn = createServerFn({ method: "POST" })
-  .validator(validate(z.object({ listId: id, csv: z.string().max(CSV_IMPORT_MAX_BYTES) })))
+  .validator(validate(z.object({ listId: id, csv: z.string().max(CSV_IMPORT_MAX_BYTES), whatsappAgreed: z.boolean().optional() })))
   .handler(({ data }) => run(IMPORT, (p) => importCsv(env, p, data)));
 
 export const removeMemberFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ listId: id, memberId: id })))
   .handler(({ data }) => run(EDIT, (p) => removeMember(env, p, data.listId, data.memberId)));
-
-export const updateContactFn = createServerFn({ method: "POST" })
-  .validator(validate(z.object({ listId: id, contactId: id, firstName: z.string().trim().max(NAME_MAX), lastName: z.string().trim().max(NAME_MAX) })))
-  .handler(({ data }) => run(EDIT, (p) => updateContact(env, p, data)));

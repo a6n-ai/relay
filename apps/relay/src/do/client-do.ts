@@ -59,7 +59,7 @@ import { appHistory, deleteAppData, type AppHistory } from "./app-history";
 import { describeError } from "../core/log";
 import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, listSentCampaignRows, previewAudienceRows, recipientQuery, consentParams, updateCampaignRow, type CampaignListFilter, type CampaignPatch, type CampaignSummary } from "./campaigns";
 import { CLIENT_MIGRATIONS, migrate } from "./migrations";
-import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, updateMemberRow, updateListRow, type ImportResult, type ListInput } from "./lists";
+import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, updateListRow, type ImportResult, type ListInput } from "./lists";
 import { maskEmails } from "../core/mask-emails";
 import { savedReplyTo } from "./reply-to";
 import { createTemplateRow, deleteTemplateRow, getTemplateRow, listTemplateRows, templateOverrideRows, updateTemplateRow, type TemplateInput, type RenderedTemplate, type TemplateOverride } from "./templates";
@@ -800,7 +800,7 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     const outcome = this.ctx.storage.transactionSync(() => {
       const result = addMemberRow(this.ctx.storage.sql, listId, input, (email) => this.suppressed(email, "marketing"));
-      if (result === "added") enrolAutomations(this.ctx.storage.sql, listId, input.email.trim().toLowerCase(), Date.now());
+      if (result === "added" && input.email) enrolAutomations(this.ctx.storage.sql, listId, input.email.trim().toLowerCase(), Date.now());
       return result;
     });
     if (outcome === "added") await this.scheduleAlarmAt(earliestDue(this.ctx.storage.sql));
@@ -812,23 +812,18 @@ export class ClientDO extends DurableObject<Env> {
     const sql = this.ctx.storage.sql;
     const list = sql.exec<{ app_id: string }>("SELECT app_id FROM contact_list WHERE id = ?", listId).toArray()[0];
     if (!list) return fail("not found");
-    const total: ImportResult = { added: 0, existing: 0, suppressed: 0 };
+    const total: ImportResult = { added: 0, existing: 0, suppressed: 0, conflicts: 0 };
     for (let start = 0; start < rows.length; start += IMPORT_CHUNK) {
       this.ctx.storage.transactionSync(() => {
         for (const row of rows.slice(start, start + IMPORT_CHUNK)) {
           const outcome = importMemberRow(sql, listId, list.app_id, row, (email) => this.suppressed(email, "marketing"));
-          if (outcome === "added") enrolAutomations(sql, listId, row.email.trim().toLowerCase(), Date.now());
+          if (outcome === "added" && row.email) enrolAutomations(sql, listId, row.email.trim().toLowerCase(), Date.now());
           total[outcome] += 1;
         }
       });
     }
     if (total.added > 0) await this.scheduleAlarmAt(earliestDue(sql));
     return total;
-  }
-
-  async updateMember(workspaceId: string, listId: string, memberId: string, input: { firstName: string; lastName: string }): Promise<void> {
-    await this.ready(workspaceId);
-    this.ctx.storage.transactionSync(() => updateMemberRow(this.ctx.storage.sql, listId, memberId, input) || fail("not found"));
   }
 
   async removeMember(workspaceId: string, listId: string, memberId: string): Promise<void> {

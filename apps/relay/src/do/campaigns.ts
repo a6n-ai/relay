@@ -35,7 +35,7 @@ export const consentParams = (policy: ConsentPolicy): [string, number] => [JSON.
 export function recipientQuery(): string {
   return `SELECT DISTINCT c.email AS email, c.first_name AS firstName, c.last_name AS lastName
     FROM contact_list_member m JOIN contact_list l ON l.id = m.list_id JOIN contact c ON c.id = m.contact_id
-    WHERE c.email IS NOT NULL AND m.app_id = ? AND m.list_id IN (SELECT value FROM json_each(?))
+    WHERE c.email IS NOT NULL AND m.consent_at IS NOT NULL AND m.app_id = ? AND m.list_id IN (SELECT value FROM json_each(?))
       AND l.consent_source IN (SELECT value FROM json_each(?))
       AND NOT (l.consent_source = 'purchase' AND m.consent_at < ?)
     ORDER BY c.email`;
@@ -225,7 +225,7 @@ export function previewAudienceRows(
   const ids = JSON.stringify([...new Set(listIds)]);
   const members = sql
     .exec<{ n: number }>(
-      "SELECT COUNT(DISTINCT c.id) AS n FROM contact_list_member m JOIN contact c ON c.id = m.contact_id WHERE c.email IS NOT NULL AND m.app_id = ? AND m.list_id IN (SELECT value FROM json_each(?))",
+      "SELECT COUNT(DISTINCT c.id) AS n FROM contact_list_member m JOIN contact c ON c.id = m.contact_id WHERE c.email IS NOT NULL AND m.consent_at IS NOT NULL AND m.app_id = ? AND m.list_id IN (SELECT value FROM json_each(?))",
       appId,
       ids,
     )

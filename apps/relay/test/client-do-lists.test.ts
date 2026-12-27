@@ -85,7 +85,7 @@ describe("contact lists in the workspace DO", () => {
     do {
       const page = await stub.listMembers(ws, list.id, cursor);
       sizes.push(page!.rows.length);
-      page!.rows.forEach((r) => seen.add(r.email));
+      page!.rows.forEach((r) => seen.add(r.id));
       last = page!;
       cursor = page!.nextCursor ?? undefined;
     } while (cursor);
@@ -108,8 +108,8 @@ describe("contact lists in the workspace DO", () => {
     const stub = stubFor(ws);
     const list = await stub.createList(ws, "app_1", { name: "L", consentSource: "import_other" });
     const rows = Array.from({ length: 250 }, (_, i) => ({ email: `i${i}@x.com` }));
-    expect(await stub.importMembers(ws, list.id, rows)).toEqual({ added: 250, existing: 0, suppressed: 0 });
-    expect(await stub.importMembers(ws, list.id, rows)).toEqual({ added: 0, existing: 250, suppressed: 0 });
+    expect(await stub.importMembers(ws, list.id, rows)).toEqual({ added: 250, existing: 0, suppressed: 0, conflicts: 0 });
+    expect(await stub.importMembers(ws, list.id, rows)).toEqual({ added: 0, existing: 250, suppressed: 0, conflicts: 0 });
   });
 
   it("leaves an existing member unchanged on re-import", async () => {
@@ -130,7 +130,7 @@ describe("contact lists in the workspace DO", () => {
     expect(await stub.importMembers(ws, list.id, [{ email: "gone@x.com" }, { email: "ok@x.com" }])).toEqual({
       added: 1,
       existing: 0,
-      suppressed: 1,
+      suppressed: 1, conflicts: 0,
     });
     expect((await stub.listMembers(ws, list.id))?.rows.map((r) => r.email)).toEqual(["ok@x.com"]);
   });
@@ -141,7 +141,6 @@ describe("contact lists in the workspace DO", () => {
     expect(await refused(stubFor(ws).listMembers(ws, "ctl_missing00000"))).toBe("not found");
     expect(await refused(stubFor(ws).updateList(ws, "ctl_missing00000", { name: "x" }))).toBe("not found");
     expect(await refused(stubFor(ws).removeMember(ws, "ctl_missing00000", "clm_missing"))).toBe("not found");
-    expect(await refused(stubFor(ws).updateMember(ws, "ctl_missing00000", "clm_missing", { firstName: "a", lastName: "b" }))).toBe("not found");
   });
 });
 

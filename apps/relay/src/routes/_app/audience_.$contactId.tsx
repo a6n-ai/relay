@@ -7,6 +7,7 @@ import { Entity, EntityContent } from "@foundry/ui/admin/entity";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { ListIcon } from "lucide-react";
 import { useState } from "react";
+import { AddToListForm } from "../../components/contacts/add-to-list-form";
 import { ContactForm, contactName } from "../../components/contacts/contact-form";
 import { FormPanel } from "../../components/form/form-parts";
 import { formatDate } from "../../components/lib/format-date";
@@ -40,10 +41,17 @@ function ContactPage() {
   const navigate = useNavigate();
   const canWrite = useCan({ list: ["write"] });
   const [editing, setEditing] = useState(false);
+  const [joining, setJoining] = useState(false);
   const [removing, setRemoving] = useState<{ memberId: string; listId: string; name: string } | null>(null);
   if (!contact) return <PageDenied crumbs={[ROOT, { label: "Contact" }]} />;
   if ("missing" in contact) return <PageDenied crumbs={[ROOT, { label: "Contact" }]} reason="not-found" label="Contact not found" />;
   const name = contactName(contact);
+  const refresh = () => void router.invalidate();
+  const addToList = (
+    <Button variant="outline" onClick={() => setJoining(true)}>
+      Add to list
+    </Button>
+  );
 
   return (
     <>
@@ -78,8 +86,16 @@ function ContactPage() {
       <FormPanel className="max-w-none">
         <EntitySection
           title="Lists"
-          description="Campaigns reach this person through these lists."
-          empty={<EmptyState icon={ListIcon} title="Not in a list" description="Open a list to add this person to it." />}
+          description="Where this person said yes, and to what."
+          action={canWrite && contact.memberships.length > 0 && contact.otherLists.length > 0 ? addToList : undefined}
+          empty={
+            <EmptyState
+              icon={ListIcon}
+              title="Not in a list"
+              description="Campaigns reach people through lists."
+              action={canWrite && contact.otherLists.length > 0 ? addToList : undefined}
+            />
+          }
         >
           {contact.memberships.map((m) => (
             <Entity
@@ -97,7 +113,7 @@ function ContactPage() {
               <EntityContent
                 fill
                 title={m.name}
-                description={[appName(shell.apps, m.appId, ""), CONSENT_LABEL[m.consentSource], formatDate(m.consentAt)].filter(Boolean).join(" · ")}
+                description={[appName(shell.apps, m.appId, ""), CONSENT_LABEL[m.consentSource], m.consentAt && `Email ${formatDate(m.consentAt)}`, m.whatsappConsentAt && `WhatsApp ${formatDate(m.whatsappConsentAt)}`].filter(Boolean).join(" · ")}
               />
             </Entity>
           ))}
@@ -120,7 +136,19 @@ function ContactPage() {
             sections={contact.labels.sections}
             done={() => {
               done();
-              void router.invalidate();
+              refresh();
+            }}
+          />
+        )}
+      </CreateDialog>
+      <CreateDialog title="Add to list" open={joining} onOpenChange={setJoining}>
+        {(done) => (
+          <AddToListForm
+            contact={contact}
+            appLabel={(appId) => appName(shell.apps, appId, "")}
+            done={() => {
+              done();
+              refresh();
             }}
           />
         )}

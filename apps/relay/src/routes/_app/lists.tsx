@@ -95,6 +95,8 @@ function ListsPage(): ReactNode {
           { header: "Name", kind: "name", cell: (l) => l.name },
           { header: "App", secondary: true, cell: (l) => appName(apps, l.appId, "—") },
           { header: "Contacts", cell: (l) => l.members, numeric: true },
+          { header: "Email", secondary: true, cell: (l) => l.emailMembers, numeric: true },
+          { header: "WhatsApp", secondary: true, cell: (l) => l.whatsappMembers, numeric: true },
           { header: "Consent", secondary: true, cell: (l) => CONSENT_SHORT[l.consentSource] },
         ]}
         rows={shown}

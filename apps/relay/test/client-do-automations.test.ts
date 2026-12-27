@@ -133,7 +133,7 @@ describe("list automations in the workspace DO", () => {
     expect(await stub.importMembers(ws, list.id, [{ email: "a@x.com" }, { email: "b@x.com" }])).toEqual({
       added: 1,
       existing: 1,
-      suppressed: 0,
+      suppressed: 0, conflicts: 0,
     });
     expect((await runs(stub)).map((r) => r.email)).toEqual(["a@x.com", "b@x.com"]);
   });

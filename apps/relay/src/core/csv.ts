@@ -44,17 +44,22 @@ function records(text: string): string[][] {
   return out;
 }
 
+// NaN fails memberInput's z.number(), so an unparseable or out-of-range date makes the row invalid.
+const dateCell = (text: string): number | undefined => (text === "" ? undefined : CONSENT_DATE.test(text) ? Date.parse(text) : NaN);
+
 export function parseContactsCsv(text: string): ParsedContacts {
   const [header = [], ...body] = records(text);
   const columns = header.map((h) => h.trim().toLowerCase());
   const at = (name: string) => columns.indexOf(name);
   const emailAt = at("email");
-  if (emailAt < 0) throw new RelayError("missing email column");
+  const phoneAt = at("phone");
+  if (emailAt < 0 && phoneAt < 0) throw new RelayError("missing email column");
   const cell = (r: string[], i: number) => (i < 0 ? "" : (r[i] ?? "").trim());
   const firstAt = at("first_name");
   const lastAt = at("last_name");
   const nameAt = at("name");
   const consentAt = at("consent_at");
+  const whatsappAt = at("whatsapp_consent_at");
 
   const rows: MemberInput[] = [];
   const seen = new Set<string>();
@@ -72,24 +77,25 @@ export function parseContactsCsv(text: string): ParsedContacts {
         lastName = full.slice(space + 1).trim();
       }
     }
-    // NaN fails memberInput's z.number(), so an unparseable or out-of-range date makes the row invalid.
-    const consentText = cell(r, consentAt);
-    const consent = consentText === "" ? undefined : CONSENT_DATE.test(consentText) ? Date.parse(consentText) : NaN;
     const parsed = memberInput.safeParse({
-      email: cell(r, emailAt).toLowerCase(),
+      email: cell(r, emailAt).toLowerCase() || undefined,
+      // Our own export puts a quote before the +, so a spreadsheet does not read it as a formula.
+      phone: cell(r, phoneAt).replace(/^'/, "") || undefined,
       firstName: firstName || undefined,
       lastName: lastName || undefined,
-      consentAt: consent,
+      consentAt: dateCell(cell(r, consentAt)),
+      whatsappConsentAt: dateCell(cell(r, whatsappAt)),
     });
     if (!parsed.success) {
       invalid += 1;
       continue;
     }
-    if (seen.has(parsed.data.email)) {
+    const keys = [parsed.data.email, parsed.data.phone].filter((k) => k !== undefined);
+    if (keys.some((k) => seen.has(k))) {
       duplicates += 1;
       continue;
     }
-    seen.add(parsed.data.email);
+    for (const k of keys) seen.add(k);
     rows.push(parsed.data);
   }
   return { rows, invalid, duplicates };
@@ -103,4 +109,4 @@ export function csvCell(v: string): string {
   return /[",\r\n]/.test(safe) || /^ | $/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-export const membersCsvHeader = "email,first_name,last_name,source,consent_at,added_at,status,opted_out";
+export const membersCsvHeader = "email,first_name,last_name,source,consent_at,added_at,status,opted_out,phone,whatsapp_consent_at";

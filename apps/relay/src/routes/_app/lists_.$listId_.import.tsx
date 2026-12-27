@@ -7,6 +7,7 @@ import { PageDenied } from "../../components/page/page-denied";
 import { CreatePage, FormSection } from "../../components/page/create-page";
 import { FormActions, FormError, FormPanel } from "../../components/form/form-parts";
 import { SettingsCard } from "../../components/page/settings-card";
+import { AgreedField } from "../../components/contacts/agreed-field";
 import { FormSkeleton } from "../../components/page/page-skeleton";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
@@ -45,6 +46,7 @@ function ImportPage() {
   const canImport = useCan({ list: ["import"] });
   const navigate = useNavigate();
   const [files, setFiles] = useState<File[]>([]);
+  const [whatsappAgreed, setWhatsappAgreed] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const { pending, error, setError, run } = useSubmit();
   const listsCrumb: Crumb = { label: "Lists", to: "/lists", search: { appId } };
@@ -64,7 +66,7 @@ function ImportPage() {
     const file = files[0];
     if (!file) return;
     await run(async () => {
-      const counts = await importCsvFn({ data: { listId, csv: await file.text() } });
+      const counts = await importCsvFn({ data: { listId, csv: await file.text(), whatsappAgreed } });
       if (counts) setResult(counts);
       else setError("Could not import this file.");
     }, "Could not import this file.");
@@ -73,10 +75,11 @@ function ImportPage() {
   if (result) {
     const rows: [string, number, string?][] = [
       ["Added", result.added],
-      ["Already on the list", result.existing],
+      ["Already on the list", result.existing, "Missing details, such as a phone number, were filled in."],
       ["Suppressed", result.suppressed, "On your suppression list, so not added."],
-      ["Invalid", result.invalid, "Rows without a valid email."],
-      ["Duplicates", result.duplicates, "The same email more than once in the file."],
+      ["Doesn't match", result.conflicts, "The email and phone belong to different contacts, or a contact has another number saved."],
+      ["Invalid", result.invalid, "Rows without a valid email or phone, or with a wrong date. Phone numbers need + and the country code."],
+      ["Duplicates", result.duplicates, "The same email or phone more than once in the file."],
     ];
     return (
       <>
@@ -127,7 +130,7 @@ function ImportPage() {
         </>
       }
     >
-      <FormSection title="CSV file" description="Needs an email column. Optional: first_name, last_name, name, consent_at.">
+      <FormSection title="CSV file" description="Needs an email or phone column. Optional: first_name, last_name, name, consent_at, whatsapp_consent_at.">
         <FileUpload
           accept=".csv,text/csv"
           maxFiles={1}
@@ -146,6 +149,7 @@ function ImportPage() {
           </FileUploadDropzone>
         </FileUpload>
         <p className="text-xs text-muted-foreground">{consentHint(list.consentSource)}</p>
+        <AgreedField checked={whatsappAgreed} onChange={setWhatsappAgreed} label="Everyone with a phone number in this file agreed to WhatsApp messages" />
       </FormSection>
     </CreatePage>
   );

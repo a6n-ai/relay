@@ -7,35 +7,47 @@ import { cleanSection, cleanTags } from "./campaigns";
 
 export type ContactName = { firstName?: string; lastName?: string };
 
-// One person per address across the workspace. A name counts as one thing: it fills a contact that has none, and never replaces
-// one, so an app's import cannot rename another app's customer.
-export function ensureContact(sql: SqlStorage, email: string, name: ContactName, now: number): string {
+// One person per workspace, found by email or phone. Blanks are filled and nothing is replaced, so an app's import cannot rename
+// another app's customer. A name counts as one thing. Null means the email and phone given don't both fit one person: nothing is saved.
+export function ensureContact(sql: SqlStorage, who: { email?: string; phone?: string }, name: ContactName, now: number): string | null {
+  const email = who.email ?? null;
+  const phone = who.phone ?? null;
   const firstName = name.firstName || null;
   const lastName = name.lastName || null;
   const found = sql
-    .exec<{ id: string; named: number }>("SELECT id, (first_name IS NOT NULL OR last_name IS NOT NULL) AS named FROM contact WHERE email = ?", email)
-    .toArray()[0];
-  if (found) {
-    if (!found.named && (firstName || lastName))
-      sql.exec("UPDATE contact SET first_name = ?, last_name = ?, updated_at = ? WHERE id = ?", firstName, lastName, now, found.id);
-    return found.id;
+    .exec<{ id: string; email: string | null; phone: string | null; named: number }>(
+      "SELECT id, email, phone, (first_name IS NOT NULL OR last_name IS NOT NULL) AS named FROM contact WHERE email = ? OR phone = ?",
+      email, phone,
+    )
+    .toArray();
+  if (found.length === 0) {
+    const id = newId("con");
+    sql.exec(
+      "INSERT INTO contact (id, email, phone, first_name, last_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      id, email, phone, firstName, lastName, now, now,
+    );
+    return id;
   }
-  const id = newId("con");
-  sql.exec(
-    "INSERT INTO contact (id, email, first_name, last_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-    id, email, firstName, lastName, now, now,
-  );
-  return id;
+  const [c] = found;
+  const differs = (given: string | null, saved: string | null) => given !== null && saved !== null && given !== saved;
+  if (found.length > 1 || differs(email, c.email) || differs(phone, c.phone)) return null;
+  const naming = !c.named && (firstName !== null || lastName !== null);
+  if (naming || (email && !c.email) || (phone && !c.phone))
+    sql.exec(
+      `UPDATE contact SET email = COALESCE(email, ?), phone = COALESCE(phone, ?), updated_at = ?${naming ? ", first_name = ?, last_name = ?" : ""} WHERE id = ?`,
+      email, phone, now, ...(naming ? [firstName, lastName] : []), c.id,
+    );
+  return c.id;
 }
 
 export type ContactQuery = { q?: string; listId?: string; status?: ContactStatus; section?: string; tag?: string; cursor?: string };
 
-// What email this person can get. In no list means no campaign reaches them, so they are not called subscribed.
+// What email this person can get. No campaign reaches someone who joined no list by email, so they are not called subscribed.
 const STATUS = `CASE
   WHEN c.email IS NULL THEN NULL
   WHEN EXISTS (SELECT 1 FROM suppression s WHERE s.email = c.email AND (s.stream IS NULL OR s.stream = 'marketing')) THEN 'suppressed'
   WHEN EXISTS (SELECT 1 FROM marketing_optout o WHERE o.email = c.email) THEN 'unsubscribed'
-  WHEN EXISTS (SELECT 1 FROM contact_list_member m WHERE m.contact_id = c.id) THEN 'subscribed'
+  WHEN EXISTS (SELECT 1 FROM contact_list_member m WHERE m.contact_id = c.id AND m.consent_at IS NOT NULL) THEN 'subscribed'
 END`;
 
 type Raw = Omit<ContactView, "tags" | "lists"> & { tags: string; lists: string };
@@ -92,8 +104,15 @@ export function contactDetailRow(sql: SqlStorage, id: string): ContactDetailView
     ...view(raw),
     memberships: sql
       .exec<ContactDetailView["memberships"][number]>(
-        `SELECT m.id AS memberId, l.id AS listId, l.name, l.app_id AS appId, l.consent_source AS consentSource, m.consent_at AS consentAt
+        `SELECT m.id AS memberId, l.id AS listId, l.name, l.app_id AS appId, l.consent_source AS consentSource, m.consent_at AS consentAt,
+                m.whatsapp_consent_at AS whatsappConsentAt
          FROM contact_list_member m JOIN contact_list l ON l.id = m.list_id WHERE m.contact_id = ? ORDER BY l.name, l.id`,
+        id,
+      )
+      .toArray(),
+    otherLists: sql
+      .exec<ContactDetailView["otherLists"][number]>(
+        "SELECT id, name, app_id AS appId FROM contact_list WHERE id NOT IN (SELECT list_id FROM contact_list_member WHERE contact_id = ?) ORDER BY name, id",
         id,
       )
       .toArray(),

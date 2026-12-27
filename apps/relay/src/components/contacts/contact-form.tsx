@@ -9,6 +9,9 @@ import { FormActions, FormBody, FormError } from "../form/form-parts";
 import { TextField } from "../form/text-field";
 import { useSubmit } from "../lib/use-submit";
 
+export const PHONE_HINT = "Include the country code, like +65 8123 4567.";
+export const PHONE_ERROR = "Enter a full number, starting with + and the country code.";
+
 export const contactName = (c: { firstName: string | null; lastName: string | null; email: string | null; phone: string | null }): string =>
   [c.firstName, c.lastName].filter(Boolean).join(" ") || c.email || c.phone || "Contact";
 
@@ -31,7 +34,7 @@ export function ContactForm({ contact, sections, done }: { contact?: ContactDeta
     const badEmail = email.trim() !== "" && !emailSchema.safeParse(email).success;
     const badPhone = phone.trim() !== "" && !typedPhoneSchema.safeParse(phone).success;
     setEmailError(badEmail ? "Enter a valid email address." : null);
-    setPhoneError(badPhone ? "Enter a full number, starting with + and the country code." : null);
+    setPhoneError(badPhone ? PHONE_ERROR : null);
     if (badEmail || badPhone) return;
     const input = {
       email: email.trim() || null,
@@ -71,7 +74,7 @@ export function ContactForm({ contact, sections, done }: { contact?: ContactDeta
       <TextField
         id="contact-phone"
         label="Phone"
-        hint="Include the country code, like +65 8123 4567."
+        hint={PHONE_HINT}
         type="tel"
         value={phone}
         error={phoneError}

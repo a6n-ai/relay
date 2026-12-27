@@ -74,7 +74,7 @@ export function listCustomerRows(
 export function setCustomerLabelRow(sql: SqlStorage, email: string, input: { section: string | null; tags: string[] }, now: number): { section: string | null; tags: string[] } {
   const section = cleanSection(input.section);
   const tags = cleanTags(input.tags);
-  if (section !== null || tags.length > 0) ensureContact(sql, email, {}, now);
+  if (section !== null || tags.length > 0) ensureContact(sql, { email }, {}, now);
   sql.exec("UPDATE contact SET section = ?, tags = ?, updated_at = ? WHERE email = ?", section, JSON.stringify(tags), now, email);
   return { section, tags };
 }

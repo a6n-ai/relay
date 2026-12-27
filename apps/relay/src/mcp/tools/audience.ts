@@ -50,11 +50,11 @@ export function audienceTools(server: McpServer, ctx: ToolCtx): void {
   workspaceTool(server, ctx, "update_list", { title: "Update list", description: "Renames a list or corrects its consent.", scope: "relay:write", need: EDIT_LISTS, input: { listId: id, changes: listPatch } }, (p, i) => updateList(env, p, i.listId, i.changes));
   workspaceTool(server, ctx, "delete_list", { title: "Delete list", description: "Deletes a list and its memberships.", scope: "relay:write", destructive: true, need: EDIT_LISTS, input: { listId: id } }, (p, i) => deleteList(env, p, i.listId));
   workspaceTool(server, ctx, "list_contacts", { title: "List contacts", description: "People on a list.", scope: "relay:read", need: LISTS, input: { listId: id, cursor } }, (p, i) => listMembers(env, p, i.listId, i.cursor));
-  workspaceTool(server, ctx, "add_contact", { title: "Add contact", description: "Adds one person to a list.", scope: "relay:write", need: EDIT_LISTS, input: { listId: id, contact: memberInput, confirm: liveConfirm } }, async (p, i) => {
+  workspaceTool(server, ctx, "add_contact", { title: "Add contact", description: "Adds one person to a list, by email, phone or both. Set whatsappConsentAt only if they agreed to WhatsApp messages.", scope: "relay:write", need: EDIT_LISTS, input: { listId: id, contact: memberInput, confirm: liveConfirm } }, async (p, i) => {
     await guardLive(p, await listAppId(env, p, i.listId), (a) => a.listId === i.listId, i.confirm);
     return addMember(env, p, i.listId, i.contact);
   });
-  workspaceTool(server, ctx, "import_contacts", { title: "Import contacts", description: "Adds many people from CSV text with a header row that has an email column.", scope: "relay:write", need: WRITE("list", "import"), input: { listId: id, csv: z.string().min(1).max(CSV_MAX), confirm: liveConfirm } }, async (p, i) => {
+  workspaceTool(server, ctx, "import_contacts", { title: "Import contacts", description: "Adds many people from CSV text with a header row that has an email or phone column.", scope: "relay:write", need: WRITE("list", "import"), input: { listId: id, csv: z.string().min(1).max(CSV_MAX), confirm: liveConfirm } }, async (p, i) => {
     await guardLive(p, await listAppId(env, p, i.listId), (a) => a.listId === i.listId, i.confirm);
     return importCsv(env, p, { listId: i.listId, csv: i.csv });
   });

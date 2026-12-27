@@ -66,16 +66,6 @@ export async function addMember(env: Env, p: Principal, listId: string, input: M
   return outcome;
 }
 
-export async function updateContact(
-  env: Env,
-  p: Principal,
-  input: { listId: string; contactId: string; firstName: string; lastName: string },
-): Promise<void> {
-  await ownedList(env, p, input.listId);
-  await clientFor(env, p.workspaceId).updateMember(p.workspaceId, input.listId, input.contactId, input);
-  await audit(env, p, "list.member.update", input.contactId, { listId: input.listId });
-}
-
 export async function removeMember(env: Env, p: Principal, listId: string, memberId: string): Promise<void> {
   await ownedList(env, p, listId);
   await clientFor(env, p.workspaceId).removeMember(p.workspaceId, listId, memberId);
@@ -99,7 +89,7 @@ export function importMembers(env: Env, p: Principal, listId: string, rows: Memb
 export async function importCsv(
   env: Env,
   p: Principal,
-  input: { listId: string; csv: string },
+  input: { listId: string; csv: string; whatsappAgreed?: boolean },
 ): Promise<ImportResult & { invalid: number; duplicates: number }> {
   let parsed: ReturnType<typeof parseContactsCsv>;
   try {
@@ -107,19 +97,26 @@ export async function importCsv(
   } catch (err) {
     throw new RelayError("invalid input", 400, err instanceof Error ? err.message : "invalid csv");
   }
-  return importRows(env, p, input.listId, parsed.rows, { invalid: parsed.invalid, duplicates: parsed.duplicates });
+  // A file with no date column: the person importing says everyone in it agreed. A date in the file still wins.
+  const now = Date.now();
+  const rows = input.whatsappAgreed ? parsed.rows.map((r) => (r.phone ? { ...r, whatsappConsentAt: r.whatsappConsentAt ?? now } : r)) : parsed.rows;
+  return importRows(env, p, input.listId, rows, { invalid: parsed.invalid, duplicates: parsed.duplicates });
 }
+
+const isoDate = (at: number | null): string => (at === null ? "" : new Date(at).toISOString());
 
 const memberCsvLine = (m: MemberView): string =>
   [
-    m.email,
+    m.email ?? "",
     m.firstName ?? "",
     m.lastName ?? "",
     m.source,
-    new Date(m.consentAt).toISOString(),
+    isoDate(m.consentAt),
     new Date(m.createdAt).toISOString(),
-    m.state,
+    m.state ?? "",
     m.optedOut.join(";"),
+    m.phone ?? "",
+    isoDate(m.whatsappConsentAt),
   ]
     .map(csvCell)
     .join(",") + "\n";

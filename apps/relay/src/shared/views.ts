@@ -72,7 +72,9 @@ export type ContactView = {
 };
 
 export type ContactDetailView = ContactView & {
-  memberships: { memberId: string; listId: string; name: string; appId: string; consentSource: ConsentSource; consentAt: number }[];
+  memberships: { memberId: string; listId: string; name: string; appId: string; consentSource: ConsentSource; consentAt: number | null; whatsappConsentAt: number | null }[];
+  /** Lists this person could join. */
+  otherLists: ContactListRef[];
   optedOut: string[];
   topics: { name: string; appId: string; subscribed: boolean }[];
   labels: { sections: string[]; tags: string[] };
@@ -85,17 +87,24 @@ export type ListView = {
   consentSource: ConsentSource;
   consentNote: string | null;
   members: number;
+  /** Members who said yes to email, and to WhatsApp. */
+  emailMembers: number;
+  whatsappMembers: number;
   createdAt: number;
 };
 
 export type MemberView = {
   id: string;
-  email: string;
+  contactId: string;
+  email: string | null;
+  phone: string | null;
   firstName: string | null;
   lastName: string | null;
   source: "manual" | "import";
-  consentAt: number;
-  state: MemberState;
+  /** Null when the person was added by phone only: they never said yes to email. */
+  consentAt: number | null;
+  whatsappConsentAt: number | null;
+  state: MemberState | null;
   optedOut: string[];
   createdAt: number;
 };

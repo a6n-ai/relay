@@ -531,7 +531,7 @@ INSERT INTO contact (id, email, created_at, updated_at)
 UPDATE contact SET section = l.section, tags = l.tags FROM customer_label l WHERE contact.email = lower(trim(l.email));
 CREATE TABLE contact_list_member_next (
   id TEXT PRIMARY KEY NOT NULL, list_id TEXT NOT NULL, app_id TEXT NOT NULL, contact_id TEXT NOT NULL,
-  source TEXT NOT NULL, consent_at INTEGER NOT NULL, whatsapp_consent_at INTEGER, created_at INTEGER NOT NULL,
+  source TEXT NOT NULL, consent_at INTEGER, whatsapp_consent_at INTEGER, created_at INTEGER NOT NULL,
   CONSTRAINT member_source CHECK (source IN ('manual', 'import'))
 );
 INSERT INTO contact_list_member_next (id, list_id, app_id, contact_id, source, consent_at, created_at)

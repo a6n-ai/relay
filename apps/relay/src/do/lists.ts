@@ -30,7 +30,8 @@ function listViews(sql: SqlStorage, where: string, bindings: unknown[]): ListVie
   return sql
     .exec<ListView>(
       `SELECT l.id, l.app_id AS appId, l.name, l.consent_source AS consentSource, l.consent_note AS consentNote,
-              l.created_at AS createdAt, COUNT(m.id) AS members
+              l.created_at AS createdAt, COUNT(m.id) AS members,
+              COUNT(m.consent_at) AS emailMembers, COUNT(m.whatsapp_consent_at) AS whatsappMembers
        FROM contact_list l LEFT JOIN contact_list_member m ON m.list_id = l.id
        ${where} GROUP BY l.id ORDER BY l.created_at DESC, l.id DESC`,
       ...bindings,
@@ -88,15 +89,20 @@ export function deleteListRow(sql: SqlStorage, id: string): void {
   sql.exec("DELETE FROM contact_list WHERE id = ?", id);
 }
 
-type MemberRow = {
-  id: string;
-  email: string;
-  firstName: string | null;
-  lastName: string | null;
-  source: "manual" | "import";
-  consentAt: number;
-  createdAt: number;
-};
+type MemberRow = Omit<MemberView, "state" | "optedOut">;
+
+const MEMBERS = `SELECT m.id, m.contact_id AS contactId, c.email, c.phone, c.first_name AS firstName, c.last_name AS lastName, m.source,
+                        m.consent_at AS consentAt, m.whatsapp_consent_at AS whatsappConsentAt, m.created_at AS createdAt
+                 FROM contact_list_member m JOIN contact c ON c.id = m.contact_id`;
+
+function memberViews(sql: SqlStorage, rows: MemberRow[], isSuppressed: (email: string) => boolean): MemberView[] {
+  const optedOut = optedOutByEmail(sql, rows.flatMap((r) => (r.email ? [r.email] : [])));
+  return rows.map((r) => ({
+    ...r,
+    state: r.email === null ? null : isSuppressed(r.email) ? "suppressed" : "subscribed",
+    optedOut: (r.email && optedOut.get(r.email)) || [],
+  }));
+}
 
 export function listMemberRows(
   sql: SqlStorage,
@@ -109,9 +115,7 @@ export function listMemberRows(
   const keyset = after ? keysetBefore(after, "m.created_at", "m.id") : null;
   const fetched = sql
     .exec<MemberRow>(
-      `SELECT m.id, c.email, c.first_name AS firstName, c.last_name AS lastName, m.source,
-              m.consent_at AS consentAt, m.created_at AS createdAt
-       FROM contact_list_member m JOIN contact c ON c.id = m.contact_id
+      `${MEMBERS}
        WHERE m.list_id = ? ${keyset ? `AND ${keyset.sql}` : ""}
        ORDER BY m.created_at DESC, m.id DESC LIMIT ?`,
       listId,
@@ -120,19 +124,7 @@ export function listMemberRows(
     )
     .toArray();
   const { page, nextCursor } = keysetSlice(fetched, PAGE_SIZE);
-  const optedOut = optedOutByEmail(sql, page.map((r) => r.email));
-  const rows: MemberView[] = page.map((r) => ({
-    id: r.id,
-    email: r.email,
-    firstName: r.firstName,
-    lastName: r.lastName,
-    source: r.source,
-    consentAt: r.consentAt,
-    state: isSuppressed(r.email) ? "suppressed" : "subscribed",
-    optedOut: optedOut.get(r.email) ?? [],
-    createdAt: r.createdAt,
-  }));
-  return { rows, nextCursor };
+  return { rows: memberViews(sql, page, isSuppressed), nextCursor };
 }
 
 // Keyset on the contact, which a list holds once, so a resumed export never repeats or skips a person.
@@ -144,10 +136,8 @@ export function exportMemberRows(
 ): { rows: MemberView[]; next: string | null } | null {
   if (sql.exec("SELECT id FROM contact_list WHERE id = ?", listId).toArray().length === 0) return null;
   const fetched = sql
-    .exec<MemberRow & { contactId: string }>(
-      `SELECT m.id, c.email, c.first_name AS firstName, c.last_name AS lastName, m.source,
-              m.consent_at AS consentAt, m.created_at AS createdAt, m.contact_id AS contactId
-       FROM contact_list_member m JOIN contact c ON c.id = m.contact_id
+    .exec<MemberRow>(
+      `${MEMBERS}
        WHERE m.list_id = ? AND m.contact_id > ?
        ORDER BY m.contact_id LIMIT ?`,
       listId,
@@ -156,79 +146,61 @@ export function exportMemberRows(
     )
     .toArray();
   const page = fetched.slice(0, EXPORT_PAGE);
-  const optedOut = optedOutByEmail(sql, page.map((r) => r.email));
-  const rows: MemberView[] = page.map((r) => ({
-    id: r.id,
-    email: r.email,
-    firstName: r.firstName,
-    lastName: r.lastName,
-    source: r.source,
-    consentAt: r.consentAt,
-    state: isSuppressed(r.email) ? "suppressed" : "subscribed",
-    optedOut: optedOut.get(r.email) ?? [],
-    createdAt: r.createdAt,
-  }));
-  return { rows, next: fetched.length > EXPORT_PAGE ? page[page.length - 1]!.contactId : null };
+  return { rows: memberViews(sql, page, isSuppressed), next: fetched.length > EXPORT_PAGE ? page[page.length - 1]!.contactId : null };
 }
 
-export function addMemberRow(
-  sql: SqlStorage,
-  listId: string,
-  input: MemberInput,
-  isSuppressed: (email: string) => boolean,
-): "added" | "existing" {
+export type ImportResult = { added: number; existing: number; suppressed: number; conflicts: number };
+export const IMPORT_CHUNK = 100;
+
+// Someone already in the list stays; only what was blank is filled in, such as a phone or a first yes to WhatsApp.
+function insertMember(sql: SqlStorage, listId: string, appId: string, input: MemberInput, source: "manual" | "import"): "added" | "existing" | "conflicts" {
+  const now = Date.now();
+  const contactId = ensureContact(sql, input, input, now);
+  if (contactId === null) return "conflicts";
+  // A yes to email needs an email in hand. Without one, an address known from another list must not start getting mail.
+  const consentAt = input.email ? (input.consentAt ?? now) : null;
+  const whatsappConsentAt = input.whatsappConsentAt ?? null;
+  const inserted = sql
+    .exec(
+      `INSERT INTO contact_list_member (id, list_id, app_id, contact_id, source, consent_at, whatsapp_consent_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (list_id, contact_id) DO NOTHING RETURNING id`,
+      newId("clm"), listId, appId, contactId, source, consentAt, whatsappConsentAt, now,
+    )
+    .toArray();
+  if (inserted.length > 0) return "added";
+  sql.exec(
+    "UPDATE contact_list_member SET consent_at = COALESCE(consent_at, ?), whatsapp_consent_at = COALESCE(whatsapp_consent_at, ?) WHERE list_id = ? AND contact_id = ?",
+    consentAt, whatsappConsentAt, listId, contactId,
+  );
+  return "existing";
+}
+
+// A blocked address keeps an email-only person out. With a phone they can still join, and every email send checks the block again.
+const blocked = (input: MemberInput, isSuppressed: (email: string) => boolean): boolean =>
+  input.email !== undefined && input.phone === undefined && isSuppressed(input.email);
+
+const clean = (input: MemberInput): MemberInput => ({ ...input, email: input.email?.trim().toLowerCase() });
+
+export function addMemberRow(sql: SqlStorage, listId: string, raw: MemberInput, isSuppressed: (email: string) => boolean): "added" | "existing" {
   const list = sql.exec<{ app_id: string }>("SELECT app_id FROM contact_list WHERE id = ?", listId).toArray()[0];
   if (!list) throw new RelayError("not found");
-  const email = input.email.trim().toLowerCase();
-  if (isSuppressed(email)) throw new RelayError("address suppressed");
-  return insertMember(sql, listId, list.app_id, email, input, "manual");
+  const input = clean(raw);
+  if (blocked(input, isSuppressed)) throw new RelayError("address suppressed");
+  const outcome = insertMember(sql, listId, list.app_id, input, "manual");
+  if (outcome === "conflicts") throw new RelayError("contact mismatch");
+  return outcome;
 }
-
-const isMember = (sql: SqlStorage, listId: string, email: string): boolean =>
-  sql
-    .exec("SELECT m.id FROM contact_list_member m JOIN contact c ON c.id = m.contact_id WHERE m.list_id = ? AND c.email = ?", listId, email)
-    .toArray().length > 0;
-
-// Someone already in the list is left as they are, name included.
-function insertMember(sql: SqlStorage, listId: string, appId: string, email: string, input: MemberInput, source: "manual" | "import"): "added" | "existing" {
-  if (isMember(sql, listId, email)) return "existing";
-  const now = Date.now();
-  sql.exec(
-    "INSERT INTO contact_list_member (id, list_id, app_id, contact_id, source, consent_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    newId("clm"), listId, appId, ensureContact(sql, email, input, now), source, input.consentAt ?? now, now,
-  );
-  return "added";
-}
-
-export type ImportResult = { added: number; existing: number; suppressed: number };
-export const IMPORT_CHUNK = 100;
 
 export function importMemberRow(
   sql: SqlStorage,
   listId: string,
   appId: string,
-  input: MemberInput,
+  raw: MemberInput,
   isSuppressed: (email: string) => boolean,
 ): keyof ImportResult {
-  const email = input.email.trim().toLowerCase();
-  if (isSuppressed(email)) return "suppressed";
-  return insertMember(sql, listId, appId, email, input, "import");
-}
-
-// Staff only: the name belongs to the contact, so it changes in every list the person is in.
-export function updateMemberRow(sql: SqlStorage, listId: string, memberId: string, input: { firstName: string; lastName: string }): boolean {
-  return (
-    sql
-      .exec(
-        "UPDATE contact SET first_name = ?, last_name = ?, updated_at = ? WHERE id = (SELECT contact_id FROM contact_list_member WHERE id = ? AND list_id = ?) RETURNING id",
-        input.firstName || null,
-        input.lastName || null,
-        Date.now(),
-        memberId,
-        listId,
-      )
-      .toArray().length > 0
-  );
+  const input = clean(raw);
+  if (blocked(input, isSuppressed)) return "suppressed";
+  return insertMember(sql, listId, appId, input, "import");
 }
 
 export function removeMemberRow(sql: SqlStorage, listId: string, memberId: string): boolean {

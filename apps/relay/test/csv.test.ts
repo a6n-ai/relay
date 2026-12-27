@@ -79,3 +79,18 @@ describe("parseContactsCsv", () => {
     expect(() => parseContactsCsv(`email\n${body}`)).toThrow("too many rows");
   });
 });
+
+describe("phone numbers in a contacts file", () => {
+  it("takes phones with or without an email, as typed or as Relay exports them", () => {
+    const out = parseContactsCsv(
+      ["phone,email,whatsapp_consent_at", "+65 8123-4567,,2026-01-02", "'+6590000000,ana@x.test,", "81234567,,", ",,", ",bo@x.test,2026-01-02", "+6581234567,cy@x.test,"].join("\n"),
+    );
+    expect(out.rows).toEqual([
+      { phone: "+6581234567", whatsappConsentAt: Date.parse("2026-01-02") },
+      { phone: "+6590000000", email: "ana@x.test" },
+    ]);
+    // No country code, an empty row, and a WhatsApp yes with no phone.
+    expect(out.invalid).toBe(3);
+    expect(out.duplicates).toBe(1);
+  });
+});

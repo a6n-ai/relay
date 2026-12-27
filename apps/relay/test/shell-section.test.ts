@@ -28,7 +28,7 @@ describe("sectionTabs keeps the section sidebar on pages below a tab", () => {
 
   it("does not drill in on pages that belong to no section", () => {
     expect(at("/")).toBeNull();
-    expect(at("/lists/l1")).toBeNull();
+    expect(at("/templates/tpl_1")).toBeNull();
     expect(at("/domains/addresses/adr_1")).toBeNull();
   });
 });

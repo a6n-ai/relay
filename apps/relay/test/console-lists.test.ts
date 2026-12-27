@@ -3,8 +3,9 @@ import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { requireActor } from "../src/console/actor";
 import { addApp } from "../src/services/apps";
+import { updateContactDetails } from "../src/services/contacts";
 import { membersCsvHeader } from "../src/core/csv";
-import { addMember as addListMember, exportMembers, createList, deleteList, importCsv, listAppId, listLists, listMembers, removeMember, updateContact, updateList } from "../src/services/lists";
+import { addMember as addListMember, exportMembers, createList, deleteList, importCsv, listAppId, listLists, listMembers, removeMember, updateList } from "../src/services/lists";
 import { securityDb } from "../src/db/security/client";
 import { securityAudit } from "../src/db/security/schema";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
@@ -134,7 +135,7 @@ describe("lists console", () => {
     await expect(requireActor(env, headersFor(cookie), IMPORT)).rejects.toMatchObject({ status: 403 });
   });
 
-  it("imports a CSV for an owner and returns all five counts", async () => {
+  it("imports a CSV for an owner and returns all six counts", async () => {
     const { owner } = await workspaceFor("lst-imp-owner@example.com", "Lst Imp Owner Co");
     const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
     const list = await createList(env, owner, appId, { name: "Imp", consentSource: "import_other" });
@@ -143,6 +144,7 @@ describe("lists console", () => {
       added: 2,
       existing: 0,
       suppressed: 0,
+      conflicts: 0,
       invalid: 1,
       duplicates: 1,
     });
@@ -194,14 +196,15 @@ describe("list export", () => {
     const { id: appA } = await addApp(env, a.owner, { name: "Web", slug: "web" });
     const list = await createList(env, a.owner, appA, { name: "VIP", consentSource: "purchase" });
     await addListMember(env, a.owner, list.id, { email: "ann@x.test", firstName: "Ann" });
-    const contactId = (await listMembers(env, a.owner, list.id)).rows[0].id;
-    await updateContact(env, a.owner, { listId: list.id, contactId, firstName: "Anna", lastName: "Lee" });
+    const contactId = (await listMembers(env, a.owner, list.id)).rows[0].contactId;
+    const named = { email: "ann@x.test", phone: null, firstName: "Anna", lastName: "Lee", section: null, tags: [] };
+    await updateContactDetails(env, a.owner, contactId, named);
     expect((await listMembers(env, a.owner, list.id)).rows[0]).toMatchObject({ email: "ann@x.test", firstName: "Anna", lastName: "Lee" });
     const audit = await securityDb(env).select({ action: securityAudit.action }).from(securityAudit).where(eq(securityAudit.workspaceId, a.workspaceId));
-    expect(audit.map((r) => r.action)).toContain("list.member.update");
+    expect(audit.map((r) => r.action)).toContain("contact.update");
     const cookie = await addMember(a.workspaceId, "lst-contact-member@example.com", "member");
     await expect(requireActor(env, headersFor(cookie), EDIT)).rejects.toMatchObject({ status: 403 });
-    await expect(updateContact(env, b.owner, { listId: list.id, contactId, firstName: "x", lastName: "" })).rejects.toMatchObject({ status: 404 });
+    await expect(updateContactDetails(env, b.owner, contactId, { ...named, firstName: "x" })).rejects.toMatchObject({ status: 404 });
     expect((await listMembers(env, a.owner, list.id)).rows[0]).toMatchObject({ firstName: "Anna" });
   });
 });

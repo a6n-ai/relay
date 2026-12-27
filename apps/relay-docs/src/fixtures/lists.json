@@ -15,6 +15,8 @@
           "consentSource": "express_optin",
           "consentNote": "Signed up on the website",
           "members": 1,
+          "emailMembers": 1,
+          "whatsappMembers": 0,
           "createdAt": 1795000000000
         }
       ]
@@ -43,6 +45,8 @@
         "consentSource": "express_optin",
         "consentNote": "Signed up on the website",
         "members": 0,
+        "emailMembers": 0,
+        "whatsappMembers": 0,
         "createdAt": 1795000000000
       }
     },
@@ -64,6 +68,8 @@
         "consentSource": "express_optin",
         "consentNote": "Signed up on the website",
         "members": 1,
+        "emailMembers": 1,
+        "whatsappMembers": 0,
         "createdAt": 1795000000000
       }
     },
@@ -92,6 +98,8 @@
         "consentSource": "express_optin",
         "consentNote": "Signed up on the website",
         "members": 1,
+        "emailMembers": 1,
+        "whatsappMembers": 0,
         "createdAt": 1795000000000
       }
     },
@@ -128,11 +136,14 @@
       "data": [
         {
           "id": "clm_Example0001",
+          "contactId": "con_Example0001",
           "email": "ada@northwind.test",
+          "phone": "+6581234567",
           "firstName": "Ada",
           "lastName": "Lovelace",
           "source": "manual",
           "consentAt": 1795000000000,
+          "whatsappConsentAt": null,
           "state": "subscribed",
           "optedOut": [],
           "createdAt": 1795000000000
@@ -140,7 +151,7 @@
       ],
       "nextCursor": null
     },
-    "responseNote": "state is subscribed or suppressed. source is manual or import.",
+    "responseNote": "state is subscribed or suppressed. source is manual or import. A person added by phone only has null email, consentAt and state.",
     "errors": [
       { "status": 400, "message": "invalid input", "when": "The cursor is not one Relay issued." },
       { "status": 404, "message": "not found", "when": "The list does not exist or belongs to another app." }
@@ -155,10 +166,12 @@
     "pathParams": [{ "name": "id", "example": "ctl_Example0001", "description": "The list id." }],
     "schema": "member",
     "fields": [
-      { "name": "email", "type": "string (email)", "required": true, "description": "Trimmed, lower-cased, up to 254 characters." },
+      { "name": "email", "type": "string (email)", "required": false, "description": "Trimmed, lower-cased, up to 254 characters. Send email, phone or both." },
+      { "name": "phone", "type": "string", "required": false, "description": "With + and the country code, such as +6581234567." },
       { "name": "firstName", "type": "string", "required": false, "description": "Up to 80 characters." },
       { "name": "lastName", "type": "string", "required": false, "description": "Up to 80 characters." },
-      { "name": "consentAt", "type": "integer", "required": false, "description": "When the person consented, in epoch milliseconds. It cannot be in the future." }
+      { "name": "consentAt", "type": "integer", "required": false, "description": "When the person agreed to email, in epoch milliseconds. It cannot be in the future. Without it, Relay uses now if you send an email." },
+      { "name": "whatsappConsentAt", "type": "integer", "required": false, "description": "When the person agreed to WhatsApp messages. It needs a phone. Relay never assumes it." }
     ],
     "body": { "email": "ada@northwind.test", "firstName": "Ada", "lastName": "Lovelace", "consentAt": 1795000000000 },
     "status": 201,
@@ -201,7 +214,7 @@
       ]
     },
     "status": 200,
-    "response": { "data": { "added": 2, "existing": 0, "suppressed": 0 } },
+    "response": { "data": { "added": 2, "existing": 0, "suppressed": 0, "conflicts": 0 } },
     "errors": [
       { "status": 400, "message": "invalid input", "when": "The body is not valid JSON, fails validation or has more than 1,000 rows." },
       { "status": 404, "message": "not found", "when": "The list does not exist or belongs to another app." }
@@ -216,7 +229,7 @@
     "pathParams": [{ "name": "id", "example": "ctl_Example0001", "description": "The list id." }],
     "status": 200,
     "response": null,
-    "responseText": "email,first_name,last_name,source,consent_at,added_at,status,opted_out\nada@northwind.test,Ada,Lovelace,manual,2026-11-26T00:00:00.000Z,2026-11-26T00:00:00.000Z,subscribed,",
+    "responseText": "email,first_name,last_name,source,consent_at,added_at,status,opted_out,phone,whatsapp_consent_at\nada@northwind.test,Ada,Lovelace,manual,2026-11-26T00:00:00.000Z,2026-11-26T00:00:00.000Z,subscribed,,'+6581234567,",
     "responseNote": "The response is text/csv, sent as an attachment named after the list id. opted_out joins brand domains with semicolons.",
     "errors": [{ "status": 404, "message": "not found", "when": "The list does not exist or belongs to another app." }]
   }
