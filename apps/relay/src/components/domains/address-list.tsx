@@ -17,7 +17,6 @@ export function AddressList({
   addresses: Address[];
   title?: string;
   description?: string;
-  action?: ReactNode;
   empty: ReactNode;
 }) {
   const router = useRouter();

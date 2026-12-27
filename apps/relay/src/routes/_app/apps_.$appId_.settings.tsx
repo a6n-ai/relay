@@ -5,7 +5,6 @@ import { Label } from "@foundry/ui/label";
 import { Entity, EntityContent, EntityList } from "@foundry/ui/admin/entity";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { Note } from "@foundry/ui/admin/note";
-import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { Switch } from "@foundry/ui/switch";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -46,6 +45,7 @@ import { appName } from "../../shared/scope";
 
 const DESCRIPTION = "Name, websites, senders and audience for this app.";
 
+// The sidebar lists these, one group at a time, so no page is a long run of cards.
 const TABS = [
   { value: "general", label: "General" },
   { value: "senders", label: "Senders" },
@@ -76,7 +76,7 @@ function AppSettingsPage() {
   const crumbs: Crumb[] = [
     { label: "Apps", to: "/apps" },
     { label: data?.app.name ?? appName(shell.apps, appId, "App"), to: "/apps/$appId", params: { appId } },
-    { label: "Settings" },
+    ...(tab === "general" ? [{ label: "Settings" }] : [{ label: "Settings", to: "/apps/$appId/settings" as const, params: { appId } }, { label: TABS.find((t) => t.value === tab)?.label ?? "" }]),
   ];
   if (!data) return <PageDenied crumbs={crumbs} description={DESCRIPTION} />;
   const { app, hook, senders, origins, standing, pages } = data;
@@ -84,9 +84,7 @@ function AppSettingsPage() {
 
   return (
     <>
-      <PageHeader crumbs={crumbs} description={DESCRIPTION} badge={app.archivedAt ? <Badge variant="outline">Archived</Badge> : undefined} />
-      {/* One group at a time, so no page is a long run of cards. */}
-      <SearchTabs param="tab" tabs={TABS.filter((t) => (t.value !== "advanced" || standing) && (t.value !== "pages" || pages))} />
+      <PageHeader crumbs={crumbs} description={tab === "general" ? "Name and websites for this app." : undefined} badge={app.archivedAt ? <Badge variant="outline">Archived</Badge> : undefined} />
       <FormPanel>
         {app.archivedAt ? <Note>This app is archived, so its settings can't change.</Note> : null}
         {tab === "general" ? (

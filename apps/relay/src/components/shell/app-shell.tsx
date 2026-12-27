@@ -15,7 +15,7 @@ import {
   SidebarSeparator,
   useSidebar,
 } from "@foundry/ui/sidebar";
-import { Link, useLocation, useSearch } from "@tanstack/react-router";
+import { Link, useLocation, useMatch, useSearch } from "@tanstack/react-router";
 import ChevronLeft from "lucide-react/icons/chevron-left";
 import ChevronRight from "lucide-react/icons/chevron-right";
 import { Fragment, type ReactNode, useEffect } from "react";
@@ -93,7 +93,8 @@ function Groups({ groups, active }: { groups: NavGroup[]; active: Active }) {
 
 type Section = NonNullable<ReturnType<typeof sectionTabs>>;
 
-function Drill({ section, title, back }: { section: Section; title: string; back: "/" | "/apps" }) {
+function Drill({ section, title }: { section: Section; title: string }) {
+  const { back } = section;
   const appId = useAppId();
   const pageOf = usePageOf();
   const search = useSearch({ strict: false }) as { addressId?: string };
@@ -153,7 +154,8 @@ export function AppShell({ shell, find, children }: { shell: Shell; find?: React
   const grants = shell.active?.grants ?? [];
   const groups = visibleNav(grants, shell.platformAdmin, shell.active !== null, pageOf);
   const active = activeNav(pathname, search as Record<string, unknown>);
-  const section = shell.active ? sectionTabs(grants, pathname, search as Record<string, unknown>, pageOf) : null;
+  const section = shell.active ? sectionTabs(grants, pathname, search as Record<string, unknown>, pageOf, shell.platformAdmin) : null;
+  const domain = useMatch({ from: "/_app/domains_/$domainId", shouldThrow: false, select: (m) => m.loaderData && "domain" in m.loaderData && m.loaderData.domain.domain });
   const appName = shell.apps.find((a) => a.id === section?.tabs[0].params?.appId)?.name;
   return (
     <SidebarProvider>
@@ -165,7 +167,7 @@ export function AppShell({ shell, find, children }: { shell: Shell; find?: React
         </SidebarHeader>
         <SidebarContent className="overflow-x-hidden">
           {section ? (
-            <Drill section={section} title={section.title ?? appName ?? "App"} back={section.title ? "/" : "/apps"} />
+            <Drill section={section} title={section.title ?? (section.back === "/domains" ? domain || "Domain" : (appName ?? "App"))} />
           ) : (
             <Groups groups={groups} active={active} />
           )}

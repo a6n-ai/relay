@@ -3,7 +3,6 @@ import { Button } from "@foundry/ui/admin/button";
 import { Description, DescriptionList } from "@foundry/ui/admin/description";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { Note } from "@foundry/ui/admin/note";
-import { SearchTabs } from "@foundry/ui/admin/search-tabs";
 import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
@@ -25,11 +24,6 @@ import { type Crumb, PageHeader } from "../../components/shell/page-header";
 import { checkDomainFn, fetchAddresses, openDomainFn } from "../../console/domains.fns";
 import type { BounceState } from "../../shared/domains";
 
-const TABS = [
-  { value: "records", label: "Records" },
-  { value: "addresses", label: "Addresses" },
-  { value: "settings", label: "Settings" },
-];
 const CHECK_EVERY_MS = 30_000;
 const domainsCrumb: Crumb = { label: "Domains", to: "/domains" };
 
@@ -102,6 +96,43 @@ function DomainPage() {
     }
   }
 
+  const here: Crumb = { label: d.domain, to: "/domains/$domainId", params: { domainId } };
+  if (tab === "addresses") {
+    const add = canWrite ? (
+      <Button variant={addresses.length > 0 ? "default" : "outline"} render={<Link to="/domains/addresses/new" search={{ domain: d.domain }} />}>
+        Add address
+      </Button>
+    ) : undefined;
+    return (
+      <>
+        <PageHeader
+          crumbs={[domainsCrumb, here, { label: "Addresses" }]}
+          description={`Your apps send from these addresses on ${d.domain}, and mail sent to them arrives in Mail.`}
+          actions={addresses.length > 0 ? add : undefined}
+        />
+        <FormPanel className="max-w-none">
+          <AddressList
+            addresses={addresses}
+            empty={
+              <EmptyState icon={MailIcon} title="No addresses yet" description={`Add an address like hello@${d.domain} to send from it.`} action={add} />
+            }
+          />
+        </FormPanel>
+      </>
+    );
+  }
+  if (tab === "settings") {
+    const crumbs = [domainsCrumb, here, { label: "Settings" }];
+    if (!shell.platformAdmin) return <PageDenied crumbs={crumbs} />;
+    return (
+      <>
+        <PageHeader crumbs={crumbs} />
+        <FormPanel className="max-w-none gap-6">
+          <DomainSettings domain={d} />
+        </FormPanel>
+      </>
+    );
+  }
   return (
     <>
       <PageHeader
@@ -120,58 +151,27 @@ function DomainPage() {
           ) : undefined
         }
       />
-      <FormPanel className="max-w-none">
+      <FormPanel className="max-w-none gap-10">
         <DescriptionList columns={3}>
           <Description title="Added" content={formatWhen(d.createdAt)} />
           <Description title="DNS provider" content={d.host?.provider ?? "Not found"} />
           <Description title="Sending region" content={d.sesRegion} />
         </DescriptionList>
-        <DomainSteps domain={d} />
-      </FormPanel>
-      <SearchTabs param="tab" tabs={TABS.filter((t) => t.value !== "settings" || shell.platformAdmin)} />
-      <FormPanel className="max-w-none">
-        {tab === "records" ? (
-          <>
-            {d.status !== "verified" ? (
-              <Note>Add these records at {provider}. You can send from {d.domain} once the DKIM records are verified.</Note>
-            ) : spfMissing ? (
-              <Note variant="warning">
-                Mail is going out, but SPF is not set up for this domain. Add the SPF records at {provider} so mailbox providers see {d.domain} as the sender.
-              </Note>
-            ) : null}
-            <RecordSection title="DKIM" description="Signs your mail, so inboxes can tell it is really from you. Needed before you can send.">
-              <RecordsTable records={dkim} zone={d.host?.zone} label="DKIM" />
-            </RecordSection>
-            <RecordSection title="SPF" description="Lists Relay as allowed to send for this domain, and brings back mail that could not be delivered.">
-              <RecordsTable records={spf} zone={d.host?.zone} label="SPF" />
-            </RecordSection>
-          </>
+        {/* Once verified, the badge says it all. */}
+        {d.status === "verified" ? null : <DomainSteps domain={d} />}
+        {d.status !== "verified" ? (
+          <Note>Add these records at {provider}. You can send from {d.domain} once the DKIM records are verified.</Note>
+        ) : spfMissing ? (
+          <Note variant="warning">
+            Mail is going out, but SPF is not set up for this domain. Add the SPF records at {provider} so mailbox providers see {d.domain} as the sender.
+          </Note>
         ) : null}
-        {tab === "addresses" ? (
-          <AddressList
-            title="Addresses"
-            description="Your apps send from these, and mail sent to them arrives in Mail."
-            addresses={addresses}
-            action={
-              canWrite && addresses.length > 0 ? <Button variant="outline" render={<Link to="/domains/addresses/new" search={{ domain: d.domain }} />}>Add address</Button> : undefined
-            }
-            empty={
-              <EmptyState
-                icon={MailIcon}
-                title="No addresses yet"
-                description={`Add an address like hello@${d.domain} to send from it.`}
-                action={
-                  canWrite ? (
-                    <Button variant="outline" render={<Link to="/domains/addresses/new" search={{ domain: d.domain }} />}>
-                      Add address
-                    </Button>
-                  ) : undefined
-                }
-              />
-            }
-          />
-        ) : null}
-        {tab === "settings" && shell.platformAdmin ? <DomainSettings domain={d} /> : null}
+        <RecordSection title="DKIM" description="Signs your mail, so inboxes can tell it is really from you. Needed before you can send.">
+          <RecordsTable records={dkim} zone={d.host?.zone} label="DKIM" />
+        </RecordSection>
+        <RecordSection title="SPF" description="Lists Relay as allowed to send for this domain, and brings back mail that could not be delivered.">
+          <RecordsTable records={spf} zone={d.host?.zone} label="SPF" />
+        </RecordSection>
       </FormPanel>
     </>
   );
@@ -179,8 +179,8 @@ function DomainPage() {
 
 function RecordSection({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-3">
-      <div>
+    <section className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-col gap-1">
         <h2 className="text-base font-semibold">{title}</h2>
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
