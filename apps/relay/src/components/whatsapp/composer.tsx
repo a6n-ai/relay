@@ -1,9 +1,12 @@
 import { Button } from "@foundry/ui/admin/button";
-import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { toast } from "@foundry/ui/admin/toast";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import FileText from "lucide-react/icons/file-text";
+import Lock from "lucide-react/icons/lock";
 import Paperclip from "lucide-react/icons/paperclip";
+import Plus from "lucide-react/icons/plus";
+import SendHorizontal from "lucide-react/icons/send-horizontal";
 import SquareMousePointer from "lucide-react/icons/square-mouse-pointer";
 import X from "lucide-react/icons/x";
 import { type FormEvent, useRef, useState } from "react";
@@ -88,27 +91,31 @@ export function Composer({ conversationId, closedReason, templatesOf, replyTo, o
     }
   }
 
-  const templateButton =
-    mode === "reply" && templatesOf ? (
-      <Button type="button" variant="outline" disabled={busy} prefix={<FileText className="size-4" aria-hidden />} onClick={() => setChoosing(true)}>
-        Send template
-      </Button>
-    ) : null;
+  const hint = mode === "note" ? "Write a note for your team" : attached ? "Add a caption" : "Type a message";
 
   return (
     <>
-    <form onSubmit={send} className="grid gap-2 border-t border-border p-3 sm:p-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Switch aria-label="Write a" value={mode} onChange={(next) => setMode(next as Mode)}>
-          <SwitchControl value="reply" label="Reply" />
-          <SwitchControl value="note" label="Note" />
-        </Switch>
-        {mode === "note" ? <p className="text-xs text-muted-foreground">Only your team sees notes.</p> : null}
-      </div>
+    <form onSubmit={send} className="grid gap-2 border-t border-border p-3">
+      {mode === "note" ? (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Lock className="size-3.5 shrink-0" aria-hidden />
+          <p className="min-w-0 flex-1">Only your team sees notes.</p>
+          <IconAction icon={X} label="Back to replying" onSelect={() => setMode("reply")} />
+        </div>
+      ) : null}
       {blocked ? (
         <div className="grid justify-items-start gap-3 py-1">
           <p className="text-sm text-muted-foreground">{blocked}</p>
-          {templateButton}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" prefix={<Lock className="size-4" aria-hidden />} onClick={() => setMode("note")}>
+              Write a note
+            </Button>
+            {templatesOf ? (
+              <Button type="button" prefix={<FileText className="size-4" aria-hidden />} onClick={() => setChoosing(true)}>
+                Send template
+              </Button>
+            ) : null}
+          </div>
         </div>
       ) : (
         <>
@@ -119,37 +126,59 @@ export function Composer({ conversationId, closedReason, templatesOf, replyTo, o
             </div>
           ) : null}
           {attached ? <AttachedFile name={attached.name} disabled={busy} onRemove={() => setFile(null)} /> : null}
-          <Textarea
-            key={mode}
-            aria-label={mode === "note" ? "Note" : "Reply"}
-            rows={3}
-            maxLength={WHATSAPP_TEXT_MAX}
-            placeholder={mode === "note" ? "Write a note for your team" : attached ? "Add a caption" : "Write a reply"}
-            value={text}
-            readOnly={busy}
-            onChange={(e) => setDrafts((prev) => ({ ...prev, [mode]: e.target.value }))}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send(e);
-            }}
-          />
-          {problem ? <p role="alert" className="text-xs text-destructive">{problem}</p> : null}
           <input ref={picker} type="file" accept={WHATSAPP_FILE_ACCEPT} hidden onChange={(e) => choose(e.target.files)} />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-end gap-2">
             {mode === "reply" ? (
-              <Button type="button" variant="outline" disabled={busy} prefix={<Paperclip className="size-4" aria-hidden />} onClick={() => picker.current?.click()}>
-                Attach file
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" disabled={busy} aria-label="Add to conversation" />}>
+                  <Plus className="size-5" aria-hidden />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" side="top" className="min-w-48">
+                  <DropdownMenuItem onClick={() => picker.current?.click()}>
+                    <Paperclip aria-hidden />
+                    Attach file
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setAdding(true)}>
+                    <SquareMousePointer aria-hidden />
+                    Send buttons
+                  </DropdownMenuItem>
+                  {templatesOf ? (
+                    <DropdownMenuItem onClick={() => setChoosing(true)}>
+                      <FileText aria-hidden />
+                      Send template
+                    </DropdownMenuItem>
+                  ) : null}
+                  <DropdownMenuItem onClick={() => setMode("note")}>
+                    <Lock aria-hidden />
+                    Write a note
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : null}
-            {mode === "reply" ? (
-              <Button type="button" variant="outline" disabled={busy} prefix={<SquareMousePointer className="size-4" aria-hidden />} onClick={() => setAdding(true)}>
-                Send buttons
-              </Button>
-            ) : null}
-            {templateButton}
-            <Button type="submit" className="ml-auto" disabled={!ready}>
-              {mode === "note" ? "Add note" : "Send reply"}
+            <div className="min-w-0 flex-1">
+              <Textarea
+                key={mode}
+                aria-label={mode === "note" ? "Note" : "Message"}
+                rows={1}
+                className="field-sizing-content max-h-40 min-h-9 resize-none"
+                maxLength={WHATSAPP_TEXT_MAX}
+                placeholder={hint}
+                value={text}
+                readOnly={busy}
+                onChange={(e) => setDrafts((prev) => ({ ...prev, [mode]: e.target.value }))}
+                onKeyDown={(e) => {
+                  // Enter also picks a word in some keyboards, and starts a new line on a phone.
+                  if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                  if (!e.metaKey && !e.ctrlKey && window.matchMedia("(pointer: coarse)").matches) return;
+                  void send(e);
+                }}
+              />
+            </div>
+            <Button type="submit" size="icon" disabled={!ready} aria-label={mode === "note" ? "Add note" : "Send message"}>
+              <SendHorizontal className="size-4" aria-hidden />
             </Button>
           </div>
+          {problem ? <p role="alert" className="text-xs text-destructive">{problem}</p> : null}
         </>
       )}
     </form>

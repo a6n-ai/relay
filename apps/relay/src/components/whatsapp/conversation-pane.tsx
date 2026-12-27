@@ -10,38 +10,21 @@ import BellRing from "lucide-react/icons/bell-ring";
 import Check from "lucide-react/icons/check";
 import ChevronLeft from "lucide-react/icons/chevron-left";
 import ChevronsUpDown from "lucide-react/icons/chevrons-up-down";
-import Lock from "lucide-react/icons/lock";
+import EllipsisVertical from "lucide-react/icons/ellipsis-vertical";
 import MailOpen from "lucide-react/icons/mail-open";
 import MessageCircle from "lucide-react/icons/message-circle";
-import Reply from "lucide-react/icons/reply";
-import SmilePlus from "lucide-react/icons/smile-plus";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { assignWhatsAppFn, markWhatsAppReadFn, replyWhatsAppFn, setWhatsAppBlockedFn, setWhatsAppStatusFn } from "../../console/whatsapp.fns";
-import { customerHandle, customerName, failureText, replyTimeLeft } from "../../shared/whatsapp";
+import { customerHandle, customerName, replyTimeLeft } from "../../shared/whatsapp";
 import { confirmAction, runAction } from "../lib/run-action";
 import { useCan } from "../lib/use-can";
-import { LinkifiedText } from "../linkified-text";
-import { dayKey, formatDaySeparator, formatMessageTime } from "../mail/mail-dates";
+import { dayKey, formatDaySeparator } from "../mail/mail-dates";
 import { ConfirmDialog } from "../page/confirm-dialog";
-import { IconAction } from "../page/icon-action";
 import { Composer, type ReplyTarget } from "./composer";
-import { MessageMedia } from "./message-media";
-import { MessageQuote } from "./message-quote";
+import { type Item, MessageActions, MessageBubble, senderOf, startsGroup } from "./message-bubble";
 import type { Conversation, ConversationState } from "./use-conversation";
 import type { WhatsAppSearch } from "./whatsapp-search";
 
-type Item = Conversation["items"][number];
-
-const STATUS_LABEL: Record<string, string> = {
-  queued: "Sending",
-  sent: "Sent",
-  delivered: "Delivered",
-  read: "Read",
-  failed: "Not sent",
-  unknown: "May not have been sent",
-};
-
-const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 // Only a message WhatsApp has can be quoted or given a reaction.
 const onWhatsApp = (item: Item) => item.kind === "in" || (item.kind === "out" && ["sent", "delivered", "read"].includes(item.status ?? ""));
 
@@ -140,7 +123,7 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
         >
           <ChevronLeft className="size-4" aria-hidden />
         </Button>
-        <Avatar size={32} username={name} className="shrink-0" />
+        <Avatar size={40} username={name} className="shrink-0" />
         <div className="min-w-0 flex-1 basis-32">
           <h2 className="truncate text-sm font-semibold">{name}</h2>
           <p className="truncate text-xs text-muted-foreground tabular-nums">
@@ -148,23 +131,8 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
           </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <IconAction
-            icon={MailOpen}
-            label="Mark unread"
-            onSelect={() =>
-              void runAction(() => markWhatsAppReadFn({ data: { conversationId: c.id, readTo: null } }), "Marked unread", async () => {
-                onClose();
-                await refresh();
-              })
-            }
-          />
           {canSend ? (
             <>
-              <IconAction
-                icon={c.blocked ? BellRing : Ban}
-                label={c.blocked ? "Allow templates" : "Block templates"}
-                onSelect={() => (c.blocked ? setAskAllow(true) : void runAction(block(true), "Templates blocked for this customer", refresh))}
-              />
               <AssignMenu conversation={c} currentUserId={currentUserId} refresh={refresh} />
               <Button
                 variant="outline"
@@ -180,19 +148,44 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
               </Button>
             </>
           ) : null}
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="More for this conversation" />}>
+              <EllipsisVertical className="size-4" aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-48">
+              <DropdownMenuItem
+                onClick={() =>
+                  void runAction(() => markWhatsAppReadFn({ data: { conversationId: c.id, readTo: null } }), "Marked unread", async () => {
+                    onClose();
+                    await refresh();
+                  })
+                }
+              >
+                <MailOpen aria-hidden />
+                Mark unread
+              </DropdownMenuItem>
+              {canSend ? (
+                <DropdownMenuItem onClick={() => (c.blocked ? setAskAllow(true) : void runAction(block(true), "Templates blocked for this customer", refresh))}>
+                  {c.blocked ? <BellRing aria-hidden /> : <Ban aria-hidden />}
+                  {c.blocked ? "Allow templates" : "Block templates"}
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
       {/* Reversed, so the browser keeps the newest message in view without any scrolling code. */}
       <div ref={log} className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto">
-        <div role="log" aria-label="Messages" className="flex flex-col gap-3.5 p-4 sm:p-5">
+        <div role="log" aria-label="Messages" className="flex flex-col p-4 sm:px-8 sm:py-5">
           {c.more ? <p className="self-center text-xs text-muted-foreground">Only the latest messages are shown.</p> : null}
           {c.items.map((item, i) => (
             <Fragment key={item.id}>
               {i === 0 || dayKey(item.at) !== dayKey(c.items[i - 1].at) ? (
-                <p className="self-center text-xs text-muted-foreground">{formatDaySeparator(item.at, c.loadedAt)}</p>
+                <p className="mt-4 self-center rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground first:mt-0">{formatDaySeparator(item.at, c.loadedAt)}</p>
               ) : null}
-              <MessageRow
+              <MessageBubble
+                first={startsGroup(item, c.items[i - 1])}
                 item={item}
                 customer={name}
                 currentUserId={currentUserId}
@@ -219,7 +212,7 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
                     Send again
                   </Button>
                 ) : null}
-              </MessageRow>
+              </MessageBubble>
             </Fragment>
           ))}
         </div>
@@ -264,86 +257,6 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
         />
       ) : null}
     </main>
-  );
-}
-
-const senderOf = (item: Item, customer: string, currentUserId: string) =>
-  item.kind === "in" ? customer : item.by ? (item.by.id === currentUserId ? "You" : item.by.name) : "Sent by an app";
-
-function MessageActions({ onQuote, onReact }: { onQuote: () => void; onReact: (emoji: string) => void }) {
-  return (
-    <div className="flex shrink-0 items-center">
-      <IconAction icon={Reply} label="Quote message" onSelect={onQuote} />
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Add reaction" />}>
-          <SmilePlus className="size-4" aria-hidden />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="min-w-40">
-          <div className="grid grid-cols-3">
-            {REACTIONS.map((emoji) => (
-              <DropdownMenuItem key={emoji} className="justify-center text-lg" onClick={() => onReact(emoji)}>
-                {emoji}
-              </DropdownMenuItem>
-            ))}
-          </div>
-          <DropdownMenuItem onClick={() => onReact("")}>Remove reaction</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-  );
-}
-
-type RowProps = { item: Item; customer: string; currentUserId: string; actions: ReactNode; children: ReactNode };
-
-function MessageRow({ item, customer, currentUserId, actions, children }: RowProps) {
-  const who = senderOf(item, customer, currentUserId);
-  const meta = [who, item.type === "template" ? "Template" : null, formatMessageTime(item.at), item.status ? STATUS_LABEL[item.status] : null].filter(Boolean).join(" · ");
-  const text = item.text || (item.media ? "" : "This kind of message cannot be shown yet.");
-  if (item.kind === "note") {
-    return (
-      <div className="flex w-full max-w-[35rem] flex-col gap-1.5 self-center rounded-md border border-dashed border-border px-3.5 py-2.5">
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Lock className="size-3.5 shrink-0" aria-hidden />
-          Note · {meta}
-        </p>
-        <p className="text-sm wrap-anywhere whitespace-pre-wrap">{item.text}</p>
-      </div>
-    );
-  }
-  const out = item.kind === "out";
-  return (
-    <div className={cn("flex max-w-[min(35rem,85%)] flex-col gap-1.5", out ? "items-end self-end" : "items-start self-start")}>
-      {item.quote ? <MessageQuote from={item.quote.fromUs ? "Your team" : customer} text={item.quote.text} /> : null}
-      {item.media ? <MessageMedia messageId={item.id} media={item.media} from={who} /> : null}
-      {text ? (
-        <div className={cn("max-w-full rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere whitespace-pre-wrap", out ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
-          <LinkifiedText text={text} linkClassName={cn("underline underline-offset-2 break-all", !out && "text-info")} />
-        </div>
-      ) : null}
-      {item.choices.length > 0 ? (
-        <ul aria-label="Buttons" className={cn("flex max-w-full flex-wrap gap-1.5", out && "justify-end")}>
-          {item.choices.map((choice, i) => (
-            <li key={i} className="max-w-full truncate rounded-md border border-border px-3 py-1.5 text-sm">
-              {choice}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {item.reactions.length > 0 ? (
-        <p aria-label={`Reactions: ${item.reactions.join(" ")}`} className="rounded-full border border-border px-2 py-0.5 text-sm">
-          {item.reactions.join(" ")}
-        </p>
-      ) : null}
-      <div className={cn("flex max-w-full items-center gap-1.5", out && "flex-row-reverse")}>
-        <p className="text-xs text-muted-foreground">{meta}</p>
-        {actions}
-      </div>
-      {item.status === "failed" ? <p className="text-xs text-destructive">{failureText(item.error)}</p> : null}
-      {item.status === "unknown" ? (
-        <p className="text-xs text-muted-foreground">WhatsApp did not confirm this message. It may have arrived.</p>
-      ) : null}
-      {children}
-    </div>
   );
 }
 

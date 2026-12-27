@@ -147,12 +147,14 @@ describe("WhatsApp conversations", { timeout: 90_000 }, () => {
     const t = await setup();
     await t.receive();
     const row = await t.first();
+    expect(row).toMatchObject({ lastFromUs: false, lastStatus: null });
     const input = { conversationId: row.id, content: { type: "text" as const, body: "On its way!" }, idempotencyKey: "reply-1" };
     await replyWhatsApp(env, t.admin, input);
     await replyWhatsApp(env, t.admin, input);
     const c = await getWhatsAppConversation(env, t.admin, row.id);
     expect(c.items.map((i) => [i.kind, i.text])).toEqual([["in", "Where is my order?"], ["out", "On its way!"]]);
     expect(c.items[1]).toMatchObject({ status: "queued", by: { id: t.admin.userId } });
+    expect(await t.first()).toMatchObject({ preview: "On its way!", lastFromUs: true, lastStatus: "queued" });
     expect(c.replyUntil).toBeGreaterThan(Date.now() + 23 * HOUR);
   });
 

@@ -18,6 +18,8 @@ export type WhatsAppRow = {
   lastMessageAt: number;
   preview: string;
   lastFromUs: boolean;
+  // How far our own newest message got; null when the customer wrote last.
+  lastStatus: string | null;
   unread: boolean;
 };
 export type WhatsAppItem = {
@@ -62,6 +64,7 @@ export function listConversations(
       lastMessageAt: waConversation.lastMessageAt,
       preview: newest("m.preview"),
       direction: newest("m.direction"),
+      status: newest("m.status"),
       unread: unreadFor(q.userId),
     })
     .from(waConversation)
@@ -81,7 +84,7 @@ export function listConversations(
   const page = rows.slice(0, PAGE);
   const last = page[page.length - 1];
   return {
-    rows: page.map(({ direction, preview, unread, ...r }) => ({ ...r, preview: preview ?? "", lastFromUs: direction === "out", unread: Boolean(unread) })),
+    rows: page.map(({ direction, status, preview, unread, ...r }) => ({ ...r, preview: preview ?? "", lastFromUs: direction === "out", lastStatus: direction === "out" ? status : null, unread: Boolean(unread) })),
     nextCursor: rows.length > PAGE ? `${last.lastMessageAt}_${last.id}` : null,
   };
 }

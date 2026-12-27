@@ -17,6 +17,7 @@ import { useCan } from "../lib/use-can";
 import { formatListTime } from "../mail/mail-dates";
 import { LoadMore } from "../page/load-more";
 import { StatusBadge } from "../page/status-badge";
+import { MessageTicks } from "./message-ticks";
 import type { InboxTab, WhatsAppSearch } from "./whatsapp-search";
 
 export type ConversationListData = Extract<NonNullable<Awaited<ReturnType<typeof fetchWhatsAppList>>>, { rows: unknown }>;
@@ -101,7 +102,7 @@ export function ConversationList({ list, search, onTabChange }: { list: Conversa
         ) : rows.length === 0 ? (
           <EmptyState icon={MessageCircle} {...empty} />
         ) : (
-          <ul className="divide-y divide-border">
+          <ul>
             {rows.map((row) => {
               const name = customerName(row.customer);
               const selected = search.conversation === row.id;
@@ -112,21 +113,22 @@ export function ConversationList({ list, search, onTabChange }: { list: Conversa
                     to="/whatsapp"
                     search={{ ...kept, cursor: search.cursor, conversation: row.id }}
                     aria-current={selected ? "true" : undefined}
-                    className={cn(focusRingInset, "flex items-start gap-2.5 px-3 py-3 text-left hover:bg-muted/50", selected && "bg-muted")}
+                    className={cn(focusRingInset, "flex items-center gap-3 px-3 text-left hover:bg-muted/50", selected && "bg-muted")}
                   >
-                    <Avatar size={32} username={name} className="mt-0.5 shrink-0" />
-                    <div className="min-w-0 flex-1">
+                    <Avatar size={44} username={name} className="shrink-0" />
+                    <div className="min-w-0 flex-1 border-b border-border py-3">
                       <div className="flex items-center gap-2">
                         <span className={cn("min-w-0 flex-1 truncate text-sm", row.unread ? "font-semibold" : "font-medium")}>{name}</span>
-                        <time dateTime={new Date(row.lastMessageAt).toISOString()} className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                        <time dateTime={new Date(row.lastMessageAt).toISOString()} className={cn("shrink-0 text-xs tabular-nums", row.unread ? "font-medium text-info" : "text-muted-foreground")}>
                           {formatListTime(row.lastMessageAt, list.loadedAt)}
                         </time>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className={cn("min-w-0 flex-1 truncate text-sm", row.unread ? "font-medium text-foreground" : "text-foreground/90")}>
-                          {row.lastFromUs ? `You: ${row.preview}` : row.preview || "New message"}
+                      <div className="flex items-center gap-1.5">
+                        <MessageTicks status={row.lastStatus} />
+                        <span className={cn("min-w-0 flex-1 truncate text-sm", row.unread ? "font-medium text-foreground" : "text-muted-foreground")}>
+                          {row.preview || (row.lastFromUs ? "Message" : "New message")}
                         </span>
-                        {row.unread ? <span role="img" className="size-2 shrink-0 rounded-full bg-info" aria-label="Unread" /> : null}
+                        {row.unread ? <span role="img" className="size-2.5 shrink-0 rounded-full bg-info" aria-label="Unread" /> : null}
                       </div>
                       {about ? <p className="truncate text-xs text-muted-foreground">{about}</p> : null}
                     </div>
