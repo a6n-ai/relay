@@ -3,12 +3,15 @@
 //   RELAY_URL=https://relay.a6n.ai RELAY_API_KEY=<Tiffin Grab app key> node scripts/move-tiffin-lists.ts [--apply]
 import { spawnSync } from "node:child_process";
 import { APP_DIR } from "./lib/run.ts";
-import { chunks, missingBlocks, planLists, problemWith, type SourceBlock, type SourceList, type SourceMember, type Totals } from "./lib/tiffin-lists.ts";
+import { chunks, missingBlocks, planLists, problemWith, relayName, type SourceBlock, type SourceList, type SourceMember, type Totals } from "./lib/tiffin-lists.ts";
 
 const DATABASE = "tiffin-grab-prod";
 const IMPORT_MAX = 1000;
 // Relay allows 600 calls a minute for a key. Tiffin Grab's own mail shares that, so stay well under it.
 const PAUSE_MS = 250;
+
+// Two test lists.
+const SKIP = new Set(["ctl_-TeGcRD2xCb9", "ctl_l8SOQUhFfT6a"]);
 
 const apply = process.argv.includes("--apply");
 const base = process.env.RELAY_URL?.replace(/\/$/, "");
@@ -37,7 +40,9 @@ async function relay<T>(method: "GET" | "POST", path: string, body?: unknown): P
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
-const lists = read<SourceList>("SELECT id, name, consent_source, consent_at, consent_note FROM contact_list ORDER BY created_at, id");
+const lists = read<SourceList>("SELECT id, name, consent_source, consent_at, consent_note FROM contact_list ORDER BY created_at, id")
+  .filter((l) => !SKIP.has(l.id))
+  .map((l) => ({ ...l, name: relayName(l.name) }));
 const members = lists.flatMap((l) =>
   read<SourceMember>(`SELECT list_id, email, phone, name, created_at FROM contact_list_member WHERE list_id = '${l.id.replaceAll("'", "''")}' ORDER BY created_at, id`),
 );
@@ -53,7 +58,7 @@ for (let cursor: string | null = ""; cursor !== null; ) {
 const missing = missingBlocks(blocks, held);
 const inRelay = new Map((await relay<{ data: { id: string; name: string }[] }>("GET", "/lists")).data.map((l) => [l.name, l.id]));
 
-console.log(`Tiffin Grab: ${lists.length} lists, ${members.length} members, ${blocks.length} blocks`);
+console.log(`Tiffin Grab: ${lists.length} lists to copy (${SKIP.size} left out), ${members.length} members, ${blocks.length} blocks`);
 console.log(`Phones left out: ${plan.sharedPhones} shared by several emails, ${plan.olderPhones} older, ${plan.badPhones} unreadable`);
 console.log(`Members with no way to reach them: ${plan.unreachable}`);
 console.log(`Blocks Relay does not have yet: ${missing.length}`);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { memberInput } from "../../src/shared/schemas";
-import { chunks, missingBlocks, phoneOf, planLists, problemWith, type SourceMember } from "./tiffin-lists.ts";
+import { chunks, missingBlocks, phoneOf, planLists, problemWith, relayName, type SourceMember } from "./tiffin-lists.ts";
 
 const list = (id: string) => ({ id, name: id, consent_source: "purchase", consent_at: 1_760_000_000_000, consent_note: null });
 const member = (list_id: string, m: Partial<SourceMember>): SourceMember => ({ list_id, email: null, phone: null, name: null, created_at: 1, ...m });
@@ -29,6 +29,12 @@ describe("moving Tiffin Grab's lists", () => {
     ]);
     expect(plan).toMatchObject({ sharedPhones: 1, olderPhones: 1, badPhones: 1, unreachable: 1 });
     for (const row of plan.lists.flatMap((l) => l.rows)) expect(memberInput.safeParse(row).success).toBe(true);
+  });
+
+  it("gives lists made from customer groups and coin grants readable names", () => {
+    expect(["Customer group · Nov1-Nov7th Lapsed", "Oct 17th - Oct 24th coins cga_NZT_ea9GfKTN", "27th Oct"].map(relayName)).toEqual([
+      "Nov1-Nov7th Lapsed (customer group)", "Oct 17th - Oct 24th (got coins)", "27th Oct",
+    ]);
   });
 
   it("sends only the blocks Relay lacks, and the wider one when an address has two", () => {

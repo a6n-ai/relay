@@ -75,6 +75,14 @@ export function planLists(lists: SourceList[], members: SourceMember[]): Plan {
   };
 }
 
+// Tiffin Grab names a list it made from a customer group "Customer group · X", and one for people given coins "X coins cga_…".
+export function relayName(name: string): string {
+  const group = /^Customer group · (.+)$/.exec(name);
+  if (group) return `${group[1].trim()} (customer group)`;
+  const coins = /^(.+?) coins cga_\S+$/.exec(name);
+  return coins ? `${coins[1]} (got coins)` : name;
+}
+
 // Stops first, so nobody who opted out is ever in Relay without their block.
 export function missingBlocks(blocks: SourceBlock[], held: Set<string>): { email: string; stream?: "marketing" }[] {
   const everything = new Set(blocks.filter((b) => b.scope !== "marketing").map((b) => b.address.trim().toLowerCase()));
