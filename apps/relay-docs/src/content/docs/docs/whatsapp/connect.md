@@ -40,7 +40,7 @@ If the number has two-step verification from another tool, turn it off first. Op
 
 ## 3. Add a payment method
 
-Add it in [Meta's Billing Hub](https://business.facebook.com/latest/billing_hub/payment_methods/). Without one, Meta does not deliver messages that cost money.
+Add it in [Meta's Billing Hub](https://business.facebook.com/latest/billing_hub/payment_methods/). Without one, Meta does not deliver messages that cost money. After you connect, the account page in Relay links there too, under **Payment**.
 
 ## 4. Create an access token
 

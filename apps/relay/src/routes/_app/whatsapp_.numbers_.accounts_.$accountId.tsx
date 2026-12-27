@@ -54,6 +54,19 @@ function AccountPage() {
           <Description title="Connected through" content={webhook ? "Your own Meta app" : "Relay's Meta app"} />
           <Description title="Access ends" content={!connected ? "—" : data.tokenExpiresAt ? formatDate(data.tokenExpiresAt) : "No end date"} />
           <Description
+            title="Payment"
+            content={
+              <a
+                href="https://business.facebook.com/latest/billing_hub/payment_methods/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-4"
+              >
+                Set up at Meta
+              </a>
+            }
+          />
+          <Description
             title="Numbers"
             content={
               <span className="flex flex-wrap gap-x-3">
