@@ -18,6 +18,10 @@ type Fixture = {
 	response?: unknown;
 	responseText?: string;
 	responseNote?: string;
+	/** The body is this file, not JSON. */
+	bodyFile?: { name: string; type: string };
+	/** The answer is a file, saved under this name. */
+	responseFile?: string;
 	errors: { status: number; message: string; when: string }[];
 	/** The endpoint takes no API key. */
 	public?: boolean;
@@ -34,7 +38,7 @@ const e = fixtures[`../../fixtures/${file}.json`]?.find((f) => f.title === title
 if (!e) throw new Error(`no fixture "${title}" in ${file}.json`);
 
 const KEY = 'rk_test_example';
-const url = SITE + e.path.replace(/\{(\w+)\}/g, (_, name) => e.pathParams?.find((p) => p.name === name)?.example ?? name);
+const url = SITE + e.path.replace(/\{(\w+)\}/g, (_, name) => e.pathParams?.find((p) => p.name === name)?.example ?? name) + (e.bodyFile ? `?filename=${e.bodyFile.name}` : '');
 const hasBody = e.body !== undefined;
 const json = (v: unknown, indent = 2) => JSON.stringify(v, null, indent);
 const py = (v: unknown, pad = ''): string => {
@@ -56,32 +60,39 @@ const swapNow = (s: string, expr: (ms: number) => string) =>
 const indentBy = (s: string, pad: string) => s.replace(/\n/g, `\n${pad}`);
 
 const curl = [
-	`curl -X ${e.method} ${url}`,
+	`curl -X ${e.method} ${e.bodyFile ? `"${url}"` : url}`,
 	...(e.public ? [] : [`  -H "Authorization: Bearer ${KEY}"`]),
+	...(e.bodyFile ? [`  -H "Content-Type: ${e.bodyFile.type}"`, `  --data-binary @${e.bodyFile.name}`] : []),
+	...(e.responseFile ? [`  -o ${e.responseFile}`] : []),
 	...(hasBody ? ['  -H "Content-Type: application/json"', `  -d '${indentBy(swapNow(json(exampleBody).replace(/'/g, `'\\''`), (ms) => `'"$(( $(date +%s) * 1000 + ${ms} ))"'`), '  ')}'`] : []),
 ].join(' \\\n');
 
-const readBack = e.status === 204 ? 'console.log(res.status);' : e.responseText ? 'console.log(await res.text());' : 'console.log(res.status, await res.json());';
+const readBack = e.responseFile ? `await writeFile("${e.responseFile}", Buffer.from(await res.arrayBuffer()));` : e.status === 204 ? 'console.log(res.status);' : e.responseText ? 'console.log(await res.text());' : 'console.log(res.status, await res.json());';
+const nodeFs = e.bodyFile ? 'readFile' : e.responseFile ? 'writeFile' : null;
 const node = [
+	...(nodeFs ? [`import { ${nodeFs} } from "node:fs/promises";`, ''] : []),
 	`const res = await fetch("${url}", {`,
 	`  method: "${e.method}",`,
 	`  headers: {`,
 	...(e.public ? [] : [`    Authorization: "Bearer ${KEY}",`]),
+	...(e.bodyFile ? [`    "Content-Type": "${e.bodyFile.type}",`] : []),
 	...(hasBody ? ['    "Content-Type": "application/json",'] : []),
 	`  },`,
+	...(e.bodyFile ? [`  body: await readFile("${e.bodyFile.name}"),`] : []),
 	...(hasBody ? [`  body: JSON.stringify(${indentBy(swapNow(json(exampleBody), (ms) => `Date.now() + ${ms}`), '  ')}),`] : []),
 	`});`,
 	readBack,
 ].join('\n');
 
-const pyRead = e.status === 204 ? 'print(res.status_code)' : e.responseText ? 'print(res.text)' : 'print(res.status_code, res.json())';
+const pyRead = e.responseFile ? `open("${e.responseFile}", "wb").write(res.content)` : e.status === 204 ? 'print(res.status_code)' : e.responseText ? 'print(res.text)' : 'print(res.status_code, res.json())';
 const python = [
 	...(e.nowPlus ? ['import time'] : []),
 	'import requests',
 	'',
 	`res = requests.${e.method.toLowerCase()}(`,
 	`    "${url}",`,
-	...(e.public ? [] : [`    headers={"Authorization": "Bearer ${KEY}"},`]),
+	...(e.public ? [] : [`    headers={"Authorization": "Bearer ${KEY}"${e.bodyFile ? `, "Content-Type": "${e.bodyFile.type}"` : ''}},`]),
+	...(e.bodyFile ? [`    data=open("${e.bodyFile.name}", "rb"),`] : []),
 	...(hasBody ? [`    json=${swapNow(py(exampleBody, '    '), (ms) => `int(time.time() * 1000) + ${ms}`)},`] : []),
 	')',
 	pyRead,

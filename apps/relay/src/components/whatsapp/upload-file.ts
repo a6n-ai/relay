@@ -1,0 +1,20 @@
+import { type WhatsAppFileKind, whatsappFileRule } from "../../shared/whatsapp";
+
+export function fileProblem(file: Pick<File, "name" | "size" | "type">): string | null {
+  const rule = whatsappFileRule(file.type);
+  if (!rule) return `WhatsApp cannot send ${file.name}. Choose a photo, video, audio file, PDF or Office document.`;
+  if (file.size === 0) return `${file.name} is empty.`;
+  if (file.size <= rule.max) return null;
+  const max = rule.max < 1024 * 1024 ? `${rule.max / 1024} KB` : `${rule.max / 1024 / 1024} MB`;
+  return `${file.name} is too large. WhatsApp allows up to ${max} for this kind of file.`;
+}
+
+// Sent as the request body, not through a server function, which would hold the whole file in memory.
+export async function uploadFile(conversationId: string, file: File): Promise<{ mediaId: string; type: WhatsAppFileKind }> {
+  const query = new URLSearchParams({ conversationId, filename: file.name });
+  const res = await fetch(`/api/console/whatsapp/uploads?${query}`, { method: "POST", headers: { "content-type": file.type }, body: file });
+  const reply = (await res.json().catch(() => null)) as { mediaId: string; type: WhatsAppFileKind; error?: string } | null;
+  // The error is a code that errorText turns into plain words.
+  if (!res.ok || !reply) throw new Error(reply?.error ?? "upload failed");
+  return reply;
+}

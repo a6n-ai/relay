@@ -6,7 +6,9 @@ import { clientFor } from "../do/client";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
 import { allows } from "../shared/permissions";
-import type { Principal } from "./principal";
+import { newId } from "../shared/ids";
+import { whatsappFileRule } from "../shared/whatsapp";
+import type { KeyPrincipal, Principal } from "./principal";
 import { loadWhatsAppSender, whatsappAccess } from "./whatsapp-numbers";
 
 // Meta keeps a file for 7 days. False: try again later.
@@ -14,7 +16,7 @@ export async function storeWhatsAppMedia(env: Env, job: WhatsAppMediaJob, last: 
   const { workspaceId, messageId } = job;
   const stub = clientFor(env, workspaceId);
   const media = await stub.findWhatsAppMedia(workspaceId, messageId);
-  if (!media || media.status !== "pending") return true;
+  if (!media?.metaMediaId || media.status !== "pending") return true;
   const sender = await loadWhatsAppSender(env, workspaceId, media.numberId);
   const file = sender ? await downloadMedia(sender, media.metaMediaId, fetchImpl) : ({ kind: "gone", reason: "number not connected" } as const);
   if (file.kind === "file") {
@@ -37,7 +39,20 @@ export async function storeWhatsAppMedia(env: Env, job: WhatsAppMediaJob, last: 
 export async function whatsappFile(env: Env, p: Principal, messageId: string, request: Request): Promise<Response> {
   if (!allows(p.grants ?? [], { whatsapp: ["read"] })) throw new RelayError("forbidden");
   const [access, media] = await Promise.all([whatsappAccess(env, p), clientFor(env, p.workspaceId).findWhatsAppMedia(p.workspaceId, messageId)]);
-  if (!media?.key || (access !== "all" && !access.includes(media.numberId)) || !ownedBy(p.workspaceId, media.key)) throw new RelayError("not found");
+  if (!media || (access !== "all" && !access.includes(media.numberId))) throw new RelayError("not found");
+  return serveFile(env, p.workspaceId, media, request);
+}
+
+export async function whatsappFileForApp(env: Env, p: KeyPrincipal, messageId: string, request: Request): Promise<Response> {
+  const media = await clientFor(env, p.workspaceId).findWhatsAppMedia(p.workspaceId, messageId);
+  if (!media || media.appId !== p.appId) throw new RelayError("not found");
+  return serveFile(env, p.workspaceId, media, request);
+}
+
+type StoredFile = { kind: string; key: string | null; contentType: string; filename: string | null };
+
+async function serveFile(env: Env, workspaceId: string, media: StoredFile, request: Request): Promise<Response> {
+  if (!media.key || !ownedBy(workspaceId, media.key)) throw new RelayError("not found");
   const name = safeDownloadName(media.filename ?? "", `whatsapp-${media.kind}`);
   const type = inlineType(media.contentType);
   if (!type) {
@@ -65,4 +80,28 @@ export async function whatsappFile(env: Env, p: Principal, messageId: string, re
       "X-Content-Type-Options": "nosniff",
     },
   });
+}
+
+// Keeps a file to send later by its ID. The body goes straight to storage, so its length must be known.
+export async function uploadWhatsAppFile(env: Env, owner: { workspaceId: string; appId: string }, request: Request) {
+  const contentType = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  const size = Number(request.headers.get("content-length"));
+  const rule = whatsappFileRule(contentType);
+  if (!rule) throw new RelayError("whatsapp_file_type");
+  if (!request.body || !Number.isSafeInteger(size) || size <= 0) throw new RelayError("invalid input");
+  if (size > rule.max) throw new RelayError("whatsapp_file_too_large");
+  const { workspaceId, appId } = owner;
+  const id = newId("wup");
+  const r2Key = r2Keys.whatsappMedia(workspaceId, id);
+  const named = new URL(request.url).searchParams.get("filename");
+  const stub = clientFor(env, workspaceId);
+  await stub.addWhatsAppUpload(workspaceId, { id, appId, kind: rule.kind, contentType, size, r2Key, filename: named ? safeDownloadName(named, "file") : null });
+  try {
+    const sized = new FixedLengthStream(size);
+    await Promise.all([request.body.pipeTo(sized.writable), env.MAIL.put(r2Key, sized.readable)]);
+  } catch (err) {
+    await stub.dropWhatsAppUpload(workspaceId, id);
+    throw err;
+  }
+  return { mediaId: id, type: rule.kind, size };
 }

@@ -1,11 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import type { WhatsAppContent } from "../core/whatsapp/meta";
+import type { WhatsAppDraft } from "../core/whatsapp/meta";
 import { coreDb } from "../db/core/client";
 import { whatsappNumber } from "../db/core/schema";
 import { clientFor } from "../do/client";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
+import { WHATSAPP_CAPTION_MAX, WHATSAPP_TEXT_MAX } from "../shared/whatsapp";
 import type { KeyPrincipal } from "./principal";
 
 const phone = z.string().regex(/^\+[1-9]\d{6,14}$/, "phone must be in international format");
@@ -18,9 +19,15 @@ const common = {
   idempotencyKey: z.string().min(1).max(255).optional(),
 };
 
+const mediaId = z.string().regex(/^wup_[\w-]{1,64}$/);
+const messageId = z.string().regex(/^wam_[\w-]{1,64}$/);
+const caption = z.string().trim().min(1).max(WHATSAPP_CAPTION_MAX).optional();
+const replyable = { ...common, replyTo: messageId.optional() };
+const label = (max: number) => z.string().trim().min(1).max(max);
+
 export const whatsappSendSchema = z
   .discriminatedUnion("type", [
-    z.object({ ...common, type: z.literal("text"), text: z.object({ body: z.string().trim().min(1).max(4096) }) }),
+    z.object({ ...replyable, type: z.literal("text"), text: z.object({ body: label(WHATSAPP_TEXT_MAX) }) }),
     z.object({
       ...common,
       type: z.literal("template"),
@@ -30,8 +37,45 @@ export const whatsappSendSchema = z
         variables: z.array(z.string().min(1).max(1024)).max(50).default([]),
       }),
     }),
+    z.object({ ...replyable, type: z.literal("image"), image: z.object({ mediaId, caption }) }),
+    z.object({ ...replyable, type: z.literal("video"), video: z.object({ mediaId, caption }) }),
+    z.object({ ...replyable, type: z.literal("audio"), audio: z.object({ mediaId }) }),
+    z.object({ ...replyable, type: z.literal("sticker"), sticker: z.object({ mediaId }) }),
+    z.object({ ...replyable, type: z.literal("document"), document: z.object({ mediaId, caption, filename: label(200).optional() }) }),
+    z.object({
+      ...replyable,
+      type: z.literal("location"),
+      location: z.object({
+        latitude: z.number().min(-90).max(90),
+        longitude: z.number().min(-180).max(180),
+        name: label(200).optional(),
+        address: label(300).optional(),
+      }),
+    }),
+    z.object({ ...replyable, type: z.literal("contacts"), contacts: z.array(z.object({ name: label(200), phones: z.array(phone).min(1).max(5) })).min(1).max(10) }),
+    // An empty emoji takes the reaction back.
+    z.object({ ...common, type: z.literal("reaction"), reaction: z.object({ messageId, emoji: z.string().max(32) }) }),
   ])
   .refine((v) => (v.to === undefined) !== (v.recipient === undefined), "give exactly one of to and recipient");
+
+function draftOf(data: z.output<typeof whatsappSendSchema>): WhatsAppDraft {
+  switch (data.type) {
+    case "text": return { type: "text", body: data.text.body };
+    case "template": return { type: "template", ...data.template };
+    case "image": return { type: "image", ...data.image };
+    case "video": return { type: "video", ...data.video };
+    case "audio": return { type: "audio", ...data.audio };
+    case "sticker": return { type: "sticker", ...data.sticker };
+    case "document": return { type: "document", ...data.document };
+    case "location": return { type: "location", ...data.location };
+    case "reaction": return { type: "reaction", ...data.reaction };
+    case "contacts": {
+      // Meta wants the name twice: whole, and in at least one part.
+      const contacts = data.contacts.map((c) => ({ name: { formatted_name: c.name, first_name: c.name }, phones: c.phones.map((n) => ({ phone: n })) }));
+      return { type: "contacts", contacts };
+    }
+  }
+}
 
 export type WhatsAppSendInput = z.input<typeof whatsappSendSchema>;
 
@@ -50,14 +94,14 @@ export async function sendWhatsAppMessage(env: Env, p: KeyPrincipal, input: What
       ),
     );
   if (!number) throw new RelayError("whatsapp_number_not_found");
-  const content: WhatsAppContent = data.type === "text" ? { type: "text", body: data.text.body } : { type: "template", ...data.template };
   return clientFor(env, p.workspaceId).sendWhatsApp(p.workspaceId, {
     appId: p.appId,
     accountId: number.accountId,
     numberId: number.id,
     to: data.to,
     recipient: data.recipient,
-    content,
+    content: draftOf(data),
+    replyTo: "replyTo" in data ? data.replyTo : undefined,
     idempotencyKey: data.idempotencyKey,
   });
 }

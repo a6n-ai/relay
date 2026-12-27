@@ -29,3 +29,25 @@ export function replyTimeLeft(replyUntil: number | null, now: number): string | 
   if (minutes <= 0) return null;
   return minutes < 60 ? `${minutes} min left to reply` : `${Math.floor(minutes / 60)} h left to reply`;
 }
+
+export type WhatsAppFileKind = "image" | "video" | "audio" | "document" | "sticker";
+const MB = 1024 * 1024;
+const files = (kind: WhatsAppFileKind, max: number, types: string[]) => types.map((t) => [t, { kind, max }] as const);
+// The types Meta takes, with its size limits.
+const FILE_TYPES = new Map<string, { kind: WhatsAppFileKind; max: number }>([
+  ...files("image", 5 * MB, ["image/jpeg", "image/png"]),
+  ...files("video", 16 * MB, ["video/mp4", "video/3gpp"]),
+  ...files("audio", 16 * MB, ["audio/aac", "audio/amr", "audio/mpeg", "audio/mp4", "audio/ogg"]),
+  ...files("sticker", 500 * 1024, ["image/webp"]),
+  ...files("document", 100 * MB, [
+    "text/plain", "application/pdf",
+    "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ]),
+]);
+export const WHATSAPP_FILE_ACCEPT = [...FILE_TYPES.keys()].join(",");
+export const whatsappFileRule = (contentType: string) => FILE_TYPES.get(contentType.split(";")[0].trim().toLowerCase()) ?? null;
+// WhatsApp shows no words with these two.
+export const takesCaption = (kind: WhatsAppFileKind) => kind !== "audio" && kind !== "sticker";
+export const WHATSAPP_CAPTION_MAX = 1024;

@@ -1,6 +1,9 @@
-// What a stored WhatsApp message says and carries. Payloads are Meta's own JSON, so every field may be missing.
-export const MEDIA_KINDS = ["image", "video", "audio", "document", "sticker"] as const;
-export type MediaKind = (typeof MEDIA_KINDS)[number];
+import type { WhatsAppFileKind } from "../../shared/whatsapp";
+
+// What a stored WhatsApp message says and carries. An incoming payload is Meta's own JSON, so every field may be missing;
+// an outgoing one is Relay's WhatsAppContent, which has the same fields one level up.
+export const MEDIA_KINDS = ["image", "video", "audio", "document", "sticker"] as const satisfies WhatsAppFileKind[];
+export type MediaKind = WhatsAppFileKind;
 export type MediaRef = { kind: MediaKind; metaMediaId: string; contentType: string; filename: string | null };
 
 type Json = Record<string, any>;
@@ -48,9 +51,10 @@ export function mediaOf(type: string, payload: string): MediaRef | null {
 export function textOf(type: string, preview: string | null, payload: string): string {
   const raw = parse(payload);
   if (type === "text") return words(raw.text?.body, raw.body) ?? preview ?? "";
-  if (MEDIA_KINDS.some((k) => k === type) && raw[type]) return words(raw[type].caption) ?? "";
-  if (type === "location" && Number.isFinite(raw.location?.latitude) && Number.isFinite(raw.location?.longitude)) {
-    const { name, address, latitude, longitude } = raw.location;
+  const part = raw[type] ?? raw;
+  if (MEDIA_KINDS.some((k) => k === type) && (raw[type] || raw.mediaId)) return words(part.caption) ?? "";
+  if (type === "location" && Number.isFinite(part.latitude) && Number.isFinite(part.longitude)) {
+    const { name, address, latitude, longitude } = part;
     return [words(name), words(address), `https://www.google.com/maps?q=${latitude},${longitude}`].filter(Boolean).join("\n");
   }
   if (type === "contacts" && Array.isArray(raw.contacts)) {
@@ -63,6 +67,13 @@ export function textOf(type: string, preview: string | null, payload: string): s
 }
 
 export function reactionOf(payload: string): { metaMessageId: string; emoji: string | null } | null {
-  const { reaction } = parse(payload);
-  return typeof reaction?.message_id === "string" ? { metaMessageId: reaction.message_id, emoji: words(reaction.emoji) ?? null } : null;
+  const raw = parse(payload);
+  const target = raw.reaction?.message_id ?? raw.metaMessageId;
+  return typeof target === "string" ? { metaMessageId: target, emoji: words(raw.reaction?.emoji, raw.emoji) ?? null } : null;
+}
+
+// Meta's ID of the message this one answers.
+export function quotedOf(payload: string): string | null {
+  const raw = parse(payload);
+  return words(raw.context?.id, raw.replyTo) ?? null;
 }

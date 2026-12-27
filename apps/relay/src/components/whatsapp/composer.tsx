@@ -2,34 +2,75 @@ import { Button } from "@foundry/ui/admin/button";
 import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
 import { Textarea } from "@foundry/ui/admin/textarea";
 import { toast } from "@foundry/ui/admin/toast";
+import Paperclip from "lucide-react/icons/paperclip";
+import X from "lucide-react/icons/x";
 import { type FormEvent, useRef, useState } from "react";
-import { addWhatsAppNoteFn, replyWhatsAppFn } from "../../console/whatsapp.fns";
-import { WHATSAPP_TEXT_MAX } from "../../shared/whatsapp";
+import { addWhatsAppNoteFn, type ReplyContent, replyWhatsAppFn } from "../../console/whatsapp.fns";
+import { takesCaption, WHATSAPP_CAPTION_MAX, WHATSAPP_FILE_ACCEPT, WHATSAPP_TEXT_MAX, whatsappFileRule } from "../../shared/whatsapp";
+import { AttachedFile } from "../attached-file";
 import { errorText } from "../lib/error-text";
+import { IconAction } from "../page/icon-action";
+import { MessageQuote } from "./message-quote";
+import { fileProblem, uploadFile } from "./upload-file";
 
 type Mode = "reply" | "note";
+export type ReplyTarget = { id: string; from: string; text: string };
 
-export function Composer({ conversationId, closedReason, onSent }: { conversationId: string; closedReason: string | null; onSent: () => Promise<void> }) {
+type ComposerProps = {
+  conversationId: string;
+  closedReason: string | null;
+  replyTo: ReplyTarget | null;
+  onReplyToClear: () => void;
+  onSent: () => Promise<void>;
+};
+
+export function Composer({ conversationId, closedReason, replyTo, onReplyToClear, onSent }: ComposerProps) {
   const [mode, setMode] = useState<Mode>("reply");
   // Kept apart, so a private note never turns into a reply by switching over.
   const [drafts, setDrafts] = useState<Record<Mode, string>>({ reply: "", note: "" });
+  const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
   // One key per reply: a second click, or a retry after a dropped connection, goes out once.
   const key = useRef(crypto.randomUUID());
-  const text = drafts[mode];
   const blocked = mode === "reply" ? closedReason : null;
+  const attached = mode === "reply" ? file : null;
+  const rule = attached && whatsappFileRule(attached.type);
+  const wordless = rule ? !takesCaption(rule.kind) : false;
+  const text = drafts[mode];
+  const max = attached ? WHATSAPP_CAPTION_MAX : WHATSAPP_TEXT_MAX;
+  // Words that would not go out with the file are never dropped in silence.
+  const problem = wordless && text.trim() ? "WhatsApp sends this file without words. Send your text on its own." : text.length > max ? `Text with a file can be up to ${max} characters.` : null;
+  const ready = !busy && !blocked && !problem && (attached !== null || text.trim() !== "");
+
+  function choose(list: FileList | null) {
+    const next = list?.[0];
+    if (picker.current) picker.current.value = "";
+    if (!next) return;
+    const wrong = fileProblem(next);
+    if (wrong) toast.error(wrong);
+    else setFile(next);
+  }
+
+  async function sendReply() {
+    let content: ReplyContent = { type: "text", body: text };
+    if (attached) {
+      const { mediaId, type } = await uploadFile(conversationId, attached);
+      content = { type, mediaId, caption: text.trim() || undefined };
+    }
+    await replyWhatsAppFn({ data: { conversationId, content, replyTo: replyTo?.id, idempotencyKey: key.current } });
+    key.current = crypto.randomUUID();
+    setFile(null);
+    onReplyToClear();
+  }
 
   async function send(e?: FormEvent) {
     e?.preventDefault();
-    if (busy || blocked || !text.trim()) return;
+    if (!ready) return;
     setBusy(true);
     try {
-      if (mode === "note") {
-        await addWhatsAppNoteFn({ data: { conversationId, text } });
-      } else {
-        await replyWhatsAppFn({ data: { conversationId, text, idempotencyKey: key.current } });
-        key.current = crypto.randomUUID();
-      }
+      if (mode === "note") await addWhatsAppNoteFn({ data: { conversationId, text } });
+      else await sendReply();
       setDrafts((prev) => ({ ...prev, [mode]: "" }));
       await onSent();
     } catch (err) {
@@ -52,12 +93,19 @@ export function Composer({ conversationId, closedReason, onSent }: { conversatio
         <p className="py-1 text-sm text-muted-foreground">{blocked}</p>
       ) : (
         <>
+          {mode === "reply" && replyTo ? (
+            <div className="flex items-center gap-2">
+              <MessageQuote from={replyTo.from} text={replyTo.text} />
+              <IconAction icon={X} label="Remove quote" onSelect={onReplyToClear} />
+            </div>
+          ) : null}
+          {attached ? <AttachedFile name={attached.name} disabled={busy} onRemove={() => setFile(null)} /> : null}
           <Textarea
             key={mode}
             aria-label={mode === "note" ? "Note" : "Reply"}
             rows={3}
             maxLength={WHATSAPP_TEXT_MAX}
-            placeholder={mode === "note" ? "Write a note for your team" : "Write a reply"}
+            placeholder={mode === "note" ? "Write a note for your team" : attached ? "Add a caption" : "Write a reply"}
             value={text}
             readOnly={busy}
             onChange={(e) => setDrafts((prev) => ({ ...prev, [mode]: e.target.value }))}
@@ -65,9 +113,18 @@ export function Composer({ conversationId, closedReason, onSent }: { conversatio
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send(e);
             }}
           />
-          <Button type="submit" className="justify-self-end" disabled={busy || !text.trim()}>
-            {mode === "note" ? "Add note" : "Send reply"}
-          </Button>
+          {problem ? <p role="alert" className="text-xs text-destructive">{problem}</p> : null}
+          <input ref={picker} type="file" accept={WHATSAPP_FILE_ACCEPT} hidden onChange={(e) => choose(e.target.files)} />
+          <div className="flex items-center justify-end gap-2">
+            {mode === "reply" ? (
+              <Button type="button" variant="outline" className="mr-auto" disabled={busy} prefix={<Paperclip className="size-4" aria-hidden />} onClick={() => picker.current?.click()}>
+                Attach file
+              </Button>
+            ) : null}
+            <Button type="submit" disabled={!ready}>
+              {mode === "note" ? "Add note" : "Send reply"}
+            </Button>
+          </div>
         </>
       )}
     </form>

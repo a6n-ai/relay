@@ -85,6 +85,7 @@ import { Route as AppDomainsAddressesNewRouteImport } from './routes/_app/domain
 import { Route as AppListsListIdImportRouteImport } from './routes/_app/lists_.$listId_.import'
 import { Route as AppSettingsTeamsTeamIdRouteImport } from './routes/_app/settings_.teams_.$teamId'
 import { Route as ApiConsoleWhatsappMessageIdRouteImport } from './routes/api/console/whatsapp.$messageId'
+import { Route as ApiConsoleWhatsappUploadsRouteImport } from './routes/api/console/whatsapp.uploads'
 import { Route as ApiV1AutomationsIdRouteImport } from './routes/api/v1/automations.$id'
 import { Route as ApiV1CampaignsIdRouteImport } from './routes/api/v1/campaigns.$id'
 import { Route as ApiV1ListsIdRouteImport } from './routes/api/v1/lists.$id'
@@ -93,6 +94,7 @@ import { Route as ApiV1SuppressionsEmailRouteImport } from './routes/api/v1/supp
 import { Route as ApiV1TemplatesIdRouteImport } from './routes/api/v1/templates.$id'
 import { Route as ApiV1TemplatesSendRouteImport } from './routes/api/v1/templates.send'
 import { Route as ApiV1WebhooksIdRouteImport } from './routes/api/v1/webhooks.$id'
+import { Route as ApiV1WhatsappMediaRouteImport } from './routes/api/v1/whatsapp.media'
 import { Route as ApiV1WhatsappMessagesRouteImport } from './routes/api/v1/whatsapp.messages'
 import { Route as AppAppsAppIdWebhooksWebhookIdRouteImport } from './routes/_app/apps_.$appId_.webhooks_.$webhookId'
 import { Route as ApiConsoleMessagesIdPartRouteImport } from './routes/api/console/messages.$id.$part'
@@ -102,6 +104,7 @@ import { Route as ApiV1CampaignsIdStatsRouteImport } from './routes/api/v1/campa
 import { Route as ApiV1ListsIdExportRouteImport } from './routes/api/v1/lists.$id.export'
 import { Route as ApiV1ListsIdImportRouteImport } from './routes/api/v1/lists.$id.import'
 import { Route as ApiV1ListsIdMembersRouteImport } from './routes/api/v1/lists.$id.members'
+import { Route as ApiV1WhatsappMediaMessageIdRouteImport } from './routes/api/v1/whatsapp.media.$messageId'
 import { Route as ApiV1ListsIdMembersMemberIdRouteImport } from './routes/api/v1/lists.$id.members.$memberId'
 
 const SplatRoute = SplatRouteImport.update({
@@ -489,6 +492,12 @@ const ApiConsoleWhatsappMessageIdRoute =
     path: '/api/console/whatsapp/$messageId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiConsoleWhatsappUploadsRoute =
+  ApiConsoleWhatsappUploadsRouteImport.update({
+    id: '/api/console/whatsapp/uploads',
+    path: '/api/console/whatsapp/uploads',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1AutomationsIdRoute = ApiV1AutomationsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -528,6 +537,11 @@ const ApiV1WebhooksIdRoute = ApiV1WebhooksIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => ApiV1WebhooksRoute,
+} as any)
+const ApiV1WhatsappMediaRoute = ApiV1WhatsappMediaRouteImport.update({
+  id: '/api/v1/whatsapp/media',
+  path: '/api/v1/whatsapp/media',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1WhatsappMessagesRoute = ApiV1WhatsappMessagesRouteImport.update({
   id: '/api/v1/whatsapp/messages',
@@ -577,6 +591,12 @@ const ApiV1ListsIdMembersRoute = ApiV1ListsIdMembersRouteImport.update({
   path: '/members',
   getParentRoute: () => ApiV1ListsIdRoute,
 } as any)
+const ApiV1WhatsappMediaMessageIdRoute =
+  ApiV1WhatsappMediaMessageIdRouteImport.update({
+    id: '/$messageId',
+    path: '/$messageId',
+    getParentRoute: () => ApiV1WhatsappMediaRoute,
+  } as any)
 const ApiV1ListsIdMembersMemberIdRoute =
   ApiV1ListsIdMembersMemberIdRouteImport.update({
     id: '/$memberId',
@@ -660,6 +680,7 @@ export interface FileRoutesByFullPath {
   '/lists/$listId/import': typeof AppListsListIdImportRoute
   '/settings/teams/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/api/console/whatsapp/$messageId': typeof ApiConsoleWhatsappMessageIdRoute
+  '/api/console/whatsapp/uploads': typeof ApiConsoleWhatsappUploadsRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
   '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
@@ -668,6 +689,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/templates/$id': typeof ApiV1TemplatesIdRoute
   '/api/v1/templates/send': typeof ApiV1TemplatesSendRoute
   '/api/v1/webhooks/$id': typeof ApiV1WebhooksIdRoute
+  '/api/v1/whatsapp/media': typeof ApiV1WhatsappMediaRouteWithChildren
   '/api/v1/whatsapp/messages': typeof ApiV1WhatsappMessagesRoute
   '/apps/$appId/webhooks/$webhookId': typeof AppAppsAppIdWebhooksWebhookIdRoute
   '/api/console/messages/$id/$part': typeof ApiConsoleMessagesIdPartRoute
@@ -677,6 +699,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/lists/$id/export': typeof ApiV1ListsIdExportRoute
   '/api/v1/lists/$id/import': typeof ApiV1ListsIdImportRoute
   '/api/v1/lists/$id/members': typeof ApiV1ListsIdMembersRouteWithChildren
+  '/api/v1/whatsapp/media/$messageId': typeof ApiV1WhatsappMediaMessageIdRoute
   '/api/v1/lists/$id/members/$memberId': typeof ApiV1ListsIdMembersMemberIdRoute
 }
 export interface FileRoutesByTo {
@@ -755,6 +778,7 @@ export interface FileRoutesByTo {
   '/lists/$listId/import': typeof AppListsListIdImportRoute
   '/settings/teams/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/api/console/whatsapp/$messageId': typeof ApiConsoleWhatsappMessageIdRoute
+  '/api/console/whatsapp/uploads': typeof ApiConsoleWhatsappUploadsRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
   '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
@@ -763,6 +787,7 @@ export interface FileRoutesByTo {
   '/api/v1/templates/$id': typeof ApiV1TemplatesIdRoute
   '/api/v1/templates/send': typeof ApiV1TemplatesSendRoute
   '/api/v1/webhooks/$id': typeof ApiV1WebhooksIdRoute
+  '/api/v1/whatsapp/media': typeof ApiV1WhatsappMediaRouteWithChildren
   '/api/v1/whatsapp/messages': typeof ApiV1WhatsappMessagesRoute
   '/apps/$appId/webhooks/$webhookId': typeof AppAppsAppIdWebhooksWebhookIdRoute
   '/api/console/messages/$id/$part': typeof ApiConsoleMessagesIdPartRoute
@@ -772,6 +797,7 @@ export interface FileRoutesByTo {
   '/api/v1/lists/$id/export': typeof ApiV1ListsIdExportRoute
   '/api/v1/lists/$id/import': typeof ApiV1ListsIdImportRoute
   '/api/v1/lists/$id/members': typeof ApiV1ListsIdMembersRouteWithChildren
+  '/api/v1/whatsapp/media/$messageId': typeof ApiV1WhatsappMediaMessageIdRoute
   '/api/v1/lists/$id/members/$memberId': typeof ApiV1ListsIdMembersMemberIdRoute
 }
 export interface FileRoutesById {
@@ -852,6 +878,7 @@ export interface FileRoutesById {
   '/_app/lists_/$listId_/import': typeof AppListsListIdImportRoute
   '/_app/settings_/teams_/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/api/console/whatsapp/$messageId': typeof ApiConsoleWhatsappMessageIdRoute
+  '/api/console/whatsapp/uploads': typeof ApiConsoleWhatsappUploadsRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
   '/api/v1/campaigns/$id': typeof ApiV1CampaignsIdRouteWithChildren
   '/api/v1/lists/$id': typeof ApiV1ListsIdRouteWithChildren
@@ -860,6 +887,7 @@ export interface FileRoutesById {
   '/api/v1/templates/$id': typeof ApiV1TemplatesIdRoute
   '/api/v1/templates/send': typeof ApiV1TemplatesSendRoute
   '/api/v1/webhooks/$id': typeof ApiV1WebhooksIdRoute
+  '/api/v1/whatsapp/media': typeof ApiV1WhatsappMediaRouteWithChildren
   '/api/v1/whatsapp/messages': typeof ApiV1WhatsappMessagesRoute
   '/_app/apps_/$appId_/webhooks_/$webhookId': typeof AppAppsAppIdWebhooksWebhookIdRoute
   '/api/console/messages/$id/$part': typeof ApiConsoleMessagesIdPartRoute
@@ -869,6 +897,7 @@ export interface FileRoutesById {
   '/api/v1/lists/$id/export': typeof ApiV1ListsIdExportRoute
   '/api/v1/lists/$id/import': typeof ApiV1ListsIdImportRoute
   '/api/v1/lists/$id/members': typeof ApiV1ListsIdMembersRouteWithChildren
+  '/api/v1/whatsapp/media/$messageId': typeof ApiV1WhatsappMediaMessageIdRoute
   '/api/v1/lists/$id/members/$memberId': typeof ApiV1ListsIdMembersMemberIdRoute
 }
 export interface FileRouteTypes {
@@ -949,6 +978,7 @@ export interface FileRouteTypes {
     | '/lists/$listId/import'
     | '/settings/teams/$teamId'
     | '/api/console/whatsapp/$messageId'
+    | '/api/console/whatsapp/uploads'
     | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
     | '/api/v1/lists/$id'
@@ -957,6 +987,7 @@ export interface FileRouteTypes {
     | '/api/v1/templates/$id'
     | '/api/v1/templates/send'
     | '/api/v1/webhooks/$id'
+    | '/api/v1/whatsapp/media'
     | '/api/v1/whatsapp/messages'
     | '/apps/$appId/webhooks/$webhookId'
     | '/api/console/messages/$id/$part'
@@ -966,6 +997,7 @@ export interface FileRouteTypes {
     | '/api/v1/lists/$id/export'
     | '/api/v1/lists/$id/import'
     | '/api/v1/lists/$id/members'
+    | '/api/v1/whatsapp/media/$messageId'
     | '/api/v1/lists/$id/members/$memberId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -1044,6 +1076,7 @@ export interface FileRouteTypes {
     | '/lists/$listId/import'
     | '/settings/teams/$teamId'
     | '/api/console/whatsapp/$messageId'
+    | '/api/console/whatsapp/uploads'
     | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
     | '/api/v1/lists/$id'
@@ -1052,6 +1085,7 @@ export interface FileRouteTypes {
     | '/api/v1/templates/$id'
     | '/api/v1/templates/send'
     | '/api/v1/webhooks/$id'
+    | '/api/v1/whatsapp/media'
     | '/api/v1/whatsapp/messages'
     | '/apps/$appId/webhooks/$webhookId'
     | '/api/console/messages/$id/$part'
@@ -1061,6 +1095,7 @@ export interface FileRouteTypes {
     | '/api/v1/lists/$id/export'
     | '/api/v1/lists/$id/import'
     | '/api/v1/lists/$id/members'
+    | '/api/v1/whatsapp/media/$messageId'
     | '/api/v1/lists/$id/members/$memberId'
   id:
     | '__root__'
@@ -1140,6 +1175,7 @@ export interface FileRouteTypes {
     | '/_app/lists_/$listId_/import'
     | '/_app/settings_/teams_/$teamId'
     | '/api/console/whatsapp/$messageId'
+    | '/api/console/whatsapp/uploads'
     | '/api/v1/automations/$id'
     | '/api/v1/campaigns/$id'
     | '/api/v1/lists/$id'
@@ -1148,6 +1184,7 @@ export interface FileRouteTypes {
     | '/api/v1/templates/$id'
     | '/api/v1/templates/send'
     | '/api/v1/webhooks/$id'
+    | '/api/v1/whatsapp/media'
     | '/api/v1/whatsapp/messages'
     | '/_app/apps_/$appId_/webhooks_/$webhookId'
     | '/api/console/messages/$id/$part'
@@ -1157,6 +1194,7 @@ export interface FileRouteTypes {
     | '/api/v1/lists/$id/export'
     | '/api/v1/lists/$id/import'
     | '/api/v1/lists/$id/members'
+    | '/api/v1/whatsapp/media/$messageId'
     | '/api/v1/lists/$id/members/$memberId'
   fileRoutesById: FileRoutesById
 }
@@ -1194,6 +1232,8 @@ export interface RootRouteChildren {
   ApiWebhooksWhatsappRoute: typeof ApiWebhooksWhatsappRoute
   ListsListIdExportRoute: typeof ListsListIdExportRoute
   ApiConsoleWhatsappMessageIdRoute: typeof ApiConsoleWhatsappMessageIdRoute
+  ApiConsoleWhatsappUploadsRoute: typeof ApiConsoleWhatsappUploadsRoute
+  ApiV1WhatsappMediaRoute: typeof ApiV1WhatsappMediaRouteWithChildren
   ApiV1WhatsappMessagesRoute: typeof ApiV1WhatsappMessagesRoute
   ApiConsoleMessagesIdPartRoute: typeof ApiConsoleMessagesIdPartRoute
 }
@@ -1732,6 +1772,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiConsoleWhatsappMessageIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/console/whatsapp/uploads': {
+      id: '/api/console/whatsapp/uploads'
+      path: '/api/console/whatsapp/uploads'
+      fullPath: '/api/console/whatsapp/uploads'
+      preLoaderRoute: typeof ApiConsoleWhatsappUploadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/automations/$id': {
       id: '/api/v1/automations/$id'
       path: '/$id'
@@ -1787,6 +1834,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/v1/webhooks/$id'
       preLoaderRoute: typeof ApiV1WebhooksIdRouteImport
       parentRoute: typeof ApiV1WebhooksRoute
+    }
+    '/api/v1/whatsapp/media': {
+      id: '/api/v1/whatsapp/media'
+      path: '/api/v1/whatsapp/media'
+      fullPath: '/api/v1/whatsapp/media'
+      preLoaderRoute: typeof ApiV1WhatsappMediaRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/v1/whatsapp/messages': {
       id: '/api/v1/whatsapp/messages'
@@ -1850,6 +1904,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/v1/lists/$id/members'
       preLoaderRoute: typeof ApiV1ListsIdMembersRouteImport
       parentRoute: typeof ApiV1ListsIdRoute
+    }
+    '/api/v1/whatsapp/media/$messageId': {
+      id: '/api/v1/whatsapp/media/$messageId'
+      path: '/$messageId'
+      fullPath: '/api/v1/whatsapp/media/$messageId'
+      preLoaderRoute: typeof ApiV1WhatsappMediaMessageIdRouteImport
+      parentRoute: typeof ApiV1WhatsappMediaRoute
     }
     '/api/v1/lists/$id/members/$memberId': {
       id: '/api/v1/lists/$id/members/$memberId'
@@ -2093,6 +2154,17 @@ const ApiV1WebhooksRouteWithChildren = ApiV1WebhooksRoute._addFileChildren(
   ApiV1WebhooksRouteChildren,
 )
 
+interface ApiV1WhatsappMediaRouteChildren {
+  ApiV1WhatsappMediaMessageIdRoute: typeof ApiV1WhatsappMediaMessageIdRoute
+}
+
+const ApiV1WhatsappMediaRouteChildren: ApiV1WhatsappMediaRouteChildren = {
+  ApiV1WhatsappMediaMessageIdRoute: ApiV1WhatsappMediaMessageIdRoute,
+}
+
+const ApiV1WhatsappMediaRouteWithChildren =
+  ApiV1WhatsappMediaRoute._addFileChildren(ApiV1WhatsappMediaRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   AppRoute: AppRouteWithChildren,
@@ -2127,6 +2199,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWebhooksWhatsappRoute: ApiWebhooksWhatsappRoute,
   ListsListIdExportRoute: ListsListIdExportRoute,
   ApiConsoleWhatsappMessageIdRoute: ApiConsoleWhatsappMessageIdRoute,
+  ApiConsoleWhatsappUploadsRoute: ApiConsoleWhatsappUploadsRoute,
+  ApiV1WhatsappMediaRoute: ApiV1WhatsappMediaRouteWithChildren,
   ApiV1WhatsappMessagesRoute: ApiV1WhatsappMessagesRoute,
   ApiConsoleMessagesIdPartRoute: ApiConsoleMessagesIdPartRoute,
 }

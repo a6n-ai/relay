@@ -135,7 +135,7 @@ CREATE TABLE IF NOT EXISTS wa_message_event (
 );
 CREATE TABLE IF NOT EXISTS wa_media (
   message_id TEXT PRIMARY KEY NOT NULL,
-  meta_media_id TEXT NOT NULL,
+  meta_media_id TEXT,
   kind TEXT NOT NULL,
   content_type TEXT NOT NULL,
   filename TEXT,
@@ -146,6 +146,18 @@ CREATE TABLE IF NOT EXISTS wa_media (
   updated_at INTEGER NOT NULL,
   CONSTRAINT wa_media_status CHECK (status IN ('pending', 'ready', 'failed'))
 );
+CREATE INDEX IF NOT EXISTS wa_media_key ON wa_media (r2_key);
+CREATE TABLE IF NOT EXISTS wa_upload (
+  id TEXT PRIMARY KEY NOT NULL,
+  app_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  content_type TEXT NOT NULL,
+  filename TEXT,
+  size INTEGER NOT NULL,
+  r2_key TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS wa_upload_created ON wa_upload (created_at);
 CREATE TABLE IF NOT EXISTS wa_note (
   id TEXT PRIMARY KEY NOT NULL,
   conversation_id TEXT NOT NULL,

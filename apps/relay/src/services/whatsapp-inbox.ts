@@ -1,5 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { loadGrants } from "../auth/role-grants";
+import type { WhatsAppDraft } from "../core/whatsapp/meta";
 import { coreDb } from "../db/core/client";
 import { whatsappNumber } from "../db/core/schema";
 import { securityDb } from "../db/security/client";
@@ -10,6 +11,7 @@ import { RelayError } from "../shared/errors";
 import { allows, type Permission } from "../shared/permissions";
 import type { WhatsAppTab } from "../shared/whatsapp";
 import type { Principal } from "./principal";
+import { uploadWhatsAppFile } from "./whatsapp-media";
 import { whatsappAccess } from "./whatsapp-numbers";
 
 type Person = { id: string; name: string };
@@ -110,7 +112,9 @@ export async function getWhatsAppConversation(env: Env, p: Principal, conversati
   };
 }
 
-export async function replyWhatsApp(env: Env, p: Principal, input: { conversationId: string; text: string; idempotencyKey: string }) {
+export type WhatsAppReply = { conversationId: string; idempotencyKey: string; replyTo?: string; content: WhatsAppDraft };
+
+export async function replyWhatsApp(env: Env, p: Principal, input: WhatsAppReply) {
   const { userId, stub, found, number } = await open(env, p, input.conversationId, "send");
   if (!number.active) throw new RelayError("whatsapp_number_not_found");
   const { phone } = found.customer;
@@ -119,12 +123,18 @@ export async function replyWhatsApp(env: Env, p: Principal, input: { conversatio
     accountId: number.accountId,
     numberId: number.id,
     ...(phone ? { to: phone } : { recipient: found.bsuid! }),
-    content: { type: "text", body: input.text },
+    content: input.content,
+    replyTo: input.replyTo,
     // Kept apart from the app's own keys, and from another person's.
     idempotencyKey: `inbox:${userId}:${input.idempotencyKey}`,
     sentBy: userId,
   });
   return { messageId, duplicate };
+}
+
+export async function uploadWhatsAppReplyFile(env: Env, p: Principal, conversationId: string, request: Request) {
+  const { number } = await open(env, p, conversationId, "send");
+  return uploadWhatsAppFile(env, { workspaceId: p.workspaceId, appId: number.appId }, request);
 }
 
 export async function addWhatsAppNote(env: Env, p: Principal, conversationId: string, body: string): Promise<{ id: string }> {

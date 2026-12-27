@@ -14,7 +14,7 @@ import {
   replyWhatsApp,
   setWhatsAppStatus,
 } from "../services/whatsapp-inbox";
-import { WHATSAPP_TABS, WHATSAPP_TEXT_MAX } from "../shared/whatsapp";
+import { WHATSAPP_CAPTION_MAX, WHATSAPP_TABS, WHATSAPP_TEXT_MAX } from "../shared/whatsapp";
 
 const text = z.string().trim().min(1).max(WHATSAPP_TEXT_MAX);
 
@@ -31,8 +31,17 @@ export const fetchWhatsAppConversation = createServerFn({ method: "GET" })
     ),
   );
 
+const replyContent = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("text"), body: text }),
+  z.object({ type: z.enum(["image", "video", "audio", "document", "sticker"]), mediaId: id, caption: z.string().trim().min(1).max(WHATSAPP_CAPTION_MAX).optional() }),
+  z.object({ type: z.literal("reaction"), messageId: id, emoji: z.string().max(32) }),
+  z.object({ type: z.literal("again"), messageId: id }),
+]);
+
+export type ReplyContent = z.input<typeof replyContent>;
+
 export const replyWhatsAppFn = createServerFn({ method: "POST" })
-  .validator(validate(z.object({ conversationId: id, text, idempotencyKey: z.string().min(8).max(64) })))
+  .validator(validate(z.object({ conversationId: id, content: replyContent, replyTo: id.optional(), idempotencyKey: z.string().min(8).max(64) })))
   .handler(({ data }) => run(WRITE("whatsapp", "send"), (p) => replyWhatsApp(env, p, data)));
 
 export const addWhatsAppNoteFn = createServerFn({ method: "POST" })

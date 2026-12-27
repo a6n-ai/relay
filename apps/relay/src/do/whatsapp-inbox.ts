@@ -1,12 +1,12 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { type MediaKind, reactionOf, textOf } from "../core/whatsapp/content";
+import { type MediaKind, quotedOf, reactionOf, textOf } from "../core/whatsapp/content";
 import { inlineType } from "../core/whatsapp/media";
 import { RelayError } from "../shared/errors";
 import type { WhatsAppCustomer, WhatsAppTab } from "../shared/whatsapp";
 import * as schema from "./client-schema";
 import { type Db, WINDOW_MS } from "./whatsapp";
 
-const { waContact, waConversation, waMedia, waMessage, waNote, waRead } = schema;
+const { waContact, waConversation, waMedia, waMessage, waNote, waRead, waUpload } = schema;
 const PAGE = 40;
 const HISTORY = 200;
 
@@ -31,6 +31,8 @@ export type WhatsAppItem = {
   at: number;
   media: { kind: MediaKind; status: "pending" | "ready" | "failed"; inline: boolean; name: string | null; size: number | null } | null;
   reactions: string[];
+  // The message this one answers.
+  quote: { text: string; fromUs: boolean } | null;
 };
 
 const customer = { phone: waContact.phone, username: waContact.username, name: waContact.profileName };
@@ -128,7 +130,8 @@ export function readConversation(db: Db, id: string) {
   const onScreen = new Set(shown.map((m) => m.metaMessageId));
   const reactions = new Map<string, Map<string, string>>();
   const lines = shown.filter((m) => {
-    const reaction = m.type === "reaction" ? reactionOf(m.payload) : null;
+    // One WhatsApp refused stays a line, where its reason shows.
+    const reaction = m.type === "reaction" && m.status !== "failed" ? reactionOf(m.payload) : null;
     if (!reaction || !onScreen.has(reaction.metaMessageId)) return true;
     const sides = reactions.get(reaction.metaMessageId) ?? new Map<string, string>();
     if (reaction.emoji) sides.set(m.direction, reaction.emoji);
@@ -136,8 +139,18 @@ export function readConversation(db: Db, id: string) {
     reactions.set(reaction.metaMessageId, sides);
     return false;
   });
+  // Looked up in the whole conversation: the answered message can be older than what is on screen.
+  const quoteOf = (payload: string) => {
+    const metaId = quotedOf(payload);
+    if (!metaId) return null;
+    const row =
+      shown.find((m) => m.metaMessageId === metaId) ??
+      db.select().from(waMessage).where(and(eq(waMessage.numberId, found.numberId), eq(waMessage.conversationId, id), eq(waMessage.metaMessageId, metaId))).get();
+    return row ? { text: row.preview ?? "", fromUs: row.direction === "out" } : null;
+  };
   const items: WhatsAppItem[] = [
     ...lines.map((m) => ({
+      quote: quoteOf(m.payload),
       media: files.get(m.id) ?? null,
       reactions: [...(reactions.get(m.metaMessageId ?? "")?.values() ?? [])],
       id: m.id,
@@ -149,7 +162,7 @@ export function readConversation(db: Db, id: string) {
       byId: m.sentBy,
       at: m.occurredAt,
     })),
-    ...notes.map((n) => ({ id: n.id, kind: "note" as const, type: "note", text: n.body, status: null, error: null, byId: n.userId, at: n.createdAt, media: null, reactions: [] })),
+    ...notes.map((n) => ({ id: n.id, kind: "note" as const, type: "note", text: n.body, status: null, error: null, byId: n.userId, at: n.createdAt, media: null, reactions: [], quote: null })),
   ].sort((a, b) => a.at - b.at);
   const arrived = shown.filter((m) => m.direction === "in").map((m) => m.createdAt);
   const readTo = arrived.length > 0 ? Math.max(...arrived) : null;
@@ -193,6 +206,7 @@ export function findMedia(db: Db, messageId: string) {
   return db
     .select({
       numberId: waMessage.numberId,
+      appId: waMessage.appId,
       kind: waMedia.kind,
       metaMediaId: waMedia.metaMediaId,
       contentType: waMedia.contentType,
@@ -228,4 +242,28 @@ export function pendingMedia(db: Db, numberId: string, metaMessageIds: string[])
     )
     .all()
     .map((r) => r.id);
+}
+
+export function addUpload(db: Db, upload: Omit<typeof waUpload.$inferInsert, "createdAt">, now: number): void {
+  db.insert(waUpload).values({ ...upload, createdAt: now }).run();
+}
+
+export function dropUpload(db: Pick<Db, "delete">, id: string): void {
+  db.delete(waUpload).where(eq(waUpload.id, id)).run();
+}
+
+const UPLOAD_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
+
+// Ends old uploads and returns the files that no message uses. The rows go first, so none can be sent while its file is deleted.
+export function expireUploads(db: Db, now: number, limit: number): string[] {
+  return db.transaction((tx) => {
+    const old = tx
+      .select({ id: waUpload.id, key: waUpload.r2Key, used: sql<number>`EXISTS (SELECT 1 FROM wa_media m WHERE m.r2_key = wa_upload.r2_key)` })
+      .from(waUpload)
+      .where(sql`${waUpload.createdAt} < ${now - UPLOAD_KEPT_MS}`)
+      .limit(limit)
+      .all();
+    for (const { id } of old) dropUpload(tx, id);
+    return old.filter((u) => !u.used).map((u) => u.key);
+  });
 }

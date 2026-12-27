@@ -1,6 +1,6 @@
 ---
 title: WhatsApp
-description: WhatsApp endpoint of the Relay API, with curl, Node and Python examples.
+description: WhatsApp endpoints of the Relay API, with curl, Node and Python examples.
 ---
 
 import Endpoint from '../../../../components/docs/Endpoint.astro';
@@ -9,15 +9,35 @@ Send WhatsApp messages from a number that belongs to your app. Clients cannot co
 
 Every request needs an API key. See the [overview](/docs/api/) for authentication, limits and the error format.
 
-## Text or template
+## Templates and other messages
 
-- **Text** works only within 24 hours of the customer's last message to you. After that, Relay answers `whatsapp_window_closed`.
+- **Text, files, locations, contacts and reactions** work only within 24 hours of the customer's last message to you. After that, Relay answers `whatsapp_window_closed`.
 - **Templates** work at any time. Meta must approve the template first.
 - A customer who replies `STOP` gets no more templates until they reply `START`. Relay answers `whatsapp_opted_out`.
 
 ## Send a WhatsApp message
 
 <Endpoint file="whatsapp" title="Send a WhatsApp message" />
+
+## Send a file
+
+Upload the file first, then send its `mediaId`. You can use one upload for many messages for 7 days.
+
+| Kind | Types | Largest size |
+| --- | --- | --- |
+| `image` | JPEG, PNG | 5 MB |
+| `video` | MP4, 3GPP | 16 MB |
+| `audio` | AAC, AMR, MP3, M4A, OGG with Opus | 16 MB |
+| `document` | PDF, plain text, Word, Excel, PowerPoint | 100 MB |
+| `sticker` | WebP | 100 KB, or 500 KB if animated |
+
+<Endpoint file="whatsapp" title="Upload a file" />
+
+## Get a file
+
+A customer's file arrives a moment after its `whatsapp.received` webhook. If you get `not found`, try again a few seconds later.
+
+<Endpoint file="whatsapp" title="Download a file" />
 
 ## Delivery and replies
 

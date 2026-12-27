@@ -21,7 +21,8 @@ import type { SendOutcome } from "../core/whatsapp/meta";
 import type { WhatsAppEvent } from "../core/whatsapp/events";
 import { applyEvent, type WhatsAppNumberRef } from "./whatsapp-inbound";
 import {
-  addNote, findConversation, findMedia, listConversations, markRead, pendingMedia, readConversation, settleMedia, updateConversation,
+  addNote, addUpload, dropUpload, expireUploads, findConversation, findMedia, listConversations, markRead, pendingMedia, readConversation, settleMedia,
+  updateConversation,
 } from "./whatsapp-inbox";
 import { whatsappPayload } from "./whatsapp-notify";
 import { whatsappNumberPhone } from "../services/whatsapp-numbers";
@@ -298,6 +299,17 @@ export class ClientDO extends DurableObject<Env> {
   async readWhatsApp(workspaceId: string, conversationId: string) {
     await this.ready(workspaceId);
     return readConversation(this.db, conversationId);
+  }
+
+  async addWhatsAppUpload(workspaceId: string, upload: Parameters<typeof addUpload>[1]): Promise<void> {
+    await this.ready(workspaceId);
+    if (isSuspended((await this.limitsOrThrow(workspaceId)).status)) throw new RelayError("workspace_suspended");
+    addUpload(this.db, upload, Date.now());
+  }
+
+  async dropWhatsAppUpload(workspaceId: string, id: string): Promise<void> {
+    await this.ready(workspaceId);
+    dropUpload(this.db, id);
   }
 
   async findWhatsAppMedia(workspaceId: string, messageId: string) {
@@ -1907,6 +1919,8 @@ export class ClientDO extends DurableObject<Env> {
         .run(),
     );
     await this.sweepAttachments(now);
+    const unused = expireUploads(this.db, now, SWEEP_BATCH);
+    if (unused.length > 0) await this.env.MAIL.delete(unused);
     const staleDeliveries = this.db
       .select({ id: schema.webhookDelivery.id })
       .from(schema.webhookDelivery)

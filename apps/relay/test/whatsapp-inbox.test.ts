@@ -87,7 +87,7 @@ describe("WhatsApp inbox access", { timeout: 90_000 }, () => {
     const other = (await listWhatsAppConversations(env, t.admin, { tab: "open", numberId: t.one.numberId })).rows[0].id;
     for (const act of [
       () => getWhatsAppConversation(env, ravi.actor, other),
-      () => replyWhatsApp(env, ravi.actor, { conversationId: other, text: "hi", idempotencyKey: "k-refused" }),
+      () => replyWhatsApp(env, ravi.actor, { conversationId: other, content: { type: "text" as const, body: "hi" }, idempotencyKey: "k-refused" }),
       () => addWhatsAppNote(env, ravi.actor, other, "note"),
       () => markWhatsAppRead(env, ravi.actor, other, Date.now()),
       () => setWhatsAppStatus(env, ravi.actor, other, "solved"),
@@ -106,7 +106,7 @@ describe("WhatsApp conversations", { timeout: 90_000 }, () => {
     const t = await setup();
     await t.receive();
     const row = await t.first();
-    const input = { conversationId: row.id, text: "On its way!", idempotencyKey: "reply-1" };
+    const input = { conversationId: row.id, content: { type: "text" as const, body: "On its way!" }, idempotencyKey: "reply-1" };
     await replyWhatsApp(env, t.admin, input);
     await replyWhatsApp(env, t.admin, input);
     const c = await getWhatsAppConversation(env, t.admin, row.id);
@@ -127,7 +127,7 @@ describe("WhatsApp conversations", { timeout: 90_000 }, () => {
     const t = await setup();
     await t.receive({ at: Date.now() - 25 * HOUR });
     const row = await t.first();
-    await expect(replyWhatsApp(env, t.admin, { conversationId: row.id, text: "hi", idempotencyKey: "late-reply" })).rejects.toThrow("whatsapp_window_closed");
+    await expect(replyWhatsApp(env, t.admin, { conversationId: row.id, content: { type: "text" as const, body: "hi" }, idempotencyKey: "late-reply" })).rejects.toThrow("whatsapp_window_closed");
     expect((await getWhatsAppConversation(env, t.admin, row.id)).replyUntil).toBeLessThan(Date.now());
   });
 

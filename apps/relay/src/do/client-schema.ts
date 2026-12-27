@@ -544,7 +544,8 @@ export const waMedia = sqliteTable(
   "wa_media",
   {
     messageId: text("message_id").primaryKey(),
-    metaMediaId: text("meta_media_id").notNull(),
+    // Null for a file Relay sent.
+    metaMediaId: text("meta_media_id"),
     kind: text("kind").notNull(),
     contentType: text("content_type").notNull(),
     filename: text("filename"),
@@ -554,7 +555,23 @@ export const waMedia = sqliteTable(
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
-  (t) => [check("wa_media_status", sql`${t.status} IN ('pending', 'ready', 'failed')`)],
+  (t) => [check("wa_media_status", sql`${t.status} IN ('pending', 'ready', 'failed')`), index("wa_media_key").on(t.r2Key)],
+);
+
+// A file waiting to be sent. Messages keep its key, so the row can go once it is old.
+export const waUpload = sqliteTable(
+  "wa_upload",
+  {
+    id: text("id").primaryKey(),
+    appId: text("app_id").notNull(),
+    kind: text("kind").notNull(),
+    contentType: text("content_type").notNull(),
+    filename: text("filename"),
+    size: integer("size").notNull(),
+    r2Key: text("r2_key").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("wa_upload_created").on(t.createdAt)],
 );
 
 // Private to the team: never sent to the customer or to client webhooks.

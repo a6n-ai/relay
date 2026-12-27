@@ -1,7 +1,8 @@
 import type { WhatsAppSendJob } from "../core/jobs";
 import { describeError } from "../core/log";
-import { sendWhatsApp } from "../core/whatsapp/meta";
+import { markSeen, type SendOutcome, sendWhatsApp, uploadMedia } from "../core/whatsapp/meta";
 import { clientFor } from "../do/client";
+import type { WhatsAppClaim } from "../do/whatsapp";
 import type { Env } from "../env";
 import { loadWhatsAppSender } from "../services/whatsapp-numbers";
 
@@ -35,10 +36,28 @@ async function drain(env: Env, job: WhatsAppSendJob, fetchImpl: typeof fetch): P
     if (claim.kind === "wait") return claim.seconds;
     // The Durable Object fails everything queued when there is no sender, so a claim always has one.
     if (!sender) throw new Error("claimed without a sender");
-    const outcome = await sendWhatsApp(sender, { ...claim.recipient, messageId: claim.messageId, content: claim.content }, fetchImpl);
+    const outcome = await deliver(env, sender, claim, fetchImpl);
     const { retryInSeconds } = await stub.recordWhatsApp(workspaceId, claim.messageId, claim.attempt, outcome);
     if (retryInSeconds !== null) return retryInSeconds;
+    if (outcome.kind === "accepted" && claim.answers) await markSeen(sender, claim.answers, fetchImpl);
   }
   await env.WHATSAPP_SEND.send(job);
   return null;
+}
+
+type Sender = { token: string; phoneNumberId: string };
+
+async function deliver(env: Env, sender: Sender, claim: Extract<WhatsAppClaim, { kind: "claimed" }>, fetchImpl: typeof fetch): Promise<SendOutcome> {
+  const { messageId, content, recipient, file } = claim;
+  if (!file) return sendWhatsApp(sender, { ...recipient, messageId, content }, fetchImpl);
+  let object: R2ObjectBody | null;
+  try {
+    object = await env.MAIL.get(file.key);
+  } catch {
+    return { kind: "retry", error: "Relay could not read the file" };
+  }
+  if (!object) return { kind: "rejected", error: "whatsapp_file_not_found" };
+  const upload = await uploadMedia(sender, { body: object.body, size: object.size, contentType: file.contentType }, fetchImpl);
+  if (upload.kind !== "uploaded") return upload;
+  return sendWhatsApp(sender, { ...recipient, messageId, content, metaMediaId: upload.metaMediaId }, fetchImpl);
 }

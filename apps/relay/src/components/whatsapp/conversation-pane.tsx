@@ -11,16 +11,20 @@ import ChevronsUpDown from "lucide-react/icons/chevrons-up-down";
 import Lock from "lucide-react/icons/lock";
 import MailOpen from "lucide-react/icons/mail-open";
 import MessageCircle from "lucide-react/icons/message-circle";
-import { Fragment, type ReactNode, useEffect } from "react";
+import Reply from "lucide-react/icons/reply";
+import SmilePlus from "lucide-react/icons/smile-plus";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { assignWhatsAppFn, markWhatsAppReadFn, replyWhatsAppFn, setWhatsAppStatusFn } from "../../console/whatsapp.fns";
 import { customerHandle, customerName, failureText, replyTimeLeft } from "../../shared/whatsapp";
-import { runAction } from "../lib/run-action";
+import { confirmAction, runAction } from "../lib/run-action";
 import { useCan } from "../lib/use-can";
 import { LinkifiedText } from "../linkified-text";
 import { dayKey, formatDaySeparator, formatMessageTime } from "../mail/mail-dates";
+import { ConfirmDialog } from "../page/confirm-dialog";
 import { IconAction } from "../page/icon-action";
-import { Composer } from "./composer";
+import { Composer, type ReplyTarget } from "./composer";
 import { MessageMedia } from "./message-media";
+import { MessageQuote } from "./message-quote";
 import type { Conversation, ConversationState } from "./use-conversation";
 import type { WhatsAppSearch } from "./whatsapp-search";
 
@@ -34,6 +38,10 @@ const STATUS_LABEL: Record<string, string> = {
   failed: "Not sent",
   unknown: "May not have been sent",
 };
+
+const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+// Only a message WhatsApp has can be quoted or given a reaction.
+const onWhatsApp = (item: Item) => item.kind === "in" || (item.kind === "out" && ["sent", "delivered", "read"].includes(item.status ?? ""));
 
 type PaneProps = {
   state: ConversationState;
@@ -91,6 +99,11 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
   const timeLeft = replyTimeLeft(c.replyUntil, c.loadedAt);
   const solved = c.status === "solved";
   const lastMessage = c.items.filter((i) => i.kind !== "note").at(-1);
+  const log = useRef<HTMLDivElement>(null);
+  const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null);
+  const [askAgain, setAskAgain] = useState<Item | null>(null);
+  const sendAgain = (item: Item) => () =>
+    replyWhatsAppFn({ data: { conversationId: c.id, content: { type: "again", messageId: item.id }, idempotencyKey: `again:${item.id}` } });
 
   // Read up to the newest message on screen: one that arrives meanwhile stays unread until it is shown.
   useEffect(() => {
@@ -156,7 +169,7 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
       </header>
 
       {/* Reversed, so the browser keeps the newest message in view without any scrolling code. */}
-      <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto">
+      <div ref={log} className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto">
         <div role="log" aria-label="Messages" className="flex flex-col gap-3.5 p-4 sm:p-5">
           {c.more ? <p className="self-center text-xs text-muted-foreground">Only the latest messages are shown.</p> : null}
           {c.items.map((item, i) => (
@@ -164,18 +177,29 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
               {i === 0 || dayKey(item.at) !== dayKey(c.items[i - 1].at) ? (
                 <p className="self-center text-xs text-muted-foreground">{formatDaySeparator(item.at, c.loadedAt)}</p>
               ) : null}
-              <MessageRow item={item} customer={name} currentUserId={currentUserId}>
-                {/* Only a message WhatsApp refused: one with an unclear result may have arrived. */}
-                {canSend && !closedReason && item === lastMessage && item.status === "failed" && item.type === "text" ? (
+              <MessageRow
+                item={item}
+                customer={name}
+                currentUserId={currentUserId}
+                actions={
+                  canSend && !closedReason && onWhatsApp(item) ? (
+                    <MessageActions
+                      onQuote={() => setReplyTo({ id: item.id, from: senderOf(item, name, currentUserId), text: item.text || item.media?.name || "File" })}
+                      onReact={(emoji) =>
+                        void runAction(
+                          () => replyWhatsAppFn({ data: { conversationId: c.id, content: { type: "reaction", messageId: item.id, emoji }, idempotencyKey: crypto.randomUUID() } }),
+                          emoji ? "Reaction sent" : "Reaction removed",
+                          refresh,
+                        )
+                      }
+                    />
+                  ) : null
+                }
+              >
+                {canSend && !closedReason && item === lastMessage && (item.status === "failed" || item.status === "unknown") ? (
                   <Button
                     variant="outline"
-                    onClick={() =>
-                      void runAction(
-                        () => replyWhatsAppFn({ data: { conversationId: c.id, text: item.text, idempotencyKey: `again:${item.id}` } }),
-                        "Sending again",
-                        refresh,
-                      )
-                    }
+                    onClick={() => (item.status === "unknown" ? setAskAgain(item) : void runAction(sendAgain(item), "Sending again", refresh))}
                   >
                     Send again
                   </Button>
@@ -187,16 +211,65 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
       </div>
 
       {canSend ? (
-        <Composer conversationId={c.id} closedReason={closedReason} onSent={refresh} />
+        <Composer
+          conversationId={c.id}
+          closedReason={closedReason}
+          replyTo={replyTo}
+          onReplyToClear={() => setReplyTo(null)}
+          onSent={async () => {
+            await refresh();
+            // 0 is the newest message in a reversed list.
+            log.current?.scrollTo({ top: 0 });
+          }}
+        />
       ) : (
         <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">Your role can read conversations but not reply.</p>
       )}
+      {askAgain ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => (open ? undefined : setAskAgain(null))}
+          destructive={false}
+          title="Send this message again?"
+          description={`WhatsApp did not confirm the first one. If it did arrive, ${name} gets the message twice.`}
+          confirmLabel="Send again"
+          onConfirm={() => confirmAction(sendAgain(askAgain), "Sending again", refresh)}
+        />
+      ) : null}
     </main>
   );
 }
 
-function MessageRow({ item, customer, currentUserId, children }: { item: Item; customer: string; currentUserId: string; children: ReactNode }) {
-  const who = item.kind === "in" ? customer : item.by ? (item.by.id === currentUserId ? "You" : item.by.name) : "Sent by an app";
+const senderOf = (item: Item, customer: string, currentUserId: string) =>
+  item.kind === "in" ? customer : item.by ? (item.by.id === currentUserId ? "You" : item.by.name) : "Sent by an app";
+
+function MessageActions({ onQuote, onReact }: { onQuote: () => void; onReact: (emoji: string) => void }) {
+  return (
+    <div className="flex shrink-0 items-center">
+      <IconAction icon={Reply} label="Quote message" onSelect={onQuote} />
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Add reaction" />}>
+          <SmilePlus className="size-4" aria-hidden />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="min-w-40">
+          <div className="grid grid-cols-3">
+            {REACTIONS.map((emoji) => (
+              <DropdownMenuItem key={emoji} className="justify-center text-lg" onClick={() => onReact(emoji)}>
+                {emoji}
+              </DropdownMenuItem>
+            ))}
+          </div>
+          <DropdownMenuItem onClick={() => onReact("")}>Remove reaction</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
+type RowProps = { item: Item; customer: string; currentUserId: string; actions: ReactNode; children: ReactNode };
+
+function MessageRow({ item, customer, currentUserId, actions, children }: RowProps) {
+  const who = senderOf(item, customer, currentUserId);
   const meta = [who, formatMessageTime(item.at), item.status ? STATUS_LABEL[item.status] : null].filter(Boolean).join(" · ");
   const text = item.type === "template" ? `Template: ${item.text}` : item.text || (item.media ? "" : "This kind of message cannot be shown yet.");
   if (item.kind === "note") {
@@ -213,6 +286,7 @@ function MessageRow({ item, customer, currentUserId, children }: { item: Item; c
   const out = item.kind === "out";
   return (
     <div className={cn("flex max-w-[min(35rem,85%)] flex-col gap-1.5", out ? "items-end self-end" : "items-start self-start")}>
+      {item.quote ? <MessageQuote from={item.quote.fromUs ? "Your team" : customer} text={item.quote.text} /> : null}
       {item.media ? <MessageMedia messageId={item.id} media={item.media} from={who} /> : null}
       {text ? (
         <div className={cn("max-w-full rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere whitespace-pre-wrap", out ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
@@ -224,10 +298,13 @@ function MessageRow({ item, customer, currentUserId, children }: { item: Item; c
           {item.reactions.join(" ")}
         </p>
       ) : null}
-      <p className="text-xs text-muted-foreground">{meta}</p>
+      <div className={cn("flex max-w-full items-center gap-1.5", out && "flex-row-reverse")}>
+        <p className="text-xs text-muted-foreground">{meta}</p>
+        {actions}
+      </div>
       {item.status === "failed" ? <p className="text-xs text-destructive">{failureText(item.error)}</p> : null}
       {item.status === "unknown" ? (
-        <p className="text-xs text-muted-foreground">WhatsApp did not confirm this message. Check with the customer before you write it again.</p>
+        <p className="text-xs text-muted-foreground">WhatsApp did not confirm this message. It may have arrived.</p>
       ) : null}
       {children}
     </div>

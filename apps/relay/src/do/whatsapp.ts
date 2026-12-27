@@ -1,8 +1,9 @@
 import { createHmac } from "node:crypto";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { WhatsAppIdentity } from "../core/whatsapp/events";
-import type { SendOutcome, WhatsAppContent, WhatsAppRecipient } from "../core/whatsapp/meta";
+import { previewOf } from "../core/whatsapp/content";
+import { type SendOutcome, UPLOAD_TIMEOUT_MS, type WhatsAppContent, type WhatsAppDraft, type WhatsAppRecipient } from "../core/whatsapp/meta";
 import { type ErrorCode, RelayError } from "../shared/errors";
 import * as schema from "./client-schema";
 import { notifyClient } from "./whatsapp-notify";
@@ -16,7 +17,9 @@ export type WhatsAppAccept = {
   numberId: string;
   to?: string;
   recipient?: string;
-  content: WhatsAppContent;
+  content: WhatsAppDraft;
+  // The message this one answers.
+  replyTo?: string;
   idempotencyKey?: string;
   sentBy?: string;
 };
@@ -25,11 +28,14 @@ export type WhatsAppAccepted = { messageId: string; conversationId: string; dupl
 export type WhatsAppClaim =
   | { kind: "empty" }
   | { kind: "wait"; seconds: number }
-  | { kind: "claimed"; messageId: string; attempt: number; recipient: WhatsAppRecipient; content: WhatsAppContent };
+  | { kind: "claimed"; messageId: string; attempt: number; recipient: WhatsAppRecipient; content: WhatsAppContent; file: WhatsAppFile | null; answers: string | null };
+export type WhatsAppFile = { key: string; contentType: string };
 
 export const WINDOW_MS = 24 * 60 * 60 * 1000;
 // Longer than one call to Meta may take, so a claim that expires means the worker died after it may have sent.
 const LEASE_MS = 60_000;
+// A file goes to Meta first, within the same claim.
+const FILE_LEASE_MS = UPLOAD_TIMEOUT_MS + LEASE_MS;
 // A message Meta keeps refusing for now holds its conversation no longer than this.
 const RETRY_FOR_MS = 2 * 60_000;
 
@@ -58,12 +64,58 @@ export function unblock(db: Pick<Db, "delete">, key: string, c: WhatsAppIdentity
   db.delete(schema.waOptout).where(inArray(schema.waOptout.identityHash, identityHashes(key, c))).run();
 }
 
-const previewOf = (c: WhatsAppContent) => (c.type === "text" ? c.body.slice(0, 200) : c.name);
+const previewText = (c: WhatsAppContent) =>
+  c.type === "text" ? c.body.slice(0, 200) : c.type === "template" ? c.name : previewOf(c.type, c.type === "contacts" ? c : { [c.type]: c });
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+type StoredFile = Pick<typeof schema.waMedia.$inferInsert, "kind" | "contentType" | "filename" | "size" | "r2Key">;
+type Resolved = { content: WhatsAppContent; file: StoredFile | null };
+
+function resolveContent(tx: Tx, { content, replyTo, appId }: WhatsAppAccept, conversationId: string): Resolved {
+  const { waMedia, waMessage, waUpload } = schema;
+  const metaIdOf = (messageId: string): string => {
+    const row = tx
+      .select({ metaId: waMessage.metaMessageId })
+      .from(waMessage)
+      .where(and(eq(waMessage.id, messageId), eq(waMessage.conversationId, conversationId)))
+      .get();
+    if (!row?.metaId) throw new RelayError("whatsapp_message_not_found");
+    return row.metaId;
+  };
+  if (content.type === "again") {
+    const prior = tx
+      .select({ payload: waMessage.payload })
+      .from(waMessage)
+      .where(
+        and(
+          eq(waMessage.id, content.messageId),
+          eq(waMessage.conversationId, conversationId),
+          eq(waMessage.direction, "out"),
+          inArray(waMessage.status, ["failed", "unknown"]),
+        ),
+      )
+      .get();
+    if (!prior) throw new RelayError("whatsapp_message_not_found");
+    const file = tx.select().from(waMedia).where(eq(waMedia.messageId, content.messageId)).get() ?? null;
+    return { content: JSON.parse(prior.payload) as WhatsAppContent, file };
+  }
+  if (content.type === "reaction") return { content: { type: "reaction", metaMessageId: metaIdOf(content.messageId), emoji: content.emoji }, file: null };
+  const quote = replyTo ? { replyTo: metaIdOf(replyTo) } : {};
+  if (!("mediaId" in content)) return { content: { ...content, ...quote }, file: null };
+  const upload = tx
+    .select()
+    .from(waUpload)
+    .where(and(eq(waUpload.id, content.mediaId), eq(waUpload.appId, appId), eq(waUpload.kind, content.type)))
+    .get();
+  if (!upload) throw new RelayError("whatsapp_file_not_found");
+  const filename = content.type === "document" ? (content.filename ?? upload.filename ?? undefined) : undefined;
+  return { content: { ...content, filename, ...quote }, file: { ...upload, filename: filename ?? null } };
+}
 
 // Runs in one transaction: a refusal leaves no contact or conversation behind.
 export function acceptMessage(db: Db, input: WhatsAppAccept, optoutKey: string, now: number): WhatsAppAccepted {
   return db.transaction((tx) => {
-    const { appId, accountId, numberId, content, idempotencyKey } = input;
+    const { appId, accountId, numberId, idempotencyKey } = input;
     if (idempotencyKey) {
       const prior = tx
         .select({ id: schema.waMessage.id, conversationId: schema.waMessage.conversationId })
@@ -82,13 +134,14 @@ export function acceptMessage(db: Db, input: WhatsAppAccept, optoutKey: string, 
         .values({ accountId, phone: input.to ?? null, bsuid: input.recipient ?? null, createdAt: now, updatedAt: now })
         .returning()
         .get();
-    // Login codes should pass, but a template's category is unknown until templates are synced.
-    if (content.type === "template" && isBlocked(tx, optoutKey, contact)) throw new RelayError("whatsapp_opted_out");
     const existing = tx
       .select()
       .from(waConversation)
       .where(and(eq(waConversation.contactId, contact.id), eq(waConversation.numberId, numberId)))
       .get();
+    const { content, file } = resolveContent(tx, input, existing?.id ?? "");
+    // Login codes should pass, but a template's category is unknown until templates are synced.
+    if (content.type === "template" && isBlocked(tx, optoutKey, contact)) throw new RelayError("whatsapp_opted_out");
     if (needsWindow(content.type) && !windowOpen(existing?.lastInboundAt, now)) throw new RelayError("whatsapp_window_closed");
 
     // Solved: only an incoming message opens a conversation, so order updates stay out of the Open list.
@@ -111,7 +164,7 @@ export function acceptMessage(db: Db, input: WhatsAppAccept, optoutKey: string, 
         appId,
         direction: "out",
         type: content.type,
-        preview: previewOf(content),
+        preview: previewText(content),
         payload: JSON.stringify(content),
         sentBy: input.sentBy ?? null,
         status: "queued",
@@ -122,6 +175,10 @@ export function acceptMessage(db: Db, input: WhatsAppAccept, optoutKey: string, 
       })
       .returning({ id: waMessage.id })
       .get();
+    if (file) {
+      const { kind, contentType, filename, size, r2Key } = file;
+      tx.insert(schema.waMedia).values({ messageId: id, kind, contentType, filename, size, r2Key, status: "ready", createdAt: now, updatedAt: now }).run();
+    }
     return { messageId: id, conversationId: conversation.id, duplicate: false };
   });
 }
@@ -136,6 +193,7 @@ export function dropUnqueued(db: Db, accepted: WhatsAppAccepted): boolean {
       .returning({ id: waMessage.id })
       .all();
     if (dropped.length === 0) return false;
+    tx.delete(schema.waMedia).where(eq(schema.waMedia.messageId, accepted.messageId)).run();
     const conversationId = accepted.conversationId;
     if (!tx.select({ id: waMessage.id }).from(waMessage).where(eq(waMessage.conversationId, conversationId)).limit(1).get()) {
       tx.delete(waConversation).where(eq(waConversation.id, conversationId)).run();
@@ -218,8 +276,20 @@ export function claimNext(db: Db, conversationId: string, refusal: ErrorCode | n
         continue;
       }
       const attempt = head.attempts + 1;
+      // A person who replies has read what came before; an app's message says nothing about that.
+      const answered = head.sentBy
+        ? tx
+            .select({ metaId: waMessage.metaMessageId })
+            .from(waMessage)
+            .where(and(eq(waMessage.conversationId, conversationId), eq(waMessage.direction, "in"), lte(waMessage.createdAt, head.createdAt)))
+            .orderBy(desc(waMessage.occurredAt))
+            .limit(1)
+            .get()
+        : undefined;
+      const media = tx.select().from(schema.waMedia).where(eq(schema.waMedia.messageId, head.id)).get();
+      const file = media?.r2Key ? { key: media.r2Key, contentType: media.contentType } : null;
       tx.update(waMessage)
-        .set({ attempts: attempt, claimedUntil: now + LEASE_MS, notBefore: null, retryUntil: head.retryUntil ?? now + RETRY_FOR_MS, updatedAt: now })
+        .set({ attempts: attempt, claimedUntil: now + (file ? FILE_LEASE_MS : LEASE_MS), notBefore: null, retryUntil: head.retryUntil ?? now + RETRY_FOR_MS, updatedAt: now })
         .where(eq(waMessage.id, head.id))
         .run();
       return {
@@ -228,6 +298,9 @@ export function claimNext(db: Db, conversationId: string, refusal: ErrorCode | n
         attempt,
         recipient: owner.phone ? { to: owner.phone } : { recipient: owner.bsuid ?? "" },
         content: JSON.parse(head.payload) as WhatsAppContent,
+        file,
+        // Meta's ID of the customer's newest message, to be marked as read.
+        answers: answered?.metaId ?? null,
       };
     }
   });
