@@ -1,9 +1,10 @@
 import { decodeCursor } from "../core/cursor";
+import { addressIds } from "../core/limits";
 import { clientFor } from "../do/client";
 import type { ContactInput, ContactQuery } from "../do/contacts";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
-import { allows } from "../shared/permissions";
+import { allows, DELETE_CONTACT } from "../shared/permissions";
 import type { ContactPageView, ContactView, ListView } from "../shared/views";
 import { messageAccess } from "./inbox";
 import { visibleNumbers } from "./whatsapp-inbox";
@@ -51,4 +52,12 @@ export async function updateContactDetails(env: Env, p: Principal, id: string, i
   wholeWorkspace(p);
   await clientFor(env, p.workspaceId).updateContact(p.workspaceId, id, input);
   await audit(env, p, "contact.update", id);
+}
+
+export async function deleteContact(env: Env, p: Principal, id: string): Promise<void> {
+  wholeWorkspace(p);
+  if (!allows(p.grants ?? [], DELETE_CONTACT)) throw new RelayError("forbidden");
+  const personal = await addressIds(env, p.workspaceId, "personal");
+  if (!(await clientFor(env, p.workspaceId).deleteContact(p.workspaceId, id, personal))) throw new RelayError("not found");
+  await audit(env, p, "contact.delete", id);
 }

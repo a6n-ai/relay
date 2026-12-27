@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
-import { createContact, getContact, listContacts, updateContactDetails } from "../services/contacts";
+import { createContact, deleteContact, getContact, listContacts, updateContactDetails } from "../services/contacts";
 import { contactInput, id } from "../services/schemas";
 import { LABEL_MAX } from "../shared/limits";
 import { CONTACT_STATUSES } from "../shared/views";
@@ -38,3 +38,7 @@ export const createContactFn = createServerFn({ method: "POST" })
 export const updateContactDetailsFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id, contact: contactInput })))
   .handler(({ data }) => run(EDIT, (p) => updateContactDetails(env, p, data.id, data.contact)));
+
+export const deleteContactFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id })))
+  .handler(({ data }) => run(EDIT, (p) => deleteContact(env, p, data.id)));

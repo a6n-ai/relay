@@ -15,7 +15,7 @@ import { CHUNK_SIZE, ENQUEUE_BATCH } from "../core/campaign-run";
 import { contactValues, fillUnsubscribe, hasMergeToken, MERGE_SAMPLES, renderMerge, type MergeData } from "../shared/merge";
 import { sesSendRate } from "../core/send-rate";
 import type { SesAttachment, SesSendRequest } from "../core/ses";
-import { LIMITS_KEY, LIMITS_TTL_MS, loadWorkspaceLimits, SENDER_RETRY_MS, sharedAddressIds, type WorkspaceLimits } from "../core/limits";
+import { LIMITS_KEY, LIMITS_TTL_MS, loadWorkspaceLimits, SENDER_RETRY_MS, addressIds, type WorkspaceLimits } from "../core/limits";
 import { resolvedSendSchema, type MemberInput, type ResolvedSendInput } from "../shared/schemas";
 import type { SesEventJob } from "../core/ses-events";
 import type { SendOutcome } from "../core/whatsapp/meta";
@@ -47,6 +47,7 @@ import { readReplyContext, type ReplyContext, attachmentViews, getInboundFailure
 import { backfillThreads } from "./threads";
 import { contactDetailRow, type ContactInput, type ContactQuery, createContactRow, listContactRows, updateContactRow } from "./contacts";
 import type { ContactChatView, ContactMailView } from "../shared/views";
+import { deleteContactMail, deleteContactRow, stopContact } from "./contact-delete";
 import { rebuildThreadSummaries, refreshThreadSummary } from "./thread-summary";
 import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult } from "./inbound";
 import * as schema from "./client-schema";
@@ -568,6 +569,31 @@ export class ClientDO extends DurableObject<Env> {
   async getContact(workspaceId: string, id: string): Promise<ContactDetailView | null> {
     await this.ready(workspaceId);
     return contactDetailRow(this.ctx.storage.sql, id);
+  }
+
+  // Mail goes in batches, and the contact goes last, so a deletion that stops halfway can be run again.
+  async deleteContact(workspaceId: string, id: string, personalIds: string[]): Promise<boolean> {
+    await this.ready(workspaceId);
+    const { storage } = this.ctx;
+    const contact = storage.sql.exec<{ id: string; email: string | null }>("SELECT id, email FROM contact WHERE id = ?", id).toArray()[0];
+    if (!contact) return false;
+    const { email } = contact;
+    storage.transactionSync(() => stopContact(storage.sql, contact));
+    while (email) {
+      const gone = storage.transactionSync(() => deleteContactMail(storage.sql, email, personalIds));
+      if (!gone) break;
+      await this.dropHistory(workspaceId, gone);
+    }
+    const keys = storage.transactionSync(() => deleteContactRow(storage.sql, id));
+    await this.dropHistory(workspaceId, { keys, rawKeys: [] });
+    return true;
+  }
+
+  // Files of rows that are already deleted. Returns how many.
+  private async dropHistory(workspaceId: string, { keys, rawKeys }: { keys: string[]; rawKeys: string[] }): Promise<number> {
+    const gone = [...keys, ...rawKeys.filter((k) => !rawKeyInUse(this.ctx.storage.sql, k))].filter((k) => ownedBy(workspaceId, k));
+    await this.dropObjects(gone);
+    return gone.length;
   }
 
   async createContact(workspaceId: string, input: ContactInput): Promise<string> {
@@ -1968,7 +1994,7 @@ export class ClientDO extends DurableObject<Env> {
     try {
       const workspaceId = this.ctx.storage.kv.get<string>("workspace_id");
       if (!workspaceId) return null;
-      const shared = await sharedAddressIds(this.env, workspaceId);
+      const shared = await addressIds(this.env, workspaceId, "shared");
       return addPastMailContacts(this.ctx.storage, shared, now) ? now + 1000 : null;
     } catch (err) {
       console.error("ClientDO: adding contacts from past mail failed", describeError(err));
@@ -2138,26 +2164,20 @@ export class ClientDO extends DurableObject<Env> {
   async deleteDomainHistory(workspaceId: string, domain: string): Promise<{ messages: number; objects: number }> {
     await this.ready(workspaceId);
     const sql = this.ctx.storage.sql;
-    const owned = (k: string) => ownedBy(workspaceId, k);
     let messages = 0;
     let objects = 0;
-    const drop = async (keys: string[], rawKeys: string[]) => {
-      const gone = [...keys, ...rawKeys.filter((k) => !rawKeyInUse(sql, k))].filter(owned);
-      await this.dropObjects(gone);
-      objects += gone.length;
-    };
     for (;;) {
       const batch = historyBatch(sql, domain);
       if (batch.ids.length === 0) break;
       this.ctx.storage.transactionSync(() => deleteHistoryRows(sql, batch.ids));
-      await drop(batch.keys, batch.rawKeys);
+      objects += await this.dropHistory(workspaceId, batch);
       messages += batch.ids.length;
     }
     for (;;) {
       const batch = failureBatch(sql, domain);
       if (batch.ids.length === 0) return { messages, objects };
       this.ctx.storage.transactionSync(() => deleteFailureRows(sql, batch.ids));
-      await drop([], batch.rawKeys);
+      objects += await this.dropHistory(workspaceId, { keys: [], rawKeys: batch.rawKeys });
     }
   }
 

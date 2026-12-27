@@ -56,6 +56,9 @@ export const grantsFor = (roles: readonly OrgRole[]): Grants => roles.map(builtI
 const holdsAll = (s: Statements, need: Statements) => Object.entries(need).every(([r, actions]) => actions.every((a) => s[r]?.includes(a)));
 
 // Better Auth's hasPermission rule: one role must hold the whole need. No better-auth import, so the client nav, useCan and the server guard answer alike.
+/** Deleting a contact also deletes their mail and chats. */
+export const DELETE_CONTACT = { list: ["write"], mailbox: ["manage"], whatsapp: ["manage"] } satisfies Permission;
+
 export const allows = (grants: Grants, need: Permission): boolean => grants.some((s) => holdsAll(s, need as Statements));
 
 // Better Auth's rule for granting a role: each action alone must be held by some role the actor has.

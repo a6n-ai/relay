@@ -45,7 +45,8 @@ export function addPastMailContacts(storage: DurableObjectStorage, sharedIds: st
 
 type MailRow = Omit<ContactMailView, "kind" | "tags"> & { direction: "in" | "out"; writtenBy: string | null; tags: string | null };
 const HISTORY_LIMIT = 100;
-const COUNTERPART = "lower(CASE m.direction WHEN 'out' THEN m.to_email ELSE m.from_email END)";
+/** The other person in `message m`. */
+export const COUNTERPART = "lower(CASE m.direction WHEN 'out' THEN m.to_email ELSE m.from_email END)";
 
 // The newest mail with one person, by what the reader can open. Mail that was never delivered is not part of it.
 export function contactMail(sql: SqlStorage, email: string, access: MessageAccess): ContactMailView[] {

@@ -16,6 +16,7 @@ import { confirmAction } from "../../components/lib/run-action";
 import { useCan } from "../../components/lib/use-can";
 import { CONSENT_LABEL } from "../../components/lists/consent-labels";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
+import { DangerCard } from "../../components/page/danger-card";
 import { EntitySection } from "../../components/page/entity-section";
 import { PageDenied } from "../../components/page/page-denied";
 import { ListSkeleton } from "../../components/page/page-skeleton";
@@ -23,8 +24,9 @@ import { RowMenu } from "../../components/page/row-menu";
 import { StatusBadge } from "../../components/page/status-badge";
 import { Toolbar } from "../../components/page/toolbar";
 import { type Crumb, PageHeader } from "../../components/shell/page-header";
-import { fetchContact } from "../../console/contacts.fns";
+import { deleteContactFn, fetchContact } from "../../console/contacts.fns";
 import { removeMemberFn } from "../../console/lists.fns";
+import { DELETE_CONTACT } from "../../shared/permissions";
 import { appName } from "../../shared/scope";
 
 const ROOT: Crumb = { label: "Contacts", to: "/audience" };
@@ -41,6 +43,7 @@ function ContactPage() {
   const router = useRouter();
   const navigate = useNavigate();
   const canWrite = useCan({ list: ["write"] });
+  const canDelete = useCan(DELETE_CONTACT);
   const [editing, setEditing] = useState(false);
   const [joining, setJoining] = useState(false);
   const [removing, setRemoving] = useState<{ memberId: string; listId: string; name: string } | null>(null);
@@ -129,6 +132,16 @@ function ContactPage() {
           </EntitySection>
         ) : null}
         <ContactHistory mail={contact.mail} chats={contact.chats} />
+        {canDelete ? (
+          <DangerCard
+            title="Delete contact"
+            description="Deletes their details, emails and WhatsApp chats for everyone, and takes them off every list. Mail in personal mailboxes stays. If they unsubscribed or sent STOP, that still holds."
+            buttonLabel="Delete contact"
+            confirmTitle={`Delete ${name}?`}
+            confirmDescription="This cannot be undone. If they write again, they come back as a new contact."
+            onConfirm={() => confirmAction(() => deleteContactFn({ data: { id: contact.id } }), "Contact deleted", () => navigate({ to: "/audience" }))}
+          />
+        ) : null}
       </FormPanel>
       <CreateDialog title="Edit contact" open={editing} onOpenChange={setEditing}>
         {(done) => (

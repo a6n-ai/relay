@@ -54,11 +54,11 @@ export async function loadWorkspaceLimits(env: Env, workspaceId: string): Promis
   };
 }
 
-/** Every address of the workspace that is not someone's personal mailbox. */
-export async function sharedAddressIds(env: Env, workspaceId: string): Promise<string[]> {
+/** The workspace's personal mailboxes, or every other address. */
+export async function addressIds(env: Env, workspaceId: string, which: "personal" | "shared"): Promise<string[]> {
   const rows = await coreDb(env)
     .select({ id: address.id })
     .from(address)
-    .where(and(eq(address.workspaceId, workspaceId), ne(address.kind, "personal")));
+    .where(and(eq(address.workspaceId, workspaceId), (which === "personal" ? eq : ne)(address.kind, "personal")));
   return rows.map((a) => a.id);
 }
