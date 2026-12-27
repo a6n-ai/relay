@@ -25,7 +25,8 @@ import { PageHeader } from "../../components/shell/page-header";
 import { fetchDeadLetters, fetchWorkspaceHealth, fetchWorkspaces, rebuildMailListFn, setHealthOverrideFn, setWorkspaceDailyQuotaFn, setWorkspaceInviteCapFn, setWorkspacePersonalReadFn, setWorkspaceQuotaFn, setWorkspaceRegionFn, setWorkspaceStatusFn } from "../../console/admin.fns";
 import { formatStorage } from "../../shared/bytes";
 import { SES_REGIONS } from "../../shared/regions";
-import { formatDate } from "../../components/lib/format-date";
+import { formatDate, formatWhen } from "../../components/lib/format-date";
+import { healthPercent } from "../../components/sending-health";
 import { Hint } from "../../components/form/text";
 import { StatusBadge } from "../../components/page/status-badge";
 import { isSuspended, MAX_INVITES_PER_DAY, WORKSPACE_STATUSES, type WorkspaceStatus, MAX_MONTHLY_QUOTA } from "../../shared/limits";
@@ -210,23 +211,30 @@ function LimitsCard({ w, refresh }: { w: Workspace; refresh: () => Promise<void>
 
 type Confirm = (action: () => Promise<unknown>, success: string) => Promise<void>;
 
-const percent = (n: number, of: number) => (of === 0 ? "0%" : `${((n / of) * 100).toFixed(2)}%`);
-
 function SendingHealthCard({ w, confirm }: { w: Workspace; confirm: Confirm }) {
   const [health, setHealth] = useState<Awaited<ReturnType<typeof fetchWorkspaceHealth>> | null>(null);
   const [version, setVersion] = useState(0);
   const { failed, retry } = useLoad(() => fetchWorkspaceHealth({ data: { workspaceId: w.id } }), [w.id, version], { onData: setHealth, fallback: "Could not load sending health." });
-  const held = health?.reason != null && health.overrideUntil === null;
+  const held = health?.level === "hold" && health.overrideUntil === null;
   const lifted = health?.overrideUntil != null;
+  const state = held
+    ? `Campaigns are on hold: over the complaint or bounce limit.${health.reviewAt ? ` Review requested ${formatWhen(health.reviewAt)}.` : ""}`
+    : lifted
+      ? `Hold lifted until ${formatDate(health.overrideUntil!)}.`
+      : health?.level === "warning"
+        ? "Warned: close to the complaint or bounce limit."
+        : "Within the limits.";
   return (
     <SettingsCard
       title="Sending health"
       description={
         health
-          ? `Last 7 days of campaigns: ${health.sent.toLocaleString("en-US")} sent, ${percent(health.complained, health.sent)} complaints, ${percent(health.bounced, health.sent)} bounces.`
+          ? health.rates
+            ? `Highest rates in the last 7 days: ${healthPercent(health.rates.complaint)} complaints, ${healthPercent(health.rates.bounce)} bounces.`
+            : "Fewer than 200 messages in the last 7 days, too few to judge."
           : (failed ? "Could not load sending health." : "Loading.")
       }
-      footer={held ? "Campaigns are on hold: over the complaint or bounce limit." : lifted ? `Hold lifted until ${formatDate(health.overrideUntil!)}.` : "Within the limits."}
+      footer={state}
       action={
         failed ? (
           <Button variant="outline" onClick={retry}>

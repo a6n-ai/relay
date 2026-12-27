@@ -11,6 +11,7 @@ import { allows, type Grants } from "../shared/permissions";
 import { listFailures } from "./failures";
 import { mailRail } from "./mail";
 import type { Principal } from "./principal";
+import { sendingHealth, type SendingHealth } from "./sending-health";
 
 export type Usage = {
   month: string;
@@ -29,17 +30,19 @@ export type Overview = {
   mail: { unread: number; mailboxes: number; canSend: boolean } | null;
   attention: { unverifiedDomains: number; expiredInvites: number; failedInbound: number; failedInboundMore: boolean } | null;
   people: { members: number; pendingInvites: number; personalMailboxes: number } | null;
+  health: SendingHealth | null;
 };
 
 export async function getOverview(env: Env, p: Principal, now = Date.now()): Promise<Overview> {
   const grants = p.grants ?? [];
-  const [usage, mail, attention, people] = await Promise.all([
+  const [usage, mail, attention, people, health] =await Promise.all([
     allows(grants, { workspace: ["usage"] }) ? getUsage(env, p, now) : null,
     allows(grants, { mailbox: ["read"] }) ? mailCard(env, p, allows(grants, { mailbox: ["send"] })) : null,
     allows(grants, { sending: ["write"] }) || allows(grants, { member: ["create"] }) || allows(grants, { mailbox: ["read"] }) ? attentionCard(env, p, grants) : null,
     allows(grants, { member: ["update"] }) ? peopleCard(env, p) : null,
+    allows(grants, { campaign: ["read"] }) ? sendingHealth(env, p) : null,
   ]);
-  return { usage, mail, attention, people };
+  return { usage, mail, attention, people, health };
 }
 
 async function mailCard(env: Env, p: Principal, canSend: boolean) {

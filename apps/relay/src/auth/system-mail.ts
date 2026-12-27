@@ -19,6 +19,13 @@ function systemSend(env: Env) {
   };
 }
 
+// Notices about a workspace's sending: the mailer's second argument is the whole text, one paragraph per blank line.
+const HEALTH_SUBJECTS = new Map([
+  ["health-warning", "Your Relay sending needs attention"],
+  ["health-hold", "Your Relay campaigns are on hold"],
+  ["health-review", "A Relay workspace asked for a sending review"],
+]);
+
 export function sesOtpMailer(env: Env): OtpMailer {
   return {
     async send(email, otp, type) {
@@ -47,6 +54,11 @@ export function sesOtpMailer(env: Env): OtpMailer {
       }
       if (type === "access-requested") {
         return systemSend(env)({ to: email, subject: "New Relay access request", text: otp, html: `<p>${escapeHtml(otp)}</p>` });
+      }
+      const healthSubject = HEALTH_SUBJECTS.get(type);
+      if (healthSubject) {
+        const html = otp.split("\n\n").map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+        return systemSend(env)({ to: email, subject: healthSubject, text: otp, html });
       }
       const lead = "Your Relay sign-in code is";
       const tail = "It expires in 10 minutes. If you did not ask for it, ignore this email.";

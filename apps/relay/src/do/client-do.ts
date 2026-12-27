@@ -5,7 +5,24 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, or, s
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { brandDomain } from "../core/campaigns";
 import { consentPolicy } from "../shared/countries";
-import { HEALTH_OVERRIDE_KEY, HEALTH_OVERRIDE_MS, HEALTH_WINDOW_MS, type PauseReason, unhealthyReason } from "../core/reputation";
+import {
+  HEALTH_CHECK_MS,
+  HEALTH_CHECKED_KEY,
+  HEALTH_NOTICE_KEY,
+  HEALTH_OVERRIDE_KEY,
+  HEALTH_OVERRIDE_MS,
+  HEALTH_REVIEW_KEY,
+  HEALTH_REVIEW_MS,
+  HEALTH_WINDOW_MS,
+  type HealthAlert,
+  type HealthNotice,
+  healthVerdict,
+  holdReason,
+  nextNotice,
+  type PauseReason,
+  type SendTotals,
+  worstRates,
+} from "../core/reputation";
 import { withFooter } from "@relay/email/footer";
 import type { EditorContent } from "@foundry/editor/content";
 import type { EmailValue } from "@foundry/editor/protocol";
@@ -105,6 +122,8 @@ type SesEventResult = {
   ignored: number;
   failed: number[];
   usage: { day: string; delivered: number; bounced: number; sent?: number }[];
+  // Set when the workspace's sending health got worse; the caller tells people.
+  alert?: HealthAlert;
 };
 
 type SendClaim =
@@ -149,7 +168,7 @@ function claimGate<R extends { status: string; sesMessageId: string | null; clai
 
 const suppressionKey = (email: string, reason: SuppressionReason) => and(eq(schema.suppression.email, email), eq(schema.suppression.reason, reason));
 
-type Totals = { sent: number; bounced: number; complained: number };
+type Totals = SendTotals;
 type EventNotice = { event: string; webhookIds: string[]; appId: string; payloadKey: string };
 
 type WhatsAppSendResult = { messageId: string; status: "queued"; duplicate: boolean };
@@ -1710,6 +1729,13 @@ export class ClientDO extends DurableObject<Env> {
         console.error("ClientDO: event webhook enqueue failed", part.join(","), describeError(err));
       }
     }
+    // The events are committed, so a failure here must not make the queue replay them.
+    try {
+      const alert = result.applied > 0 ? this.claimHealthAlert(events.some((e) => e.type === "Bounce" || e.type === "Complaint")) : null;
+      if (alert) result.alert = alert;
+    } catch (err) {
+      console.error("ClientDO: health check failed", describeError(err));
+    }
     return result;
   }
 
@@ -2359,15 +2385,16 @@ export class ClientDO extends DurableObject<Env> {
     return { own, recent, live, combined, api: [...perApp, all] };
   }
 
-  private heldReason({ own, recent, live, combined, api }: ReturnType<ClientDO["healthTotals"]>): PauseReason | null {
-    return (own && unhealthyReason(own)) ?? unhealthyReason(recent) ?? unhealthyReason(combined) ?? [...live, ...api].map(unhealthyReason).find((r) => r !== null) ?? null;
+  // Every total that is judged, the campaign's own first.
+  private judged({ own, recent, live, combined, api }: ReturnType<ClientDO["healthTotals"]>): Totals[] {
+    return [...(own ? [own] : []), recent, combined, ...live, ...api];
   }
 
   // Why marketing sends are held, or null. The campaign's own rate, the workspace's recent rate and any live campaign's rate all count; a super admin's override ends the hold for a day.
   private healthBlock(campaignId: string | null, now = Date.now()): PauseReason | null {
     const until = this.ctx.storage.kv.get<number>(HEALTH_OVERRIDE_KEY);
     if (until && until > now) return null;
-    return this.heldReason(this.healthTotals(campaignId, now));
+    return holdReason(this.judged(this.healthTotals(campaignId, now)));
   }
 
   async healthSummary(workspaceId: string, now = Date.now()) {
@@ -2375,7 +2402,39 @@ export class ClientDO extends DurableObject<Env> {
     const totals = this.healthTotals(null, now);
     const until = this.ctx.storage.kv.get<number>(HEALTH_OVERRIDE_KEY);
     const overrideUntil = until && until > now ? until : null;
-    return { ...totals.recent, reason: this.heldReason(totals), overrideUntil };
+    const judged = this.judged(totals);
+    const { level, reason } = healthVerdict(judged);
+    const reviewAt = level === "hold" ? (this.ctx.storage.kv.get<number>(HEALTH_REVIEW_KEY) ?? null) : null;
+    return { ...totals.recent, level, reason, rates: worstRates(judged), overrideUntil, reviewAt };
+  }
+
+  // Remembers the new level before anyone is told, so two event batches never announce it twice.
+  private claimHealthAlert(urgent: boolean, now = Date.now()): HealthAlert | null {
+    const kv = this.ctx.storage.kv;
+    if (!urgent && now - (kv.get<number>(HEALTH_CHECKED_KEY) ?? 0) < HEALTH_CHECK_MS) return null;
+    kv.put(HEALTH_CHECKED_KEY, now);
+    const judged = this.judged(this.healthTotals(null, now));
+    const { level, reason } = healthVerdict(judged);
+    const rates = worstRates(judged);
+    const { notice, alert } = nextNotice(kv.get<HealthNotice>(HEALTH_NOTICE_KEY), level, now);
+    if (notice) kv.put(HEALTH_NOTICE_KEY, notice);
+    return alert && level !== "ok" && reason && rates ? { level, reason, rates } : null;
+  }
+
+  // Nobody could be told: forget the notice, so the next check announces it again.
+  async releaseHealthAlert(workspaceId: string): Promise<void> {
+    await this.ready(workspaceId);
+    this.ctx.storage.kv.delete(HEALTH_NOTICE_KEY);
+    this.ctx.storage.kv.delete(HEALTH_CHECKED_KEY);
+  }
+
+  async requestHealthReview(workspaceId: string, now = Date.now()): Promise<"asked" | "already" | "not_held"> {
+    await this.ready(workspaceId);
+    if (!this.healthBlock(null, now)) return "not_held";
+    const last = this.ctx.storage.kv.get<number>(HEALTH_REVIEW_KEY);
+    if (last && now - last < HEALTH_REVIEW_MS) return "already";
+    this.ctx.storage.kv.put(HEALTH_REVIEW_KEY, now);
+    return "asked";
   }
 
   async setHealthOverride(workspaceId: string, on: boolean, now = Date.now()): Promise<number | null> {
@@ -2386,6 +2445,7 @@ export class ClientDO extends DurableObject<Env> {
     }
     const until = now + HEALTH_OVERRIDE_MS;
     this.ctx.storage.kv.put(HEALTH_OVERRIDE_KEY, until);
+    this.ctx.storage.kv.delete(HEALTH_REVIEW_KEY);
     return until;
   }
 

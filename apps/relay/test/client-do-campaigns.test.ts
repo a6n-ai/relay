@@ -225,7 +225,7 @@ describe("campaign live counters", () => {
     return { ...c, ev, setCounters };
   }
 
-  it("pauses a sending campaign when complaints pass 0.1% on a real sample, and not before", async () => {
+  it("pauses a sending campaign when complaints pass 0.08% on a real sample, and not before", async () => {
     const { ws, stub, id, ev, setCounters } = await sentPair("health-complaint");
     await stub.applySesEvents(ws, [ev(0, "Complaint", "k0")]);
     expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "sending" });
@@ -289,9 +289,9 @@ describe("campaign live counters", () => {
     expect(id).toBeTruthy();
   });
 
-  it("pauses when bounces pass 5%, and keeps sending at exactly 5%", async () => {
+  it("pauses when bounces pass 4%, and keeps sending at exactly 4%", async () => {
     const { ws, stub, id, ev, setCounters } = await sentPair("health-bounce");
-    await setCounters("sent = 1000, bounced = 49");
+    await setCounters("sent = 1000, bounced = 39");
     await stub.applySesEvents(ws, [ev(0, "Bounce", "b0", { bounceType: "Transient" })]);
     expect(await stub.getCampaign(ws, id)).toMatchObject({ status: "sending" });
     await stub.applySesEvents(ws, [ev(1, "Bounce", "b1", { bounceType: "Transient" })]);

@@ -17,6 +17,8 @@ import { PageHeader } from "../../components/shell/page-header";
 import { StatusBadge } from "../../components/page/status-badge";
 import { useCan } from "../../components/lib/use-can";
 import { fetchCampaigns, updateCampaignFn } from "../../console/campaigns.fns";
+import { fetchSendingHealth } from "../../console/sending-health.fns";
+import { SendingHealthBanner } from "../../components/sending-health";
 import { formatWhen } from "../../components/lib/format-date";
 import { appName } from "../../shared/scope";
 import { str } from "../../components/lib/route-search";
@@ -39,10 +41,12 @@ export const Route = createFileRoute("/_app/campaigns")({
   pendingComponent: loadingState(CampaignsPage),
   loader: ({ deps, context }) =>
     scopedLoad(deps.appId, context.shell, async (appId) => {
-      const campaigns = await fetchCampaigns({ data: { appId, cursor: deps.cursor } });
-      return campaigns && { campaigns };
+      // The notice is extra: the list still opens without it.
+      const [campaigns, health] = await Promise.all([fetchCampaigns({ data: { appId, cursor: deps.cursor } }), fetchSendingHealth().catch(() => null)]);
+      return campaigns && { campaigns, health };
     }, {
       campaigns: { rows: [], nextCursor: null },
+      health: null,
     }),
   component: CampaignsPage,
 });
@@ -92,6 +96,11 @@ function CampaignsPage(): ReactNode {
   return (
     <>
       <PageHeader />
+      {page?.health?.reason ? (
+        <div className="px-4 pt-3">
+          <SendingHealthBanner health={page.health} />
+        </div>
+      ) : null}
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search campaigns" />}
         filters={<FilterMenu facets={facets} value={search} onChange={(next) => navigate({ search: (prev) => ({ ...prev, status: str(next.status), section: str(next.section), tag: str(next.tag) }), replace: true })} />}
