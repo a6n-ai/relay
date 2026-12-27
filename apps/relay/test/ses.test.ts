@@ -7,7 +7,6 @@ import {
   retryDelaySeconds,
   sendEmailBody,
   sesTransport,
-  strictSesTransport,
   type SesSendRequest,
 } from "../src/core/ses";
 import type { Env } from "../src/env";
@@ -144,13 +143,12 @@ describe("sesTransport", () => {
     expect(sendEmailBody(request)).not.toHaveProperty("TenantName");
   });
 
-  it("sends without the tenant when the domain is not linked to it, but the strict transport does not", async () => {
+  it("sends without the tenant when the domain is not linked to it", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const unlinked = "Tenant not associated with resources [arn:aws:ses:us-east-1:1:identity/x.test].";
     const spy = refusals(unlinked);
     await expect(sesTransport(credsEnv, spy as unknown as typeof fetch).send({ ...request, tenant: "gharka" })).resolves.toEqual({ sesMessageId: "ses-2" });
     expect(await tenantsSent(spy)).toEqual(["gharka", undefined]);
-    await expect(strictSesTransport(credsEnv, refusals(unlinked) as unknown as typeof fetch).send({ ...request, tenant: "gharka" })).rejects.toThrow("Tenant not associated");
   });
 
   it("never sends around a paused tenant", async () => {

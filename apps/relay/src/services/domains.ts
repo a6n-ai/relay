@@ -159,6 +159,7 @@ export async function addDomain(env: Env, p: Principal, input: { domain: string;
   }
   if (!alreadyExists) {
     await coreDb(env).update(sendingDomain).set({ createdByRelay: true }).where(eq(sendingDomain.id, row.id));
+    await joinTenant(env, p.workspaceId, { domain, sesRegion });
   } else {
     if (!p.platformAdmin) {
       await removeRow();
@@ -167,7 +168,6 @@ export async function addDomain(env: Env, p: Principal, input: { domain: string;
     // Adopting an identity that already exists: read its real state now instead of waiting for Check now.
     await checkDomain(env, p, row.id);
   }
-  await joinTenant(env, p.workspaceId, { id: row.id, domain, sesRegion }, { start: true });
   await refreshWorkspaceLimits(env, p.workspaceId);
   if (input.bounceName === undefined) {
     if (!alreadyExists) await startBounces(env, { id: row.id, domain, sesRegion });
@@ -222,9 +222,9 @@ export async function checkDomain(env: Env, p: Principal, id: string): Promise<{
     .update(sendingDomain)
     .set({ status, dkimStatus, updatedAt: new Date(), ...(status === "verified" && !row.verifiedAt ? { verifiedAt: new Date() } : {}) })
     .where(eq(sendingDomain.id, id));
-  if (status !== row.status) await refreshWorkspaceLimits(env, p.workspaceId);
   // Tries again for a domain whose link failed when it was added.
-  await joinTenant(env, p.workspaceId, row, { start: false });
+  const started = await joinTenant(env, p.workspaceId, row);
+  if (started || status !== row.status) await refreshWorkspaceLimits(env, p.workspaceId);
   return { status, dkimStatus, bounces: await turnOnBounces(env, row, identity) };
 }
 

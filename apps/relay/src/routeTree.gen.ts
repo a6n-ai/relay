@@ -36,6 +36,7 @@ import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as INameRouteImport } from './routes/i.$name'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
 import { Route as UTokenRouteImport } from './routes/u.$token'
+import { Route as AppAdminWorkspaceIdRouteImport } from './routes/_app/admin_.$workspaceId'
 import { Route as AppAdminRequestsRouteImport } from './routes/_app/admin_.requests'
 import { Route as AppAppsAppIdRouteImport } from './routes/_app/apps_.$appId'
 import { Route as AppAppsNewRouteImport } from './routes/_app/apps_.new'
@@ -255,6 +256,11 @@ const UTokenRoute = UTokenRouteImport.update({
   id: '/u/$token',
   path: '/u/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminWorkspaceIdRoute = AppAdminWorkspaceIdRouteImport.update({
+  id: '/admin_/$workspaceId',
+  path: '/admin/$workspaceId',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppAdminRequestsRoute = AppAdminRequestsRouteImport.update({
   id: '/admin_/requests',
@@ -727,6 +733,7 @@ export interface FileRoutesByFullPath {
   '/i/$name': typeof INameRoute
   '/invite/$id': typeof InviteIdRoute
   '/u/$token': typeof UTokenRoute
+  '/admin/$workspaceId': typeof AppAdminWorkspaceIdRoute
   '/admin/requests': typeof AppAdminRequestsRoute
   '/apps/$appId': typeof AppAppsAppIdRoute
   '/apps/new': typeof AppAppsNewRoute
@@ -840,6 +847,7 @@ export interface FileRoutesByTo {
   '/invite/$id': typeof InviteIdRoute
   '/u/$token': typeof UTokenRoute
   '/': typeof AppIndexRoute
+  '/admin/$workspaceId': typeof AppAdminWorkspaceIdRoute
   '/admin/requests': typeof AppAdminRequestsRoute
   '/apps/$appId': typeof AppAppsAppIdRoute
   '/apps/new': typeof AppAppsNewRoute
@@ -955,6 +963,7 @@ export interface FileRoutesById {
   '/invite/$id': typeof InviteIdRoute
   '/u/$token': typeof UTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/admin_/$workspaceId': typeof AppAdminWorkspaceIdRoute
   '/_app/admin_/requests': typeof AppAdminRequestsRoute
   '/_app/apps_/$appId': typeof AppAppsAppIdRoute
   '/_app/apps_/new': typeof AppAppsNewRoute
@@ -1070,6 +1079,7 @@ export interface FileRouteTypes {
     | '/i/$name'
     | '/invite/$id'
     | '/u/$token'
+    | '/admin/$workspaceId'
     | '/admin/requests'
     | '/apps/$appId'
     | '/apps/new'
@@ -1183,6 +1193,7 @@ export interface FileRouteTypes {
     | '/invite/$id'
     | '/u/$token'
     | '/'
+    | '/admin/$workspaceId'
     | '/admin/requests'
     | '/apps/$appId'
     | '/apps/new'
@@ -1297,6 +1308,7 @@ export interface FileRouteTypes {
     | '/invite/$id'
     | '/u/$token'
     | '/_app/'
+    | '/_app/admin_/$workspaceId'
     | '/_app/admin_/requests'
     | '/_app/apps_/$appId'
     | '/_app/apps_/new'
@@ -1617,6 +1629,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/u/$token'
       preLoaderRoute: typeof UTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/admin_/$workspaceId': {
+      id: '/_app/admin_/$workspaceId'
+      path: '/admin/$workspaceId'
+      fullPath: '/admin/$workspaceId'
+      preLoaderRoute: typeof AppAdminWorkspaceIdRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/admin_/requests': {
       id: '/_app/admin_/requests'
@@ -2230,6 +2249,7 @@ interface AppRouteChildren {
   AppTopicsRoute: typeof AppTopicsRoute
   AppWhatsappRoute: typeof AppWhatsappRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppAdminWorkspaceIdRoute: typeof AppAdminWorkspaceIdRoute
   AppAdminRequestsRoute: typeof AppAdminRequestsRoute
   AppAppsAppIdRoute: typeof AppAppsAppIdRoute
   AppAppsNewRoute: typeof AppAppsNewRoute
@@ -2289,6 +2309,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppTopicsRoute: AppTopicsRoute,
   AppWhatsappRoute: AppWhatsappRoute,
   AppIndexRoute: AppIndexRoute,
+  AppAdminWorkspaceIdRoute: AppAdminWorkspaceIdRoute,
   AppAdminRequestsRoute: AppAdminRequestsRoute,
   AppAppsAppIdRoute: AppAppsAppIdRoute,
   AppAppsNewRoute: AppAppsNewRoute,

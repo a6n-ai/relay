@@ -2,8 +2,8 @@ import { AwsError } from "@foundry/cloud";
 import { env, runInDurableObject } from "cloudflare:test";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { memorySesTenants } from "../src/core/ses-tenants";
-import { setSendingPaused, setSeparateReputation, setWorkspaceStatus } from "../src/services/admin";
+import { ensureWorkspaceProfile, updateWorkspaceProfile } from "../src/core/workspace-profile";
+import { setSendingPaused, setWorkspaceStatus } from "../src/services/admin";
 import { LIMITS_KEY } from "../src/core/limits";
 import { refreshWorkspaceLimits } from "../src/services/limits";
 import { handleSendBatch } from "../src/jobs/send-consumer";
@@ -423,30 +423,19 @@ describe("handleSendBatch", () => {
     expect((await deliver(await queue(stub, ws))).sent).toBe(1);
   });
 
-  it("moves a sending workspace to its own tenant only after a test email of every kind goes through it", async () => {
+  it("sends through the workspace's tenant for the domain's region", async () => {
     const ws = "wsp_tenant";
-    const admin = { userId: "usr_ops_test" };
     const stub = await seedWorkspace(ws);
-    const name = `relay-${ws}`;
-
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    memorySesTransport.failNext(new AwsError("MessageRejected", "Sending disabled", { status: 400 }));
-    await expect(setSeparateReputation(env, admin, ws, true)).rejects.toThrow("tenant not ready");
+    await ensureWorkspaceProfile(env, ws);
+    await updateWorkspaceProfile(env, ws, { sesTenants: { "ap-south-1": "relay-other-region" } });
+    await refreshWorkspaceLimits(env, ws);
     await deliver(await queue(stub, ws));
     expect(memorySesTransport.sent.at(-1)?.tenant).toBeUndefined();
 
-    memorySesTransport.reset();
-    // The new link is not seen on the first try, which is waited out.
-    memorySesTransport.failNext(new AwsError("AccessDeniedException", "Tenant not associated with resources [x].", { status: 403 }));
-    await setSeparateReputation(env, admin, ws, true);
-    expect(memorySesTenants.domains("us-east-1", name)).toEqual(["tiffingrab.ca"]);
-    expect(memorySesTransport.sent.map((m) => [m.to, m.tenant, m.stream])).toEqual(["transactional", "tracked", "marketing"].map((s) => ["success@simulator.amazonses.com", name, s]));
+    await updateWorkspaceProfile(env, ws, { sesTenants: { "us-east-1": "relay-wsp_tenant" } });
+    await refreshWorkspaceLimits(env, ws);
     await deliver(await queue(stub, ws));
-    expect(memorySesTransport.sent.at(-1)).toMatchObject({ to: "guest@x.com", tenant: name });
-
-    await setSeparateReputation(env, admin, ws, false);
-    await deliver(await queue(stub, ws));
-    expect(memorySesTransport.sent.at(-1)?.tenant).toBeUndefined();
+    expect(memorySesTransport.sent.at(-1)).toMatchObject({ to: "guest@x.com", tenant: "relay-wsp_tenant" });
   });
 
   it("fails a queued message whose workspace was suspended after it was queued, and drops its html", async () => {

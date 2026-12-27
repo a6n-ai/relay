@@ -82,7 +82,7 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
     });
   });
 
-  it("starts a tenant with a workspace's first domain, links later ones, and leaves a workspace on the shared reputation alone", async () => {
+  it("starts a tenant with a workspace's first domain, links later ones, and tries again when records are checked", async () => {
     const a = await workspaceFor("dom-tenant@example.com", "Dom Tenant Co");
     const actor = await requireActor(env, headersFor(a.cookie), WRITE);
     const tenants = async (workspaceId: string) => (await getWorkspaceProfile(env, workspaceId)).sesTenants;
@@ -100,9 +100,14 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
     await checkDomain(env, actor, id);
     expect(memorySesTenants.domains("ap-south-1", name)).toEqual(["first-tenant.test", "second-tenant.test"]);
 
-    await updateWorkspaceProfile(env, a.workspaceId, { sesTenants: {} });
-    await checkDomain(env, actor, (await addDomain(env, actor, { domain: "third-tenant.test" })).id);
-    expect(await tenants(a.workspaceId)).toEqual({});
+    // The tenant itself could not be made: the next check makes it and links every domain.
+    await updateWorkspaceProfile(env, a.workspaceId, { sesTenants: null });
+    vi.spyOn(memorySesTenants, "create").mockRejectedValueOnce(new Error("down"));
+    const third = await addDomain(env, actor, { domain: "third-tenant.test" });
+    expect(await tenants(a.workspaceId)).toBeNull();
+    await checkDomain(env, actor, third.id);
+    expect((await snapshot(a.workspaceId))?.tenants).toEqual({ "ap-south-1": name });
+    expect(memorySesTenants.domains("ap-south-1", name)).toEqual(["first-tenant.test", "second-tenant.test", "third-tenant.test"]);
   });
 
   it("converts a unicode domain to punycode and refuses anything that is not a bare hostname", async () => {

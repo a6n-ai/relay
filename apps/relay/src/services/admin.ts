@@ -3,7 +3,6 @@ import { and, asc, count, desc, eq, gte, sql } from "drizzle-orm";
 import { INBOUND_GRACE_MS } from "../core/addresses";
 import { clientFor } from "../do/client";
 import { refreshWorkspaceLimits } from "./limits";
-import { startTenants } from "./tenants";
 import { utcDay } from "../core/usage";
 import { SELF_SERVE_QUOTA, updateWorkspaceProfile } from "../core/workspace-profile";
 import { coreDb } from "../db/core/client";
@@ -45,7 +44,6 @@ export async function listWorkspaces(env: Env, now = Date.now()) {
         invitesPerDay: workspaceProfile.invitesPerDay,
         adminsReadPersonal: workspaceProfile.adminsReadPersonal,
         sesRegion: workspaceProfile.defaultSesRegion,
-        sesTenants: workspaceProfile.sesTenants,
         sendingPaused: workspaceProfile.sendingPaused,
       })
       .from(workspaceProfile),
@@ -63,7 +61,7 @@ export async function listWorkspaces(env: Env, now = Date.now()) {
   const invitesBy = new Map(profiles.map((p) => [p.workspaceId, p.invitesPerDay]));
   const personalBy = new Map(profiles.map((p) => [p.workspaceId, p.adminsReadPersonal]));
   const regionBy = new Map(profiles.map((p) => [p.workspaceId, p.sesRegion]));
-  const sendingBy = new Map(profiles.map((p) => [p.workspaceId, { paused: p.sendingPaused, tenants: p.sesTenants }]));
+  const pausedBy = new Map(profiles.map((p) => [p.workspaceId, p.sendingPaused]));
   const sentBy = new Map(usage.map((u) => [u.workspaceId, u.sent]));
   return rows.map((ws) => ({
     id: ws.id,
@@ -79,8 +77,7 @@ export async function listWorkspaces(env: Env, now = Date.now()) {
     invitesPerDay: invitesBy.get(ws.id) ?? INVITES_PER_DAY,
     adminsReadPersonal: personalBy.get(ws.id) ?? true,
     sesRegion: regionBy.get(ws.id) ?? null,
-    sendingPaused: sendingBy.get(ws.id)?.paused ?? false,
-    separateReputation: Object.keys(sendingBy.get(ws.id)?.tenants ?? {}).length > 0,
+    sendingPaused: pausedBy.get(ws.id) ?? false,
     sentThisMonth: sentBy.get(ws.id) ?? 0,
     storedBytes: storage.get(ws.id)?.stored ?? null,
     storedLastMonth: storage.get(ws.id)?.lastMonth ?? null,
@@ -165,15 +162,6 @@ export async function setSendingPaused(env: Env, admin: PlatformAdmin, workspace
   await requireWorkspace(env, workspaceId);
   await updateWorkspaceProfile(env, workspaceId, { sendingPaused: paused });
   await writeAudit(env, { action: paused ? "workspace.sending_pause" : "workspace.sending_resume", actorUserId: admin.userId, workspaceId, target: workspaceId });
-  await refreshWorkspaceLimits(env, workspaceId);
-}
-
-// Off sends on the shared reputation again; the tenant stays in AWS, so turning it back on keeps its history.
-export async function setSeparateReputation(env: Env, admin: PlatformAdmin, workspaceId: string, on: boolean): Promise<void> {
-  await requireWorkspace(env, workspaceId);
-  if (on) await startTenants(env, workspaceId);
-  else await updateWorkspaceProfile(env, workspaceId, { sesTenants: {} });
-  await writeAudit(env, { action: "workspace.separate_reputation", actorUserId: admin.userId, workspaceId, target: workspaceId, data: { on } });
   await refreshWorkspaceLimits(env, workspaceId);
 }
 
