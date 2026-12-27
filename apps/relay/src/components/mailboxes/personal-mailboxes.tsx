@@ -15,6 +15,7 @@ import { NAME_MAX } from "../../shared/limits";
 
 export type PersonalMailbox = {
   id: string;
+  ownerUserId: string | null;
   email: string;
   displayName: string;
   ownerName: string;

@@ -155,7 +155,9 @@ export function AppShell({ shell, find, children }: { shell: Shell; find?: React
   const groups = visibleNav(grants, shell.platformAdmin, shell.active !== null, pageOf);
   const active = activeNav(pathname, search as Record<string, unknown>);
   const section = shell.active ? sectionTabs(grants, pathname, search as Record<string, unknown>, pageOf, shell.platformAdmin) : null;
-  const domain = useMatch({ from: "/_app/domains_/$domainId", shouldThrow: false, select: (m) => m.loaderData && "domain" in m.loaderData && m.loaderData.domain.domain });
+  const openDomain = useMatch({ from: "/_app/domains_/$domainId", shouldThrow: false, select: (m) => m.loaderData && "domain" in m.loaderData && m.loaderData.domain.domain });
+  const addingTo = useMatch({ from: "/_app/domains_/addresses/new", shouldThrow: false, select: (m) => m.loaderData?.domains.find((d) => d.id === m.search.domainId)?.domain });
+  const domain = openDomain || addingTo;
   const appName = shell.apps.find((a) => a.id === section?.tabs[0].params?.appId)?.name;
   return (
     <SidebarProvider>

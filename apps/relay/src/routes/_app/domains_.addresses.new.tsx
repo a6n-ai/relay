@@ -24,16 +24,18 @@ import type { Crumb } from "../../components/shell/page-header";
 import { liveApps } from "../../shared/scope";
 
 export const Route = createFileRoute("/_app/domains_/addresses/new")({
-  validateSearch: (search: Record<string, unknown>): { appId?: string; domain?: string } => ({
+  // `domainId` is set when it is opened from a domain, whose sidebar then stays in place.
+  validateSearch: (search: Record<string, unknown>): { appId?: string; domainId?: string } => ({
     appId: str(search.appId),
-    domain: str(search.domain),
+    domainId: str(search.domainId),
   }),
   loader: async () => ({ domains: (await fetchDomainChoices()) ?? [] }),
-  pendingComponent: () => <FormSkeleton crumbs={crumbs} />,
+  pendingComponent: () => <FormSkeleton crumbs={[domainsCrumb, addCrumb]} />,
   component: AddAddressPage,
 });
 
-const crumbs: Crumb[] = [{ label: "Domains", to: "/domains" }, { label: "Add address" }];
+const domainsCrumb: Crumb = { label: "Domains", to: "/domains" };
+const addCrumb: Crumb = { label: "Add address" };
 
 function localProblem(local: string): string | null {
   if (!local) return "Enter the part before the @.";
@@ -42,12 +44,14 @@ function localProblem(local: string): string | null {
 
 function AddAddressPage() {
   const { domains } = Route.useLoaderData();
-  const { appId: scopeParam, domain: fromDomain } = Route.useSearch();
+  const { appId: scopeParam, domainId } = Route.useSearch();
+  const from = domains.find((d) => d.id === domainId);
+  const crumbs: Crumb[] = from ? [domainsCrumb, { label: from.domain, to: "/domains/$domainId", params: { domainId: from.id } }, addCrumb] : [domainsCrumb, addCrumb];
   const { shell } = Route.useRouteContext();
   const apps = liveApps(shell.apps);
   const canWrite = useCan({ sending: ["write"] });
   const navigate = useNavigate();
-  const [address, setAddress] = useState({ local: "", domain: domains.find((d) => d.domain === fromDomain)?.domain ?? "" });
+  const [address, setAddress] = useState({ local: "", domain: from?.domain ?? "" });
   const [appId, setAppId] = useState("");
   const [kind, setKind] = useState<Kind>("sender");
   const [name, setName] = useState("");
@@ -89,6 +93,8 @@ function AddAddressPage() {
   const email = `${address.local}@${address.domain}`;
   const appName = apps.find((a) => a.id === appId)?.name;
 
+  const toAddresses = (id: string) => navigate({ to: "/domains/$domainId", params: { domainId: id }, search: { tab: "addresses" } });
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setTouched(true);
@@ -104,7 +110,8 @@ function AddAddressPage() {
     try {
       const created = await addAddressFn({ data: { appId, email, kind, displayName: name.trim() || undefined, replyTo: replyTo.trim() || undefined } });
       toast.success("Address added", { description: email });
-      await navigate({ to: "/domains/addresses/$addressId", params: { addressId: created.id } });
+      if (from) await toAddresses(from.id);
+      else await navigate({ to: "/domains/addresses/$addressId", params: { addressId: created.id } });
     } catch (err) {
       const text = errorText(err, "Could not add the address.");
       const about =
@@ -126,7 +133,7 @@ function AddAddressPage() {
       description="Add an address your app sends from, receives mail on, or both."
       onSubmit={submit}
       actions={
-        <FormActions onCancel={() => void navigate({ to: "/domains", search: { q: undefined, status: undefined } })} submitLabel="Add address" pending={pending} pendingLabel="Adding…" />
+        <FormActions onCancel={() => void (from ? toAddresses(from.id) : navigate({ to: "/domains", search: { q: undefined, status: undefined } }))} submitLabel="Add address" pending={pending} pendingLabel="Adding…" />
       }
     >
       <FormSection title="App" description="The app this address belongs to.">

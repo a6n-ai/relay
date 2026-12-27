@@ -1,5 +1,5 @@
 import { Button } from "@foundry/ui/admin/button";
-import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { GlobeIcon } from "lucide-react";
 import { PageDenied } from "../../components/page/page-denied";
 import { useCan } from "../../components/lib/use-can";
@@ -48,7 +48,6 @@ function DomainsPage() {
   const [q, setQ] = useUrlFilter("q");
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { appId: scopeParam } = useSearch({ strict: false }) as { appId?: string };
   const canWrite = useCan({ sending: ["write"] });
   if (!data) {
     return <PageDenied />;
@@ -92,11 +91,6 @@ function DomainsPage() {
         search={<SearchInput value={q} onChange={setQ} placeholder="Search domains and addresses" />}
         filters={<FilterMenu facets={[STATUS_FACET]} value={search} onChange={(next) => void navigate({ to: ".", search: (prev) => ({ ...prev, status: oneOf(["verified", "pending", "failed"] as const, next.status) }) })} />}
       >
-        {canWrite ? (
-          <Button variant="outline" className="max-sm:hidden" render={<Link to="/domains/addresses/new" search={{ appId: scopeParam }} />}>
-            Add address
-          </Button>
-        ) : null}
         {canWrite ? <Button render={<Link to="/domains/new" />}>Add domain</Button> : null}
       </Toolbar>
 
@@ -111,10 +105,6 @@ function DomainsPage() {
         rowKey={(d) => d.id}
         rowHref={openRow}
         rowLabel={(d) => d.domain}
-        menu={(d) => [
-          { label: "Open", ...openRow(d) },
-          { label: "Add address", hidden: !canWrite, to: "/domains/addresses/new", search: { appId: scopeParam, domain: d.domain } },
-        ]}
         empty={domainsEmpty}
       />
       {orphans.length > 0 ? (

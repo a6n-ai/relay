@@ -6,10 +6,10 @@ import domainsFns from "../src/console/domains.fns.ts?raw";
 import { createAddress, createPersonalAddress, inboxForRecipient } from "../src/core/addresses";
 import { updateWorkspaceProfile } from "../src/core/workspace-profile";
 import { coreDb } from "../src/db/core/client";
-import { address } from "../src/db/core/schema";
+import { address, sendingDomain } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
 import { app, member, user } from "../src/db/security/schema";
-import { closePersonalMailbox, listPersonalMailboxes, removePersonalMailbox, renamePersonalMailbox, reopenPersonalMailbox } from "../src/services/personal-mailboxes";
+import { closePersonalMailbox, giveMailbox, listPersonalMailboxes, removePersonalMailbox, renamePersonalMailbox, reopenPersonalMailbox } from "../src/services/personal-mailboxes";
 import { addMember, cookieFor, createWorkspace, headersFor, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -61,6 +61,32 @@ describe("personal mailboxes service", () => {
     const t = await setup("pm-member");
     await expect(listPersonalMailboxes(env, t.memberActor)).rejects.toMatchObject({ status: 403 });
     await expect(closePersonalMailbox(env, t.memberActor, t.id)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("gives a member who joined without one a mailbox, and they keep their sign-in email", async () => {
+    const t = await setup("pm-give");
+    const other = await setup("pm-give-other");
+    const [a] = await db.select({ id: app.id }).from(app).where(eq(app.workspaceId, t.workspaceId));
+    await coreDb(env).insert(sendingDomain).values({ workspaceId: t.workspaceId, domain: "pm-give.test", sesRegion: "ap-south-1", status: "verified" });
+    const memberEmail = "asha@elsewhere.test";
+    await addMember(t.workspaceId, memberEmail, "member");
+    const [asha] = await db.select({ memberId: member.id, userId: user.id }).from(member).innerJoin(user, eq(user.id, member.userId)).where(eq(user.email, memberEmail));
+    // Already has a mailbox in another workspace, which does not stop one here.
+    const [b] = await db.select({ id: app.id }).from(app).where(eq(app.workspaceId, other.workspaceId));
+    await createPersonalAddress(env, { workspaceId: other.workspaceId, appId: b.id, email: "asha@pm-give-other.test", ownerUserId: asha.userId, displayName: "Asha" });
+    const give = (email: string, over = {}) => giveMailbox(env, t.owner, { memberId: asha.memberId, email, appId: a.id, ...over });
+
+    await expect(giveMailbox(env, t.memberActor, { memberId: asha.memberId, email: "asha@pm-give.test", appId: a.id })).rejects.toMatchObject({ status: 403 });
+    await expect(give("asha@pm-give-other.test")).rejects.toMatchObject({ message: "invalid input" });
+    await expect(give("asha@pm-give.test", { memberId: "mem_nope" })).rejects.toMatchObject({ status: 404 });
+    await expect(give(t.email)).rejects.toMatchObject({ message: "mailbox taken" });
+
+    const { id } = await give("Asha@pm-give.test");
+    expect(await inboxForRecipient(env, "asha@pm-give.test")).toMatchObject({ addressId: id });
+    expect((await listPersonalMailboxes(env, t.owner)).find((m) => m.id === id)).toMatchObject({ ownerUserId: asha.userId, closed: false });
+    const [still] = await db.select({ email: user.email }).from(user).where(eq(user.id, asha.userId));
+    expect(still.email).toBe(memberEmail);
+    await expect(give("asha2@pm-give.test")).rejects.toMatchObject({ message: "mailbox taken" });
   });
 
   it("refuses another workspace's address", async () => {

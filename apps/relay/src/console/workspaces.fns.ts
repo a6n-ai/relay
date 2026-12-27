@@ -4,15 +4,17 @@ import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { fail, run, userSession } from "./guard";
 import { WRITE } from "./needs";
-import { createWorkspace, deleteWorkspace, renameWorkspace } from "../services/workspaces";
+import { deleteWorkspace, renameWorkspace } from "../services/workspaces";
+import { startWorkspace } from "./new-workspace";
 import { slug, validate } from "./schemas";
 import { name } from "../services/schemas";
+import { emailSchema } from "../shared/schemas";
 
 export const createWorkspaceFn = createServerFn({ method: "POST" })
-  .validator(validate(z.object({ name, slug })))
+  .validator(validate(z.object({ name, slug, ownerEmail: emailSchema.optional() })))
   .handler(async ({ data }) => {
     try {
-      return await createWorkspace(env, await userSession({ write: true }), data);
+      return await startWorkspace(env, await userSession({ write: true }), data);
     } catch (err) {
       fail(err);
     }

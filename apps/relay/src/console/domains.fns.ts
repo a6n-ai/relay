@@ -15,12 +15,14 @@ import {
   moveAddress,
   releaseDomain,
   removeAddress,
+  setBounceDomain,
   setDomainProtected,
   updateAddress,
 } from "../services/domains";
-import { closePersonalMailbox, listPersonalMailboxes, removePersonalMailbox, renamePersonalMailbox, reopenPersonalMailbox } from "../services/personal-mailboxes";
+import { closePersonalMailbox, giveMailbox, listPersonalMailboxes, removePersonalMailbox, renamePersonalMailbox, reopenPersonalMailbox } from "../services/personal-mailboxes";
 import { displayName, replyTo, requiredName, validate } from "./schemas";
 import { id } from "../services/schemas";
+import { emailSchema } from "../shared/schemas";
 
 // Members never see Domains: reading it takes the same permission as editing it.
 const VIEW = READ("sending", "write");
@@ -38,12 +40,16 @@ export const fetchDomainChoices = createServerFn({ method: "GET" }).handler(() =
 export const fetchAddresses = createServerFn({ method: "GET" }).handler(() => read(VIEW, (p) => listAddresses(env, p)));
 
 export const addDomainFn = createServerFn({ method: "POST" })
-  .validator(validate(z.object({ domain: z.string().min(1).max(253), sesRegion: z.enum(SES_REGION_IDS).optional() })))
+  .validator(validate(z.object({ domain: z.string().min(1).max(253), sesRegion: z.enum(SES_REGION_IDS).optional(), bounceName: z.string().min(1).max(63).optional() })))
   .handler(({ data }) => run(EDIT, (p) => addDomain(env, p, data)));
 
 export const checkDomainFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id })))
   .handler(({ data }) => run(EDIT, (p) => checkDomain(env, p, data.id)));
+
+export const setBounceDomainFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id, name: z.string().min(1).max(63) })))
+  .handler(({ data }) => run(EDIT, (p) => setBounceDomain(env, p, data.id, data.name)));
 
 export const releaseDomainFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id })))
@@ -93,6 +99,10 @@ export const removeAddressFn = createServerFn({ method: "POST" })
 const MANAGE = WRITE("mailbox", "manage");
 
 export const fetchPersonalMailboxes = createServerFn({ method: "GET" }).handler(() => read(READ("mailbox", "manage"), (p) => listPersonalMailboxes(env, p)));
+
+export const giveMailboxFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ memberId: id, email: emailSchema, appId: id })))
+  .handler(({ data }) => run(MANAGE, (p) => giveMailbox(env, p, data)));
 
 export const closePersonalMailboxFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id })))

@@ -1,6 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
-import { deleteAddress, updateAddress } from "../core/addresses";
+import { createPersonalAddress, deleteAddress, updateAddress } from "../core/addresses";
 import { closeMailboxes } from "../auth/hooks/org";
+import { mailboxFree } from "../core/mailbox-name";
 import { maskEmails } from "../core/mask-emails";
 import { getWorkspaceProfile } from "../core/workspace-profile";
 import { coreDb } from "../db/core/client";
@@ -12,6 +13,7 @@ import { allows } from "../shared/permissions";
 import { RelayError } from "../shared/errors";
 import { audit, type Principal } from "./principal";
 import { refreshWorkspaceLimits } from "./limits";
+import { checkMailboxTarget } from "./members";
 
 const MANAGE = { mailbox: ["manage"] } as const;
 
@@ -47,6 +49,7 @@ export async function listPersonalMailboxes(env: Env, p: Principal) {
     return {
       id: a.id,
       appId: a.appId,
+      ownerUserId: a.ownerUserId,
       email: a.email,
       displayName: a.displayName ?? owner?.name ?? "",
       ownerName: owner?.name ?? "Former member",
@@ -57,6 +60,24 @@ export async function listPersonalMailboxes(env: Env, p: Principal) {
       removable: canRead,
     };
   });
+}
+
+// For someone who joined without one. They keep signing in with the email they already use.
+export async function giveMailbox(env: Env, p: Principal, input: { memberId: string; email: string; appId: string }): Promise<{ id: string }> {
+  requireManage(p);
+  const [owner] = await securityDb(env)
+    .select({ userId: user.id, name: user.name })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(and(eq(member.id, input.memberId), eq(member.organizationId, p.workspaceId)));
+  if (!owner) throw new RelayError("not found");
+  const email = input.email.trim().toLowerCase();
+  await checkMailboxTarget(env, p.workspaceId, email, input.appId);
+  if (!(await mailboxFree(env, email))) throw new RelayError("mailbox taken");
+  const id = await createPersonalAddress(env, { workspaceId: p.workspaceId, appId: input.appId, email, ownerUserId: owner.userId, displayName: owner.name });
+  await refreshWorkspaceLimits(env, p.workspaceId);
+  await audit(env, p, "mailbox.create", id);
+  return { id };
 }
 
 export async function closePersonalMailbox(env: Env, p: Principal, id: string): Promise<void> {

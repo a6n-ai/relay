@@ -116,7 +116,7 @@ async function verifiedDomain(env: Env, workspaceId: string, domain: string): Pr
   return !!dom;
 }
 
-async function checkMailboxTarget(env: Env, workspaceId: string, mailbox: string, appId: string, opts: { allowArchived?: boolean } = {}): Promise<void> {
+export async function checkMailboxTarget(env: Env, workspaceId: string, mailbox: string, appId: string, opts: { allowArchived?: boolean } = {}): Promise<void> {
   const dom = await verifiedDomain(env, workspaceId, mailbox.split("@")[1]);
   const [owned] = await securityDb(env)
     .select({ id: app.id, archivedAt: app.archivedAt })
@@ -142,9 +142,10 @@ export async function inviteMember(env: Env, p: Principal, headers: Headers, inp
   const cancel = (invitationId: string) => authCall(() => auth.api.cancelInvitation({ headers, body: { invitationId } }));
   const { id } = await authCall(() => auth.api.createInvitation({
       headers,
+      // Named, because a workspace made in this same request is not yet the active one in the caller's cookie.
       body: mailbox
-        ? { email, role: input.role, recoveryEmail: mailbox.recoveryEmail.trim().toLowerCase(), mailboxName: mailbox.name, appId: mailbox.appId }
-        : { email, role: input.role },
+        ? { organizationId: p.workspaceId, email, role: input.role, recoveryEmail: mailbox.recoveryEmail.trim().toLowerCase(), mailboxName: mailbox.name, appId: mailbox.appId }
+        : { organizationId: p.workspaceId, email, role: input.role },
     }),
   );
   // Concurrent requests can all pass the count above. Recounting after the insert keeps live invites at or under the cap.
