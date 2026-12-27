@@ -46,7 +46,7 @@ describe("API sender hold", () => {
     const id = "ws_rep";
     const { stub, send } = await setup(id);
     const messageId = await send();
-    // 200 sent with 11 bounced is over the 5% limit.
+    // 200 sent with 11 bounced is over the 4% limit.
     await runInDurableObject(stub, (_i, state) => {
       for (let i = 0; i < 199; i++) {
         state.storage.sql.exec(

@@ -9,6 +9,7 @@ import { MeterBar } from "./page/meter-bar";
 import { Hint, SectionTitle } from "./form/text";
 import { createItems } from "./shell/nav";
 import { PageHeader } from "./shell/page-header";
+import { SendingHealthBanner, SendingHealthCard } from "./sending-health";
 import { StatStrip } from "./page/stat-tile";
 import { rate } from "./campaigns/rate";
 import { monthName } from "./lib/format-date";
@@ -179,12 +180,13 @@ export default function Overview({ overview, shell }: { overview: OverviewData |
   if (!overview) {
     return <PageDenied />;
   }
-  const { usage, mail, attention, people } = overview;
-  const cards = [mail && <MailCard key="mail" mail={mail} />, attention && <AttentionCard key="attention" attention={attention} />, people && <PeopleCard key="people" people={people} />].filter(Boolean);
+  const { usage, mail, attention, people, health } = overview;
+  const cards = [mail && <MailCard key="mail" mail={mail} />, attention && <AttentionCard key="attention" attention={attention} />, health && shell.apps.length > 0 && <SendingHealthCard key="health" health={health} />, people &&<PeopleCard key="people" people={people} />].filter(Boolean);
   return (
     <>
       <PageHeader />
       <div className="grid gap-4 p-4">
+        <SendingHealthBanner health={health} />
         {shell.apps.length === 0 ? <GetStarted shell={shell} /> : null}
         {usage && shell.apps.length > 0 ? <Stats usage={usage} /> : null}
         {usage || cards.length > 0 ? (

@@ -160,8 +160,8 @@ export async function setWorkspaceDailyQuota(env: Env, admin: PlatformAdmin, wor
 }
 export async function workspaceHealth(env: Env, workspaceId: string) {
   await requireWorkspace(env, workspaceId);
-  const { sent, bounced, complained, reason, overrideUntil } = await clientFor(env, workspaceId).healthSummary(workspaceId);
-  return { sent, bounced, complained, reason, overrideUntil };
+  const { sent, bounced, complained, level, reason, rates, overrideUntil, reviewAt } = await clientFor(env, workspaceId).healthSummary(workspaceId);
+  return { sent, bounced, complained, level, reason, rates, overrideUntil, reviewAt };
 }
 
 // A day's override after the super admin has looked at the lists. It is audited because it lifts the one guard that protects every client's sending reputation.

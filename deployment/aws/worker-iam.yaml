@@ -28,6 +28,14 @@ Parameters:
     Type: String
     Default: ""
     Description: Optional third SES identity in ResourceRegion, for example gharka.a6n.ai
+  SesFourthIdentity:
+    Type: String
+    Default: ""
+    Description: Optional fourth SES identity in ResourceRegion, for example caravan.a6n.ai
+  SesFifthIdentity:
+    Type: String
+    Default: ""
+    Description: Optional fifth SES identity in ResourceRegion, for example ikara.club
   SesConfigurationSet:
     Type: String
     Description: SES configuration set name, for example xplorers-prod
@@ -51,6 +59,10 @@ Parameters:
     Type: String
     Default: ""
     Description: Optional second verified SES identity in SesUsEastRegion, for example notify.tiffingrab.ca (TiffinGrab's transactional sender)
+  SesUsEastThirdIdentity:
+    Type: String
+    Default: ""
+    Description: Optional third verified SES identity in SesUsEastRegion, for example health.tiffingrab.ca
   SesUsEastConfigurationSets:
     Type: CommaDelimitedList
     Default: ""
@@ -73,7 +85,7 @@ Parameters:
     Type: String
     AllowedValues: ["true", "false"]
     Default: "false"
-    Description: "true drops the Deny on deleting the named SES identities (SesIdentity, SesExtraIdentity, SesAdditionalIdentity, SesUsEastIdentity, SesUsEastExtraIdentity) so Relay can release a domain it created. Sends are unaffected either way. Leave false unless the owner has chosen to allow deletes."
+    Description: "true drops the Deny on deleting the named SES identities (SesIdentity, SesExtraIdentity, SesAdditionalIdentity, SesFourthIdentity, SesFifthIdentity, SesUsEastIdentity, SesUsEastExtraIdentity, SesUsEastThirdIdentity) so Relay can release a domain it created. Sends are unaffected either way. Leave false unless the owner has chosen to allow deletes."
 
 Conditions:
   AwsLocation: !Equals [!Ref EnableAwsLocation, "true"]
@@ -82,11 +94,14 @@ Conditions:
   ExtraConfigSet: !Not [!Equals [!Ref SesExtraConfigurationSet, ""]]
   ExtraIdentity: !Not [!Equals [!Ref SesExtraIdentity, ""]]
   AdditionalIdentity: !Not [!Equals [!Ref SesAdditionalIdentity, ""]]
+  FourthIdentity: !Not [!Equals [!Ref SesFourthIdentity, ""]]
+  FifthIdentity: !Not [!Equals [!Ref SesFifthIdentity, ""]]
   SesEventSettings: !Not [!Equals [!Join ["", !Ref SesEventConfigSets], ""]]
   S3Files: !Not [!Equals [!Ref FilesBucketName, ""]]
   AdditionalConfigSet: !Not [!Equals [!Ref SesAdditionalConfigurationSet, ""]]
   UsEastIdentity: !Not [!Equals [!Ref SesUsEastIdentity, ""]]
   UsEastExtraIdentity: !Not [!Equals [!Ref SesUsEastExtraIdentity, ""]]
+  UsEastThirdIdentity: !Not [!Equals [!Ref SesUsEastThirdIdentity, ""]]
   UsEastConfigSets: !Not [!Equals [!Join ["", !Ref SesUsEastConfigurationSets], ""]]
   UsEast: !And [!Condition UsEastIdentity, !Condition UsEastConfigSets]
 
@@ -125,6 +140,14 @@ Resources:
                 - AdditionalIdentity
                 - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/${SesAdditionalIdentity}"
                 - !Ref AWS::NoValue
+              - !If
+                - FourthIdentity
+                - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/${SesFourthIdentity}"
+                - !Ref AWS::NoValue
+              - !If
+                - FifthIdentity
+                - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/${SesFifthIdentity}"
+                - !Ref AWS::NoValue
               - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:configuration-set/${SesConfigurationSet}"
               - !If
                 - ExtraConfigSet
@@ -144,6 +167,10 @@ Resources:
                 - !If
                   - UsEastExtraIdentity
                   - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:identity/${SesUsEastExtraIdentity}"
+                  - !Ref AWS::NoValue
+                - !If
+                  - UsEastThirdIdentity
+                  - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:identity/${SesUsEastThirdIdentity}"
                   - !Ref AWS::NoValue
                 - !Sub
                   - "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:configuration-set/${Name}"
@@ -201,6 +228,14 @@ Resources:
                   - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/${SesAdditionalIdentity}"
                   - !Ref AWS::NoValue
                 - !If
+                  - FourthIdentity
+                  - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/${SesFourthIdentity}"
+                  - !Ref AWS::NoValue
+                - !If
+                  - FifthIdentity
+                  - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/${SesFifthIdentity}"
+                  - !Ref AWS::NoValue
+                - !If
                   - ExtraIdentity
                   - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:identity/${SesExtraIdentity}"
                   - !Ref AWS::NoValue
@@ -215,6 +250,10 @@ Resources:
                 - !If
                   - UsEastExtraIdentity
                   - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:identity/${SesUsEastExtraIdentity}"
+                  - !Ref AWS::NoValue
+                - !If
+                  - UsEastThirdIdentity
+                  - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:identity/${SesUsEastThirdIdentity}"
                   - !Ref AWS::NoValue
             - !Ref AWS::NoValue
           # Campaign Delivered/Opened/Clicked come from SES's CloudWatch counts (Refresh results).
@@ -298,3 +337,4 @@ Outputs:
   AccessKeySecretArn:
     Description: Read with aws secretsmanager get-secret-value, then wrangler secret put
     Value: !Ref WorkerAccessKeySecret
+

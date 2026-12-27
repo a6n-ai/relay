@@ -302,7 +302,7 @@ describe("mail list rebuild (super admin)", () => {
 describe("sending health hold", () => {
   it("reports the recent rates, lifts the hold for a day and records who did it", async () => {
     const { workspaceId } = await workspaceFor("health-admin@example.com", "Health Co");
-    expect(await workspaceHealth(env, workspaceId)).toEqual({ sent: 0, bounced: 0, complained: 0, reason: null, overrideUntil: null });
+    expect(await workspaceHealth(env, workspaceId)).toEqual({ sent: 0, bounced: 0, complained: 0, level: "ok", reason: null, rates: null, overrideUntil: null, reviewAt: null });
 
     const until = await setHealthOverride(env, OPS, workspaceId, true);
     expect(until).toBeGreaterThan(Date.now());

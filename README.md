@@ -46,7 +46,7 @@ Each request body is `{"id","type","createdAt","data"}` and is signed with the w
 
 ## Holds and blocks
 
-Marketing sends stop for a workspace when recent bounces pass 5% or spam reports pass 0.1% (200 messages minimum), for campaigns and API sends alike. The API answers with `bounce_rate_high` or `complaint_rate_high`. Transactional and tracked mail keeps flowing.
+Marketing sends stop for a workspace when recent bounces pass 4% or spam reports pass 0.08% (200 messages and two reports minimum), for campaigns and API sends alike. Owners and admins get an email at 2% or 0.05%, and again when the hold starts; they ask for a review on Overview. The API answers with `bounce_rate_high` or `complaint_rate_high`. Transactional and tracked mail keeps flowing.
 
 In a workspace with several apps, an API key can lift only blocks its own app created. Older blocks, blocks added by the team and blocks created by two apps get `403`; lift them in the console.
 
