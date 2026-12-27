@@ -66,6 +66,22 @@ describe("suppression routes are server-only", () => {
     expect((await call("DELETE", "/suppressions/secret%40example.com?reason=manual", two.keyA)).status).toBe(404);
   });
 
+  it("reads every page with the cursor it hands out", async () => {
+    const t = await seed("sup-pages");
+    const emails = Array.from({ length: 60 }, (_, i) => `p${String(i).padStart(2, "0")}@example.com`);
+    for (const email of emails) await call("POST", "/suppressions", t.keyA, undefined, { email });
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const res = await call("GET", `/suppressions${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, t.keyA);
+      expect(res.status).toBe(200);
+      const page = (await res.json()) as { data: { email: string }[]; nextCursor: string | null };
+      seen.push(...page.data.map((r) => r.email));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(seen).toEqual(emails);
+  });
+
   it("rejects an invalid email, reason and cursor with 400", async () => {
     const t = await seed("sup-bad");
     expect((await call("POST", "/suppressions", t.keyA, undefined, { email: "nope" })).status).toBe(400);

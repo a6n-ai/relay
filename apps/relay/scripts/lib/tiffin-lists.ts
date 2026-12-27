@@ -83,6 +83,14 @@ export function relayName(name: string): string {
   return coins ? `${coins[1]} (got coins)` : name;
 }
 
+// Relay already holds most lists, empty, some still under the name Tiffin Grab gave them.
+export function findSegment(name: string, inRelay: Map<string, string>): { id: string; rename: boolean } | null {
+  const renamed = inRelay.get(relayName(name));
+  if (renamed) return { id: renamed, rename: false };
+  const old = inRelay.get(name);
+  return old ? { id: old, rename: true } : null;
+}
+
 // Stops first, so nobody who opted out is ever in Relay without their block.
 export function missingBlocks(blocks: SourceBlock[], held: Set<string>): { email: string; stream?: "marketing" }[] {
   const everything = new Set(blocks.filter((b) => b.scope !== "marketing").map((b) => b.address.trim().toLowerCase()));

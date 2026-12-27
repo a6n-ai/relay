@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { memberInput } from "../../src/shared/schemas";
-import { chunks, missingBlocks, phoneOf, planLists, problemWith, relayName, type SourceMember } from "./tiffin-lists.ts";
+import { chunks, findSegment, missingBlocks, phoneOf, planLists, problemWith, relayName, type SourceMember } from "./tiffin-lists.ts";
 
 const list = (id: string) => ({ id, name: id, consent_source: "purchase", consent_at: 1_760_000_000_000, consent_note: null });
 const member = (list_id: string, m: Partial<SourceMember>): SourceMember => ({ list_id, email: null, phone: null, name: null, created_at: 1, ...m });
@@ -52,5 +52,15 @@ describe("moving Tiffin Grab's lists", () => {
     expect(problemWith(5, { added: 3, existing: 1, suppressed: 0, conflicts: 0 })).toContain("counted 4");
     expect(problemWith(5, { added: 4, existing: 0, suppressed: 0, conflicts: 1 })).toContain("1 rows");
     expect(chunks([1, 2, 3], 2)).toEqual([[1, 2], [3]]);
+  });
+});
+
+describe("findSegment", () => {
+  it("finds a segment by its new or old name, so no list is copied into a second one", () => {
+    const inRelay = new Map([["Customer group · Lapsed", "s1"], ["Paid (got coins)", "s2"], ["27th Oct", "s3"]]);
+    expect(findSegment("Customer group · Lapsed", inRelay)).toEqual({ id: "s1", rename: true });
+    expect(findSegment("Paid coins cga_1", inRelay)).toEqual({ id: "s2", rename: false });
+    expect(findSegment("27th Oct", inRelay)).toEqual({ id: "s3", rename: false });
+    expect(findSegment("27th Nov", inRelay)).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
 //   RELAY_URL=https://relay.a6n.ai RELAY_API_KEY=<Tiffin Grab app key> node scripts/move-tiffin-lists.ts [--apply]
 import { spawnSync } from "node:child_process";
 import { APP_DIR } from "./lib/run.ts";
-import { chunks, missingBlocks, planLists, problemWith, relayName, type SourceBlock, type SourceList, type SourceMember, type Totals } from "./lib/tiffin-lists.ts";
+import { chunks, findSegment, missingBlocks, planLists, problemWith, relayName, type SourceBlock, type SourceList, type SourceMember, type Totals } from "./lib/tiffin-lists.ts";
 
 const DATABASE = "tiffin-grab-prod";
 const IMPORT_MAX = 1000;
@@ -29,7 +29,7 @@ function read<T>(sql: string): T[] {
   return (JSON.parse(res.stdout) as { results: T[] }[])[0].results;
 }
 
-async function relay<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+async function relay<T>(method: "GET" | "POST" | "PATCH", path: string, body?: unknown): Promise<T> {
   await new Promise((done) => setTimeout(done, PAUSE_MS));
   const res = await fetch(`${base}/api/v1${path}`, {
     method,
@@ -41,8 +41,7 @@ async function relay<T>(method: "GET" | "POST", path: string, body?: unknown): P
 }
 
 const lists = read<SourceList>("SELECT id, name, consent_source, consent_at, consent_note FROM contact_list ORDER BY created_at, id")
-  .filter((l) => !SKIP.has(l.id))
-  .map((l) => ({ ...l, name: relayName(l.name) }));
+  .filter((l) => !SKIP.has(l.id));
 const members = lists.flatMap((l) =>
   read<SourceMember>(`SELECT list_id, email, phone, name, created_at FROM contact_list_member WHERE list_id = '${l.id.replaceAll("'", "''")}' ORDER BY created_at, id`),
 );
@@ -50,11 +49,16 @@ const blocks = read<SourceBlock>("SELECT address, scope FROM message_suppression
 const plan = planLists(lists, members);
 
 const held = new Set<string>();
-for (let cursor: string | null = ""; cursor !== null; ) {
-  const page: { data: { email: string }[]; nextCursor: string | null } = await relay("GET", `/suppressions${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
-  for (const row of page.data) held.add(row.email);
-  cursor = page.nextCursor;
+// Live Relay refuses its own cursor for this list, so narrow the prefix until each answer fits on one page.
+async function readHeld(emails: string[], length: number): Promise<void> {
+  for (const prefix of new Set(emails.map((e) => e.slice(0, length)))) {
+    const page = await relay<{ data: { email: string }[]; nextCursor: string | null }>("GET", `/suppressions?prefix=${encodeURIComponent(prefix)}`);
+    for (const row of page.data) held.add(row.email);
+    const longer = emails.filter((e) => e.startsWith(prefix) && e.length > length);
+    if (page.nextCursor && longer.length) await readHeld(longer, length + 1);
+  }
 }
+await readHeld(blocks.map((b) => b.address.trim().toLowerCase()), 1);
 const missing = missingBlocks(blocks, held);
 const inRelay = new Map((await relay<{ data: { id: string; name: string }[] }>("GET", "/segments")).data.map((l) => [l.name, l.id]));
 
@@ -67,14 +71,17 @@ if (apply) for (const block of missing) await relay("POST", "/suppressions", blo
 
 const problems: string[] = [];
 for (const { list, rows } of plan.lists) {
-  let id = inRelay.get(list.name);
+  const name = relayName(list.name);
+  const match = findSegment(list.name, inRelay);
+  let id = match?.id;
   if (!apply) {
-    console.log(`${list.name}: would send ${rows.length} to ${id ? "the list Relay has" : "a new list"}`);
+    console.log(`${name}: would send ${rows.length} to ${match ? `the segment Relay has${match.rename ? `, renamed from "${list.name}"` : ""}` : "a new segment"}`);
     continue;
   }
+  if (match?.rename) await relay("PATCH", `/segments/${match.id}`, { name });
   id ??= (
     await relay<{ data: { id: string } }>("POST", "/segments", {
-      name: list.name,
+      name,
       consentSource: list.consent_source,
       consentNote: list.consent_note ?? undefined,
     })
@@ -85,8 +92,8 @@ for (const { list, rows } of plan.lists) {
     for (const k of Object.keys(total) as (keyof Totals)[]) total[k] += data[k];
   }
   const problem = problemWith(rows.length, total);
-  if (problem) problems.push(`${list.name}: ${problem}`);
-  console.log(`${list.name}: ${total.added} added, ${total.existing} already there, ${total.suppressed} blocked, ${total.conflicts} refused`);
+  if (problem) problems.push(`${name}: ${problem}`);
+  console.log(`${name}: ${total.added} added, ${total.existing} already there, ${total.suppressed} blocked, ${total.conflicts} refused`);
 }
 if (!apply) console.log("Dry run: nothing changed. Add --apply to copy.");
 if (problems.length) throw new Error(`Check these lists:\n${problems.join("\n")}`);
