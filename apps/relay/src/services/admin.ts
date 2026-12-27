@@ -10,6 +10,7 @@ import { deadLetter, usageDaily, workspaceProfile } from "../db/core/schema";
 import { securityDb } from "../db/security/client";
 import { app, member, workspace } from "../db/security/schema";
 import type { Env } from "../env";
+import { createAuth } from "../auth";
 import { writeAudit } from "../auth/audit";
 import { storageByWorkspace } from "../core/storage";
 import { INVITES_PER_DAY } from "../core/workspace-profile";
@@ -110,6 +111,18 @@ export async function setWorkspaceStatus(
     target: workspaceId,
   });
   await refreshWorkspaceLimits(env, workspaceId);
+}
+
+// A super admin opens a workspace only as a member its people can see and remove, never unseen: workspaces hold customers' mail.
+export async function joinWorkspace(env: Env, admin: PlatformAdmin, workspaceId: string): Promise<void> {
+  await requireWorkspace(env, workspaceId);
+  const [joined] = await securityDb(env)
+    .select({ id: member.id })
+    .from(member)
+    .where(and(eq(member.organizationId, workspaceId), eq(member.userId, admin.userId)));
+  if (joined) return;
+  await createAuth(env).api.addMember({ body: { userId: admin.userId, organizationId: workspaceId, role: "admin" } });
+  await writeAudit(env, { action: "workspace.join", actorUserId: admin.userId, workspaceId, target: admin.userId, data: { role: "admin" } });
 }
 
 // Null in the profile means the default (INVITES_PER_DAY); this only raises or lowers it for one workspace.

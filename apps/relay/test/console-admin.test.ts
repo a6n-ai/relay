@@ -3,13 +3,13 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { requireActor, requirePlatformAdmin } from "../src/console/actor";
 import { clientFor } from "../src/do/client";
-import { listWorkspaces, rebuildMailList, setHealthOverride, workspaceHealth, setAudienceBinding, setWorkspaceInviteCap, setWorkspacePersonalRead, setWorkspaceQuota, setWorkspaceRegion, setWorkspaceStatus } from "../src/services/admin";
+import { joinWorkspace, listWorkspaces, rebuildMailList, setHealthOverride, workspaceHealth, setAudienceBinding, setWorkspaceInviteCap, setWorkspacePersonalRead, setWorkspaceQuota, setWorkspaceRegion, setWorkspaceStatus } from "../src/services/admin";
 import { addApp, createKey } from "../src/services/apps";
 import { addAddress, addDomain, checkDomain } from "../src/services/domains";
 import { inviteMember } from "../src/services/members";
 import { memorySesIdentity } from "../src/core/ses-identity";
 import { securityDb } from "../src/db/security/client";
-import { invitation, securityAudit, user, workspace } from "../src/db/security/schema";
+import { invitation, member, securityAudit, user, workspace } from "../src/db/security/schema";
 import { errorText } from "../src/components/lib/error-text";
 import { changedLimits, saveLimits, wholeNumber } from "../src/components/platform/limits";
 import { addMember, cookieFor, createWorkspace, ORIGIN, setActive } from "./console-helpers";
@@ -296,6 +296,33 @@ describe("mail list rebuild (super admin)", () => {
       .from(securityAudit)
       .where(and(eq(securityAudit.action, "workspace.mail_list_rebuild"), eq(securityAudit.workspaceId, a.workspaceId)));
     expect(audit).toBeDefined();
+  });
+});
+
+describe("joining a workspace (super admin)", () => {
+  it("makes the super admin a visible admin member once, who can then add a domain that is already set up", async () => {
+    const db = securityDb(env);
+    const workspaceId = "wsp_join_test";
+    await db.insert(workspace).values({ id: workspaceId, name: "Join Co", slug: "join-co" });
+    const owner = await addMember(workspaceId, "join-owner@example.com", "owner");
+    const cookie = await cookieFor("join-ops@example.com", "admin");
+    const [ops] = await db.select({ id: user.id }).from(user).where(eq(user.email, "join-ops@example.com"));
+
+    await joinWorkspace(env, { userId: ops.id }, workspaceId);
+    await joinWorkspace(env, { userId: ops.id }, workspaceId);
+    const rows = await db.select({ role: member.role }).from(member).where(and(eq(member.organizationId, workspaceId), eq(member.userId, ops.id)));
+    expect(rows).toEqual([{ role: "admin" }]);
+    const audits = await db.select({ actor: securityAudit.actorUserId }).from(securityAudit).where(and(eq(securityAudit.action, "workspace.join"), eq(securityAudit.workspaceId, workspaceId)));
+    expect(audits).toEqual([{ actor: ops.id }]);
+
+    memorySesIdentity.preset("ap-south-1", "join-co.test", { verified: true, dkimStatus: "SUCCESS", dkimTokens: [] });
+    await expect(addDomain(env, await requireActor(env, headersFor(owner), WRITE), { domain: "join-co.test" })).rejects.toThrow("domain registered");
+    await setActive(cookie, workspaceId);
+    await expect(addDomain(env, await requireActor(env, headersFor(cookie), WRITE), { domain: "join-co.test" })).resolves.toMatchObject({ id: expect.any(String) });
+  });
+
+  it("refuses an unknown workspace", async () => {
+    await expect(joinWorkspace(env, OPS, "wsp_missing")).rejects.toThrow("not found");
   });
 });
 

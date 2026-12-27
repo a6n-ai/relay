@@ -4,6 +4,7 @@ import { z } from "zod";
 import { runAdmin } from "./guard";
 import { decideAccessRequest, listAccessRequests } from "../services/access-requests";
 import {
+  joinWorkspace,
   listDeadLetters,
   listWorkspaces,
   rebuildMailList,
@@ -28,6 +29,10 @@ export const fetchDeadLetters = createServerFn({ method: "GET" }).handler(() => 
 export const setWorkspaceStatusFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ workspaceId: z.string().min(1), status: z.enum(WORKSPACE_STATUSES) })))
   .handler(({ data }) => runAdmin((admin) => setWorkspaceStatus(env, admin, data.workspaceId, data.status)));
+
+export const joinWorkspaceFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ workspaceId: z.string().min(1) })))
+  .handler(({ data }) => runAdmin((admin) => joinWorkspace(env, admin, data.workspaceId)));
 
 export const setWorkspaceRegionFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ workspaceId: z.string().min(1), region: z.string().min(1).max(40) })))
