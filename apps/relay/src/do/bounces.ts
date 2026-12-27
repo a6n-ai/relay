@@ -12,8 +12,9 @@ const m = schema.message;
 const e = schema.messageEvent;
 const domainOf = sql<string>`lower(substr(${m.fromEmail}, instr(${m.fromEmail}, '@') + 1))`;
 
-export function listBounceRows(db: Db, q: { domain?: string; cursor?: string }, access: MessageAccess): { rows: BounceView[]; nextCursor: string | null } {
+export function listBounceRows(db: Db, q: { domain?: string; q?: string; cursor?: string }, access: MessageAccess): { rows: BounceView[]; nextCursor: string | null } {
   const after = parseCursor(q.cursor);
+  const search = q.q?.trim().toLowerCase();
   const rows = db
     .select({ id: e.id, messageId: m.id, fromEmail: m.fromEmail, toEmail: sql<string | null>`coalesce(${e.recipient}, ${m.toEmail})`, detail: e.detail, createdAt: e.occurredAt })
     .from(e)
@@ -24,6 +25,8 @@ export function listBounceRows(db: Db, q: { domain?: string; cursor?: string }, 
         sql`${e.type} = 'Bounce'`,
         visibleTo(access),
         q.domain ? eq(domainOf, q.domain) : undefined,
+        // instr, not LIKE: "_" is common in addresses.
+        search ? sql`(instr(lower(coalesce(${e.recipient}, ${m.toEmail}, '')), ${search}) > 0 OR instr(lower(coalesce(${m.fromEmail}, '')), ${search}) > 0)` : undefined,
         after ? or(lt(e.occurredAt, after.createdAt), and(eq(e.occurredAt, after.createdAt), lt(e.id, after.id))) : undefined,
       ),
     )

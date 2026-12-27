@@ -80,9 +80,16 @@ body:has(.admin-ui) {
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
-/* Foundry sizes default controls at h-8; the default size is 36px here. Smaller sizes keep their own class. Recheck this selector when Foundry is upgraded. */
-:is([data-slot="button"], [data-slot="input"], [data-slot="select-trigger"], [data-slot="sidebar-menu-button"]).h-8 {
-  height: 2.25rem;
+/* Foundry sizes default controls at h-8; the default size is 36px here. Smaller sizes keep their own class.
+   A Button that opens a menu or dialog loses its "button" slot, so buttons are matched by size, not slot.
+   On touch, controls with Foundry's own 44px size keep it. Recheck this selector when Foundry is upgraded. */
+:is([data-variant][data-size="default"], [data-slot="button"], [data-slot="toggle"], [data-slot="input"], [data-slot="input-group"], [data-slot="select-trigger"], [data-slot="sidebar-menu-button"]).h-8 {
+  @media not (pointer: coarse) {
+    height: 2.25rem;
+  }
+  &:not(.pointer-coarse\:h-11) {
+    height: 2.25rem;
+  }
 }
 [data-slot="sidebar"] [data-slot="sidebar-menu-button"] {
   font-size: 0.875rem;

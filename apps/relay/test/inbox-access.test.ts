@@ -92,6 +92,8 @@ describe("personal mailbox read access", () => {
         );
       });
     expect((await listFailures(env, t.admin.actor)).rows.map((f) => f.addressId)).toEqual([shared]);
+    expect((await listFailures(env, t.admin.actor, { q: "X@Y" })).rows.map((f) => f.addressId)).toEqual([shared]);
+    expect((await listFailures(env, t.admin.actor, { q: "nobody" })).rows).toEqual([]);
   });
 
   it("inbound to personal mailbox is accepted", async () => {

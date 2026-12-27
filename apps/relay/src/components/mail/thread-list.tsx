@@ -2,7 +2,7 @@ import { Avatar } from "@foundry/ui/admin/avatar";
 import { Button } from "@foundry/ui/admin/button";
 import { Badge } from "@foundry/ui/admin/badge";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
+import { FilterPills } from "@foundry/ui/admin/filter-pills";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { cn } from "@foundry/ui/cn";
 import { Link, useRouter } from "@tanstack/react-router";
@@ -113,16 +113,16 @@ export function ThreadList({
         <h1 className="text-base font-semibold tracking-tight max-md:sr-only">{search.tab === "sent" ? "Sent" : search.tab === "campaigns" ? "Campaigns" : "Inbox"}</h1>
         <div className="grid gap-2.5 md:hidden">
           {rail ? <MailboxSwitcher rail={rail} addressId={search.addressId} variant="page" /> : null}
-          <Switch
-            aria-label="Mail folder"
-            value={search.tab === "sent" ? "sent" : search.tab === "campaigns" ? "campaigns" : "inbox"}
-            onChange={(next) => onTabChange(next === "sent" ? "sent" : next === "campaigns" ? "campaigns" : "all")}
-            fullWidth
-          >
-            <SwitchControl value="inbox" label="Inbox" />
-            <SwitchControl value="sent" label="Sent" />
-            <SwitchControl value="campaigns" label="Campaigns" />
-          </Switch>
+          <FilterPills
+            label="Mail folder"
+            pills={[
+              { value: "inbox", label: "Inbox" },
+              { value: "sent", label: "Sent" },
+              { value: "campaigns", label: "Campaigns" },
+            ]}
+            value={search.tab === "sent" || search.tab === "campaigns" ? search.tab : "inbox"}
+            onChange={(next) => onTabChange(next === "inbox" ? "all" : next)}
+          />
         </div>
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1 pointer-coarse:[&_[data-slot=input-group]]:h-11">
@@ -138,17 +138,15 @@ export function ThreadList({
           ) : null}
         </div>
         {search.tab === "sent" || search.tab === "campaigns" ? null : (
-          <Switch aria-label="Mail view" value={search.tab} onChange={(next) => onTabChange(next as MailTab)} fullWidth>
-            <SwitchControl value="all" label="All" />
-            <SwitchControl value="unread">
-              <span className="truncate">Unread</span>
-              {unreadCount > 0 ? (
-                <span className="ml-1.5 rounded-full bg-muted-foreground/15 px-1.5 py-0.5 text-xs tabular-nums">
-                  {unreadCount}
-                </span>
-              ) : null}
-            </SwitchControl>
-          </Switch>
+          <FilterPills<MailTab>
+            label="Mail view"
+            pills={[
+              { value: "all", label: "All" },
+              { value: "unread", label: "Unread", count: unreadCount },
+            ]}
+            value={search.tab}
+            onChange={onTabChange}
+          />
         )}
       </div>
 

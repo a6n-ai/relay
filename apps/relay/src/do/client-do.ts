@@ -750,7 +750,7 @@ export class ClientDO extends DurableObject<Env> {
 
   async listBounces(
     workspaceId: string,
-    q: { domain?: string; cursor?: string },
+    q: { domain?: string; q?: string; cursor?: string },
     access: MessageAccess,
   ): Promise<{ rows: BounceView[]; nextCursor: string | null; domains: DomainBounces[] }> {
     await this.ready(workspaceId);
@@ -918,7 +918,7 @@ export class ClientDO extends DurableObject<Env> {
   async listInboundFailures(
     workspaceId: string,
     access: MessageAccess,
-    q: { cursor?: string; appId?: string } = {},
+    q: { cursor?: string; appId?: string; q?: string } = {},
   ): Promise<{ rows: FailureView[]; nextCursor: string | null }> {
     await this.ready(workspaceId);
     return listInboundFailureRows(this.db, access, q);

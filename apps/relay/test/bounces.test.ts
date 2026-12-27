@@ -59,6 +59,10 @@ describe("bounces", () => {
     expect(all.domains).toEqual([{ domain: "one.test", sent: 3, bounced: 2 }, { domain: "two.test", sent: 1, bounced: 0 }]);
     expect((await listBounces(env, owner, { domain: "Two.test" })).rows).toEqual([]);
     expect((await listBounces(env, owner, { domain: "one.test" })).rows).toHaveLength(2);
+    const found = async (q: string) => (await listBounces(env, owner, { q })).rows.map((r) => r.toEmail);
+    expect(await found(" GONE@")).toEqual(["gone@x.test"]);
+    expect(await found("hi@one")).toEqual(["full@x.test", "gone@x.test"]);
+    expect(await found("g_ne")).toEqual([]);
   });
 
   it("keeps older mail in the list but out of the 30 day rate", async () => {

@@ -12,7 +12,7 @@ const MANAGE = WRITE("mailbox", "manage");
 
 // Null means the role cannot read inbound mail: the page shows a denied state instead of an error.
 export const fetchFailures = createServerFn({ method: "GET" })
-  .validator(validate(z.object({ appId: id.optional(), cursor: z.string().max(64).optional() })))
+  .validator(validate(z.object({ appId: id.optional(), q: z.string().max(254).optional(), cursor: z.string().max(64).optional() })))
   .handler(({ data }) =>
     read(VIEW, async (p) => {
       const { rows, nextCursor } = await listFailures(env, p, data);

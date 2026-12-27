@@ -7,7 +7,9 @@ import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { EntitySection } from "../../components/page/entity-section";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { ListSkeleton } from "../../components/page/page-skeleton";
+import { useUrlFilter } from "../../components/page/use-url-filter";
 import { Toolbar } from "../../components/page/toolbar";
 import { Entity, EntityContent } from "@foundry/ui/admin/entity";
 import { Badge } from "@foundry/ui/admin/badge";
@@ -25,12 +27,13 @@ import { loaded, ScopedDenied } from "../../components/page/scoped-page";
 import { scopedLoad } from "../../components/lib/scoped-load";
 import { type RowAction, RowMenu } from "../../components/page/row-menu";
 
-type AutomationsSearch = { appId?: string; status?: "on" | "off" };
+type AutomationsSearch = { appId?: string; q?: string; status?: "on" | "off" };
 
 export const Route = createFileRoute("/_app/campaigns_/automations")({
   staticData: { title: "Automations", copy: "Emails that send themselves when something happens in an app.", scoped: "first" },
   validateSearch: (search: Record<string, unknown>): AutomationsSearch => ({
     appId: str(search.appId),
+    q: str(search.q),
     status: oneOf(["on", "off"] as const, search.status),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId }),
@@ -59,11 +62,13 @@ function AutomationsPage() {
   const canSend = useCan({ campaign: ["send"] });
   const navigate = useNavigate({ from: "/campaigns/automations" });
   const [deleting, setDeleting] = useState<AutomationView | null>(null);
+  const [query, setQuery] = useUrlFilter("q");
   if (!loaded(page)) return <ScopedDenied page={page} />;
   const { apps, appId, automations, segments, templates } = page;
   const canCreate = canSend && Boolean(appId);
   const newButton = canCreate ? <Button render={<Link to="/campaigns/automations/new" search={{ appId: search.appId }} />}>New automation</Button> : null;
-  const rows = automations.filter((a) => !search.status || a.enabled === (search.status === "on"));
+  const q = query.trim().toLowerCase();
+  const rows = automations.filter((a) => (!q || a.name.toLowerCase().includes(q)) && (!search.status || a.enabled === (search.status === "on")));
   const facets = [
     {
       key: "status",
@@ -111,6 +116,7 @@ function AutomationsPage() {
     <>
       <PageHeader />
       <Toolbar
+        search={<SearchInput value={query} onChange={setQuery} placeholder="Search automations" />}
         filters={<FilterMenu facets={facets} value={search} onChange={(next) => navigate({ search: (prev) => ({ ...prev, appId: str(next.appId), status: oneOf(["on", "off"] as const, next.status) }), replace: true })} />}
       >
         {newButton}

@@ -3,6 +3,7 @@ import { Button } from "@foundry/ui/admin/button";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import Tags from "lucide-react/icons/tags";
 import { useState } from "react";
@@ -18,6 +19,7 @@ import { ListSkeleton } from "../../components/page/page-skeleton";
 import { denied, ScopedDenied } from "../../components/page/scoped-page";
 import { RowMenu } from "../../components/page/row-menu";
 import { Toolbar } from "../../components/page/toolbar";
+import { useUrlFilter } from "../../components/page/use-url-filter";
 import { PageHeader } from "../../components/shell/page-header";
 import { deleteTopicFn, fetchTopics } from "../../console/topics.fns";
 import { appName, liveApps } from "../../shared/scope";
@@ -26,7 +28,7 @@ const DESCRIPTION = "The kinds of email people can turn on or off, such as a wee
 
 export const Route = createFileRoute("/_app/topics")({
   staticData: { title: "Topics", copy: DESCRIPTION, scoped: "all" },
-  validateSearch: (search: Record<string, unknown>): { appId?: string } => ({ appId: str(search.appId) }),
+  validateSearch: (search: Record<string, unknown>): { appId?: string; q?: string } => ({ appId: str(search.appId), q: str(search.q) }),
   loaderDeps: ({ search }) => ({ appId: search.appId }),
   loader: async ({ deps, context }) => {
     if (!canReadApps(context.shell)) return null;
@@ -49,8 +51,11 @@ function TopicsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [query, setQuery] = useUrlFilter("q");
   if (denied(page)) return <ScopedDenied page={page} />;
   const { topics } = page;
+  const q = query.trim().toLowerCase();
+  const shown = topics.filter((t) => !q || `${t.name} ${t.description ?? ""}`.toLowerCase().includes(q));
   // The app matters only when topics from more than one are on the page.
   const appOf = (id: string) => (!appId && apps.length > 1 ? appName(apps, id, "") : "");
   const editing = topics.find((t) => t.id === editId);
@@ -59,17 +64,17 @@ function TopicsPage() {
   return (
     <>
       <PageHeader />
-      {canWrite ? (
-        <Toolbar>
+      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search topics" />}>
+        {canWrite ? (
           <CreateDialog trigger="New topic" title="New topic" open={createOpen} onOpenChange={setCreateOpen}>
             {(done) => <TopicForm apps={apps} scopedAppId={appId} done={done} />}
           </CreateDialog>
-        </Toolbar>
-      ) : null}
+        ) : null}
+      </Toolbar>
       <FormPanel className="max-w-none">
         <EntitySection
           empty={
-            <EmptyState
+            topics.length > 0 ? <EmptyState icon={Tags} title="No topics match" description="Try a different name." /> : <EmptyState
               icon={Tags}
               title="No topics yet"
               description="Without topics, unsubscribing stops every marketing email. With them, people can stop just one kind."
@@ -77,7 +82,7 @@ function TopicsPage() {
             />
           }
         >
-          {topics.map((t) => (
+          {shown.map((t) => (
             <Entity
               key={t.id}
               right={

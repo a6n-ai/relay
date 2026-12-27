@@ -1,6 +1,7 @@
 import { Avatar } from "@foundry/ui/admin/avatar";
 import { Button } from "@foundry/ui/admin/button";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { FilterPills } from "@foundry/ui/admin/filter-pills";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { cn } from "@foundry/ui/cn";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
@@ -14,7 +15,6 @@ import { customerHandle, customerName } from "../../shared/whatsapp";
 import { focusRingInset } from "../lib/focus";
 import { useCan } from "../lib/use-can";
 import { formatListTime } from "../mail/mail-dates";
-import { FilterPills } from "../page/filter-pills";
 import { LoadMore } from "../page/load-more";
 import { StatusBadge } from "../page/status-badge";
 import { MessageTicks } from "./message-ticks";

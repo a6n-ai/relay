@@ -8,8 +8,10 @@ import { errorText } from "../../components/lib/error-text";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { LoadMore } from "../../components/page/load-more";
 import { Toolbar } from "../../components/page/toolbar";
+import { useUrlFilter } from "../../components/page/use-url-filter";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { MailCheckIcon } from "lucide-react";
 import { PageHeader } from "../../components/shell/page-header";
 import { formatWhen } from "../../components/lib/format-date";
@@ -19,15 +21,16 @@ import { deleteFailureFn, fetchFailures, replayFailureFn } from "../../console/f
 import { liveApps } from "../../shared/scope";
 import { str } from "../../components/lib/route-search";
 
-type FailuresSearch = { appId?: string; cursor?: string };
+type FailuresSearch = { appId?: string; q?: string; cursor?: string };
 
 export const Route = createFileRoute("/_app/messages_/failures")({
   staticData: { title: "Failed", copy: "Messages that reached Relay but could not be accepted." },
   validateSearch: (raw: Record<string, unknown>): FailuresSearch => ({
     appId: str(raw.appId),
+    q: str(raw.q),
     cursor: str(raw.cursor),
   }),
-  loaderDeps: ({ search }) => ({ appId: search.appId, cursor: search.cursor }),
+  loaderDeps: ({ search }) => ({ appId: search.appId, q: search.q, cursor: search.cursor }),
   loader: ({ deps }) => fetchFailures({ data: deps }),
   pendingComponent: loadingState(FailuresPage),
   component: FailuresPage,
@@ -39,6 +42,7 @@ function FailuresPage(): ReactNode {
   const router = useRouter();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/messages/failures" });
+  const [query, setQuery] = useUrlFilter("q", { resetCursor: true });
   const canManage = useCan({ mailbox: ["manage"] });
   const [deleting, setDeleting] = useState<string | null>(null);
 
@@ -77,6 +81,7 @@ function FailuresPage(): ReactNode {
     <>
       <PageHeader />
       <Toolbar
+        search={<SearchInput value={query} onChange={setQuery} placeholder="From or to address" />}
         filters={
           <FilterMenu
             facets={[{ key: "appId", label: "App", options: liveApps(shell.apps, search.appId).map((a) => ({ value: a.id, label: a.name })) }]}
@@ -97,7 +102,7 @@ function FailuresPage(): ReactNode {
         rows={page?.rows}
         rowKey={(f) => f.id}
         rowLabel={(f) => f.envelopeTo}
-        empty={search.appId ? "No failed messages match." : <EmptyState icon={MailCheckIcon} title="Nothing failed to arrive" description="Messages that could not be accepted appear here, ready to retry." />}
+        empty={search.appId || search.q ? "No failed messages match." : <EmptyState icon={MailCheckIcon} title="Nothing failed to arrive" description="Messages that could not be accepted appear here, ready to retry." />}
         menu={(f) => [
           { label: "Retry", onSelect: () => retry(f.id), hidden: !canManage },
           { label: "Delete", onSelect: () => setDeleting(f.id), destructive: true, hidden: !canManage },
@@ -118,9 +123,9 @@ function FailuresPage(): ReactNode {
       <LoadMore
         hasMore={Boolean(page?.nextCursor)}
         to="/messages/failures"
-        search={{ appId: search.appId, cursor: page?.nextCursor }}
+        search={{ appId: search.appId, q: search.q, cursor: page?.nextCursor }}
         resetTo={search.cursor ? "/messages/failures" : undefined}
-        resetSearch={{ appId: search.appId }}
+        resetSearch={{ appId: search.appId, q: search.q }}
       />
     </>
   );

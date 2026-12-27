@@ -764,7 +764,12 @@ describe("record list pages", () => {
     }
     const messages = await page("/messages?dir=out");
     expect(messages).toContain('aria-label="Status"');
-    for (const chip of [">Queued<", ">Sent<", ">Failed<", ">Suppressed<"]) expect(messages).toContain(chip);
+    for (const pill of [">All<", ">Sent<", ">Opened<", ">Failed<"]) expect(messages).toContain(pill);
+    // The rarer statuses sit behind the arrow, and a chosen one shows on it.
+    expect(messages).toContain('aria-label="More views"');
+    expect(messages).not.toContain(">Queued<");
+    expect(await page("/messages?dir=out&status=queued")).toContain(">Queued<");
+    expect(await page("/messages?dir=out&status=suppressed")).toContain(">Suppressed<");
     expect(messages).not.toContain("lucide-list-filter");
     expect(await page(`/segments?appId=${t.appA}`)).toContain("lucide-list-filter");
   });

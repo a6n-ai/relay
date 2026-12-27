@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ToggleGroup, ToggleGroupItem } from "@foundry/ui/toggle-group";
+import { FilterPills } from "@foundry/ui/admin/filter-pills";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
 import { PageDenied } from "../../components/page/page-denied";
@@ -17,6 +17,9 @@ import { fetchMessages } from "../../console/messages.fns";
 import { formatWhen } from "../../components/lib/format-date";
 import { SHOWN_STATUSES, shownStatus } from "../../shared/mail";
 import { status } from "../../components/lib/route-search";
+
+const STATUS_PILLS = ["sent", "opened", "failed"] as const;
+const RARER_STATUSES = SHOWN_STATUSES.filter((s) => !STATUS_PILLS.some((p) => p === s));
 
 export const Route = createFileRoute("/_app/messages")({
   staticData: { title: "Mail", copy: "Every email your apps send, with its delivery status. Received mail and its conversations are under Inbox.", scoped: "all" },
@@ -63,21 +66,13 @@ function MessagesPage(): ReactNode {
         filters={
           // Received mail is all one state, so the chips only show there to clear a status from the URL.
           search.dir === "out" || search.status ? (
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              aria-label="Status"
-              // Five statuses: tighter on a phone, and it scrolls by itself on the narrowest ones instead of moving the page.
-              className="max-w-full overflow-x-auto max-sm:*:shrink-0 max-sm:*:px-2"
-              value={search.status ?? ""}
-              onValueChange={(next) => navigate({ search: (prev) => ({ ...prev, status: status(next), cursor: undefined }), replace: true })}
-            >
-              {SHOWN_STATUSES.map((s) => (
-                <ToggleGroupItem key={s} value={s}>
-                  {STATUS[s].label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+            <FilterPills
+              label="Status"
+              pills={[{ value: "all", label: "All" }, ...STATUS_PILLS.map((s) => ({ value: s, label: STATUS[s].label }))]}
+              more={RARER_STATUSES.map((s) => ({ value: s, label: STATUS[s].label }))}
+              value={search.status ?? "all"}
+              onChange={(next) => navigate({ search: (prev) => ({ ...prev, status: status(next), cursor: undefined }), replace: true })}
+            />
           ) : undefined
         }
       />

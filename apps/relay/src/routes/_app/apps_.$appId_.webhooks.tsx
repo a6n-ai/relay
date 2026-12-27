@@ -6,9 +6,12 @@ import { WebhookIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { str } from "../../components/lib/route-search";
+import { useUrlFilter } from "../../components/page/use-url-filter";
 import { Toolbar } from "../../components/page/toolbar";
 import { PageDenied } from "../../components/page/page-denied";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { EntitySection } from "../../components/page/entity-section";
 import { RowMenu } from "../../components/page/row-menu";
@@ -33,6 +36,7 @@ import type { Crumb } from "../../components/shell/page-header";
 const DESCRIPTION = "Where Relay tells your app about message events.";
 
 export const Route = createFileRoute("/_app/apps_/$appId_/webhooks")({
+  validateSearch: (raw: Record<string, unknown>): { q?: string } => ({ q: str(raw.q) }),
   loader: ({ params }) => fetchWebhooks({ data: { appId: params.appId } }),
   pendingComponent: () => <ListSkeleton description={DESCRIPTION} crumbs={[{ label: "Apps", to: "/apps" }, { label: "Webhooks" }]} columns={3} />,
   component: WebhooksPage,
@@ -44,6 +48,7 @@ function WebhooksPage() {
   const { shell } = Route.useRouteContext();
   const router = useRouter();
   const canWrite = useCan({ webhook: ["write"] });
+  const [query, setQuery] = useUrlFilter("q");
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
@@ -62,17 +67,17 @@ function WebhooksPage() {
   return (
     <>
       <PageHeader crumbs={crumbs} description={DESCRIPTION} />
-      {canWrite ? (
-        <Toolbar>
+      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search webhooks" />}>
+        {canWrite ? (
           <CreateDialog trigger="New webhook" title="New webhook" open={createOpen} onOpenChange={setCreateOpen}>
             {(done, lock) => <NewWebhookForm appId={appId} done={done} lock={lock} />}
           </CreateDialog>
-        </Toolbar>
-      ) : null}
+        ) : null}
+      </Toolbar>
       <FormPanel className="max-w-none">
         <EntitySection
           empty={
-            <EmptyState
+            webhooks.length > 0 ? <EmptyState icon={WebhookIcon} title="No webhooks match" description="Try a different address." /> : <EmptyState
               icon={WebhookIcon}
               title="No webhooks yet"
               description="Relay calls your URL when mail is received."
@@ -80,7 +85,7 @@ function WebhooksPage() {
             />
           }
         >
-          {webhooks.map((w) => (
+          {webhooks.filter((w) => w.url.toLowerCase().includes(query.trim().toLowerCase())).map((w) => (
             <Entity
               key={w.id}
               link={<Link to="/apps/$appId/webhooks/$webhookId" params={{ appId, webhookId: w.id }} aria-label={`Open ${w.url}`} />}

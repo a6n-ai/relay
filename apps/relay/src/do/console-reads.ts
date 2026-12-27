@@ -206,10 +206,11 @@ export type FailureView = {
 export function listInboundFailureRows(
   db: Db,
   access: MessageAccess,
-  q: { cursor?: string; appId?: string } = {},
+  q: { cursor?: string; appId?: string; q?: string } = {},
 ): { rows: FailureView[]; nextCursor: string | null } {
   const f = schema.inboundFailure;
   const cursor = parseCursor(q.cursor);
+  const search = q.q?.trim().toLowerCase();
   const rows = db
     .select({
       id: f.id,
@@ -227,6 +228,8 @@ export function listInboundFailureRows(
       and(
         access.inbound === "all" ? notIn(f.addressId, access.exceptInbound) : sql`${f.addressId} IN (SELECT value FROM json_each(${JSON.stringify(access.inbound)}))`,
         q.appId ? eq(f.appId, q.appId) : undefined,
+        // instr, not LIKE: "_" is common in addresses.
+        search ? sql`(instr(lower(${f.envelopeTo}), ${search}) > 0 OR instr(lower(coalesce(${f.envelopeFrom}, '')), ${search}) > 0)` : undefined,
         cursor ? olderThan(f.receivedAt, f.id, cursor) : undefined,
       ),
     )

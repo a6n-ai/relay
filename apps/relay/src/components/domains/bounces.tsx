@@ -41,7 +41,7 @@ export function BounceStats({ domains, domain }: { domains: DomainBounces[] | un
 }
 
 /** Emails that came back, each opening its message. `rows` is undefined while the page loads. */
-export function BouncesTable({ rows, domain }: { rows: BounceView[] | undefined; domain?: string }) {
+export function BouncesTable({ rows, domain, searched = false }: { rows: BounceView[] | undefined; domain?: string; searched?: boolean }) {
   return (
     <ResourceTable
       columns={[
@@ -67,7 +67,13 @@ export function BouncesTable({ rows, domain }: { rows: BounceView[] | undefined;
       rowKey={(b) => b.id}
       rowLabel={(b) => `the email to ${b.toEmail ?? "an unknown address"}`}
       rowHref={(b) => ({ to: "/messages/$messageId", params: { messageId: b.messageId } })}
-      empty={<EmptyState icon={MailXIcon} title={domain ? `No bounces from ${domain}` : "No bounces"} description="An email that cannot be delivered shows up here with the reason." />}
+      empty={
+        searched ? (
+          <EmptyState icon={MailXIcon} title="No bounces match" description="Try a different address or clear the filter." />
+        ) : (
+          <EmptyState icon={MailXIcon} title={domain ? `No bounces from ${domain}` : "No bounces"} description="An email that cannot be delivered shows up here with the reason." />
+        )
+      }
     />
   );
 }

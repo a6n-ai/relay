@@ -42,7 +42,7 @@ export const fetchMessages = createServerFn({ method: "GET" })
   );
 
 export const fetchBounces = createServerFn({ method: "GET" })
-  .validator(validate(z.object({ domain: z.string().max(253).optional(), cursor: z.string().max(64).optional() })))
+  .validator(validate(z.object({ domain: z.string().max(253).optional(), q: z.string().max(254).optional(), cursor: z.string().max(64).optional() })))
   .handler(({ data }) => read(LOG_READ, (p) => listBounces(env, p, data)));
 
 // Null means denied; { missing: true } means the message does not exist or is not visible to this reader.
