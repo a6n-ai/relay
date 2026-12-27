@@ -70,7 +70,7 @@ export async function listCampaigns(env: Env, p: Principal, q: { numberId?: stri
     q.cursor,
     q.appId,
   );
-  return { campaigns: rows, nextCursor, numbers: numbers.map(({ id, phone, active }) => ({ id, phone, active })), loadedAt: Date.now() };
+  return { campaigns: rows, nextCursor, numbers: numbers.map(({ id, phone, active, accountId }) => ({ id, phone, active, accountId })), loadedAt: Date.now() };
 }
 
 export async function getCampaign(env: Env, p: Principal, id: string) {

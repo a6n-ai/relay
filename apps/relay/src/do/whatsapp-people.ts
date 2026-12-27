@@ -1,7 +1,8 @@
 import type { ContactChatView } from "../shared/views";
 import { newId } from "../shared/ids";
 import { splitName } from "../shared/names";
-import { ensureContact } from "./contacts";
+import { contactSearch, ensureContact } from "./contacts";
+import { blockedAmong, type Db } from "./whatsapp";
 
 type Row = { id: string; personId: string | null; phone: string | null; linkedPhone: string | null; name: string | null; account: string };
 
@@ -83,4 +84,20 @@ export function contactChats(sql: SqlStorage, contactId: string, numberIds: stri
       contactId, JSON.stringify(numberIds),
     )
     .toArray();
+}
+
+export type ChatPerson = { id: string; name: string | null; phone: string; stopped: boolean };
+
+/** Contacts with a phone number, for starting a chat. Someone who said STOP is shown but marked. */
+export function findPeople(db: Pick<Db, "select">, sql: SqlStorage, optoutKey: string, q: string): ChatPerson[] {
+  const match = q ? contactSearch(q) : { sql: "1", bindings: [] };
+  const rows = sql
+    .exec<{ id: string; name: string | null; phone: string }>(
+      `SELECT c.id, NULLIF(trim(COALESCE(c.first_name, '') || ' ' || COALESCE(c.last_name, '')), '') AS name, c.phone
+       FROM contact c WHERE c.phone IS NOT NULL AND ${match.sql} ORDER BY name IS NULL, name COLLATE NOCASE, c.phone LIMIT 20`,
+      ...match.bindings,
+    )
+    .toArray();
+  const stopped = blockedAmong(db, optoutKey, rows.map((r) => r.phone));
+  return rows.map((r) => ({ ...r, stopped: stopped.has(r.phone) }));
 }

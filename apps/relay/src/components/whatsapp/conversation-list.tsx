@@ -9,6 +9,7 @@ import { Link } from "@tanstack/react-router";
 import Check from "lucide-react/icons/check";
 import EllipsisVertical from "lucide-react/icons/ellipsis-vertical";
 import MessageCircle from "lucide-react/icons/message-circle";
+import Plus from "lucide-react/icons/plus";
 import { useState } from "react";
 import type { fetchWhatsAppCampaigns, fetchWhatsAppList } from "../../console/whatsapp.fns";
 import { customerHandle, customerName } from "../../shared/whatsapp";
@@ -18,6 +19,7 @@ import { formatListTime } from "../mail/mail-dates";
 import { LoadMore } from "../page/load-more";
 import { StatusBadge } from "../page/status-badge";
 import { MessageTicks } from "./message-ticks";
+import { NewChatDialog } from "./new-chat-dialog";
 import type { InboxTab, WhatsAppSearch } from "./whatsapp-search";
 
 export type ConversationListData = Extract<NonNullable<Awaited<ReturnType<typeof fetchWhatsAppList>>>, { rows: unknown }>;
@@ -164,6 +166,9 @@ type ListHeaderProps = { numbers: ConversationListData["numbers"]; search: Whats
 
 function ListHeader({ numbers, search, manages }: ListHeaderProps) {
   const chosen = numbers.length === 1 ? numbers[0] : numbers.find((n) => n.id === search.numberId);
+  const canSend = useCan({ whatsapp: ["send"] });
+  const [starting, setStarting] = useState(false);
+  const sending = numbers.filter((n) => n.active);
   const choices = numbers.length > 1 ? [{ id: undefined, phone: "All numbers" }, ...numbers] : [];
   return (
     <div className="flex min-h-9 items-center gap-2">
@@ -171,6 +176,12 @@ function ListHeader({ numbers, search, manages }: ListHeaderProps) {
         <h1 className="text-lg leading-6 font-semibold tracking-tight max-md:sr-only">WhatsApp</h1>
         {chosen ? <p className="truncate text-xs text-muted-foreground tabular-nums">{chosen.phone}</p> : null}
       </div>
+      {canSend && sending.length > 0 ? (
+        <Button variant="ghost" size="icon" aria-label="New chat" onClick={() => setStarting(true)}>
+          <Plus className="size-4" aria-hidden />
+        </Button>
+      ) : null}
+      {starting ? <NewChatDialog numbers={sending} numberId={search.numberId} onOpenChange={setStarting} /> : null}
       {choices.length > 0 || manages ? (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Numbers and settings" />}>

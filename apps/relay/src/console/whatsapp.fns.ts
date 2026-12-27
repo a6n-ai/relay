@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { orMissing, read, run } from "./guard";
 import { READ, WRITE } from "./needs";
+import { phoneSchema } from "../shared/schemas";
 import { validate } from "./schemas";
 import { id } from "../services/schemas";
 import {
@@ -14,6 +15,8 @@ import {
   replyWhatsApp,
   setWhatsAppBlocked,
   setWhatsAppStatus,
+  findWhatsAppPeople,
+  startWhatsAppChat,
 } from "../services/whatsapp-inbox";
 import {
   createWhatsAppTemplate, deleteWhatsAppTemplate, listWhatsAppTemplates, refreshWhatsAppTemplates, templateCreateSchema,
@@ -44,6 +47,16 @@ export const fetchWhatsAppConversation = createServerFn({ method: "GET" })
     ),
   );
 
+const templateContent = z.object({
+  type: z.literal("template"),
+  name: z.string().max(512),
+  language: z.string().max(10),
+  variables: z.array(z.string().max(1024)).max(50),
+  header: z.union([z.object({ text: z.string().max(60) }), z.object({ mediaId: id })]).optional(),
+  buttons: z.array(z.string().max(2000)).max(10).optional(),
+});
+export type TemplateContent = z.input<typeof templateContent>;
+
 const replyContent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), body: text }),
   z.object({ type: z.enum(["image", "video", "audio", "document", "sticker"]), mediaId: id, caption: z.string().trim().min(1).max(WHATSAPP_CAPTION_MAX).optional() }),
@@ -53,14 +66,7 @@ const replyContent = z.discriminatedUnion("type", [
   locationRequestSchema.extend({ type: z.literal("location_request") }),
   z.object({ type: z.literal("reaction"), messageId: id, emoji: z.string().max(32) }),
   z.object({ type: z.literal("again"), messageId: id }),
-  z.object({
-    type: z.literal("template"),
-    name: z.string().max(512),
-    language: z.string().max(10),
-    variables: z.array(z.string().max(1024)).max(50),
-    header: z.union([z.object({ text: z.string().max(60) }), z.object({ mediaId: id })]).optional(),
-    buttons: z.array(z.string().max(2000)).max(10).optional(),
-  }),
+  templateContent,
 ]);
 
 export type ReplyContent = z.input<typeof replyContent>;
@@ -68,6 +74,14 @@ export type ReplyContent = z.input<typeof replyContent>;
 export const replyWhatsAppFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ conversationId: id, content: replyContent, replyTo: id.optional(), idempotencyKey: z.string().min(8).max(64) })))
   .handler(({ data }) => run(WRITE("whatsapp", "send"), (p) => replyWhatsApp(env, p, data)));
+
+export const findWhatsAppPeopleFn = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ q: z.string().trim().max(80) })))
+  .handler(({ data }) => read(READ("whatsapp", "send"), (p) => findWhatsAppPeople(env, p, data.q)));
+
+export const startWhatsAppChatFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ numberId: id, to: phoneSchema, content: templateContent, idempotencyKey: z.string().min(8).max(64) })))
+  .handler(({ data }) => run(WRITE("whatsapp", "send"), (p) => startWhatsAppChat(env, p, data)));
 
 export const addWhatsAppNoteFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ conversationId: id, text })))

@@ -111,7 +111,7 @@ export async function sendWhatsAppMessage(env: Env, p: KeyPrincipal, input: What
       ),
     );
   if (!number) throw new RelayError("whatsapp_number_not_found");
-  return clientFor(env, p.workspaceId).sendWhatsApp(p.workspaceId, {
+  const { messageId, status, duplicate } = await clientFor(env, p.workspaceId).sendWhatsApp(p.workspaceId, {
     appId: p.appId,
     accountId: number.accountId,
     numberId: number.id,
@@ -121,4 +121,5 @@ export async function sendWhatsAppMessage(env: Env, p: KeyPrincipal, input: What
     replyTo: "replyTo" in data ? data.replyTo : undefined,
     idempotencyKey: data.idempotencyKey,
   });
+  return { messageId, status, duplicate };
 }

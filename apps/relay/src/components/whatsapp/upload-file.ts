@@ -21,6 +21,9 @@ async function post<T>(path: string, query: Record<string, string>, file: File):
 export const uploadFile = (conversationId: string, file: File) =>
   post<{ mediaId: string; type: WhatsAppFileKind }>("/api/console/whatsapp/uploads", { conversationId, filename: file.name }, file);
 
+export const uploadNewChatFile = (numberId: string, file: File) =>
+  post<{ mediaId: string; type: WhatsAppFileKind }>("/api/console/whatsapp/uploads", { numberId, filename: file.name }, file);
+
 // Goes to Meta, who looks at it when reviewing the template.
 export const uploadSampleFile = (accountId: string, file: File) =>
   post<{ handle: string }>("/api/console/whatsapp/template-sample", { accountId }, file);

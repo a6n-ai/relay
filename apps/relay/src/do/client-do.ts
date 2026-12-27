@@ -53,7 +53,7 @@ import {
   whatsappAudience,
 } from "./whatsapp-campaigns";
 import { applyEvent, type WhatsAppNumberRef } from "./whatsapp-inbound";
-import { contactChats, linkCustomers } from "./whatsapp-people";
+import { contactChats, linkCustomers, findPeople } from "./whatsapp-people";
 import { addPastMailContacts, contactMail, ensureMailContact, pastMailLeft } from "./mail-people";
 import {
   addNote, addUpload, dropUpload, expireUploads, findConversation, findMedia, listConversations, markRead, pendingMedia, readConversation, settleMedia,
@@ -188,7 +188,7 @@ const suppressionKey = (email: string, reason: SuppressionReason) => and(eq(sche
 type Totals = SendTotals;
 type EventNotice = { event: string; webhookIds: string[]; appId: string; payloadKey: string };
 
-type WhatsAppSendResult = { messageId: string; status: "queued"; duplicate: boolean };
+type WhatsAppSendResult = { messageId: string; conversationId: string; status: "queued"; duplicate: boolean };
 
 const CAMPAIGN_SIGNAL_MS = 1_000;
 // Below the 80 a second Meta allows a number, so replies still get through.
@@ -324,7 +324,7 @@ export class ClientDO extends DurableObject<Env> {
     if (stopped) throw new RelayError(stopped);
     const accepted = acceptMessage(this.db, input, this.optoutKey(), Date.now());
     const { messageId, conversationId, duplicate } = accepted;
-    if (duplicate) return { messageId, status: "queued", duplicate };
+    if (duplicate) return { messageId, conversationId, status: "queued", duplicate };
     this.linkWhatsAppCustomers();
     try {
       await this.env.WHATSAPP_SEND.send({ workspaceId, numberId: input.numberId, conversationId });
@@ -332,7 +332,7 @@ export class ClientDO extends DurableObject<Env> {
       if (dropUnqueued(this.db, accepted)) throw new RelayError("queue_failed", undefined, undefined, { cause: err });
     }
     this.whatsappChanged();
-    return { messageId, status: "queued", duplicate };
+    return { messageId, conversationId, status: "queued", duplicate };
   }
 
   async whatsappAudience(workspaceId: string, appId: string, segmentIds: string[]) {
@@ -520,6 +520,11 @@ export class ClientDO extends DurableObject<Env> {
   async listWhatsApp(workspaceId: string, q: Parameters<typeof listConversations>[1]) {
     await this.ready(workspaceId);
     return listConversations(this.db, q);
+  }
+
+  async findWhatsAppPeople(workspaceId: string, q: string) {
+    await this.ready(workspaceId);
+    return findPeople(this.db, this.ctx.storage.sql, this.optoutKey(), q);
   }
 
   async findWhatsApp(workspaceId: string, conversationId: string) {

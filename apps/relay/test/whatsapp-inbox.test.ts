@@ -1,5 +1,5 @@
 import { env, runInDurableObject, SELF } from "cloudflare:test";
-import { getContact, listContacts } from "../src/services/contacts";
+import { createContact, getContact, listContacts } from "../src/services/contacts";
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { requireActor } from "../src/console/actor";
@@ -13,15 +13,19 @@ import type { Principal } from "../src/services/principal";
 import {
   addWhatsAppNote,
   assignWhatsApp,
+  findWhatsAppPeople,
   getWhatsAppConversation,
   listWhatsAppConversations,
   markWhatsAppRead,
   replyWhatsApp,
+  setWhatsAppBlocked,
   setWhatsAppStatus,
+  startWhatsAppChat,
 } from "../src/services/whatsapp-inbox";
 import { addNumberGrant, addWhatsAppNumber, findWhatsAppNumber, removeNumberGrant } from "../src/services/whatsapp-numbers";
 import { addMember, connectLive, cookieFor, createWorkspace, headersFor, openLive, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
+import { orderShipped, storeTemplates } from "./whatsapp-template-fixture";
 
 beforeAll(async () => {
   await applyMigrations();
@@ -67,7 +71,7 @@ async function setup() {
     return { actor, memberId: row.id };
   };
   const first = async (p: Principal = admin) => (await listWhatsAppConversations(env, p, { tab: "open" })).rows[0];
-  return { workspaceId, cookie, admin, one, number, receive, join, first };
+  return { workspaceId, cookie, admin, one, phoneNumberId: `pn-i-${n}-1`, number, receive, join, first };
 }
 
 describe("live updates", { timeout: 90_000 }, () => {
@@ -139,6 +143,68 @@ describe("WhatsApp inbox access", { timeout: 90_000 }, () => {
     await removeNumberGrant(env, t.admin, grant.id);
     await expect(getWhatsAppConversation(env, ravi.actor, seen.rows[0].id)).rejects.toThrow("not found");
     expect(id).toBeTruthy();
+  });
+});
+
+describe("starting a WhatsApp chat", { timeout: 90_000 }, () => {
+  const template = { type: "template" as const, name: "order_shipped", language: "en", variables: ["1042"] };
+  const PHONE = "+6592220000";
+  const person = { email: null, phone: null, firstName: null, lastName: null, section: null, tags: [] };
+  const start = async () => {
+    const t = await setup();
+    await storeTemplates(t.phoneNumberId, orderShipped);
+    const input = { numberId: t.one.numberId, to: PHONE, content: template, idempotencyKey: "new-chat-1" };
+    return { ...t, input };
+  };
+
+  it("opens the chat for the person who started it, once", async () => {
+    const t = await start();
+    const chat = await startWhatsAppChat(env, t.admin, t.input);
+    expect(await startWhatsAppChat(env, t.admin, t.input)).toEqual(chat);
+    const c = await getWhatsAppConversation(env, t.admin, chat.conversationId);
+    expect(c).toMatchObject({ status: "open", customer: { phone: PHONE }, assignee: { id: t.admin.userId }, replyUntil: null });
+    expect(c.items).toHaveLength(1);
+    expect(c.items[0]).toMatchObject({ text: "Order 1042 is on its way.", by: { id: t.admin.userId } });
+    expect((await listWhatsAppConversations(env, t.admin, { tab: "mine" })).rows.map((r) => r.id)).toEqual([chat.conversationId]);
+  });
+
+  it("continues a chat that exists, and reopens it", async () => {
+    const t = await start();
+    await t.receive({ phone: PHONE });
+    const { id } = await t.first();
+    await setWhatsAppStatus(env, t.admin, id, "solved");
+    expect(await startWhatsAppChat(env, t.admin, t.input)).toEqual({ conversationId: id });
+    expect((await t.first()).id).toBe(id);
+  });
+
+  it("refuses someone who asked for no more messages, and leaves no chat behind", async () => {
+    const t = await start();
+    await createContact(env, t.admin, { ...person, phone: PHONE, firstName: "Ada", lastName: "Tan" });
+    await createContact(env, t.admin, { ...person, email: "no-phone@example.com" });
+    expect(await findWhatsAppPeople(env, t.admin, "ada")).toMatchObject([{ name: "Ada Tan", phone: PHONE, stopped: false }]);
+    const { conversationId } = await startWhatsAppChat(env, t.admin, t.input);
+    await setWhatsAppBlocked(env, t.admin, conversationId, true);
+    expect(await findWhatsAppPeople(env, t.admin, "+65 9222")).toMatchObject([{ phone: PHONE, stopped: true }]);
+    expect(await findWhatsAppPeople(env, t.admin, "")).toHaveLength(1);
+    await expect(startWhatsAppChat(env, t.admin, { ...t.input, idempotencyKey: "new-chat-2" })).rejects.toMatchObject({ code: "whatsapp_opted_out" });
+    // The same person, from another number of the same workspace.
+    const two = await t.number("2");
+    await expect(startWhatsAppChat(env, t.admin, { ...t.input, numberId: two.numberId, idempotencyKey: "new-chat-3" })).rejects.toMatchObject({ code: "whatsapp_opted_out" });
+    expect((await listWhatsAppConversations(env, t.admin, { tab: "open" })).rows).toHaveLength(1);
+  });
+
+  it("needs a number shared with the person, for the chat and for the contacts", async () => {
+    const t = await start();
+    await createContact(env, t.admin, { ...person, phone: PHONE });
+    const { actor, memberId } = await t.join("starter");
+    expect(await findWhatsAppPeople(env, actor, "")).toEqual([]);
+    await expect(startWhatsAppChat(env, actor, t.input)).rejects.toThrow("not found");
+    await addNumberGrant(env, t.admin, { numberId: t.one.numberId, memberId });
+    expect(await findWhatsAppPeople(env, actor, "")).toHaveLength(1);
+    await expect(startWhatsAppChat(env, actor, t.input)).resolves.toHaveProperty("conversationId");
+    const billing = await t.join("payer", "billing");
+    await expect(findWhatsAppPeople(env, billing.actor, "")).rejects.toMatchObject({ code: "forbidden" });
+    await expect(startWhatsAppChat(env, billing.actor, t.input)).rejects.toMatchObject({ code: "forbidden" });
   });
 });
 

@@ -59,7 +59,7 @@ export async function listWhatsAppConversations(env: Env, p: Principal, q: { tab
   const userId = requireUser(p, "read");
   const numbers = await visibleNumbers(env, p);
   if (q.numberId && !numbers.some((n) => n.id === q.numberId)) throw new RelayError("not found");
-  const shown = numbers.map(({ id, phone, active }) => ({ id, phone, active }));
+  const shown = numbers.map(({ id, phone, active, accountId }) => ({ id, phone, active, accountId }));
   const loadedAt = Date.now();
   if (numbers.length === 0) return { rows: [], nextCursor: null, counts: { unread: 0, mine: 0 }, numbers: shown, loadedAt };
   const numberIds = q.numberId ? [q.numberId] : numbers.map((n) => n.id);
@@ -132,6 +132,46 @@ export async function replyWhatsApp(env: Env, p: Principal, input: WhatsAppReply
     sentBy: userId,
   });
   return { messageId, duplicate };
+}
+
+async function numberToStartFrom(env: Env, p: Principal, numberId: string) {
+  const userId = requireUser(p, "send");
+  const number = (await visibleNumbers(env, p)).find((n) => n.id === numberId);
+  if (!number) throw new RelayError("not found");
+  if (!number.active) throw new RelayError("whatsapp_number_not_found");
+  return { userId, number };
+}
+
+export async function findWhatsAppPeople(env: Env, p: Principal, q: string) {
+  requireUser(p, "send");
+  if (!allows(p.grants ?? [], { segment: ["read"] })) throw new RelayError("forbidden");
+  // Contacts are the whole workspace's, so they open only to someone who has a number to write from.
+  if ((await visibleNumbers(env, p)).length === 0) return [];
+  const people = await clientFor(env, p.workspaceId).findWhatsAppPeople(p.workspaceId, q);
+  // Copied: an answer from the Durable Object carries a disposer, which cannot go to the browser.
+  return people.map(({ id, name, phone, stopped }) => ({ id, name, phone, stopped }));
+}
+
+export type WhatsAppNewChat = { numberId: string; to: string; idempotencyKey: string; content: Extract<WhatsAppDraft, { type: "template" }> };
+
+export async function startWhatsAppChat(env: Env, p: Principal, input: WhatsAppNewChat): Promise<{ conversationId: string }> {
+  const { userId, number } = await numberToStartFrom(env, p, input.numberId);
+  const { conversationId } = await clientFor(env, p.workspaceId).sendWhatsApp(p.workspaceId, {
+    appId: number.appId,
+    accountId: number.accountId,
+    numberId: number.id,
+    to: input.to,
+    content: input.content,
+    idempotencyKey: `inbox:${userId}:${input.idempotencyKey}`,
+    sentBy: userId,
+    opens: true,
+  });
+  return { conversationId };
+}
+
+export async function uploadWhatsAppChatFile(env: Env, p: Principal, numberId: string, request: Request) {
+  const { number } = await numberToStartFrom(env, p, numberId);
+  return uploadWhatsAppFile(env, { workspaceId: p.workspaceId, appId: number.appId }, request);
 }
 
 export async function uploadWhatsAppReplyFile(env: Env, p: Principal, conversationId: string, request: Request) {

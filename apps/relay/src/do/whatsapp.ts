@@ -25,6 +25,8 @@ export type WhatsAppAccept = {
   replyTo?: string;
   idempotencyKey?: string;
   sentBy?: string;
+  // A person started this chat, so it goes in the Open list, assigned to them.
+  opens?: boolean;
 };
 export type WhatsAppAccepted = { messageId: string; conversationId: string; duplicate: boolean };
 
@@ -196,7 +198,12 @@ export function acceptMessage(db: Db, input: WhatsAppAccept, optoutKey: string, 
         .returning()
         .get();
     tx.update(waConversation)
-      .set({ lastMessageAt: sql`max(${waConversation.lastMessageAt}, ${now})`, quiet: 0, updatedAt: now })
+      .set({
+        lastMessageAt: sql`max(${waConversation.lastMessageAt}, ${now})`,
+        quiet: 0,
+        updatedAt: now,
+        ...(input.opens ? { status: "open" as const, assigneeId: conversation.assigneeId ?? input.sentBy } : {}),
+      })
       .where(eq(waConversation.id, conversation.id))
       .run();
     const { id } = tx
