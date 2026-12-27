@@ -120,7 +120,7 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
         <div className="min-w-0 flex-1 basis-32">
           <h2 className="truncate text-sm font-semibold">{name}</h2>
           <p className="truncate text-xs text-muted-foreground tabular-nums">
-            {[handle === name ? null : handle, `to ${c.number.phone}`, timeLeft].filter(Boolean).join(" · ")}
+            {[timeLeft, handle === name ? null : handle, `to ${c.number.phone}`].filter(Boolean).join(" · ")}
           </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -205,14 +205,14 @@ function MessageRow({ item, customer, currentUserId, children }: { item: Item; c
           <Lock className="size-3.5 shrink-0" aria-hidden />
           Note · {meta}
         </p>
-        <p className="text-sm break-words whitespace-pre-wrap">{item.text}</p>
+        <p className="text-sm wrap-anywhere whitespace-pre-wrap">{item.text}</p>
       </div>
     );
   }
   const out = item.kind === "out";
   return (
     <div className={cn("flex max-w-[min(35rem,85%)] flex-col gap-1.5", out ? "items-end self-end" : "items-start self-start")}>
-      <div className={cn("rounded-xl px-3.5 py-2.5 text-sm break-words whitespace-pre-wrap", out ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
+      <div className={cn("max-w-full rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere whitespace-pre-wrap", out ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
         <LinkifiedText text={text} linkClassName={cn("underline underline-offset-2 break-all", !out && "text-info")} />
       </div>
       <p className="text-xs text-muted-foreground">{meta}</p>
