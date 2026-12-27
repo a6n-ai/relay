@@ -253,6 +253,13 @@ describe("creating and deleting templates", { timeout: 60_000 }, () => {
     ]);
   });
 
+  it("creates marketing templates as marketing", async () => {
+    const t = await setup();
+    const made = answering(() => Response.json({ id: "557", status: "PENDING", category: "MARKETING" }));
+    await createWhatsAppTemplate(env, t.owner, templateCreateSchema.parse({ ...utility, category: "MARKETING", accountId: t.accountId, name: "offer", language: "en" }), made.impl);
+    expect(JSON.parse(made.calls[0].init.body as string).category).toBe("MARKETING");
+  });
+
   it("shows Meta's own reason, without the token", async () => {
     const t = await setup();
     const no = answering(() => Response.json({ error: { code: 100, error_user_msg: `Name taken ${TOKEN}` } }, { status: 400 }));

@@ -40,38 +40,59 @@ async function ownCampaign(env: Env, p: Principal, id: string) {
   return { campaign, phone: number.phone };
 }
 
+// Answers are built field by field: one from the Durable Object carries a disposer, which cannot go to the browser.
 export async function previewWhatsAppAudience(env: Env, p: Principal, input: z.infer<typeof whatsappAudienceSchema>) {
   const { appId } = await ownNumber(env, p, input.numberId);
-  return clientFor(env, p.workspaceId).whatsappAudience(p.workspaceId, appId, input.segmentIds);
+  const { members, reachable, optedOut } = await clientFor(env, p.workspaceId).whatsappAudience(p.workspaceId, appId, input.segmentIds);
+  return { members, reachable, optedOut };
 }
 
 export async function whatsappCampaignOptions(env: Env, p: Principal) {
   const numbers = (await visibleNumbers(env, p)).filter((n) => n.active);
   const stub = clientFor(env, p.workspaceId);
-  const apps = [...new Set(numbers.map((n) => n.appId))];
-  const accounts = [...new Set(numbers.map((n) => n.accountId))];
   const [segments, templates] = await Promise.all([
-    Promise.all(apps.map((appId) => stub.listSegments(p.workspaceId, appId))),
-    stub.listWhatsAppTemplates(p.workspaceId, accounts),
+    Promise.all([...new Set(numbers.map((n) => n.appId))].map((appId) => stub.listSegments(p.workspaceId, appId))),
+    stub.listWhatsAppTemplates(p.workspaceId, [...new Set(numbers.map((n) => n.accountId))]),
   ]);
-  return { numbers, segments: segments.flat(), templates };
+  return {
+    numbers: numbers.map(({ id, phone, appId, accountId }) => ({ id, phone, appId, accountId })),
+    segments: segments.flat().map(({ id, name, appId }) => ({ id, name, appId })),
+    templates: templates.map(({ id, accountId, name, language, category, status, reason, components }) => ({ id, accountId, name, language, category, status, reason, components })),
+  };
 }
 
-export async function listCampaigns(env: Env, p: Principal, cursor?: string) {
+export async function listCampaigns(env: Env, p: Principal, q: { numberId?: string; cursor?: string } = {}) {
   const numbers = await visibleNumbers(env, p);
+  if (q.numberId && !numbers.some((n) => n.id === q.numberId)) throw new RelayError("not found");
   const { rows, nextCursor } = await clientFor(env, p.workspaceId).listWhatsAppCampaigns(
     p.workspaceId,
-    numbers.map((n) => n.id),
-    cursor,
+    q.numberId ? [q.numberId] : numbers.map((n) => n.id),
+    q.cursor,
   );
-  const phones = new Map(numbers.map((n) => [n.id, n.phone]));
-  return { rows: rows.map((r) => ({ ...r, phone: phones.get(r.numberId) ?? "" })), nextCursor };
+  return { campaigns: rows, nextCursor, numbers: numbers.map(({ id, phone, active }) => ({ id, phone, active })), loadedAt: Date.now() };
 }
 
 export async function getCampaign(env: Env, p: Principal, id: string) {
-  const { campaign, phone } = await ownCampaign(env, p, id);
-  const segments = await clientFor(env, p.workspaceId).listSegments(p.workspaceId, campaign.appId);
-  return { ...campaign, phone, segmentNames: segments.filter((s) => campaign.segmentIds.includes(s.id)).map((s) => s.name) };
+  const { campaign: c, phone } = await ownCampaign(env, p, id);
+  const segments = await clientFor(env, p.workspaceId).listSegments(p.workspaceId, c.appId);
+  return {
+    id: c.id,
+    name: c.name,
+    numberId: c.numberId,
+    phone,
+    status: c.status,
+    templateName: c.templateName,
+    preview: c.preview,
+    segmentIds: c.segmentIds,
+    segmentNames: segments.filter((s) => c.segmentIds.includes(s.id)).map((s) => s.name),
+    waiting: c.waiting,
+    error: c.error,
+    scheduledAt: c.scheduledAt,
+    startedAt: c.startedAt,
+    finishedAt: c.finishedAt,
+    counts: c.counts,
+    failures: c.failures,
+  };
 }
 
 const createRun = (env: Env, params: CampaignRunParams) => env.CAMPAIGNS.create({ id: `${params.campaignId}-${params.runSeq}`, params: { ...params, channel: "whatsapp" } });

@@ -21,8 +21,12 @@ import {
 import {
   connectOwnApp, connectOwnSchema, connectSignup, connectSignupSchema, disconnectAccount, getWhatsAppAccount, listWhatsAppAccounts, newTokenSchema, replaceToken, signupConfig,
 } from "../services/whatsapp-connect";
+import {
+  cancelCampaign, createCampaign, getCampaign, listCampaigns, pauseCampaign, previewWhatsAppAudience, resumeCampaign, whatsappAudienceSchema, whatsappCampaignOptions,
+} from "../services/whatsapp-campaigns";
 import { addNumberGrant, getNumberAccess, listWhatsAppNumbers, removeNumberGrant } from "../services/whatsapp-numbers";
 import { WHATSAPP_CAPTION_MAX, WHATSAPP_TABS, WHATSAPP_TEXT_MAX } from "../shared/whatsapp";
+import { whatsappCampaignSchema } from "../shared/whatsapp-campaign";
 import { buttonsSchema, linkSchema, listSchema, locationRequestSchema } from "../shared/whatsapp-choices";
 
 const text = z.string().trim().min(1).max(WHATSAPP_TEXT_MAX);
@@ -144,3 +148,35 @@ export const replaceTokenFn = createServerFn({ method: "POST" })
 export const disconnectAccountFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ accountId: id })))
   .handler(({ data }) => run(WRITE("whatsapp", "manage"), (p) => disconnectAccount(env, p, data.accountId)));
+
+export const fetchWhatsAppCampaigns = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ numberId: id.optional(), cursor: z.string().max(100).optional() })))
+  .handler(({ data }) => read(READ("campaign", "read"), orMissing((p) => listCampaigns(env, p, data))));
+
+export const fetchWhatsAppCampaign = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ id })))
+  .handler(({ data }) => read(READ("campaign", "read"), orMissing(async (p) => ({ campaign: await getCampaign(env, p, data.id) }))));
+
+export const fetchWhatsAppCampaignOptions = createServerFn({ method: "GET" }).handler(() =>
+  read(READ("campaign", "send"), (p) => whatsappCampaignOptions(env, p)),
+);
+
+export const previewWhatsAppAudienceFn = createServerFn({ method: "GET" })
+  .validator(validate(whatsappAudienceSchema))
+  .handler(({ data }) => read(READ("campaign", "read"), (p) => previewWhatsAppAudience(env, p, data)));
+
+export const createWhatsAppCampaignFn = createServerFn({ method: "POST" })
+  .validator(validate(whatsappCampaignSchema))
+  .handler(({ data }) => run(WRITE("campaign", "send"), (p) => createCampaign(env, p, data)));
+
+export const pauseWhatsAppCampaignFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id })))
+  .handler(({ data }) => run(WRITE("campaign", "send"), (p) => pauseCampaign(env, p, data.id)));
+
+export const resumeWhatsAppCampaignFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id })))
+  .handler(({ data }) => run(WRITE("campaign", "send"), (p) => resumeCampaign(env, p, data.id)));
+
+export const cancelWhatsAppCampaignFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id })))
+  .handler(({ data }) => run(WRITE("campaign", "send"), (p) => cancelCampaign(env, p, data.id)));

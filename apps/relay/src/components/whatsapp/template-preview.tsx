@@ -2,7 +2,7 @@ import { Badge } from "@foundry/ui/admin/badge";
 import FileText from "lucide-react/icons/file-text";
 import ImageIcon from "lucide-react/icons/image";
 import Video from "lucide-react/icons/video";
-import { type MediaHeader, templateStatusLabel } from "../../shared/whatsapp-template";
+import { fillText, type MediaHeader, type TemplateParts, templateStatusLabel } from "../../shared/whatsapp-template";
 import { HEADER_LABEL } from "./header-file-field";
 
 const TONE = {
@@ -16,6 +16,13 @@ export function TemplateStatus({ status }: { status: string }) {
 const ICON = { image: ImageIcon, video: Video, document: FileText };
 
 export type TemplateLook = { header: string | { kind: MediaHeader } | null; body: string; footer: string | null; buttons: string[] };
+
+export const filledLook = (parts: TemplateParts, header: string, values: string[]): TemplateLook => ({
+  header: parts.header?.kind === "text" ? fillText(parts.header.text, parts.header.names, [header]) : parts.header ? { kind: parts.header.kind } : null,
+  body: fillText(parts.body, parts.bodyNames, values),
+  footer: parts.footer,
+  buttons: parts.buttons.map((b) => b.text),
+});
 
 // What the customer sees.
 export function TemplatePreview({ look }: { look: TemplateLook }) {

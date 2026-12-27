@@ -158,6 +158,7 @@ export const ERRORS = {
   whatsapp_template_not_approved: { status: 422, copy: "Meta has not approved this template." },
   whatsapp_template_marketing: { status: 422, copy: "Meta counts this template as marketing. Send it with a WhatsApp campaign." },
   whatsapp_campaign_cancelled: { status: 422, copy: "The campaign was cancelled first." },
+  whatsapp_campaign_time: { status: 422, copy: "Pick a time in the next 14 days." },
   whatsapp_campaign_state: { status: 409, copy: "This campaign has already moved on. Reload to see it." },
   whatsapp_template_mismatch: { status: 422, copy: "The values do not match what this template needs." },
   whatsapp_template_refused: { status: 422, copy: "Meta did not accept this. Check the list, then try again." },

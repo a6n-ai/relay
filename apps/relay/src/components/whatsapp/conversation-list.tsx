@@ -10,29 +10,36 @@ import Check from "lucide-react/icons/check";
 import ChevronsUpDown from "lucide-react/icons/chevrons-up-down";
 import MessageCircle from "lucide-react/icons/message-circle";
 import { useState } from "react";
-import type { fetchWhatsAppList } from "../../console/whatsapp.fns";
-import { customerHandle, customerName, type WhatsAppTab } from "../../shared/whatsapp";
+import type { fetchWhatsAppCampaigns, fetchWhatsAppList } from "../../console/whatsapp.fns";
+import { customerHandle, customerName } from "../../shared/whatsapp";
 import { focusRingInset } from "../lib/focus";
 import { useCan } from "../lib/use-can";
 import { formatListTime } from "../mail/mail-dates";
 import { LoadMore } from "../page/load-more";
-import type { WhatsAppSearch } from "./whatsapp-search";
+import { StatusBadge } from "../page/status-badge";
+import type { InboxTab, WhatsAppSearch } from "./whatsapp-search";
 
 export type ConversationListData = Extract<NonNullable<Awaited<ReturnType<typeof fetchWhatsAppList>>>, { rows: unknown }>;
 
-const EMPTY: Record<WhatsAppTab, { title: string; description: string }> = {
+export type CampaignListData = Extract<NonNullable<Awaited<ReturnType<typeof fetchWhatsAppCampaigns>>>, { campaigns: unknown }>;
+
+const EMPTY: Record<InboxTab, { title: string; description: string }> = {
   open: { title: "All caught up", description: "New messages from customers show up here." },
   mine: { title: "Nothing assigned to you", description: "Open conversations assigned to you show up here." },
   solved: { title: "Nothing solved yet", description: "Conversations you mark solved show up here. They reopen when the customer writes again." },
+  campaigns: { title: "No campaigns yet", description: "WhatsApp campaigns you send show up here." },
 };
 
-export function ConversationList({ list, search, onTabChange }: { list: ConversationListData; search: WhatsAppSearch; onTabChange: (tab: WhatsAppTab) => void }) {
+export function ConversationList({ list, search, onTabChange }: { list: ConversationListData | CampaignListData; search: WhatsAppSearch; onTabChange: (tab: InboxTab) => void }) {
   const [query, setQuery] = useState("");
   const manages = useCan({ whatsapp: ["manage"] });
+  const seesCampaigns = useCan({ campaign: ["read"] });
   const needle = query.trim().toLowerCase();
+  const campaigns = "campaigns" in list ? list.campaigns.filter((c) => [c.name, c.preview].some((v) => v.toLowerCase().includes(needle))) : [];
+  const conversations = "rows" in list ? list.rows : [];
   const rows = needle
-    ? list.rows.filter((r) => [r.customer.name, customerHandle(r.customer), r.preview].some((v) => v?.toLowerCase().includes(needle)))
-    : list.rows;
+    ? conversations.filter((r) => [r.customer.name, customerHandle(r.customer), r.preview].some((v) => v?.toLowerCase().includes(needle)))
+    : conversations;
   const phones = new Map(list.numbers.map((n) => [n.id, n.phone]));
   const severalNumbers = list.numbers.length > 1 && !search.numberId;
   const kept = { tab: search.tab, numberId: search.numberId };
@@ -42,26 +49,56 @@ export function ConversationList({ list, search, onTabChange }: { list: Conversa
         ? { title: "No WhatsApp number yet", description: "Conversations show up here once a number is connected to this workspace." }
         : { title: "No WhatsApp numbers are shared with you yet", description: "Ask an owner or admin to share one with you." }
       : needle
-        ? { title: "No loaded conversations match", description: "Search covers conversations loaded on this page." }
+        ? { title: "Nothing loaded matches", description: "Search covers what is loaded on this page." }
         : EMPTY[search.tab];
 
   return (
     <aside
       aria-label="Conversations"
-      className={cn("flex min-h-0 flex-col border-border min-[700px]:border-r", search.conversation && "max-[699px]:hidden")}
+      className={cn("flex min-h-0 flex-col border-border min-[700px]:border-r", (search.conversation || search.campaign) && "max-[699px]:hidden")}
     >
       <div className="grid gap-2.5 border-b border-border p-3">
         <h1 className="text-base font-semibold tracking-tight max-md:sr-only">WhatsApp</h1>
         {list.numbers.length > 0 ? <NumberSwitcher numbers={list.numbers} search={search} /> : null}
-        <SearchInput value={query} onChange={setQuery} placeholder="Search loaded conversations" />
-        <Switch aria-label="Conversation filter" value={search.tab} onChange={(next) => onTabChange(next as WhatsAppTab)} fullWidth>
+        <SearchInput value={query} onChange={setQuery} placeholder={search.tab === "campaigns" ? "Search loaded campaigns" : "Search loaded conversations"} />
+        <Switch aria-label="Conversation filter" value={search.tab} onChange={(next) => onTabChange(next as InboxTab)}>
           <SwitchControl value="open" label="Open" />
           <SwitchControl value="mine" label="Mine" />
           <SwitchControl value="solved" label="Solved" />
+          {seesCampaigns ? <SwitchControl value="campaigns" label="Campaigns" /> : null}
         </Switch>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {rows.length === 0 ? (
+        {campaigns.length > 0 ? (
+          <ul className="divide-y divide-border">
+            {campaigns.map((c) => {
+              const at = c.startedAt ?? c.scheduledAt;
+              const selected = search.campaign === c.id;
+              return (
+                <li key={c.id}>
+                  <Link
+                    to="/whatsapp"
+                    search={{ ...kept, cursor: search.cursor, campaign: c.id }}
+                    aria-current={selected ? "true" : undefined}
+                    className={cn(focusRingInset, "grid grid-cols-1 gap-1 px-3 py-3 text-left hover:bg-muted/50", selected && "bg-muted")}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium">{c.name}</span>
+                      <time dateTime={new Date(at).toISOString()} className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                        {formatListTime(at, list.loadedAt)}
+                      </time>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate text-sm text-foreground/90">{c.preview}</span>
+                      <StatusBadge status={c.status} />
+                    </div>
+                    {severalNumbers ? <p className="truncate text-xs text-muted-foreground">{phones.get(c.numberId)}</p> : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : rows.length === 0 ? (
           <EmptyState icon={MessageCircle} {...empty} />
         ) : (
           <ul className="divide-y divide-border">

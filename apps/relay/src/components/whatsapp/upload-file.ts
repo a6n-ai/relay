@@ -24,3 +24,7 @@ export const uploadFile = (conversationId: string, file: File) =>
 // Goes to Meta, who looks at it when reviewing the template.
 export const uploadSampleFile = (accountId: string, file: File) =>
   post<{ handle: string }>("/api/console/whatsapp/template-sample", { accountId }, file);
+
+// Goes to Meta once, for everyone in the campaign.
+export const uploadCampaignFile = (numberId: string, file: File) =>
+  post<{ mediaId: string }>("/api/console/whatsapp/campaign-file", { numberId }, file);

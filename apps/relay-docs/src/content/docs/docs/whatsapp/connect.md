@@ -95,7 +95,7 @@ Owners and admins can use every number. To let others use one, open it under **N
 ## Know Meta's rules
 
 - **You can reply freely for 24 hours** after a customer's last message. After that, only a template works.
-- **Meta approves each template.** Create them in Relay under **WhatsApp**, **Templates**. Relay cannot send marketing templates yet.
+- **Meta approves each template.** Create them in Relay under **WhatsApp**, **Templates**. Send marketing templates with a campaign: see [WhatsApp campaigns](/docs/whatsapp/campaigns/).
 - **New businesses can write first to 250 people in 24 hours.** Verifying your business at Meta raises this to 2,000. Meta raises it further as you send good messages. Replies within the 24 hours do not count.
 - **Meta charges for each delivered message.** The price depends on the kind of message and the customer's country. Replies are free for the first 1,000 a month on each number, and charged after that. See [Meta's prices](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing).
 

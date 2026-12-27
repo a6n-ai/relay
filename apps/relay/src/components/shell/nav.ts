@@ -83,6 +83,7 @@ const NAV: RawGroup[] = [
         icon: MessageCircle,
         children: [
           { id: "whatsapp-inbox", icon: Inbox, label: "Inbox", to: "/whatsapp", need: { whatsapp: ["read"] } },
+          { id: "whatsapp-campaigns", icon: Megaphone, label: "Campaigns", to: "/whatsapp/campaigns", need: { campaign: ["read"] } },
           { id: "whatsapp-templates", icon: FileText, label: "Templates", to: "/whatsapp/templates", need: { whatsapp: ["read"] } },
           { id: "whatsapp-numbers", icon: Phone, label: "Numbers", to: "/whatsapp/numbers", need: { whatsapp: ["manage"] } },
         ],

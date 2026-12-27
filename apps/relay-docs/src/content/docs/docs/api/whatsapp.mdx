@@ -15,7 +15,7 @@ Every request needs an API key. See the [overview](/docs/api/) for authenticatio
 - **Templates** work at any time. Meta must approve the template first. An owner or admin creates templates in Relay, under WhatsApp, Templates.
 - A customer who replies `STOP` gets no more templates until they reply `START`. Relay answers `whatsapp_opted_out`. Login codes still go out.
 
-Relay cannot send marketing templates yet. Meta can move a template to marketing at any time. Relay then answers `whatsapp_template_marketing`.
+The API does not send marketing templates. Send those with a [WhatsApp campaign](/docs/whatsapp/campaigns/), which checks that each person agreed. Meta can move a template to marketing at any time. Relay then answers `whatsapp_template_marketing`.
 
 ## Send a WhatsApp message
 

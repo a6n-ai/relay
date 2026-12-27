@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_app/whatsapp_/templates_/new")({
 
 const crumbs: Crumb[] = [{ label: "WhatsApp templates", to: "/whatsapp/templates" }, { label: "New template" }];
 
-type Kind = "UTILITY" | "AUTHENTICATION";
+type Kind = "UTILITY" | "MARKETING" | "AUTHENTICATION";
 type ButtonType = TemplateButtonInput["type"];
 type ButtonDraft = { id: number; type: ButtonType; text: string; target: string; sample: string };
 
@@ -80,7 +80,7 @@ function NewTemplatePage() {
   const expires = Number(minutes);
   // The file is uploaded on submit, so a chosen one stands in for its handle until then.
   const utility = (handle: string): UtilityTemplateInput => ({
-    category: "UTILITY",
+    category: kind === "MARKETING" ? "MARKETING" : "UTILITY",
     header:
       headerKind === "none"
         ? null
@@ -95,7 +95,7 @@ function NewTemplatePage() {
 
   function problem(): string | null {
     if (!name) return "Enter a name first.";
-    if (kind === "UTILITY") {
+    if (kind !== "AUTHENTICATION") {
       if (buttons.some((b) => b.type === "PHONE_NUMBER" && !PHONE.test(b.target.replace(/[\s()-]/g, "")))) return "Write the phone number with its country code, such as +65 8000 0001.";
       return templateProblem(utility(file ? "chosen" : ""));
     }
@@ -166,11 +166,12 @@ function NewTemplatePage() {
         <ChoiceField
           id="template-kind"
           label="Kind"
-          hint="Offers and promotions are marketing, which Relay cannot send on WhatsApp yet."
+          hint={kind === "MARKETING" ? "Sent with a campaign, only to people who agreed to WhatsApp. Say how to stop in the footer, such as: Reply STOP to opt out." : undefined}
           value={kind}
           onChange={(v) => setKind(v as Kind)}
           options={[
             { value: "UTILITY", label: "Update", description: "News about an order, booking or account" },
+            { value: "MARKETING", label: "Marketing", description: "Offers, news and invitations" },
             { value: "AUTHENTICATION", label: "Login code", description: "A one-time code. Meta writes the text" },
           ]}
         />
@@ -187,7 +188,7 @@ function NewTemplatePage() {
         <ChoiceField id="template-language" label="Language" value={language} onChange={setLanguage} options={TEMPLATE_LANGUAGES.map(([value, label]) => ({ value, label }))} />
       </FormSection>
 
-      {kind === "UTILITY" ? (
+      {kind !== "AUTHENTICATION" ? (
         <>
           <FormSection title="Message" description="Write {{1}}, {{2}} and so on where a value changes for each customer.">
             <ChoiceField

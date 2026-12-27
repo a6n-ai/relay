@@ -4,12 +4,13 @@ import { useCallback } from "react";
 import { shellCache } from "../../components/lib/shell-cache";
 import { PageDenied } from "../../components/page/page-denied";
 import { PageHeader } from "../../components/shell/page-header";
+import { CampaignPane } from "../../components/whatsapp/campaign-pane";
 import { ConversationList } from "../../components/whatsapp/conversation-list";
 import { ConversationPane } from "../../components/whatsapp/conversation-pane";
 import { useConversation } from "../../components/whatsapp/use-conversation";
 import { useLive } from "../../components/lib/use-live";
 import { parseWhatsAppSearch, type WhatsAppSearch } from "../../components/whatsapp/whatsapp-search";
-import { fetchWhatsAppList } from "../../console/whatsapp.fns";
+import { fetchWhatsAppCampaigns, fetchWhatsAppList } from "../../console/whatsapp.fns";
 
 const FRAME = "grid h-[calc(100dvh-3.6rem)] min-h-[28rem] grid-cols-1 overflow-hidden md:h-[calc(100dvh-4.6rem)] min-[700px]:grid-cols-[21rem_minmax(0,1fr)]";
 
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/_app/whatsapp")({
   // The open conversation is left out: choosing one must not reload the list.
   loaderDeps: ({ search }) => ({ tab: search.tab, numberId: search.numberId, cursor: search.cursor }),
   pendingMs: 1200,
-  loader: ({ deps }) => fetchWhatsAppList({ data: deps }),
+  loader: ({ deps: { tab, ...page } }) => (tab === "campaigns" ? fetchWhatsAppCampaigns({ data: page }) : fetchWhatsAppList({ data: { tab, ...page } })),
   pendingComponent: WhatsAppSkeleton,
   component: WhatsAppPage,
 });
@@ -70,8 +71,11 @@ function WhatsAppPage() {
         <ConversationList
           list={list}
           search={search}
-          onTabChange={(tab) => void navigate({ search: (prev) => ({ ...prev, tab, cursor: undefined }), replace: true })}
+          onTabChange={(tab) => void navigate({ search: (prev) => ({ ...prev, tab, cursor: undefined, conversation: tab === "campaigns" ? undefined : prev.conversation, campaign: undefined }), replace: true })}
         />
+        {"campaigns" in list ? (
+          <CampaignPane id={search.campaign} version={list.loadedAt} onClose={() => void navigate({ search: (prev) => ({ ...prev, campaign: undefined }) })} />
+        ) : (
         <ConversationPane
           state={state}
           search={search}
@@ -79,6 +83,7 @@ function WhatsAppPage() {
           refresh={refresh}
           onClose={() => void navigate({ search: (prev) => ({ ...prev, conversation: undefined }) })}
         />
+        )}
       </div>
     </>
   );

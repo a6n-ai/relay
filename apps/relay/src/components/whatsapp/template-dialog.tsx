@@ -3,14 +3,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/di
 import { Skeleton } from "@foundry/ui/skeleton";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { fetchWhatsAppTemplates, replyWhatsAppFn } from "../../console/whatsapp.fns";
-import { badTemplateValue, fillText, languageName, templateNote, templateParts } from "../../shared/whatsapp-template";
+import { badTemplateValue, languageName, templateNote, templateParts } from "../../shared/whatsapp-template";
 import { ChoiceField } from "../form/choice-field";
 import { FormActions, FormBody } from "../form/form-parts";
 import { TextField } from "../form/text-field";
 import { Hint } from "../form/text";
 import { useSubmit } from "../lib/use-submit";
 import { HeaderFileField } from "./header-file-field";
-import { TemplatePreview } from "./template-preview";
+import { filledLook, TemplatePreview } from "./template-preview";
 import { uploadFile } from "./upload-file";
 
 type Template = NonNullable<Awaited<ReturnType<typeof fetchWhatsAppTemplates>>>["templates"][number];
@@ -150,14 +150,7 @@ function TemplateValuesForm({ template, conversationId, onOpenChange, onSent }: 
           onChange={(e) => setButtons(set(buttons, i, e.target.value))}
         />
       ))}
-      <TemplatePreview
-        look={{
-          header: textHeader ? fillText(textHeader.text, textHeader.names, [header]) : mediaHeader ? { kind: mediaHeader } : null,
-          body: fillText(parts.body, parts.bodyNames, values),
-          footer: parts.footer,
-          buttons: parts.buttons.map((b) => b.text),
-        }}
-      />
+      <TemplatePreview look={filledLook(parts, header, values)} />
       <FormActions cancel submitLabel="Send template" pending={pending} pendingLabel="Sending…" disabled={missing} disabledReason={mediaHeader && !file ? "Choose a file first." : "Fill in every value first."} />
     </FormBody>
   );
