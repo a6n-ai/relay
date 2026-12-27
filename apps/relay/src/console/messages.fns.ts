@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { orMissing, read } from "./guard";
 import { READ } from "./needs";
-import { getMessage, listMessages } from "../services/inbox";
+import { getMessage, listBounces, listMessages } from "../services/inbox";
 import { appId, validate } from "./schemas";
 import { id } from "../services/schemas";
 import { SHOWN_STATUSES } from "../shared/mail";
@@ -40,6 +40,10 @@ export const fetchMessages = createServerFn({ method: "GET" })
       }),
     ),
   );
+
+export const fetchBounces = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ domain: z.string().max(253).optional(), cursor: z.string().max(64).optional() })))
+  .handler(({ data }) => read(LOG_READ, (p) => listBounces(env, p, data)));
 
 // Null means denied; { missing: true } means the message does not exist or is not visible to this reader.
 export const fetchMessage = createServerFn({ method: "GET" })

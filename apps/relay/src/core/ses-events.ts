@@ -1,3 +1,4 @@
+import { DIAGNOSTIC_MAX } from "../shared/bounces";
 import { z } from "zod";
 
 const SES_EVENT_TYPES = [
@@ -22,12 +23,16 @@ export type SesEventJob = {
   occurredAt: number;
   recipients: string[];
   bounceType?: string;
+  bounceSubType?: string;
+  /** The receiving server's own words. */
+  diagnostic?: string;
   link?: string;
 };
 
 const eventType = z.enum(SES_EVENT_TYPES);
 const when = z.string().optional();
 const addresses = z.array(z.object({ emailAddress: z.string() }));
+const bounced = z.array(z.object({ emailAddress: z.string(), diagnosticCode: z.string().optional() }));
 
 const sesEventSchema = z.object({
   eventType: eventType.optional(),
@@ -39,7 +44,7 @@ const sesEventSchema = z.object({
     tags: z.record(z.string(), z.array(z.string())).optional(),
   }),
   bounce: z
-    .object({ timestamp: when, bounceType: z.string().optional(), bouncedRecipients: addresses.optional() })
+    .object({ timestamp: when, bounceType: z.string().optional(), bounceSubType: z.string().optional(), bouncedRecipients: bounced.optional() })
     .optional(),
   complaint: z.object({ timestamp: when, complainedRecipients: addresses.optional() }).optional(),
   delivery: z.object({ timestamp: when, recipients: z.array(z.string()).optional() }).optional(),
@@ -92,6 +97,8 @@ export function sesEventJobFrom(snsMessageId: string, messageJson: string): SesE
     occurredAt,
     recipients,
     bounceType: event.bounce?.bounceType,
+    bounceSubType: event.bounce?.bounceSubType,
+    diagnostic: event.bounce?.bouncedRecipients?.[0]?.diagnosticCode?.slice(0, DIAGNOSTIC_MAX),
     link: event.click?.link,
   };
 }

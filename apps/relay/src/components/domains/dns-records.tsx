@@ -27,16 +27,16 @@ const copyable = (text: string, label: string) => (
   </TextWithCopyButton>
 );
 
-/** The records of one purpose, each with what DNS says about it. */
-export function RecordsTable({ records, zone, label }: { records: DomainRecord[]; zone?: string; label: string }) {
-  const numberOf = (r: DomainRecord) => records.indexOf(r) + 1;
+/** The records of one purpose, each with what DNS says about it. Undefined while the page loads. */
+export function RecordsTable({ records, zone, label }: { records: DomainRecord[] | undefined; zone?: string; label: string }) {
+  const numberOf = (r: DomainRecord) => (records?.indexOf(r) ?? 0) + 1;
   return (
     <ResourceTable
       columns={[
         { header: "Type", cell: (r) => r.type },
         { header: "Name", cell: (r) => copyable(nameIn(zone, r.name), `name of ${label} record ${numberOf(r)}`) },
         { header: "Value", cell: (r) => copyable(r.value, `value of ${label} record ${numberOf(r)}`) },
-        ...(records.some((r) => r.priority) ? [{ header: "Priority", numeric: true, cell: (r: DomainRecord) => r.priority ?? "—" }] : []),
+        ...(records?.some((r) => r.priority) ? [{ header: "Priority", numeric: true, cell: (r: DomainRecord) => r.priority ?? "—" }] : []),
         { header: "Status", cell: (r) => <Badge variant={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge> },
       ]}
       rows={records}

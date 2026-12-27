@@ -379,6 +379,7 @@ CREATE TABLE app_page (
 ALTER TABLE campaign ADD COLUMN topic_id TEXT;
 ALTER TABLE automation ADD COLUMN topic_id TEXT;
 ALTER TABLE message ADD COLUMN topic_id TEXT;`,
+  `CREATE INDEX message_event_bounce ON message_event (occurred_at, id) WHERE type = 'Bounce';`,
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.

@@ -9,9 +9,9 @@ const STATE = {
 };
 
 /** Adding a domain, one step under the other: the add page holds the first, the domain's own page the rest. */
-export function SetupSteps({ children }: { children: ReactNode }) {
+export function SetupSteps({ label = "Domain setup", children }: { label?: string; children: ReactNode }) {
   return (
-    <ol className="flex min-w-0 flex-col" aria-label="Domain setup">
+    <ol className="flex min-w-0 flex-col" aria-label={label}>
       {children}
     </ol>
   );

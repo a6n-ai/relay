@@ -71,6 +71,7 @@ const NAV: RawGroup[] = [
           { id: "sent", icon: Send, label: "Sent", to: "/mail", search: { tab: "sent" }, need: { mailbox: ["read"] } },
           { id: "customers", icon: Users, label: "Customers", to: "/mail/customers", need: { mailbox: ["read"] } },
           { id: "failures", icon: TriangleAlert, to: "/messages/failures", need: { mailbox: ["read"] }, divider: true },
+          { id: "bounces", icon: MailX, to: "/messages/bounces", need: { log: ["read"] } },
           { id: "suppressions", icon: Ban, to: "/messages/suppressions", need: { sending: ["read"] } },
           { id: "campaigns", icon: Megaphone, label: "Campaigns", to: "/mail", search: { tab: "campaigns" }, need: { campaign: ["read"] }, divider: true },
         ],
@@ -218,7 +219,7 @@ export function sectionTabs(
   // Adding an address from a domain, or opening one, is still that domain's Addresses page.
   const addingTo = typeof search.domainId === "string" ? search.domainId : undefined;
   const inAddresses = path === "/domains/addresses/new" ? addingTo : /^\/domains\/addresses\/[^/]+$/.test(path) ? addressDomainId : undefined;
-  const domainId = inAddresses ?? /^\/domains\/([^/]+)$/.exec(path)?.[1];
+  const domainId = inAddresses ?? /^\/domains\/([^/]+)(?:\/bounce)?$/.exec(path)?.[1];
   if (domainId && domainId !== "new") {
     const page = (tab: string, label: string, icon: LucideIcon): SectionTab => ({ id: tab, label, icon, to: "/domains/$domainId", params: { domainId }, search: { tab } });
     return {

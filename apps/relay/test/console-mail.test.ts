@@ -351,6 +351,7 @@ describe("thread grouping and backfill", () => {
       sql.exec("DROP TABLE IF EXISTS thread_read");
       sql.exec("DROP TABLE IF EXISTS message_mailbox");
       sql.exec("DROP INDEX IF EXISTS message_thread");
+      sql.exec("DROP INDEX message_event_bounce");
       sql.exec("DROP INDEX IF EXISTS message_app_rfc");
       sql.exec("ALTER TABLE message DROP COLUMN thread_id");
       sql.exec("ALTER TABLE message DROP COLUMN written_by");
@@ -364,7 +365,7 @@ describe("thread grouping and backfill", () => {
       sql.exec("DROP TABLE template_version");
       for (const column of ["content", "rev", "undo", "sent_html", "sent_text"]) sql.exec(`ALTER TABLE campaign DROP COLUMN ${column}`);
       for (const column of ["content", "draft", "rev", "published_at", "published_version_id"]) sql.exec(`ALTER TABLE template DROP COLUMN ${column}`);
-      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 9);
+      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 10);
       const insert = (from: string, rfc: string, inReplyTo: string | null, refs: string | null, at: number, auth: string | null = null) =>
         sql.exec(
           "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at, auth_results) VALUES (?, ?, 'in', 'transactional', 'sent', ?, 'in@thr-bf-spoof.test', 'Topic', ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -397,6 +398,7 @@ describe("thread grouping and backfill", () => {
       sql.exec("DROP TABLE IF EXISTS thread_read");
       sql.exec("DROP TABLE IF EXISTS message_mailbox");
       sql.exec("DROP INDEX IF EXISTS message_thread");
+      sql.exec("DROP INDEX message_event_bounce");
       sql.exec("DROP INDEX IF EXISTS message_app_rfc");
       sql.exec("ALTER TABLE message DROP COLUMN thread_id");
       sql.exec("ALTER TABLE message DROP COLUMN written_by");
@@ -410,7 +412,7 @@ describe("thread grouping and backfill", () => {
       sql.exec("DROP TABLE template_version");
       for (const column of ["content", "rev", "undo", "sent_html", "sent_text"]) sql.exec(`ALTER TABLE campaign DROP COLUMN ${column}`);
       for (const column of ["content", "draft", "rev", "published_at", "published_version_id"]) sql.exec(`ALTER TABLE template DROP COLUMN ${column}`);
-      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 9);
+      state.storage.kv.put("schema_version", CLIENT_MIGRATIONS.length - 10);
 
       sql.exec(
         "INSERT INTO message (id, app_id, direction, stream, status, from_email, to_email, subject, text, address_id, rfc_message_id, in_reply_to, rfc_references, created_at, updated_at) VALUES (?, ?, 'in', 'transactional', 'sent', 'c@x.com', 'in@thr-backfill.test', 'Pre', 'One', ?, 'pre1@x', NULL, NULL, 100, 100)",

@@ -1,16 +1,18 @@
 import { Card, CardContent } from "@foundry/ui/card";
+import { Skeleton } from "@foundry/ui/skeleton";
 import { Hint } from "../form/text";
 
-type Stat = { label: string; value: string; rate?: string };
+/** `value` is undefined while the page loads. */
+type Stat = { label: string; value: string | undefined; rate?: string };
 
 function Figure({ label, value, rate }: Stat) {
   return (
     <div className="grid min-w-0 gap-1">
       <Hint size="xs">{label}</Hint>
-      <p className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-        <span className="text-2xl font-medium">{value}</span>
+      <div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+        {value === undefined ? <Skeleton className="h-8 w-16" /> : <span className="text-2xl font-medium">{value}</span>}
         {rate ? <span className="text-sm text-muted-foreground">{rate}</span> : null}
-      </p>
+      </div>
     </div>
   );
 }

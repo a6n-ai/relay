@@ -78,8 +78,8 @@ describe("sectionTabs", () => {
   it("lists the Mail tabs", () => {
     expect(sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)).toMatchObject({ id: "messages", title: "Mail", active: "sent" });
     const tabs = sectionTabs(grantsFor(["owner"]), "/messages", {}, pageOf)?.tabs ?? [];
-    expect(tabs.map((t) => t.id)).toEqual(["inbox", "sent", "customers", "failures", "suppressions", "campaigns"]);
-    expect(tabs.map((t) => t.label)).toEqual(["Inbox", "Sent", "Customers", "Failed", "Suppressed", "Campaigns"]);
+    expect(tabs.map((t) => t.id)).toEqual(["inbox", "sent", "customers", "failures", "bounces", "suppressions", "campaigns"]);
+    expect(tabs.map((t) => t.label)).toEqual(["Inbox", "Sent", "Customers", "Failed", "Bounces", "Suppressed", "Campaigns"]);
     expect(tabs.filter((t) => t.divider).map((t) => t.id)).toEqual(["failures", "campaigns"]);
   });
 
@@ -123,6 +123,7 @@ describe("sectionTabs", () => {
     expect(labels(true)).toEqual(["Records", "Addresses", "Settings"]);
     expect(sectionTabs(grantsFor(["owner"]), "/domains/dom_1", { tab: "addresses" }, pageOf)).toMatchObject({ back: "/domains", active: "addresses" });
     expect(sectionTabs(grantsFor(["owner"]), "/domains/new", {}, pageOf)).toBeNull();
+    expect(sectionTabs(grantsFor(["owner"]), "/domains/dom_1/bounce", {}, pageOf)).toMatchObject({ back: "/domains", active: "records" });
     const adding = sectionTabs(grantsFor(["owner"]), "/domains/addresses/new", { domainId: "dom_1" }, pageOf);
     expect(adding).toMatchObject({ back: "/domains", active: "addresses" });
     expect(adding?.tabs[0].params).toEqual({ domainId: "dom_1" });

@@ -1,3 +1,4 @@
+import { loadingState } from "@foundry/navigation/loading";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { Description, DescriptionList } from "@foundry/ui/admin/description";
@@ -6,11 +7,14 @@ import { Note } from "@foundry/ui/admin/note";
 import { toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { AddressList } from "../../components/domains/address-list";
-import { BounceDomainForm, BounceDomainStatus } from "../../components/domains/bounce-domain";
+import { BounceDomainStatus } from "../../components/domains/bounce-domain";
+import { DnsHostButton } from "../../components/domains/dns-host-button";
 import { RecordsTable } from "../../components/domains/dns-records";
+import { DomainSkeleton } from "../../components/domains/domain-skeleton";
 import { DomainSettings } from "../../components/domains/domain-settings";
+import { RecordSection } from "../../components/domains/record-section";
 import { SetupStep, SetupSteps } from "../../components/domains/setup-steps";
 import { FormPanel } from "../../components/form/form-parts";
 import { errorText } from "../../components/lib/error-text";
@@ -19,7 +23,6 @@ import { oneOf } from "../../components/lib/route-search";
 import { orMissing } from "../../components/lib/scoped-load";
 import { useCan } from "../../components/lib/use-can";
 import { PageDenied } from "../../components/page/page-denied";
-import { DetailSkeleton } from "../../components/page/page-skeleton";
 import { StatusBadge } from "../../components/page/status-badge";
 import { type Crumb, PageHeader } from "../../components/shell/page-header";
 import { checkDomainFn, fetchAddresses, openDomainFn } from "../../console/domains.fns";
@@ -38,7 +41,7 @@ export const Route = createFileRoute("/_app/domains_/$domainId")({
     if ("missing" in domain) return domain;
     return { domain, addresses: addresses.filter((a) => a.email.endsWith(`@${domain.domain}`)) };
   },
-  pendingComponent: () => <DetailSkeleton crumbs={[domainsCrumb, { label: "Domain" }]} />,
+  pendingComponent: loadingState(DomainPending),
   component: DomainPage,
 });
 
@@ -49,6 +52,10 @@ const BOUNCE_NOTE: Record<BounceState, string | undefined> = {
   refused: "The SPF records are in place, but Relay could not switch them on. Mail still goes out.",
 };
 
+function DomainPending() {
+  return <DomainSkeleton tab={Route.useSearch().tab ?? "records"} />;
+}
+
 function DomainPage() {
   const data = Route.useLoaderData();
   const { domainId } = Route.useParams();
@@ -56,6 +63,7 @@ function DomainPage() {
   const { shell } = Route.useRouteContext();
   const router = useRouter();
   const canWrite = useCan({ sending: ["write"] });
+  const canReadBounces = useCan({ log: ["read"] });
   const [checking, setChecking] = useState(false);
   const waiting = Boolean(canWrite && data && !("missing" in data) && data.domain.status !== "verified");
 
@@ -139,7 +147,7 @@ function DomainPage() {
       <Description title="Added" content={formatWhen(d.createdAt)} />
       <Description title="DNS provider" content={d.host?.provider ?? "Not found"} />
       <Description title="Sending region" content={d.sesRegion} />
-      <Description title="Bounce domain" content={<BounceDomainStatus bounce={d.bounce} recordsFound={!spfMissing} canChange={canWrite} />} />
+      <Description title="Bounce domain" content={<BounceDomainStatus domainId={domainId} domain={d.domain} bounce={d.bounce} recordsFound={!spfMissing} canChange={canWrite} canReadBounces={canReadBounces} />} />
     </DescriptionList>
   );
   const tables = (
@@ -195,36 +203,14 @@ function DomainPage() {
                   ? `The check failed. Compare these records with the ones at ${provider}.`
                   : `Add these records at ${provider}. Relay keeps checking, which can take a few hours.`
               }
-              action={
-                d.host?.provider === "Cloudflare" ? (
-                  <Button variant="outline" render={<a href={`https://dash.cloudflare.com/?to=/:account/${d.host.zone}/dns/records`} target="_blank" rel="noreferrer" />}>
-                    Open Cloudflare
-                  </Button>
-                ) : undefined
-              }
+              action={<DnsHostButton host={d.host} />}
             >
               <div className="flex min-w-0 flex-col gap-10">{tables}</div>
             </SetupStep>
             <SetupStep state="next" title="Ready to send" description={`You can send from ${d.domain} once the DKIM records are verified.`} />
           </SetupSteps>
         )}
-        {canWrite ? <BounceDomainForm key={d.bounce?.domain ?? ""} domainId={domainId} domain={d.domain} bounce={d.bounce} recordsFound={!spfMissing} suggested={spf[0]?.name} /> : null}
       </FormPanel>
     </>
-  );
-}
-
-function RecordSection({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return (
-    <section className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold">{title}</h2>
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </div>
-      {/* Inside this slot the table drops its own margins and frame. */}
-      <div data-slot="card-content" className="overflow-hidden rounded-(--ui-radius-card) border">
-        {children}
-      </div>
-    </section>
   );
 }
