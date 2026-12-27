@@ -24,8 +24,9 @@ import type { Crumb } from "../../components/shell/page-header";
 import { liveApps } from "../../shared/scope";
 
 export const Route = createFileRoute("/_app/domains_/addresses/new")({
-  validateSearch: (search: Record<string, unknown>): { appId?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { appId?: string; domain?: string } => ({
     appId: str(search.appId),
+    domain: str(search.domain),
   }),
   loader: async () => ({ domains: (await fetchDomainChoices()) ?? [] }),
   pendingComponent: () => <FormSkeleton crumbs={crumbs} />,
@@ -36,12 +37,12 @@ const crumbs: Crumb[] = [{ label: "Domains", to: "/domains" }, { label: "Add add
 
 function AddAddressPage() {
   const { domains } = Route.useLoaderData();
-  const { appId: scopeParam } = Route.useSearch();
+  const { appId: scopeParam, domain: fromDomain } = Route.useSearch();
   const { shell } = Route.useRouteContext();
   const apps = liveApps(shell.apps);
   const canWrite = useCan({ sending: ["write"] });
   const navigate = useNavigate();
-  const [address, setAddress] = useState({ local: "", domain: "" });
+  const [address, setAddress] = useState({ local: "", domain: domains.find((d) => d.domain === fromDomain)?.domain ?? "" });
   const [appId, setAppId] = useState("");
   const [kind, setKind] = useState<Kind>("sender");
   const [name, setName] = useState("");

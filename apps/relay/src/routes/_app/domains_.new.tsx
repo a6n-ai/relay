@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Collapse } from "@foundry/ui/admin/collapse";
 import { type FormEvent, useState } from "react";
 import { PageDenied } from "../../components/page/page-denied";
 import { ChoiceField } from "../../components/form/choice-field";
@@ -40,13 +41,14 @@ function AddDomainPage() {
       setFieldError(BAD_DOMAIN);
       return;
     }
+    let id = "";
     await run(async () => {
-      await addDomainFn({ data: { domain: clean, ...(region === "default" ? {} : { sesRegion: region }) } });
+      ({ id } = await addDomainFn({ data: { domain: clean, ...(region === "default" ? {} : { sesRegion: region }) } }));
     }, "Could not add the domain.", {
       success: "Domain added",
-      description: "Add its DNS records to verify it.",
+      description: "Now add its DNS records.",
       invalidate: false,
-      after: () => navigate({ to: "/domains", search: { q: undefined, status: undefined } }),
+      after: () => navigate({ to: "/domains/$domainId", params: { domainId: id } }),
     });
   }
 
@@ -70,15 +72,6 @@ function AddDomainPage() {
       }
     >
       <FormSection title="Domain" description="Next you will add DNS records to verify it.">
-        {shell.platformAdmin ? (
-          <ChoiceField
-            id="domain-region"
-            label="Sending region"
-            value={region}
-            onChange={setRegion}
-            options={[{ value: "default", label: "Workspace default" }, ...SES_REGIONS.map((r) => ({ value: r.id, label: r.id }))]}
-          />
-        ) : null}
         <TextField
           id="domain-name"
           label="Domain"
@@ -98,6 +91,17 @@ function AddDomainPage() {
             setFieldError(clean && !looksLikeDomain(clean) ? BAD_DOMAIN : null);
           }}
         />
+        {shell.platformAdmin ? (
+          <Collapse size="small" title="Advanced options" className="border-b-0">
+          <ChoiceField
+            id="domain-region"
+            label="Sending region"
+            value={region}
+            onChange={setRegion}
+            options={[{ value: "default", label: "Workspace default" }, ...SES_REGIONS.map((r) => ({ value: r.id, label: r.id }))]}
+          />
+          </Collapse>
+        ) : null}
       </FormSection>
     </CreatePage>
   );

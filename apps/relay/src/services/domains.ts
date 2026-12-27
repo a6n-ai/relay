@@ -2,6 +2,10 @@ import { and, asc, count, eq, getTableColumns, inArray, ne, or } from "drizzle-o
 import { createAddress, deleteAddress as deleteAddressRow, moveAddress as moveAddressRow, updateAddress as updateAddressRow } from "../core/addresses";
 import { clientFor } from "../do/client";
 import { domainStateOf, endsWith, releasableFlag, sesRead, type DomainStatus } from "../core/sending-domain";
+import { dnsHost } from "../core/dns";
+import { describeError } from "../core/log";
+import type { BounceState, DomainRecord } from "../shared/domains";
+import { recordsWithStatus } from "./domain-records";
 import { releasePendingRow } from "./domain-state";
 import { refreshWorkspaceLimits } from "./limits";
 import { isSesRegion, SES_REGION_IDS } from "../shared/regions";
@@ -58,13 +62,6 @@ async function claimedByAnother(env: Env, workspaceId: string, domain: string): 
   return hit !== undefined;
 }
 
-export const dkimRecords = (domain: string, identity: SesIdentity | null) =>
-  (identity?.dkimTokens ?? []).map((token) => ({
-    type: "CNAME" as const,
-    name: `${token}._domainkey.${domain}`,
-    value: `${token}.dkim.amazonses.com`,
-  }));
-
 // From the database only, for forms that just pick a domain: listDomains asks the mail provider about every one.
 export async function listDomainChoices(env: Env, p: Principal) {
   return coreDb(env)
@@ -74,37 +71,36 @@ export async function listDomainChoices(env: Env, p: Principal) {
     .orderBy(asc(sendingDomain.createdAt));
 }
 
+// From the database only: the list never waits for the mail provider or DNS.
 export async function listDomains(env: Env, p: Principal) {
-  const rows = await coreDb(env)
-    .select({ ...getTableColumns(sendingDomain), releasable: releasableFlag })
+  const { id, domain, sesRegion, status, dkimStatus, protected: isProtected, createdAt } = getTableColumns(sendingDomain);
+  return coreDb(env)
+    .select({ id, domain, sesRegion, status, dkimStatus, protected: isProtected, createdAt, releasable: releasableFlag })
     .from(sendingDomain)
     .where(eq(sendingDomain.workspaceId, p.workspaceId))
     .orderBy(asc(sendingDomain.createdAt));
-  return Promise.all(
-    rows.map(async (d) => {
-      // A verified domain's records are already in DNS; the page asks for them only if the operator opens them.
-      const identity = d.status === "verified" ? null : await sesRead.logAndAssumeUnknown(env, d.sesRegion, d.domain, d.id);
-      return {
-        id: d.id,
-        domain: d.domain,
-        sesRegion: d.sesRegion,
-        status: d.status,
-        dkimStatus: d.dkimStatus,
-        protected: d.protected,
-        releasable: d.releasable,
-        records: d.status === "verified" ? null : dkimRecords(d.domain, identity),
-      };
-    }),
-  );
 }
 
-export async function domainRecords(env: Env, p: Principal, id: string) {
-  const [d] = await coreDb(env)
-    .select({ domain: sendingDomain.domain, sesRegion: sendingDomain.sesRegion })
+async function ownDomain(env: Env, p: Principal, id: string) {
+  const [row] = await coreDb(env)
+    .select({ ...getTableColumns(sendingDomain), releasable: releasableFlag })
     .from(sendingDomain)
     .where(and(eq(sendingDomain.id, id), eq(sendingDomain.workspaceId, p.workspaceId)));
-  if (!d) throw new RelayError("not found");
-  return dkimRecords(d.domain, await sesRead.logAndAssumeUnknown(env, d.sesRegion, d.domain, id));
+  if (!row) throw new RelayError("not found");
+  return row;
+}
+
+export async function domainRecords(env: Env, p: Principal, id: string): Promise<DomainRecord[]> {
+  const row = await ownDomain(env, p, id);
+  return recordsWithStatus(env, row, await sesRead.logAndAssumeUnknown(env, row.sesRegion, row.domain, id));
+}
+
+export async function openDomain(env: Env, p: Principal, id: string) {
+  const row = await ownDomain(env, p, id);
+  const identity = await sesRead.logAndAssumeUnknown(env, row.sesRegion, row.domain, id);
+  const [records, host] = await Promise.all([recordsWithStatus(env, row, identity), dnsHost(env, row.domain)]);
+  const { domain, sesRegion, status, protected: isProtected, releasable, createdAt, verifiedAt } = row;
+  return { id, domain, sesRegion, status, protected: isProtected, releasable, createdAt, verifiedAt, records, host };
 }
 
 export async function addDomain(env: Env, p: Principal, input: { domain: string; sesRegion?: string }): Promise<{ id: string }> {
@@ -164,20 +160,34 @@ export async function addDomain(env: Env, p: Principal, input: { domain: string;
   return row;
 }
 
-export async function checkDomain(env: Env, p: Principal, id: string): Promise<{ status: DomainStatus; dkimStatus: string }> {
-  const [row] = await coreDb(env)
-    .select()
-    .from(sendingDomain)
-    .where(and(eq(sendingDomain.id, id), eq(sendingDomain.workspaceId, p.workspaceId)));
-  if (!row) throw new RelayError("not found");
+// Bounces move to the domain's own name only once its records are in DNS, and a bounce domain set up elsewhere is never replaced.
+async function turnOnBounces(env: Env, row: { id: string; domain: string; sesRegion: string }, identity: SesIdentity | null): Promise<BounceState> {
+  const set = identity?.mailFrom;
+  if (set?.status === "SUCCESS") return "on";
+  // The provider stops looking after three days; setting the same name again makes it start over.
+  if (set && (set.status !== "FAILED" || set.rejectsWithoutMx)) return "waiting";
+  if (!identity) return "missing";
+  const spf = (await recordsWithStatus(env, row, identity)).filter((r) => r.purpose === "spf");
+  if (!spf[0] || spf.some((r) => r.status !== "found")) return "missing";
+  try {
+    await sesIdentityApi(env).setMailFrom(row.sesRegion, row.domain, spf[0].name);
+    return "waiting";
+  } catch (err) {
+    console.error("bounce domain refused", row.id, describeError(err));
+    return "refused";
+  }
+}
 
-  const { status, dkimStatus } = domainStateOf(await sesRead.failClosed(env, row.sesRegion, row.domain));
+export async function checkDomain(env: Env, p: Principal, id: string): Promise<{ status: DomainStatus; dkimStatus: string; bounces: BounceState }> {
+  const row = await ownDomain(env, p, id);
+  const identity = await sesRead.failClosed(env, row.sesRegion, row.domain);
+  const { status, dkimStatus } = domainStateOf(identity);
   await coreDb(env)
     .update(sendingDomain)
     .set({ status, dkimStatus, updatedAt: new Date(), ...(status === "verified" && !row.verifiedAt ? { verifiedAt: new Date() } : {}) })
     .where(eq(sendingDomain.id, id));
   if (status !== row.status) await refreshWorkspaceLimits(env, p.workspaceId);
-  return { status, dkimStatus };
+  return { status, dkimStatus, bounces: await turnOnBounces(env, row, identity) };
 }
 
 export async function listAddresses(env: Env, p: Principal) {

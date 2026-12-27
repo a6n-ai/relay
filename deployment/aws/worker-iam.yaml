@@ -168,7 +168,7 @@ Resources:
             - SelfServeIdentities
             - Sid: SesIdentityManage
               Effect: Allow
-              Action: [ses:CreateEmailIdentity, ses:DeleteEmailIdentity]
+              Action: [ses:CreateEmailIdentity, ses:DeleteEmailIdentity, ses:PutEmailIdentityMailFromAttributes]
               Resource:
                 - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/*"
                 - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:identity/*"

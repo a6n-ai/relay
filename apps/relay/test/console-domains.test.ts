@@ -10,9 +10,11 @@ import {
   domainRecords,
   listAddresses,
   listDomains,
+  openDomain,
   removeAddress,
   updateAddress,
 } from "../src/services/domains";
+import { memoryDns } from "../src/core/dns";
 import { createAddressGrant, createPersonalAddress } from "../src/core/addresses";
 import { LIMITS_KEY, type WorkspaceLimits } from "../src/core/limits";
 import { refreshWorkspaceLimits } from "../src/services/limits";
@@ -64,10 +66,10 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
     expect(row).toMatchObject({ workspaceId: a.workspaceId, domain: "dom-add.test", status: "pending", sesRegion: "ap-south-1" });
 
     const [listed] = await listDomains(env, actor);
-    expect(listed.records).toHaveLength(3);
-    expect(listed.records![0]).toMatchObject({ type: "CNAME" });
-    expect(listed.records![0].name).toMatch(/\._domainkey\.dom-add\.test$/);
-    expect(listed.records![0].value).toMatch(/\.dkim\.amazonses\.com$/);
+    const records = await domainRecords(env, actor, listed.id);
+    expect(records.map((r) => `${r.purpose} ${r.type}`)).toEqual(["dkim CNAME", "dkim CNAME", "dkim CNAME", "spf MX", "spf TXT"]);
+    expect(records[0].name).toMatch(/\._domainkey\.dom-add\.test$/);
+    expect(records[0].value).toMatch(/\.dkim\.amazonses\.com$/);
 
     const b = await workspaceFor("dom-claim@example.com", "Dom Claim Co");
     const actorB = await requireActor(env, headersFor(b.cookie), WRITE);
@@ -365,27 +367,35 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
     expect(html).not.toContain('href="/domains"');
   });
 
-  it("lists domains, addresses and mailboxes as entity lists", async () => {
+  it("lists domains in a table, and gives each its own page with records and addresses", async () => {
     const owner = await workspaceFor("dom-entity@example.com", "Dom Entity Co");
     const actor = await requireActor(env, headersFor(owner.cookie), WRITE);
     const { id: appId } = await addApp(env, actor, { name: "Web", slug: "web" });
-    await addDomain(env, actor, { domain: "entity-pending.test" });
-    memorySesIdentity.preset("ap-south-1", "entity-live.test", { verified: true, dkimStatus: "SUCCESS", dkimTokens: ["t"] });
-    await addDomain(env, actor, { domain: "entity-live.test" });
-    await addAddress(env, actor, { appId, email: "hi@entity-live.test", kind: "sender" });
-    const pending = (await listDomains(env, actor)).find((d) => d.domain === "entity-pending.test")!;
+    const { id } = await addDomain(env, actor, { domain: "entity-pending.test" });
+    await addAddress(env, actor, { appId, email: "hi@entity-pending.test", kind: "sender" });
+    const page = async (path: string) => (await SELF.fetch(`${ORIGIN}${path}`, { redirect: "manual", headers: { cookie: owner.cookie } })).text();
 
-    const html = await (await SELF.fetch(`${ORIGIN}/domains`, { redirect: "manual", headers: { cookie: owner.cookie } })).text();
-    const lists = html.match(/data-slot="entity-list"/g) ?? [];
-    expect(lists.length).toBeGreaterThanOrEqual(2);
-    expect(lists.length).toBeLessThanOrEqual(3);
-    expect(html).not.toContain("<table");
-    expect(pending.records).toHaveLength(3);
-    for (const [i] of pending.records!.entries()) {
-      expect(html).toContain(`aria-label="Copy name of record ${i + 1} for entity-pending.test"`);
-      expect(html).toContain(`aria-label="Copy value of record ${i + 1} for entity-pending.test"`);
-    }
-    expect(html).toMatch(/<button[^>]*>(<span[^>]*>)?Check now(<\/span>)?<\/button>/);
+    const list = await page("/domains");
+    expect(list).toContain("<table");
+    expect(list).toContain(`href="/domains/${id}"`);
+
+    const records = await page(`/domains/${id}`);
+    for (const n of [1, 2, 3]) expect(records).toContain(`aria-label="Copy value of DKIM record ${n}"`);
+    for (const n of [1, 2]) expect(records).toContain(`aria-label="Copy value of SPF record ${n}"`);
+    expect(records).toContain("Check records");
+
+    const addresses = await page(`/domains/${id}?tab=addresses`);
+    expect(addresses).toContain("hi@entity-pending.test");
+    expect(addresses).toContain("Send only");
+
+    expect(await page("/domains/dom_missing")).toContain("Domain not found");
+  });
+
+  it("does not open another workspace's domain", async () => {
+    const a = await workspaceFor("dom-page-a@example.com", "Dom Page A");
+    const b = await workspaceFor("dom-page-b@example.com", "Dom Page B");
+    const { id } = await addDomain(env, await requireActor(env, headersFor(a.cookie), WRITE), { domain: "dom-page-a.test" });
+    await expect(openDomain(env, await requireActor(env, headersFor(b.cookie), WRITE), id)).rejects.toMatchObject({ status: 404 });
   });
 
   it("shows an address's facts under the title, with no card for Mail or App", async () => {
@@ -413,8 +423,6 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
 
     const ownerHtml = await (await SELF.fetch(`${ORIGIN}/domains`, { redirect: "manual", headers: { cookie: owner.cookie } })).text();
     expect(ownerHtml).toContain("Add domain");
-    expect(ownerHtml).toContain("Send only");
-    expect(ownerHtml).not.toContain("Can send");
 
     const res = await SELF.fetch(`${ORIGIN}/domains`, { redirect: "manual", headers: { cookie: member } });
     expect(res.status).toBe(200);
@@ -463,20 +471,68 @@ describe("pages that only need domain names", { timeout: 60_000 }, () => {
 });
 
 describe("the domain list", { timeout: 60_000 }, () => {
-  it("asks the mail provider only about domains that still need DNS records, and gives the rest on request", async () => {
+  it("does not ask the mail provider about any domain", async () => {
     const a = await workspaceFor("dom-lazy@example.com", "Dom Lazy Co");
     const actor = await requireActor(env, headersFor(a.cookie), WRITE);
     await addDomain(env, actor, { domain: "lazy-pending.test" });
-    memorySesIdentity.preset("ap-south-1", "lazy-live.test", { verified: true, dkimStatus: "SUCCESS", dkimTokens: ["t"] });
-    const { id } = await addDomain(env, actor, { domain: "lazy-live.test" });
     const lookups = vi.spyOn(memorySesIdentity, "get");
-
-    const listed = await listDomains(env, actor);
-    expect(lookups).toHaveBeenCalledTimes(1);
-    expect(listed.find((d) => d.domain === "lazy-pending.test")!.records).toHaveLength(3);
-    expect(listed.find((d) => d.domain === "lazy-live.test")!.records).toBeNull();
-
-    expect(await domainRecords(env, actor, id)).toHaveLength(1);
+    expect(await listDomains(env, actor)).toHaveLength(1);
+    expect(lookups).not.toHaveBeenCalled();
     await expect(domainRecords(env, actor, "dom_missing")).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("the bounce domain", { timeout: 60_000 }, () => {
+  const REGION = "ap-south-1";
+  const live = { verified: true, dkimStatus: "SUCCESS" as const, dkimTokens: ["t"] };
+  const publish = (name: string) => {
+    memoryDns.preset(name, "MX", [`10 feedback-smtp.${REGION}.amazonses.com`]);
+    memoryDns.preset(name, "TXT", ["v=spf1 include:amazonses.com ~all"]);
+  };
+  async function domainWith(name: string, identity: Parameters<typeof memorySesIdentity.preset>[2]) {
+    const label = name.replace(".test", "");
+    const a = await workspaceFor(`${label}@example.com`, label);
+    const actor = await requireActor(env, headersFor(a.cookie), WRITE);
+    memorySesIdentity.preset(REGION, name, identity);
+    const { id } = await addDomain(env, actor, { domain: name });
+    const spf = async () => (await domainRecords(env, actor, id)).filter((r) => r.purpose === "spf");
+    return { spf, check: () => checkDomain(env, actor, id), mailFrom: async () => (await memorySesIdentity.get(REGION, name))?.mailFrom };
+  }
+
+  it("is switched on only once its records are in DNS, and never holds sending back", async () => {
+    const d = await domainWith("bounce-new.test", live);
+    expect(await d.check()).toMatchObject({ status: "verified", bounces: "missing" });
+    expect((await d.spf()).map((r) => r.status)).toEqual(["missing", "missing"]);
+    expect(await d.mailFrom()).toBeNull();
+
+    publish("send.bounce-new.test");
+    expect((await d.spf()).map((r) => r.status)).toEqual(["found", "found"]);
+    expect(await d.check()).toMatchObject({ status: "verified", bounces: "waiting" });
+    expect(await d.mailFrom()).toMatchObject({ domain: "send.bounce-new.test" });
+  });
+
+  it("uses another name when send is taken by a different service", async () => {
+    const d = await domainWith("bounce-taken.test", live);
+    memoryDns.preset("send.bounce-taken.test", "MX", ["10 mx.other-service.test"]);
+    expect((await d.spf()).map((r) => r.name)).toEqual(["relay.bounce-taken.test", "relay.bounce-taken.test"]);
+  });
+
+  it("shows and keeps a bounce domain that was set up before", async () => {
+    const mailFrom = { domain: "mail.bounce-old.test", status: "SUCCESS" as const, rejectsWithoutMx: true };
+    const d = await domainWith("bounce-old.test", { ...live, mailFrom });
+    publish("send.bounce-old.test");
+    expect((await d.spf()).map((r) => [r.name, r.status])).toEqual([
+      ["mail.bounce-old.test", "verified"],
+      ["mail.bounce-old.test", "verified"],
+    ]);
+    expect(await d.check()).toMatchObject({ bounces: "on" });
+    expect(await d.mailFrom()).toEqual(mailFrom);
+  });
+
+  it("still verifies the domain when the mail provider refuses the bounce domain", async () => {
+    const d = await domainWith("bounce-refused.test", live);
+    publish("send.bounce-refused.test");
+    vi.spyOn(memorySesIdentity, "setMailFrom").mockRejectedValueOnce(new Error("AccessDenied"));
+    expect(await d.check()).toMatchObject({ status: "verified", bounces: "refused" });
   });
 });
