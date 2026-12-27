@@ -2,7 +2,6 @@ import { env, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { recipientQuery } from "../src/do/campaigns";
 import { type ContactInput, updateContactRow } from "../src/do/contacts";
-import { setCustomerLabelRow } from "../src/do/customers";
 import { addMemberRow, createListRow, deleteListRow, importMemberRow, listMemberRows, listRow } from "../src/do/lists";
 import { CLIENT_MIGRATIONS, migrate } from "../src/do/migrations";
 import { applyMigrations } from "./migrate";
@@ -159,17 +158,5 @@ describe("contacts behind lists", () => {
       return [importMemberRow(sql, a.id, "app_1", { email: "jo@x.test" }, blocked), importMemberRow(sql, a.id, "app_1", { email: "jo@x.test", phone: "+6581234567", whatsappConsentAt: 1 }, blocked)];
     });
     expect(out).toEqual(["suppressed", "added"]);
-  });
-
-  it("labels an address as a contact, and clearing the labels keeps the person", async () => {
-    const out = await inStore("contacts-label", (sql) => {
-      setCustomerLabelRow(sql, "none@x.test", { section: null, tags: [] }, 1);
-      setCustomerLabelRow(sql, "gil@x.test", { section: "VIP", tags: ["Lunch"] }, 1);
-      const set = contacts(sql).map(({ id: _id, ...c }) => c);
-      setCustomerLabelRow(sql, "gil@x.test", { section: null, tags: [] }, 2);
-      return { set, cleared: contacts(sql).map(({ id: _id, ...c }) => c) };
-    });
-    expect(out.set).toEqual([{ email: "gil@x.test", first: null, last: null, section: "VIP", tags: '["lunch"]' }]);
-    expect(out.cleared).toEqual([{ email: "gil@x.test", first: null, last: null, section: null, tags: "[]" }]);
   });
 });

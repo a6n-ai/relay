@@ -6,8 +6,9 @@ import {
   campaignOptions, campaignStats, cancelCampaign, createCampaign, deleteCampaign, getCampaign, listCampaigns, pauseCampaign, previewAudience, resumeCampaign,
   scheduleCampaign, setPostalAddress, testSendCampaign, unscheduleCampaign, updateCampaign,
 } from "../../services/campaigns";
+import { getContact, listContacts, updateContactDetails } from "../../services/contacts";
 import { addMember, createList, deleteList, importCsv, listAppId, listLists, listMembers, removeMember, updateList } from "../../services/lists";
-import { campaignCreateInput, campaignPatch, id, listInput, listPatch, templateInput, templatePatch } from "../../services/schemas";
+import { campaignCreateInput, campaignPatch, contactInput, id, listInput, listPatch, templateInput, templatePatch } from "../../services/schemas";
 import { addSuppression, listSuppressions } from "../../services/suppressions";
 import { createTemplate, deleteTemplate, getTemplate, listTemplates, updateTemplate } from "../../services/templates";
 import { emailSchema, memberInput } from "../../shared/schemas";
@@ -45,6 +46,9 @@ export function audienceTools(server: McpServer, ctx: ToolCtx): void {
 
   const LISTS = READ("list", "read");
   const EDIT_LISTS = WRITE("list", "write");
+  workspaceTool(server, ctx, "search_contacts", { title: "Search contacts", description: "Everyone in the workspace's Audience, with labels and lists.", scope: "relay:read", need: LISTS, input: { search: z.string().max(100).optional(), listId: id.optional(), section: z.string().max(100).optional(), tag: z.string().max(100).optional(), cursor } }, (p, i) => listContacts(env, p, { q: i.search, listId: i.listId, section: i.section, tag: i.tag, cursor: i.cursor }));
+  workspaceTool(server, ctx, "get_contact", { title: "Get contact", description: "One contact with labels, lists, topic choices, and the mail and WhatsApp chats this person can open.", scope: "relay:read", need: LISTS, input: { contactId: id } }, (p, i) => getContact(env, p, i.contactId));
+  workspaceTool(server, ctx, "update_contact", { title: "Update contact", description: "Replaces a contact's name, phone, section and tags. Send every field: a field sent empty is cleared. The email cannot change once set.", scope: "relay:write", need: EDIT_LISTS, input: { contactId: id, contact: contactInput } }, (p, i) => updateContactDetails(env, p, i.contactId, i.contact));
   workspaceTool(server, ctx, "list_lists", { title: "List audiences", description: "Contact lists of an app.", scope: "relay:read", need: LISTS, input: { appId } }, (p, i) => listLists(env, p, i.appId));
   workspaceTool(server, ctx, "create_list", { title: "Create list", description: "Creates a contact list. consentSource says how these people agreed to get email: ask the person, never guess.", scope: "relay:write", need: EDIT_LISTS, input: { appId, list: listInput } }, (p, i) => createList(env, p, i.appId, i.list));
   workspaceTool(server, ctx, "update_list", { title: "Update list", description: "Renames a list or corrects its consent.", scope: "relay:write", need: EDIT_LISTS, input: { listId: id, changes: listPatch } }, (p, i) => updateList(env, p, i.listId, i.changes));

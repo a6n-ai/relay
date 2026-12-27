@@ -3,7 +3,10 @@ import { clientFor } from "../do/client";
 import type { ContactInput, ContactQuery } from "../do/contacts";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
-import type { ContactDetailView, ContactView, ListView } from "../shared/views";
+import { allows } from "../shared/permissions";
+import type { ContactPageView, ContactView, ListView } from "../shared/views";
+import { messageAccess } from "./inbox";
+import { visibleNumbers } from "./whatsapp-inbox";
 import { audit, type Principal } from "./principal";
 
 // Contacts belong to the workspace, not to one app, so a key that belongs to an app never reaches them.
@@ -21,11 +24,19 @@ export async function listContacts(
   return clientFor(env, p.workspaceId).listContacts(p.workspaceId, q);
 }
 
-export async function getContact(env: Env, p: Principal, id: string): Promise<ContactDetailView> {
+export async function getContact(env: Env, p: Principal, id: string): Promise<ContactPageView> {
   wholeWorkspace(p);
-  const contact = await clientFor(env, p.workspaceId).getContact(p.workspaceId, id);
+  const stub = clientFor(env, p.workspaceId);
+  const may = (resource: "mailbox" | "whatsapp") => allows(p.grants ?? [], { [resource]: ["read"] });
+  const [contact, access, numbers] = await Promise.all([
+    stub.getContact(p.workspaceId, id),
+    may("mailbox") ? messageAccess(env, p) : { out: false, inbound: [] },
+    may("whatsapp") ? visibleNumbers(env, p) : [],
+  ]);
   if (!contact) throw new RelayError("not found");
-  return contact;
+  const { mail, chats } = await stub.contactHistory(p.workspaceId, contact, access, numbers.map((n) => n.id));
+  const phoneOf = new Map(numbers.map((n) => [n.id, n.phone]));
+  return { ...contact, mail, chats: chats.map((c) => ({ ...c, phone: phoneOf.get(c.numberId) ?? "" })) };
 }
 
 // The audit row names the contact by id. An address or phone number never reaches it.

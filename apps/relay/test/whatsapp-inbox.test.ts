@@ -1,4 +1,5 @@
 import { env, runInDurableObject, SELF } from "cloudflare:test";
+import { getContact, listContacts } from "../src/services/contacts";
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { requireActor } from "../src/console/actor";
@@ -95,6 +96,14 @@ describe("WhatsApp inbox access", { timeout: 90_000 }, () => {
       () => assignWhatsApp(env, ravi.actor, other, null),
       () => listWhatsAppConversations(env, ravi.actor, { tab: "open", numberId: t.one.numberId }),
     ]) await expect(act()).rejects.toThrow("not found");
+
+    // Audience lists everyone, but a contact's chats follow the same rule.
+    const contacts = (await listContacts(env, ravi.actor, {})).rows;
+    const chatsOf = async (p: Principal, name: string) => (await getContact(env, p, contacts.find((c) => c.firstName === name)!.id)).chats;
+    expect(contacts.map((c) => c.firstName).sort()).toEqual(["Arun", "Mei"]);
+    expect(await chatsOf(ravi.actor, "Arun")).toMatchObject([{ numberId: two.numberId, phone: seen.numbers[0].phone, preview: "Where is my order?", status: "open" }]);
+    expect(await chatsOf(ravi.actor, "Mei")).toEqual([]);
+    expect(await chatsOf(t.admin, "Mei")).toHaveLength(1);
 
     await removeNumberGrant(env, t.admin, grant.id);
     await expect(getWhatsAppConversation(env, ravi.actor, seen.rows[0].id)).rejects.toThrow("not found");

@@ -102,6 +102,8 @@ describe("replying to a conversation", { timeout: 60_000 }, () => {
     const sent = await replyToThread(env, t.owner, { threadId, text: "On its way", idempotencyKey: "compose-2" });
     await clientFor(env, t.workspaceId).claimSend(t.workspaceId, sent.messageId);
     await clientFor(env, t.workspaceId).markSent(t.workspaceId, sent.messageId, "0100sesid-000000");
+    // Written to from a shared mailbox, and wrote in: one person.
+    expect((await clientFor(env, t.workspaceId).listContacts(t.workspaceId, {})).rows).toHaveLength(1);
 
     await arrive(t, { subject: "Re: Order 1", messageId: "m2@x", inReplyTo: "0100sesid-000000@ap-south-1.amazonses.com", text: "Thanks!", at: 3000 });
 

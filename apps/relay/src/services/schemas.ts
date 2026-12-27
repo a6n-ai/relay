@@ -28,16 +28,12 @@ export const campaignPatch = z.object({
   section: z.string().trim().max(LABEL_MAX).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(LABEL_MAX)).max(TAGS_MAX).optional(),
 });
-const optionalName = z.string().trim().max(NAME_MAX).nullable().transform((s) => s || null);
+const optionalName = z.string().trim().max(NAME_MAX).nullable().overwrite((s) => s || null);
 export const contactInput = z.object({
   email: emailSchema.nullable(),
   phone: typedPhoneSchema.nullable(),
   firstName: optionalName,
   lastName: optionalName,
-  section: z.string().trim().max(LABEL_MAX).nullable(),
-  tags: z.array(z.string().trim().min(1).max(LABEL_MAX)).max(TAGS_MAX),
-});
-export const customerLabelsInput = z.object({
   section: z.string().trim().max(LABEL_MAX).nullable(),
   tags: z.array(z.string().trim().min(1).max(LABEL_MAX)).max(TAGS_MAX),
 });

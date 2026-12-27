@@ -77,12 +77,18 @@ CREATE TABLE IF NOT EXISTS wa_contact (
   bsuid TEXT,
   username TEXT,
   profile_name TEXT,
+  contact_id TEXT,
+  linked_phone TEXT,
+  name_used INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   CONSTRAINT wa_contact_identity CHECK (phone IS NOT NULL OR bsuid IS NOT NULL)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS wa_contact_phone ON wa_contact (account_id, phone) WHERE phone IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS wa_contact_bsuid ON wa_contact (account_id, bsuid) WHERE bsuid IS NOT NULL;
+CREATE INDEX IF NOT EXISTS wa_contact_person ON wa_contact (contact_id);
+CREATE INDEX IF NOT EXISTS wa_contact_unlinked ON wa_contact (created_at)
+  WHERE contact_id IS NULL OR phone IS NOT linked_phone OR (profile_name IS NOT NULL AND name_used = 0);
 CREATE TABLE IF NOT EXISTS wa_conversation (
   id TEXT PRIMARY KEY NOT NULL,
   contact_id TEXT NOT NULL,

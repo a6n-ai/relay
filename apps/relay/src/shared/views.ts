@@ -80,6 +80,11 @@ export type ContactDetailView = ContactView & {
   labels: { sections: string[]; tags: string[] };
 };
 
+export type ContactChatView = { id: string; numberId: string; phone: string; status: "open" | "solved"; lastMessageAt: number; preview: string };
+
+/** A contact with the mail and chats its reader can open. */
+export type ContactPageView = ContactDetailView & { mail: ContactMailView[]; chats: ContactChatView[] };
+
 export type ListView = {
   id: string;
   appId: string;
@@ -242,19 +247,7 @@ export type ThreadDetailView = {
   reply: ReplyView;
 };
 
-export type CustomerRowView = {
-  email: string;
-  name: string | null;
-  lastAt: number;
-  lastSubject: string | null;
-  lastDirection: "in" | "out";
-  messageCount: number;
-  campaignCount: number;
-  section: string | null;
-  tags: string[];
-};
-
-export type CustomerEntryView = {
+export type ContactMailView = {
   id: string;
   kind: "campaign" | "received" | "reply" | "app";
   appId: string;

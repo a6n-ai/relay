@@ -15,7 +15,7 @@ import { undoContacts } from "./undo-contacts";
 import { rebuildThreadSummaries, refreshThreadSummary, summaryDrift } from "../src/do/thread-summary";
 import { PAGE_SIZE } from "../src/shared/limits";
 import { listMessages } from "../src/services/inbox";
-import { getCustomer, listCustomers, setCustomerLabels } from "../src/services/customers";
+import { getContact } from "../src/services/contacts";
 import { getThread, listThreads, mailRail } from "../src/services/mail";
 import { newId } from "../src/shared/ids";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
@@ -252,7 +252,7 @@ describe("thread grouping and backfill", () => {
     expect((await listThreads(env, t.owner, { tab: "campaigns", addressId: other })).campaigns).toEqual([]);
   });
 
-  it("gathers one customer's campaigns, app mail, replies and our replies into one conversation", async () => {
+  it("shows one contact's campaigns, app mail, replies and our replies", async () => {
     const t = await tenant("cust-conv");
     await runInDurableObject(clientFor(env, t.workspaceId), (_instance, state) => {
       state.storage.sql.exec(
@@ -274,26 +274,14 @@ describe("thread grouping and backfill", () => {
       m("msg_custfailed01", "out", "info@x.test", "lee@example.com", "We are closed", 1600, "'cmp_custone00001', NULL");
       state.storage.sql.exec("UPDATE message SET status = 'failed' WHERE id = 'msg_custfailed01'");
     });
-    const list = await listCustomers(env, t.owner, {});
-    expect(list.rows.map((r) => [r.email, r.messageCount, r.campaignCount])).toEqual([
-      ["sam@example.com", 4, 1],
-      ["jo@example.com", 1, 1],
-    ]);
-    const sam = await getCustomer(env, t.owner, "SAM@example.com");
-    expect(sam.entries.map((e) => e.kind)).toEqual(["campaign", "app", "received", "reply"]);
-    expect(sam.entries[0]).toMatchObject({ campaignName: "Holiday notice", section: "Notices", tags: ["holiday"], text: null });
-    expect((await listCustomers(env, t.owner, { q: "jo@" })).rows).toHaveLength(1);
-    await expect(getCustomer(env, t.owner, "nobody@example.com")).rejects.toThrow("not found");
-
-    await setCustomerLabels(env, t.owner, "Sam@example.com", { section: " Regulars ", tags: ["VIP", "vip", "Pune"] });
-    expect(await getCustomer(env, t.owner, "sam@example.com")).toMatchObject({ section: "Regulars", tags: ["vip", "pune"] });
-    const filed = await listCustomers(env, t.owner, { tag: "vip" });
-    expect(filed.rows.map((r) => [r.email, r.section, r.tags])).toEqual([["sam@example.com", "Regulars", ["vip", "pune"]]]);
-    expect(filed.labels).toEqual({ sections: ["Regulars"], tags: ["pune", "vip"] });
-    expect((await listCustomers(env, t.owner, { section: "Nope" })).rows).toEqual([]);
-    await setCustomerLabels(env, t.owner, "sam@example.com", { section: null, tags: [] });
-    expect((await listCustomers(env, t.owner, {})).labels).toEqual({ sections: [], tags: [] });
-    await expect(setCustomerLabels(env, t.owner, "nobody@example.com", { section: "X", tags: [] })).rejects.toThrow("not found");
+    const id = await runInDurableObject(clientFor(env, t.workspaceId), (_instance, state) => {
+      state.storage.sql.exec("INSERT INTO contact (id, email, created_at, updated_at) VALUES ('con_sam00000001', 'sam@example.com', 1, 1)");
+      return "con_sam00000001";
+    });
+    const sam = await getContact(env, t.owner, id);
+    expect(sam.mail.map((e) => e.kind)).toEqual(["reply", "received", "app", "campaign"]);
+    expect(sam.mail[3]).toMatchObject({ campaignName: "Holiday notice", section: "Notices", tags: ["holiday"], text: null });
+    expect(sam.chats).toEqual([]);
   });
 
   it("does not let a stranger's mail join or merge other people's threads", async () => {

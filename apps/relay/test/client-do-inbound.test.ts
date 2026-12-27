@@ -153,6 +153,14 @@ describe("ClientDO ingestInbound", () => {
     expect(sendBatch).not.toHaveBeenCalled();
   });
 
+  it("adds who wrote in to Audience, but not from personal mail", async () => {
+    for (const [ws, personal, people] of [["wsp_in_person", false, ["cust@example.com"]], ["wsp_in_person_own", true, []]] as const) {
+      const stub = stubFor(ws);
+      await stub.ingestInbound(ws, { ...(await putLetter(ws, invoiceLetter())), personal });
+      expect((await stub.listContacts(ws, {})).rows.map((c) => c.email)).toEqual(people);
+    }
+  });
+
   it("returns the same message for a repeated job, with no new rows or deliveries", async () => {
     const ws = "wsp_in_repeat";
     const stub = stubFor(ws);

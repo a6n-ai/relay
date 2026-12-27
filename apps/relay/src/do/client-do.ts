@@ -15,12 +15,14 @@ import { CHUNK_SIZE, ENQUEUE_BATCH } from "../core/campaign-run";
 import { contactValues, fillUnsubscribe, hasMergeToken, MERGE_SAMPLES, renderMerge, type MergeData } from "../shared/merge";
 import { sesSendRate } from "../core/send-rate";
 import type { SesAttachment, SesSendRequest } from "../core/ses";
-import { LIMITS_KEY, LIMITS_TTL_MS, loadWorkspaceLimits, SENDER_RETRY_MS, type WorkspaceLimits } from "../core/limits";
+import { LIMITS_KEY, LIMITS_TTL_MS, loadWorkspaceLimits, SENDER_RETRY_MS, sharedAddressIds, type WorkspaceLimits } from "../core/limits";
 import { resolvedSendSchema, type MemberInput, type ResolvedSendInput } from "../shared/schemas";
 import type { SesEventJob } from "../core/ses-events";
 import type { SendOutcome } from "../core/whatsapp/meta";
 import type { WhatsAppEvent } from "../core/whatsapp/events";
 import { applyEvent, type WhatsAppNumberRef } from "./whatsapp-inbound";
+import { contactChats, linkCustomers } from "./whatsapp-people";
+import { addPastMailContacts, contactMail, ensureMailContact, pastMailLeft } from "./mail-people";
 import {
   addNote, addUpload, dropUpload, expireUploads, findConversation, findMedia, listConversations, markRead, pendingMedia, readConversation, settleMedia,
   updateConversation,
@@ -44,8 +46,7 @@ import { newId } from "../shared/ids";
 import { readReplyContext, type ReplyContext, attachmentViews, getInboundFailureRow, listDeliveryRows, listInboundFailureRows, listMessageRows, listSuppressionRows, listThreadRows, markThreadReadRow, markThreadUnreadRow, unreadCounts, messagesByKeyRows, readThreadDetail, type MessageByKey, type FailureView, type SuppressionView, type ThreadDetailRaw, type ThreadQuery, type ThreadRow, messageBody, readMessageDetail, readMessageFile, type MessageAccess, type MessageBody, type MessageFile, type MessageDetail, type MessageQuery, type MessageSummary } from "./console-reads";
 import { backfillThreads } from "./threads";
 import { contactDetailRow, type ContactInput, type ContactQuery, createContactRow, listContactRows, updateContactRow } from "./contacts";
-import { customerTimelineRows, listCustomerRows, setCustomerLabelRow } from "./customers";
-import type { CustomerEntryView, CustomerRowView } from "../shared/views";
+import type { ContactChatView, ContactMailView } from "../shared/views";
 import { rebuildThreadSummaries, refreshThreadSummary } from "./thread-summary";
 import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult } from "./inbound";
 import * as schema from "./client-schema";
@@ -218,6 +219,7 @@ export class ClientDO extends DurableObject<Env> {
     const accepted = acceptMessage(this.db, input, this.optoutKey(), Date.now());
     const { messageId, conversationId, duplicate } = accepted;
     if (duplicate) return { messageId, status: "queued", duplicate };
+    this.linkWhatsAppCustomers();
     try {
       await this.env.WHATSAPP_SEND.send({ workspaceId, numberId: input.numberId, conversationId });
     } catch (err) {
@@ -232,6 +234,15 @@ export class ClientDO extends DurableObject<Env> {
     return this.env.UNSUBSCRIBE_SECRET;
   }
 
+  // A failed link must not lose or repeat a message. The row stays unlinked, so the next message tries again.
+  private linkWhatsAppCustomers(): void {
+    try {
+      this.ctx.storage.transactionSync(() => linkCustomers(this.ctx.storage.sql, Date.now()));
+    } catch (err) {
+      console.error("ClientDO: linking WhatsApp customers failed", describeError(err));
+    }
+  }
+
   // Safe to repeat: every event is recognised by Meta's message ID.
   async applyWhatsAppEvents(workspaceId: string, number: WhatsAppNumberRef, events: WhatsAppEvent[]): Promise<void> {
     await this.ready(workspaceId);
@@ -241,6 +252,7 @@ export class ClientDO extends DurableObject<Env> {
     for (const event of events) {
       for (const w of applyEvent(this.db, number, event, key, Date.now())) waiting.set(w.conversationId, w.numberId);
     }
+    this.linkWhatsAppCustomers();
     await this.enqueueWhatsAppDeliveries(workspaceId, started);
     for (const [conversationId, numberId] of waiting) await this.env.WHATSAPP_SEND.send({ workspaceId, numberId, conversationId });
     // Found by status, so a repeated event queues a file again only while it is still missing.
@@ -568,27 +580,15 @@ export class ClientDO extends DurableObject<Env> {
     this.ctx.storage.transactionSync(() => updateContactRow(this.ctx.storage.sql, id, input, Date.now()));
   }
 
-  async listCustomers(
+  async contactHistory(
     workspaceId: string,
-    q: { q?: string; cursor?: string; section?: string; tag?: string },
-    exceptInbound: string[],
-  ): Promise<{ rows: CustomerRowView[]; nextCursor: string | null; labels: { sections: string[]; tags: string[] } }> {
+    contact: { id: string; email: string | null },
+    access: MessageAccess,
+    numberIds: string[],
+  ): Promise<{ mail: ContactMailView[]; chats: Omit<ContactChatView, "phone">[] }> {
     await this.ready(workspaceId);
-    return listCustomerRows(this.ctx.storage.sql, q, exceptInbound);
-  }
-
-  async customerTimeline(
-    workspaceId: string,
-    email: string,
-    exceptInbound: string[],
-  ): Promise<{ entries: CustomerEntryView[]; name: string | null; section: string | null; tags: string[] }> {
-    await this.ready(workspaceId);
-    return customerTimelineRows(this.ctx.storage.sql, email, exceptInbound);
-  }
-
-  async setCustomerLabels(workspaceId: string, email: string, input: { section: string | null; tags: string[] }): Promise<{ section: string | null; tags: string[] }> {
-    await this.ready(workspaceId);
-    return setCustomerLabelRow(this.ctx.storage.sql, email, input, Date.now());
+    const sql = this.ctx.storage.sql;
+    return { mail: contact.email ? contactMail(sql, contact.email, access) : [], chats: contactChats(sql, contact.id, numberIds) };
   }
 
   async unreadByAddress(
@@ -1526,7 +1526,7 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     return this.ctx.storage.transactionSync(() => {
       const prior = this.db
-        .select({ status: schema.message.status, campaignId: schema.message.campaignId })
+        .select({ status: schema.message.status, campaignId: schema.message.campaignId, fromEmail: schema.message.fromEmail, toEmail: schema.message.toEmail })
         .from(schema.message)
         .where(eq(schema.message.id, messageId))
         .get();
@@ -1537,8 +1537,15 @@ export class ClientDO extends DurableObject<Env> {
         .where(and(eq(schema.message.id, messageId), ne(schema.message.status, "sent")))
         .run();
       bumpCampaign(this.ctx.storage.sql, prior.campaignId, { sent: 1, [prior.status]: -1 });
+      this.addRecipient(prior, now);
       return true;
     });
+  }
+
+  // The person written to joins Audience, unless a personal mailbox wrote to them.
+  private addRecipient(mail: { fromEmail: string | null; toEmail: string | null }, now: number): void {
+    const sender = this.ctx.storage.kv.get<WorkspaceLimits>(LIMITS_KEY)?.senders[mail.fromEmail ?? ""];
+    if (sender && !sender.personal) ensureMailContact(this.ctx.storage.sql, mail.toEmail, null, now);
   }
 
   async markSendFailed(workspaceId: string, messageId: string, error: string, final: boolean): Promise<void> {
@@ -1736,6 +1743,8 @@ export class ClientDO extends DurableObject<Env> {
         status: schema.message.status,
         campaignId: schema.message.campaignId,
         appId: schema.message.appId,
+        fromEmail: schema.message.fromEmail,
+        toEmail: schema.message.toEmail,
         opens: schema.message.opens,
         clicks: schema.message.clicks,
       })
@@ -1785,6 +1794,7 @@ export class ClientDO extends DurableObject<Env> {
         .where(and(eq(schema.message.id, job.messageId), eq(schema.message.status, "queued")))
         .run();
       bumpCampaign(this.ctx.storage.sql, row.campaignId, { sent: 1, queued: -1 });
+      this.addRecipient(row, now);
       usage.sent = 1;
     }
     switch (job.type) {
@@ -1949,6 +1959,21 @@ export class ClientDO extends DurableObject<Env> {
     await this.sweepQueued(now);
     await this.resumeDailyPaused(now).catch((err: unknown) => console.error("ClientDO: daily resume failed", describeError(err)));
     await this.scheduleAlarmAt(nextAutomationAlarm(this.ctx.storage.sql, now, outcome));
+    await this.scheduleAlarmAt(await this.readPastMail(now));
+  }
+
+  // Fills Audience from mail older than contacts, one step per alarm. Returns when to go on, or null when done.
+  private async readPastMail(now: number): Promise<number | null> {
+    if (!pastMailLeft(this.ctx.storage)) return null;
+    try {
+      const workspaceId = this.ctx.storage.kv.get<string>("workspace_id");
+      if (!workspaceId) return null;
+      const shared = await sharedAddressIds(this.env, workspaceId);
+      return addPastMailContacts(this.ctx.storage, shared, now) ? now + 1000 : null;
+    } catch (err) {
+      console.error("ClientDO: adding contacts from past mail failed", describeError(err));
+      return now + SWEEP_INTERVAL_MS;
+    }
   }
 
   // Attachments of messages that will never send (suppressed, or failed with no retry left) are dropped from R2 after a week.
@@ -2162,6 +2187,7 @@ export class ClientDO extends DurableObject<Env> {
       return;
     }
     this.ctx.storage.kv.put("reported_version", version);
+    if (pastMailLeft(this.ctx.storage)) await this.scheduleAlarmAt(Date.now() + 1000);
   }
 
   // Named ids (idFromName) are checked against their name. Unnamed ids fall back to the KV binding, which the alarm reads.

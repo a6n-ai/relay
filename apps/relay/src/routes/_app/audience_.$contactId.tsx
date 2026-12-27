@@ -9,6 +9,7 @@ import { ListIcon } from "lucide-react";
 import { useState } from "react";
 import { AddToListForm } from "../../components/contacts/add-to-list-form";
 import { ContactForm, contactName } from "../../components/contacts/contact-form";
+import { ContactHistory } from "../../components/contacts/contact-history";
 import { FormPanel } from "../../components/form/form-parts";
 import { formatDate } from "../../components/lib/format-date";
 import { confirmAction } from "../../components/lib/run-action";
@@ -127,6 +128,7 @@ function ContactPage() {
             ))}
           </EntitySection>
         ) : null}
+        <ContactHistory mail={contact.mail} chats={contact.chats} />
       </FormPanel>
       <CreateDialog title="Edit contact" open={editing} onOpenChange={setEditing}>
         {(done) => (

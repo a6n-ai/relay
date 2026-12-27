@@ -526,6 +526,10 @@ export const waContact = sqliteTable(
     bsuid: text("bsuid"),
     username: text("username"),
     profileName: text("profile_name"),
+    // The person in Audience, the phone that link was made for, and whether their WhatsApp name was offered to it.
+    contactId: text("contact_id"),
+    linkedPhone: text("linked_phone"),
+    nameUsed: integer("name_used", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
@@ -533,6 +537,10 @@ export const waContact = sqliteTable(
     check("wa_contact_identity", sql`${t.phone} IS NOT NULL OR ${t.bsuid} IS NOT NULL`),
     uniqueIndex("wa_contact_phone").on(t.accountId, t.phone).where(sql`${t.phone} IS NOT NULL`),
     uniqueIndex("wa_contact_bsuid").on(t.accountId, t.bsuid).where(sql`${t.bsuid} IS NOT NULL`),
+    index("wa_contact_person").on(t.contactId),
+    index("wa_contact_unlinked")
+      .on(t.createdAt)
+      .where(sql`${t.contactId} IS NULL OR ${t.phone} IS NOT ${t.linkedPhone} OR (${t.profileName} IS NOT NULL AND ${t.nameUsed} = 0)`),
   ],
 );
 
