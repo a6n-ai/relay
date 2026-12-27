@@ -18,6 +18,7 @@ import UserPlus from "lucide-react/icons/user-plus";
 import LayoutDashboard from "lucide-react/icons/layout-dashboard";
 import List from "lucide-react/icons/list";
 import Megaphone from "lucide-react/icons/megaphone";
+import MessageCircle from "lucide-react/icons/message-circle";
 import Settings from "lucide-react/icons/settings";
 import Shield from "lucide-react/icons/shield";
 import type { FileRouteTypes } from "../../routeTree.gen";
@@ -71,6 +72,7 @@ const NAV: RawGroup[] = [
           { id: "campaigns", icon: Megaphone, label: "Campaigns", to: "/mail", search: { tab: "campaigns" }, need: { campaign: ["read"] }, divider: true },
         ],
       },
+      { id: "whatsapp", to: "/whatsapp", icon: MessageCircle, need: { whatsapp: ["read"] } },
       {
         id: "campaigns",
         to: "/campaigns",

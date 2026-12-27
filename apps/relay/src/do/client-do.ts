@@ -304,9 +304,9 @@ export class ClientDO extends DurableObject<Env> {
     return addNote(this.db, conversationId, userId, body, Date.now());
   }
 
-  async markWhatsAppRead(workspaceId: string, conversationId: string, userId: string, read: boolean): Promise<void> {
+  async markWhatsAppRead(workspaceId: string, conversationId: string, userId: string, readTo: number | null): Promise<void> {
     await this.ready(workspaceId);
-    markRead(this.db, conversationId, userId, read, Date.now());
+    markRead(this.db, conversationId, userId, readTo);
   }
 
   private async create(workspaceId: string, data: ResolvedSendInput, reply?: ReplyExtra): Promise<SendResult> {

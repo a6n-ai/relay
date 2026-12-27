@@ -5,10 +5,10 @@ import { whatsappNumber } from "../db/core/schema";
 import { securityDb } from "../db/security/client";
 import { member, numberGrant, teamMember, user } from "../db/security/schema";
 import { clientFor } from "../do/client";
-import type { WhatsAppTab } from "../do/whatsapp-inbox";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
 import { allows, type Permission } from "../shared/permissions";
+import type { WhatsAppTab } from "../shared/whatsapp";
 import type { Principal } from "./principal";
 import { whatsappAccess } from "./whatsapp-numbers";
 
@@ -93,9 +93,15 @@ export async function getWhatsAppConversation(env: Env, p: Principal, conversati
       ? (await securityDb(env).select({ id: user.id, name: user.name, email: user.email }).from(user).where(inArray(user.id, writers.slice(0, 90)))).map((u) => [u.id, u.name || u.email])
       : [],
   );
-  const { assigneeId, items, ...rest } = row;
+  // Named one by one: an answer from the Durable Object carries a disposer, which cannot go to the browser.
+  const { assigneeId, items, id, status, customer, readTo, replyUntil, more } = row;
   return {
-    ...rest,
+    id,
+    status,
+    customer,
+    readTo,
+    replyUntil,
+    more,
     number: { id: number.id, phone: number.phone, active: number.active },
     assignee: people.find((x) => x.id === assigneeId) ?? null,
     people,
@@ -108,7 +114,7 @@ export async function replyWhatsApp(env: Env, p: Principal, input: { conversatio
   const { userId, stub, found, number } = await open(env, p, input.conversationId, "send");
   if (!number.active) throw new RelayError("whatsapp_number_not_found");
   const { phone } = found.customer;
-  return stub.sendWhatsApp(p.workspaceId, {
+  const { messageId, duplicate } = await stub.sendWhatsApp(p.workspaceId, {
     appId: number.appId,
     accountId: number.accountId,
     numberId: number.id,
@@ -118,6 +124,7 @@ export async function replyWhatsApp(env: Env, p: Principal, input: { conversatio
     idempotencyKey: `inbox:${userId}:${input.idempotencyKey}`,
     sentBy: userId,
   });
+  return { messageId, duplicate };
 }
 
 export async function addWhatsAppNote(env: Env, p: Principal, conversationId: string, body: string): Promise<{ id: string }> {
@@ -125,9 +132,9 @@ export async function addWhatsAppNote(env: Env, p: Principal, conversationId: st
   return { id: await stub.noteWhatsApp(p.workspaceId, conversationId, userId, body) };
 }
 
-export async function markWhatsAppRead(env: Env, p: Principal, conversationId: string, read: boolean): Promise<void> {
+export async function markWhatsAppRead(env: Env, p: Principal, conversationId: string, readTo: number | null): Promise<void> {
   const { userId, stub } = await open(env, p, conversationId, "read");
-  await stub.markWhatsAppRead(p.workspaceId, conversationId, userId, read);
+  await stub.markWhatsAppRead(p.workspaceId, conversationId, userId, readTo === null ? null : Math.min(readTo, Date.now()));
 }
 
 export async function setWhatsAppStatus(env: Env, p: Principal, conversationId: string, status: "open" | "solved"): Promise<void> {

@@ -29,6 +29,7 @@ import { Route as AppMailRouteImport } from './routes/_app/mail'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTemplatesRouteImport } from './routes/_app/templates'
+import { Route as AppWhatsappRouteImport } from './routes/_app/whatsapp'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as INameRouteImport } from './routes/i.$name'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
@@ -199,6 +200,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
 const AppTemplatesRoute = AppTemplatesRouteImport.update({
   id: '/templates',
   path: '/templates',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWhatsappRoute = AppWhatsappRouteImport.update({
+  id: '/whatsapp',
+  path: '/whatsapp',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -591,6 +597,7 @@ export interface FileRoutesByFullPath {
   '/messages': typeof AppMessagesRoute
   '/settings': typeof AppSettingsRoute
   '/templates': typeof AppTemplatesRoute
+  '/whatsapp': typeof AppWhatsappRoute
   '/api/health': typeof ApiHealthRoute
   '/i/$name': typeof INameRoute
   '/invite/$id': typeof InviteIdRoute
@@ -683,6 +690,7 @@ export interface FileRoutesByTo {
   '/messages': typeof AppMessagesRoute
   '/settings': typeof AppSettingsRoute
   '/templates': typeof AppTemplatesRoute
+  '/whatsapp': typeof AppWhatsappRoute
   '/api/health': typeof ApiHealthRoute
   '/i/$name': typeof INameRoute
   '/invite/$id': typeof InviteIdRoute
@@ -778,6 +786,7 @@ export interface FileRoutesById {
   '/_app/messages': typeof AppMessagesRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/templates': typeof AppTemplatesRoute
+  '/_app/whatsapp': typeof AppWhatsappRoute
   '/api/health': typeof ApiHealthRoute
   '/i/$name': typeof INameRoute
   '/invite/$id': typeof InviteIdRoute
@@ -874,6 +883,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/settings'
     | '/templates'
+    | '/whatsapp'
     | '/api/health'
     | '/i/$name'
     | '/invite/$id'
@@ -966,6 +976,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/settings'
     | '/templates'
+    | '/whatsapp'
     | '/api/health'
     | '/i/$name'
     | '/invite/$id'
@@ -1060,6 +1071,7 @@ export interface FileRouteTypes {
     | '/_app/messages'
     | '/_app/settings'
     | '/_app/templates'
+    | '/_app/whatsapp'
     | '/api/health'
     | '/i/$name'
     | '/invite/$id'
@@ -1312,6 +1324,13 @@ declare module '@tanstack/react-router' {
       path: '/templates'
       fullPath: '/templates'
       preLoaderRoute: typeof AppTemplatesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/whatsapp': {
+      id: '/_app/whatsapp'
+      path: '/whatsapp'
+      fullPath: '/whatsapp'
+      preLoaderRoute: typeof AppWhatsappRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/health': {
@@ -1831,6 +1850,7 @@ interface AppRouteChildren {
   AppMessagesRoute: typeof AppMessagesRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTemplatesRoute: typeof AppTemplatesRoute
+  AppWhatsappRoute: typeof AppWhatsappRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAdminRequestsRoute: typeof AppAdminRequestsRoute
   AppAppsAppIdRoute: typeof AppAppsAppIdRoute
@@ -1877,6 +1897,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMessagesRoute: AppMessagesRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTemplatesRoute: AppTemplatesRoute,
+  AppWhatsappRoute: AppWhatsappRoute,
   AppIndexRoute: AppIndexRoute,
   AppAdminRequestsRoute: AppAdminRequestsRoute,
   AppAppsAppIdRoute: AppAppsAppIdRoute,

@@ -1,5 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { RelayError } from "../shared/errors";
+import type { WhatsAppCustomer, WhatsAppTab } from "../shared/whatsapp";
 import * as schema from "./client-schema";
 import { type Db, WINDOW_MS } from "./whatsapp";
 
@@ -7,8 +8,6 @@ const { waContact, waConversation, waMessage, waNote, waRead } = schema;
 const PAGE = 40;
 const HISTORY = 200;
 
-export type WhatsAppTab = "open" | "mine" | "solved";
-export type WhatsAppCustomer = { phone: string | null; username: string | null; name: string | null };
 export type WhatsAppRow = {
   id: string;
   numberId: string;
@@ -128,7 +127,9 @@ export function readConversation(db: Db, id: string) {
     })),
     ...notes.map((n) => ({ id: n.id, kind: "note" as const, type: "note", text: n.body, status: null, error: null, byId: n.userId, at: n.createdAt })),
   ].sort((a, b) => a.at - b.at);
-  return { ...conversation, replyUntil: lastInboundAt === null ? null : lastInboundAt + WINDOW_MS, items, more };
+  const arrived = shown.filter((m) => m.direction === "in").map((m) => m.createdAt);
+  const readTo = arrived.length > 0 ? Math.max(...arrived) : null;
+  return { ...conversation, readTo, replyUntil: lastInboundAt === null ? null : lastInboundAt + WINDOW_MS, items, more };
 }
 
 export function updateConversation(db: Db, id: string, set: { status?: "open" | "solved"; assigneeId?: string | null }, now: number): void {
@@ -139,14 +140,15 @@ export function addNote(db: Db, conversationId: string, userId: string, body: st
   return db.insert(waNote).values({ conversationId, userId, body, createdAt: now }).returning({ id: waNote.id }).get().id;
 }
 
-export function markRead(db: Db, conversationId: string, userId: string, read: boolean, now: number): void {
-  if (!read) {
+// readTo is the arrival time of the newest message the person was shown; null makes the conversation unread again.
+export function markRead(db: Db, conversationId: string, userId: string, readTo: number | null): void {
+  if (readTo === null) {
     db.delete(waRead).where(and(eq(waRead.conversationId, conversationId), eq(waRead.userId, userId))).run();
     return;
   }
   db.insert(waRead)
-    .values({ conversationId, userId, readAt: now })
-    .onConflictDoUpdate({ target: [waRead.conversationId, waRead.userId], set: { readAt: sql`max(${waRead.readAt}, ${now})` } })
+    .values({ conversationId, userId, readAt: readTo })
+    .onConflictDoUpdate({ target: [waRead.conversationId, waRead.userId], set: { readAt: sql`max(${waRead.readAt}, ${readTo})` } })
     .run();
 }
 
