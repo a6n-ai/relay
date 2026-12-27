@@ -45,19 +45,20 @@ export async function exchangeCode(app: MetaApp, code: string, fetchImpl: typeof
   return answer.ok && typeof answer.body.access_token === "string" ? answer.body.access_token : null;
 }
 
-export type FoundNumber = { phoneNumberId: string; phone: string };
+// `pending`: Meta has the number but it cannot send until it is registered.
+export type FoundNumber = { phoneNumberId: string; phone: string; pending: boolean };
 
 /** The account's name and numbers, read with its own token: a token that cannot read them cannot claim them. */
 export async function readAccount(token: string, wabaId: string, fetchImpl: typeof fetch): Promise<{ ok: true; name: string; numbers: FoundNumber[] } | { ok: false; reason: string | null }> {
   const [account, phones] = await Promise.all([
     ask([token], `${wabaId}?fields=id,name`, { headers: bearer(token) }, fetchImpl),
-    ask([token], `${wabaId}/phone_numbers?fields=id,display_phone_number&limit=100`, { headers: bearer(token) }, fetchImpl),
+    ask([token], `${wabaId}/phone_numbers?fields=id,display_phone_number,status&limit=100`, { headers: bearer(token) }, fetchImpl),
   ]);
   if (!account.ok) return account;
   if (!phones.ok) return phones;
   const numbers = (Array.isArray(phones.body.data) ? phones.body.data : []).flatMap((n: any): FoundNumber[] => {
     const phone = `+${String(n?.display_phone_number ?? "").replace(/\D/g, "")}`;
-    return /^\d{5,30}$/.test(String(n?.id)) && /^\+[1-9]\d{6,14}$/.test(phone) ? [{ phoneNumberId: String(n.id), phone }] : [];
+    return /^\d{5,30}$/.test(String(n?.id)) && /^\+[1-9]\d{6,14}$/.test(phone) ? [{ phoneNumberId: String(n.id), phone, pending: n.status === "PENDING" }] : [];
   });
   return { ok: true, name: typeof account.body.name === "string" ? account.body.name.slice(0, 200) : "", numbers };
 }
@@ -69,7 +70,7 @@ export const subscribeApp = (token: string, wabaId: string, fetchImpl: typeof fe
 export const unsubscribeApp = (token: string, wabaId: string, fetchImpl: typeof fetch) =>
   ask([token], `${wabaId}/subscribed_apps`, { method: "DELETE", headers: bearer(token) }, fetchImpl);
 
-/** A number from Meta's sign-up window cannot send until it is registered with a PIN. */
+/** A new number cannot send until it is registered with a PIN, and Meta takes that only through its API. */
 export const registerNumber = (token: string, phoneNumberId: string, pin: string, fetchImpl: typeof fetch) =>
   ask(
     [token],

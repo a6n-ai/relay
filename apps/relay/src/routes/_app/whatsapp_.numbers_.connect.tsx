@@ -16,6 +16,7 @@ import { PageDenied } from "../../components/page/page-denied";
 import { FormSkeleton } from "../../components/page/page-skeleton";
 import { type Crumb, PageHeader } from "../../components/shell/page-header";
 import { useMetaSignup } from "../../components/whatsapp/meta-signup";
+import { showNotAdded } from "../../components/whatsapp/not-added";
 import { connectOwnAppFn, connectSignupFn, fetchWhatsAppSignup } from "../../console/whatsapp.fns";
 import { liveApps } from "../../shared/scope";
 
@@ -65,11 +66,14 @@ function ConnectPage() {
   }
   const appId = apps.length === 1 ? apps[0]!.id : choice;
 
-  const save = (action: () => Promise<{ id: string }>) =>
+  const save = (action: () => ReturnType<typeof connectOwnAppFn>) =>
     run(action, "Could not connect this account.", {
       success: "WhatsApp account connected",
       invalidate: false,
-      after: ({ id }) => navigate({ to: "/whatsapp/numbers/accounts/$accountId", params: { accountId: id } }),
+      after: (connected) => {
+        showNotAdded(connected);
+        return navigate({ to: "/whatsapp/numbers/accounts/$accountId", params: { accountId: connected.id } });
+      },
     });
 
   async function submit(event: FormEvent) {
@@ -133,7 +137,12 @@ function ConnectPage() {
               onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
             />
           ))}
-          <Hint>The token needs whatsapp_business_management and whatsapp_business_messaging.</Hint>
+          <Hint>
+            The token needs whatsapp_business_management and whatsapp_business_messaging.{" "}
+            <a className="underline underline-offset-4" href="/docs/whatsapp/connect/" target="_blank" rel="noreferrer">
+              Read the guide
+            </a>
+          </Hint>
         </FormSection>
       ) : null}
     </CreatePage>

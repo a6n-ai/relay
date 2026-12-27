@@ -71,7 +71,10 @@ type Link = {
   register?: string;
 };
 
-async function link(env: Env, p: Principal, input: Link, fetchImpl: typeof fetch): Promise<{ id: string }> {
+// `notAdded` holds the numbers Meta would not register, with its reason. They are not saved, because they cannot send.
+export type Connected = { id: string; notAdded: { phone: string; reason: string | null }[] };
+
+async function link(env: Env, p: Principal, input: Link, fetchImpl: typeof fetch): Promise<Connected> {
   const { wabaId, token, own } = input;
   const [ownedApp] = await securityDb(env).select({ id: app.id }).from(app).where(and(eq(app.id, input.appId), eq(app.workspaceId, p.workspaceId)));
   if (!ownedApp) throw new RelayError("not found");
@@ -96,10 +99,22 @@ async function link(env: Env, p: Principal, input: Link, fetchImpl: typeof fetch
 
   const subscribed = await subscribeApp(token, wabaId, fetchImpl);
   if (!subscribed.ok) throw refused(subscribed.reason);
-  if (input.register) {
-    const registered = await registerNumber(token, input.register, await pinFor(env, input.register), fetchImpl);
-    if (!registered.ok) throw refused(registered.reason);
+  const numbers: typeof found.numbers = [];
+  const notAdded: Connected["notAdded"] = [];
+  for (const number of found.numbers) {
+    const chosen = number.phoneNumberId === input.register;
+    // A number that already works is left alone: registering it again could change its PIN.
+    if (chosen || number.pending) {
+      const registered = await registerNumber(token, number.phoneNumberId, await pinFor(env, number.phoneNumberId), fetchImpl);
+      if (!registered.ok) {
+        if (chosen) throw refused(registered.reason);
+        notAdded.push({ phone: number.phone, reason: registered.reason });
+        continue;
+      }
+    }
+    numbers.push(number);
   }
+  if (numbers.length === 0) throw refused(notAdded[0]!.reason);
 
   const accountId = existing?.id ?? newId("waa");
   const metaAppRef = own ? (metaApp?.id ?? newId("wma")) : null;
@@ -111,7 +126,7 @@ async function link(env: Env, p: Principal, input: Link, fetchImpl: typeof fetch
     status: "connected" as const,
   };
   const ids = new Map(known.map((n) => [n.phoneNumberId, n.id]));
-  const saveNumbers = found.numbers.map(({ phoneNumberId, phone }) => {
+  const saveNumbers = numbers.map(({ phoneNumberId, phone }) => {
     const numberId = ids.get(phoneNumberId);
     return numberId
       ? db.update(whatsappNumber).set({ phone, updatedAt: new Date() }).where(eq(whatsappNumber.id, numberId))
@@ -152,7 +167,7 @@ async function link(env: Env, p: Principal, input: Link, fetchImpl: typeof fetch
     // The daily job reads them later.
     console.error("whatsapp: template sync not queued", describeError(err));
   }
-  return { id: accountId };
+  return { id: accountId, notAdded };
 }
 
 export async function connectOwnApp(env: Env, p: Principal, input: z.infer<typeof connectOwnSchema>, fetchImpl: typeof fetch = fetch) {

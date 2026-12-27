@@ -16,6 +16,7 @@ import { PageDenied } from "../../components/page/page-denied";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { StatusBadge } from "../../components/page/status-badge";
 import { type Crumb, PageHeader } from "../../components/shell/page-header";
+import { showNotAdded } from "../../components/whatsapp/not-added";
 import { disconnectAccountFn, fetchWhatsAppAccount, replaceTokenFn } from "../../console/whatsapp.fns";
 
 const DESCRIPTION = "How Relay reaches this WhatsApp account.";
@@ -116,7 +117,13 @@ function TokenForm({ accountId, done }: { accountId: string; done: () => void })
   const typed = token.trim();
   async function submit(event: FormEvent) {
     event.preventDefault();
-    await run(() => replaceTokenFn({ data: { accountId, accessToken: typed } }), "Could not save this token.", { success: "Token saved", after: done });
+    await run(() => replaceTokenFn({ data: { accountId, accessToken: typed } }), "Could not save this token.", {
+      success: "Token saved",
+      after: (connected) => {
+        showNotAdded(connected);
+        done();
+      },
+    });
   }
   return (
     <FormBody onSubmit={submit}>

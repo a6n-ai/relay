@@ -40,7 +40,7 @@ async function setup() {
 type T = Awaited<ReturnType<typeof setup>>;
 
 // Meta, with one account per token. `calls` holds the paths asked for, without the query.
-function meta(t: T, over: { appId?: string; scopes?: string[]; expires?: number; phones?: [string, string][]; accounts?: string[]; fail?: string; reason?: string } = {}) {
+function meta(t: T, over: { appId?: string; scopes?: string[]; expires?: number; phones?: [string, string, string?][]; accounts?: string[]; fail?: string; reason?: string } = {}) {
   const calls: { path: string; method: string; auth: string; body: any }[] = [];
   const impl = (async (url: string, init: RequestInit = {}) => {
     const u = new URL(url);
@@ -60,7 +60,7 @@ function meta(t: T, over: { appId?: string; scopes?: string[]; expires?: number;
       return Response.json({ data });
     }
     if (path.endsWith("/phone_numbers")) {
-      return Response.json({ data: (over.phones ?? [[t.phoneId, t.phone]]).map(([id, phone]) => ({ id, display_phone_number: phone })) });
+      return Response.json({ data: (over.phones ?? [[t.phoneId, t.phone]]).map(([id, phone, status = "CONNECTED"]) => ({ id, display_phone_number: phone, status })) });
     }
     if (path === t.input.wabaId) return Response.json({ id: path, name: "Demo Bakery" });
     return Response.json({ success: true });
@@ -69,6 +69,28 @@ function meta(t: T, over: { appId?: string; scopes?: string[]; expires?: number;
 }
 
 describe("a client's own Meta app", () => {
+  it("registers a number that is new at Meta, and names one Meta refuses without saving it", async () => {
+    const t = await setup();
+    const [fresh, unverified] = [`${t.phoneId}7`, `${t.phoneId}8`];
+    const phones: [string, string, string?][] = [[t.phoneId, t.phone], [fresh, "+6580001117", "PENDING"], [unverified, "+6580001118", "PENDING"]];
+    const m = meta(t, { phones, fail: `${unverified}/register`, reason: "Verify the number first" });
+    const { notAdded } = await connectOwnApp(env, t.p, t.input, m.impl);
+    expect(m.calls.filter((c) => c.path.endsWith("/register")).map((c) => [c.path, c.body])).toEqual([
+      [`${fresh}/register`, { messaging_product: "whatsapp", pin: expect.stringMatching(/^\d{6}$/) }],
+      [`${unverified}/register`, expect.anything()],
+    ]);
+    expect(notAdded).toEqual([{ phone: "+6580001118", reason: expect.stringContaining("Verify the number first") }]);
+    const saved = await coreDb(env).select().from(whatsappNumber).where(eq(whatsappNumber.workspaceId, t.workspaceId));
+    expect(saved.map((n) => n.phoneNumberId).sort()).toEqual([t.phoneId, fresh].sort());
+  });
+
+  it("connects nothing when Meta refuses the only number", async () => {
+    const t = await setup();
+    const m = meta(t, { phones: [[t.phoneId, t.phone, "PENDING"]], fail: `${t.phoneId}/register`, reason: "Wrong PIN" });
+    await expect(connectOwnApp(env, t.p, t.input, m.impl)).rejects.toThrow("Meta refused: Wrong PIN");
+    expect(await coreDb(env).select().from(whatsappNumber).where(eq(whatsappNumber.workspaceId, t.workspaceId))).toEqual([]);
+  });
+
   it("checks the token, saves the account with its numbers, and can send", async () => {
     const t = await setup();
     const m = meta(t, { expires: 1_900_000_000, phones: [[t.phoneId, "+1 555-199-1515"], [`${t.phoneId}9`, t.phone]] });
@@ -156,7 +178,7 @@ describe("a client's own Meta app", () => {
     expect(row).toMatchObject({ status: "disconnected", tokenEnc: "" });
     const [{ id: numberId }] = (await getWhatsAppAccount(env, t.p, id)).numbers;
     expect(await loadWhatsAppSender(env, t.workspaceId, numberId)).toBeNull();
-    expect(await connectOwnApp(env, t.p, t.input, meta(t).impl)).toEqual({ id });
+    expect(await connectOwnApp(env, t.p, t.input, meta(t).impl)).toMatchObject({ id });
     expect(await loadWhatsAppSender(env, t.workspaceId, numberId)).not.toBeNull();
   });
 });

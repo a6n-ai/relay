@@ -55,6 +55,10 @@ export default defineConfig({
 					],
 				},
 				{
+					label: 'WhatsApp',
+					items: [{ label: 'Connect an account', slug: 'whatsapp/connect' }],
+				},
+				{
 					label: 'Audiences',
 					items: [
 						{ label: 'Segments', slug: 'audiences/segments' },
