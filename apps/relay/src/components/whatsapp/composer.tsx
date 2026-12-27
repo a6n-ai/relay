@@ -4,6 +4,7 @@ import { Textarea } from "@foundry/ui/admin/textarea";
 import { toast } from "@foundry/ui/admin/toast";
 import FileText from "lucide-react/icons/file-text";
 import Paperclip from "lucide-react/icons/paperclip";
+import SquareMousePointer from "lucide-react/icons/square-mouse-pointer";
 import X from "lucide-react/icons/x";
 import { type FormEvent, useRef, useState } from "react";
 import { addWhatsAppNoteFn, type ReplyContent, replyWhatsAppFn } from "../../console/whatsapp.fns";
@@ -11,6 +12,7 @@ import { takesCaption, WHATSAPP_CAPTION_MAX, WHATSAPP_FILE_ACCEPT, WHATSAPP_TEXT
 import { AttachedFile } from "../attached-file";
 import { errorText } from "../lib/error-text";
 import { IconAction } from "../page/icon-action";
+import { ChoicesDialog } from "./choices-dialog";
 import { MessageQuote } from "./message-quote";
 import { TemplateDialog } from "./template-dialog";
 import { fileProblem, uploadFile } from "./upload-file";
@@ -35,6 +37,7 @@ export function Composer({ conversationId, closedReason, templatesOf, replyTo, o
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  const [adding, setAdding] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   // One key per reply: a second click, or a retry after a dropped connection, goes out once.
   const key = useRef(crypto.randomUUID());
@@ -137,6 +140,11 @@ export function Composer({ conversationId, closedReason, templatesOf, replyTo, o
                 Attach file
               </Button>
             ) : null}
+            {mode === "reply" ? (
+              <Button type="button" variant="outline" disabled={busy} prefix={<SquareMousePointer className="size-4" aria-hidden />} onClick={() => setAdding(true)}>
+                Send buttons
+              </Button>
+            ) : null}
             {templateButton}
             <Button type="submit" className="ml-auto" disabled={!ready}>
               {mode === "note" ? "Add note" : "Send reply"}
@@ -145,6 +153,17 @@ export function Composer({ conversationId, closedReason, templatesOf, replyTo, o
         </>
       )}
     </form>
+    {adding ? (
+      <ChoicesDialog
+        conversationId={conversationId}
+        replyTo={replyTo?.id}
+        onOpenChange={setAdding}
+        onSent={async () => {
+          onReplyToClear();
+          await onSent();
+        }}
+      />
+    ) : null}
     {choosing && templatesOf ? <TemplateDialog conversationId={conversationId} accountId={templatesOf} onOpenChange={setChoosing} onSent={onSent} /> : null}
     </>
   );

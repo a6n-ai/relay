@@ -8,6 +8,7 @@ import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
 import { phoneSchema as phone } from "../shared/schemas";
 import { WHATSAPP_CAPTION_MAX, WHATSAPP_TEXT_MAX } from "../shared/whatsapp";
+import { buttonsSchema, linkSchema, listSchema, locationRequestSchema } from "../shared/whatsapp-choices";
 import { TEMPLATE_LIMITS } from "../shared/whatsapp-template";
 import { sealLoginCode } from "./whatsapp-numbers";
 import type { KeyPrincipal } from "./principal";
@@ -58,6 +59,10 @@ export const whatsappSendSchema = z
       }),
     }),
     z.object({ ...replyable, type: z.literal("contacts"), contacts: z.array(z.object({ name: label(200), phones: z.array(phone).min(1).max(5) })).min(1).max(10) }),
+    z.object({ ...replyable, type: z.literal("buttons"), buttons: buttonsSchema }),
+    z.object({ ...replyable, type: z.literal("list"), list: listSchema }),
+    z.object({ ...replyable, type: z.literal("link"), link: linkSchema }),
+    z.object({ ...replyable, type: z.literal("location_request"), location_request: locationRequestSchema }),
     // An empty emoji takes the reaction back.
     z.object({ ...common, type: z.literal("reaction"), reaction: z.object({ messageId, emoji: z.string().max(32) }) }),
   ])
@@ -76,6 +81,10 @@ async function draftOf(env: Env, workspaceId: string, data: z.output<typeof what
     case "sticker": return { type: "sticker", ...data.sticker };
     case "document": return { type: "document", ...data.document };
     case "location": return { type: "location", ...data.location };
+    case "buttons": return { type: "buttons", ...data.buttons };
+    case "list": return { type: "list", ...data.list };
+    case "link": return { type: "link", ...data.link };
+    case "location_request": return { type: "location_request", ...data.location_request };
     case "reaction": return { type: "reaction", ...data.reaction };
     case "contacts": {
       // Meta wants the name twice: whole, and in at least one part.

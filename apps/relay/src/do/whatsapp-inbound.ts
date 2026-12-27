@@ -87,8 +87,8 @@ function applyMessage(tx: Tx, number: WhatsAppNumberRef, event: WhatsAppIncoming
 }
 
 const COMMANDS = ["STOP", "START"];
-// A template's STOP button arrives as type button.
-const COMMAND_TYPES = ["text", "button"];
+// A tapped STOP arrives as type button from a template, and as interactive from reply buttons and lists.
+const COMMAND_TYPES = ["text", "button", "interactive"];
 
 // Meta can deliver STOP and START in either order, so the newest by Meta's time decides, not the last to arrive.
 function followNewestCommand(tx: Tx, contact: Contact, key: string, now: number): void {

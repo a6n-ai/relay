@@ -15,12 +15,12 @@ import { CreatePage, FormSection } from "../../components/page/create-page";
 import { IconAction } from "../../components/page/icon-action";
 import { PageDenied } from "../../components/page/page-denied";
 import type { Crumb } from "../../components/shell/page-header";
-import { HeaderFileField } from "../../components/whatsapp/header-file-field";
+import { HEADERS, HeaderFileField, type HeaderKind } from "../../components/whatsapp/header-file-field";
 import { type TemplateLook, TemplatePreview } from "../../components/whatsapp/template-preview";
 import { uploadSampleFile } from "../../components/whatsapp/upload-file";
 import { createWhatsAppTemplateFn, fetchWhatsAppTemplates } from "../../console/whatsapp.fns";
 import {
-  fillText, type MediaHeader, placeholders, TEMPLATE_LANGUAGES, TEMPLATE_LIMITS, type TemplateButtonInput, templateProblem, type UtilityTemplateInput,
+  fillText, placeholders, TEMPLATE_LANGUAGES, TEMPLATE_LIMITS, type TemplateButtonInput, templateProblem, type UtilityTemplateInput,
 } from "../../shared/whatsapp-template";
 
 export const Route = createFileRoute("/_app/whatsapp_/templates_/new")({
@@ -31,13 +31,9 @@ export const Route = createFileRoute("/_app/whatsapp_/templates_/new")({
 const crumbs: Crumb[] = [{ label: "WhatsApp templates", to: "/whatsapp/templates" }, { label: "New template" }];
 
 type Kind = "UTILITY" | "AUTHENTICATION";
-type HeaderKind = "none" | "text" | MediaHeader;
 type ButtonType = TemplateButtonInput["type"];
 type ButtonDraft = { id: number; type: ButtonType; text: string; target: string; sample: string };
 
-const HEADERS: { value: HeaderKind; label: string }[] = [
-  { value: "none", label: "No header" }, { value: "text", label: "Text" }, { value: "image", label: "Photo" }, { value: "video", label: "Video" }, { value: "document", label: "Document" },
-];
 const BUTTONS: { value: ButtonType; label: string }[] = [
   { value: "QUICK_REPLY", label: "Quick reply" }, { value: "URL", label: "Open a link" }, { value: "PHONE_NUMBER", label: "Call a number" },
 ];

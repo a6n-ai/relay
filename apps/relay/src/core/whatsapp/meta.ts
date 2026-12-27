@@ -1,4 +1,6 @@
 import type { WhatsAppFileKind } from "../../shared/whatsapp";
+import type { ButtonsMessage, LinkMessage, ListMessage } from "../../shared/whatsapp-choices";
+import type { MediaHeader } from "../../shared/whatsapp-template";
 import { GRAPH_URL, scrub } from "./graph";
 import { templateBody, type TemplateContent, type TemplateValues } from "./templates";
 
@@ -11,11 +13,16 @@ type Plain =
   // mediaId is Relay's own; Meta's is made when the file is sent.
   | { type: WhatsAppFileKind; mediaId: string; caption?: string; filename?: string }
   | { type: "location"; latitude: number; longitude: number; name?: string; address?: string }
-  | { type: "contacts"; contacts: ContactCard[] };
+  | { type: "contacts"; contacts: ContactCard[] }
+  | ({ type: "list" } & ListMessage)
+  | ({ type: "link" } & LinkMessage)
+  | { type: "location_request"; body: string };
+type FileHeader = { kind: MediaHeader; filename?: string };
+type SentButtons = { type: "buttons" } & Omit<ButtonsMessage, "header"> & { header?: { text: string } | FileHeader };
 // What an app or a person asks for names Relay's messages; what is stored and sent names Meta's.
 // "again" repeats one that failed, or whose result is unclear.
-export type WhatsAppDraft = Plain | ({ type: "template" } & TemplateValues) | { type: "reaction"; messageId: string; emoji: string } | { type: "again"; messageId: string };
-export type WhatsAppContent = (Plain | TemplateContent | { type: "reaction"; metaMessageId: string; emoji: string }) & { replyTo?: string };
+export type WhatsAppDraft = Plain | ({ type: "buttons" } & ButtonsMessage) | ({ type: "template" } & TemplateValues) | { type: "reaction"; messageId: string; emoji: string } | { type: "again"; messageId: string };
+export type WhatsAppContent = (Plain | SentButtons | TemplateContent | { type: "reaction"; metaMessageId: string; emoji: string }) & { replyTo?: string };
 
 // Meta may know a customer only by BSUID (business-scoped user ID), so exactly one of the two is given.
 export type WhatsAppRecipient = { to: string; recipient?: never } | { recipient: string; to?: never };
@@ -32,6 +39,17 @@ export type SendOutcome =
 // Codes with which Meta refuses a message for now: app, account, throughput and per-customer limits, outage, maintenance.
 const TEMPORARY_CODES = new Set([4, 80007, 130429, 131016, 131056, 131057]);
 
+type Tappable = { body: string; header?: { text: string } | FileHeader; footer?: string };
+
+function interactive(type: string, m: Tappable, action: object, metaMediaId?: string) {
+  const header =
+    m.header &&
+    ("text" in m.header
+      ? { type: "text", text: m.header.text }
+      : { type: m.header.kind, [m.header.kind]: { id: metaMediaId, filename: m.header.filename } });
+  return { type: "interactive", interactive: { type, header, body: { text: m.body }, footer: m.footer && { text: m.footer }, action } };
+}
+
 function contentBody({ content, metaMediaId, code }: Sendable) {
   switch (content.type) {
     case "text":
@@ -44,6 +62,14 @@ function contentBody({ content, metaMediaId, code }: Sendable) {
     }
     case "contacts":
       return { type: "contacts", contacts: content.contacts };
+    case "buttons":
+      return interactive("button", content, { buttons: content.options.map((reply) => ({ type: "reply", reply })) }, metaMediaId);
+    case "list":
+      return interactive("list", content, { button: content.button, sections: content.sections });
+    case "link":
+      return interactive("cta_url", content, { name: "cta_url", parameters: { display_text: content.button, url: content.url } });
+    case "location_request":
+      return interactive("location_request_message", content, { name: "send_location" });
     case "reaction":
       return { type: "reaction", reaction: { message_id: content.metaMessageId, emoji: content.emoji } };
     default:

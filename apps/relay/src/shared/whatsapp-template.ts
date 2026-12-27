@@ -2,7 +2,8 @@
 type Json = Record<string, any>;
 
 export type TemplateCategory = "UTILITY" | "AUTHENTICATION" | "MARKETING";
-export type MediaHeader = "image" | "video" | "document";
+export const MEDIA_HEADERS = ["image", "video", "document"] as const;
+export type MediaHeader = (typeof MEDIA_HEADERS)[number];
 export type TemplateParts = {
   header: { kind: "text"; text: string; names: string[] } | { kind: MediaHeader } | null;
   body: string;

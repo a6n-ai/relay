@@ -7,6 +7,10 @@ import { Field } from "../form/field";
 import { fileProblem } from "./upload-file";
 
 export const HEADER_LABEL: Record<MediaHeader, string> = { image: "Photo", video: "Video", document: "Document" };
+export type HeaderKind = "none" | "text" | MediaHeader;
+export const HEADERS: { value: HeaderKind; label: string }[] = [
+  { value: "none", label: "No header" }, { value: "text", label: "Text" }, { value: "image", label: "Photo" }, { value: "video", label: "Video" }, { value: "document", label: "Document" },
+];
 const ACCEPT: Record<MediaHeader, string> = { image: "image/jpeg,image/png", video: "video/mp4", document: "application/pdf" };
 
 type HeaderFileFieldProps = { id: string; kind: MediaHeader; hint?: string; file: File | null; onChange: (file: File | null) => void; disabled: boolean };

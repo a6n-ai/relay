@@ -48,10 +48,23 @@ export function mediaOf(type: string, payload: string): MediaRef | null {
   return { kind, metaMediaId: part.id, contentType: words(part.mime_type) ?? "application/octet-stream", filename: words(part.filename) ?? null };
 }
 
+const TAPPABLE = new Set(["buttons", "list", "link", "location_request"]);
+
+// What the customer can tap under one of Relay's messages.
+export function choicesOf(type: string, payload: string): string[] {
+  if (!TAPPABLE.has(type)) return [];
+  const raw = parse(payload);
+  const titles = (list: unknown): string[] => (Array.isArray(list) ? list : []).flatMap((o: Json) => words(o?.title) ?? []);
+  if (type === "buttons") return titles(raw.options);
+  if (type === "list") return (Array.isArray(raw.sections) ? raw.sections : []).flatMap((s: Json) => titles(s?.rows));
+  return type === "link" ? titles([{ title: raw.button }]) : ["Send location"];
+}
+
 export function textOf(type: string, preview: string | null, payload: string): string {
   const raw = parse(payload);
   if (type === "text") return words(raw.text?.body, raw.body) ?? preview ?? "";
   if (type === "template") return words(raw.text) ?? preview ?? "";
+  if (TAPPABLE.has(type)) return [words(raw.header?.text), words(raw.body), words(raw.footer), words(raw.url)].filter(Boolean).join("\n\n") || (preview ?? "");
   const part = raw[type] ?? raw;
   if (MEDIA_KINDS.some((k) => k === type) && (raw[type] || raw.mediaId)) return words(part.caption) ?? "";
   if (type === "location" && Number.isFinite(part.latitude) && Number.isFinite(part.longitude)) {

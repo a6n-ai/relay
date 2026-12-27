@@ -1,6 +1,7 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { beforeAll, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import type { WhatsAppSendJob } from "../src/core/jobs";
+import { previewOf } from "../src/core/whatsapp/content";
 import { r2Keys } from "../src/core/r2-keys";
 import { app, workspace } from "../src/db/security/schema";
 import { securityDb } from "../src/db/security/client";
@@ -199,6 +200,78 @@ describe("sending again and read receipts", { timeout: 60_000 }, () => {
     const byPerson = fakeMeta();
     await deliver(byPerson.impl);
     expect(byPerson.sent()[1]).toEqual({ messaging_product: "whatsapp", status: "read", message_id: t.metaId });
+  });
+});
+
+describe("messages the customer answers with a tap", { timeout: 60_000 }, () => {
+  const cake = { id: "cake", title: "Cake" };
+
+  it("sends buttons, a list, a link and a location request in Meta's shape", async () => {
+    const t = await setup();
+    await t.send({ type: "buttons", replyTo: t.incoming.id, buttons: { header: { text: "Today" }, body: "What would you like?", footer: "Open till 6", options: [cake, { id: "pie", title: "Pie" }] } });
+    await t.send({ type: "list", list: { body: "Pick one", button: "See cakes", sections: [{ title: "Cakes", rows: [{ ...cake, description: "Chocolate" }] }] } });
+    await t.send({ type: "link", link: { body: "Our menu", button: "Open menu", url: "https://example.com/menu" } });
+    await t.send({ type: "location_request", location_request: { body: "Where are you?" } });
+    const meta = fakeMeta();
+    await deliver(meta.impl);
+    const sent = meta.sent();
+    expect(sent.map((m) => m.type)).toEqual(Array(4).fill("interactive"));
+    expect(sent[0].context).toEqual({ message_id: t.metaId });
+    expect(sent.map((m) => m.interactive)).toEqual([
+      {
+        type: "button",
+        header: { type: "text", text: "Today" },
+        body: { text: "What would you like?" },
+        footer: { text: "Open till 6" },
+        action: { buttons: [{ type: "reply", reply: cake }, { type: "reply", reply: { id: "pie", title: "Pie" } }] },
+      },
+      { type: "list", body: { text: "Pick one" }, action: { button: "See cakes", sections: [{ title: "Cakes", rows: [{ ...cake, description: "Chocolate" }] }] } },
+      { type: "cta_url", body: { text: "Our menu" }, action: { name: "cta_url", parameters: { display_text: "Open menu", url: "https://example.com/menu" } } },
+      { type: "location_request_message", body: { text: "Where are you?" }, action: { name: "send_location" } },
+    ]);
+    const items = (await t.conversation()).items.slice(1);
+    expect(items.map((i) => i.text)).toEqual(["Today\n\nWhat would you like?\n\nOpen till 6", "Pick one", "Our menu\n\nhttps://example.com/menu", "Where are you?"]);
+    expect(items.map((i) => i.choices)).toEqual([["Cake", "Pie"], ["Cake"], ["Open menu"], ["Send location"]]);
+  });
+
+  it("puts an uploaded file above the buttons, but only a photo, video or document", async () => {
+    const t = await setup();
+    const menu = await t.upload("application/pdf", "pdf", "?filename=menu.pdf");
+    await t.send({ type: "buttons", buttons: { header: { mediaId: menu.mediaId }, body: "Our menu", options: [cake] } });
+    const meta = fakeMeta();
+    await deliver(meta.impl);
+    expect(meta.sent()[0].interactive.header).toEqual({ type: "document", document: { id: "9001", filename: "menu.pdf" } });
+    expect((await t.conversation()).items[1].media).toMatchObject({ kind: "document", name: "menu.pdf" });
+    const sticker = await t.upload("image/webp");
+    await expect(t.send({ type: "buttons", buttons: { header: { mediaId: sticker.mediaId }, body: "Hi", options: [cake] } })).rejects.toThrow("whatsapp_file_not_found");
+  });
+
+  it("refuses what Meta would refuse", async () => {
+    const t = await setup();
+    const buttons = (options: object[]) => t.send({ type: "buttons", buttons: { body: "Hi", options } });
+    await expect(buttons([])).rejects.toThrow();
+    await expect(buttons([1, 2, 3, 4].map((n) => ({ id: `${n}`, title: `${n}` })))).rejects.toThrow();
+    await expect(buttons([cake, { id: "other", title: "Cake" }])).rejects.toThrow("its own text");
+    const rows = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: `${from + i}`, title: "Row" }));
+    const list = (...sections: object[][]) => t.send({ type: "list", list: { body: "Hi", button: "Open", sections: sections.map((r) => ({ title: "S", rows: r })) } });
+    await expect(list(rows(0, 6), rows(6, 5))).rejects.toThrow("10 rows");
+    await expect(list(rows(0, 2), rows(1, 1))).rejects.toThrow("its own id");
+    await expect(t.send({ type: "link", link: { body: "Hi", button: "Open", url: "javascript:alert(1)" } })).rejects.toThrow("https://");
+    expect(await t.messages()).toHaveLength(1);
+  });
+
+  it("shows a tap as the customer's words, and takes a tapped Stop as STOP", async () => {
+    const t = await setup();
+    const interactive = { type: "button_reply", button_reply: { id: "stop", title: "Stop" } };
+    await t.stub.applyWhatsAppEvents(t.workspaceId, t.number, [
+      {
+        kind: "message", metaMessageId: "wamid.tap", at: Date.now() + 1000, phone: CUSTOMER, bsuid: null, username: null, profileName: "Mei",
+        type: "interactive", preview: previewOf("interactive", { interactive }), payload: JSON.stringify({ interactive }),
+      },
+    ]);
+    const c = await t.conversation();
+    expect(c.items.at(-1)).toMatchObject({ kind: "in", text: "Stop", choices: [] });
+    expect(c.blocked).toBe(true);
   });
 });
 

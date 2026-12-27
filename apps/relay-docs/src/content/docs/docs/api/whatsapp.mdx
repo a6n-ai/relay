@@ -5,13 +5,13 @@ description: WhatsApp endpoints of the Relay API, with curl, Node and Python exa
 
 import Endpoint from '../../../../components/docs/Endpoint.astro';
 
-Send WhatsApp messages from a number that belongs to your app. Clients cannot connect a number themselves yet: Relay adds it for you.
+Send WhatsApp messages from a number that belongs to your app. An owner or admin connects the number in Relay, under WhatsApp, Numbers.
 
 Every request needs an API key. See the [overview](/docs/api/) for authentication, limits and the error format.
 
 ## Templates and other messages
 
-- **Text, files, locations, contacts and reactions** work only within 24 hours of the customer's last message to you. After that, Relay answers `whatsapp_window_closed`.
+- **Text, files, locations, contacts, buttons, lists and reactions** work only within 24 hours of the customer's last message to you. After that, Relay answers `whatsapp_window_closed`.
 - **Templates** work at any time. Meta must approve the template first. An owner or admin creates templates in Relay, under WhatsApp, Templates.
 - A customer who replies `STOP` gets no more templates until they reply `START`. Relay answers `whatsapp_opted_out`. Login codes still go out.
 
@@ -63,6 +63,36 @@ Upload the file first, then send its `mediaId`. You can use one upload for many 
 | `sticker` | WebP | 100 KB, or 500 KB if animated |
 
 <Endpoint file="whatsapp" title="Upload a file" />
+
+## Buttons and lists
+
+| `type` | What the customer gets | Fields |
+| --- | --- | --- |
+| `buttons` | 1 to 3 reply buttons | `body`, `options` (each with `id` and `title`), optional `header` and `footer` |
+| `list` | A button that opens up to 10 rows | `body`, `button`, `sections` (each with `title` and `rows`), optional `header` and `footer` |
+| `link` | A button that opens a web page | `body`, `button`, `url`, optional `header` and `footer` |
+| `location_request` | A button that shares their location | `body` |
+
+```json
+{
+  "from": "+6580000001",
+  "to": "+6581234567",
+  "type": "buttons",
+  "buttons": {
+    "body": "Is Friday at 3 pm good for you?",
+    "options": [
+      { "id": "yes", "title": "Yes" },
+      { "id": "change", "title": "Change the time" }
+    ]
+  }
+}
+```
+
+- `header` is `{ "text": "..." }`. For `buttons` it can also be `{ "mediaId": "..." }`, a photo, video or document you [uploaded](#send-a-file).
+- A list row has an `id`, a `title` and an optional `description`.
+- Longest texts: `body` 1,024 characters (4,096 in a list), header and footer 60, button text 20, row and section titles 24, row descriptions 72.
+- A tap arrives as a `whatsapp.received` webhook with type `interactive`. Your `id` is in `message.interactive.button_reply.id` or `message.interactive.list_reply.id`. A shared location arrives with type `location`.
+- A customer who taps an option called `STOP` gets no more templates, the same as when they type it.
 
 ## Get a file
 

@@ -23,6 +23,7 @@ import {
 } from "../services/whatsapp-connect";
 import { addNumberGrant, getNumberAccess, listWhatsAppNumbers, removeNumberGrant } from "../services/whatsapp-numbers";
 import { WHATSAPP_CAPTION_MAX, WHATSAPP_TABS, WHATSAPP_TEXT_MAX } from "../shared/whatsapp";
+import { buttonsSchema, linkSchema, listSchema, locationRequestSchema } from "../shared/whatsapp-choices";
 
 const text = z.string().trim().min(1).max(WHATSAPP_TEXT_MAX);
 
@@ -42,6 +43,10 @@ export const fetchWhatsAppConversation = createServerFn({ method: "GET" })
 const replyContent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), body: text }),
   z.object({ type: z.enum(["image", "video", "audio", "document", "sticker"]), mediaId: id, caption: z.string().trim().min(1).max(WHATSAPP_CAPTION_MAX).optional() }),
+  buttonsSchema.extend({ type: z.literal("buttons") }),
+  listSchema.extend({ type: z.literal("list") }),
+  linkSchema.extend({ type: z.literal("link") }),
+  locationRequestSchema.extend({ type: z.literal("location_request") }),
   z.object({ type: z.literal("reaction"), messageId: id, emoji: z.string().max(32) }),
   z.object({ type: z.literal("again"), messageId: id }),
   z.object({

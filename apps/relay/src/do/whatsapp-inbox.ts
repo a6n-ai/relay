@@ -1,5 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { type MediaKind, isLoginCode, quotedOf, reactionOf, textOf } from "../core/whatsapp/content";
+import { type MediaKind, choicesOf, isLoginCode, quotedOf, reactionOf, textOf } from "../core/whatsapp/content";
 import { inlineType } from "../core/whatsapp/media";
 import { RelayError } from "../shared/errors";
 import type { WhatsAppCustomer, WhatsAppTab } from "../shared/whatsapp";
@@ -25,6 +25,8 @@ export type WhatsAppItem = {
   kind: "in" | "out" | "note";
   type: string;
   text: string;
+  // What the customer can tap under it.
+  choices: string[];
   status: string | null;
   error: string | null;
   byId: string | null;
@@ -161,12 +163,13 @@ export function readConversation(db: Db, id: string, optoutKey: string) {
       kind: m.direction as "in" | "out",
       type: m.type,
       text: textOf(m.type, m.preview, m.payload),
+      choices: m.direction === "out" ? choicesOf(m.type, m.payload) : [],
       status: m.direction === "out" ? m.status : null,
       error: m.error,
       byId: m.sentBy,
       at: m.occurredAt,
     })),
-    ...notes.map((n) => ({ id: n.id, kind: "note" as const, type: "note", text: n.body, status: null, error: null, byId: n.userId, at: n.createdAt, media: null, reactions: [], quote: null, repeatable: false })),
+    ...notes.map((n) => ({ id: n.id, kind: "note" as const, type: "note", text: n.body, choices: [], status: null, error: null, byId: n.userId, at: n.createdAt, media: null, reactions: [], quote: null, repeatable: false })),
   ].sort((a, b) => a.at - b.at);
   const arrived = shown.filter((m) => m.direction === "in").map((m) => m.createdAt);
   const readTo = arrived.length > 0 ? Math.max(...arrived) : null;

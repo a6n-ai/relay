@@ -6,6 +6,7 @@ import { previewOf } from "../core/whatsapp/content";
 import { type SendOutcome, UPLOAD_TIMEOUT_MS, type WhatsAppContent, type WhatsAppDraft, type WhatsAppRecipient } from "../core/whatsapp/meta";
 import { buildTemplate, templateRefusal } from "../core/whatsapp/templates";
 import { type ErrorCode, RelayError } from "../shared/errors";
+import { MEDIA_HEADERS, type MediaHeader } from "../shared/whatsapp-template";
 import * as schema from "./client-schema";
 import { notifyClient } from "./whatsapp-notify";
 import { findTemplate } from "./whatsapp-template";
@@ -84,11 +85,11 @@ function resolveContent(tx: Tx, { content, replyTo, appId, accountId }: WhatsApp
     if (!row?.metaId) throw new RelayError("whatsapp_message_not_found");
     return row.metaId;
   };
-  const uploadOf = (mediaId: string, kind: string) => {
+  const uploadOf = (mediaId: string, ...kinds: string[]) => {
     const upload = tx
       .select()
       .from(waUpload)
-      .where(and(eq(waUpload.id, mediaId), eq(waUpload.appId, appId), eq(waUpload.kind, kind)))
+      .where(and(eq(waUpload.id, mediaId), eq(waUpload.appId, appId), inArray(waUpload.kind, kinds)))
       .get();
     if (!upload) throw new RelayError("whatsapp_file_not_found");
     return upload;
@@ -125,6 +126,14 @@ function resolveContent(tx: Tx, { content, replyTo, appId, accountId }: WhatsApp
   }
   if (content.type === "reaction") return { content: { type: "reaction", metaMessageId: metaIdOf(content.messageId), emoji: content.emoji }, file: null };
   const quote = replyTo ? { replyTo: metaIdOf(replyTo) } : {};
+  if (content.type === "buttons") {
+    const { header, ...rest } = content;
+    if (!header || "text" in header) return { content: { ...rest, header, ...quote }, file: null };
+    const file = uploadOf(header.mediaId, ...MEDIA_HEADERS);
+    // Only a document shows its name.
+    const filename = file.kind === "document" ? (file.filename ?? undefined) : undefined;
+    return { content: { ...rest, header: { kind: file.kind as MediaHeader, filename }, ...quote }, file };
+  }
   if (!("mediaId" in content)) return { content: { ...content, ...quote }, file: null };
   const upload = uploadOf(content.mediaId, content.type);
   const filename = content.type === "document" ? (content.filename ?? upload.filename ?? undefined) : undefined;

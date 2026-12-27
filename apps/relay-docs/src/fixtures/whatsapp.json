@@ -10,7 +10,7 @@
       { "name": "from", "type": "string", "required": true, "description": "The app's WhatsApp number, with + and the country code." },
       { "name": "to", "type": "string", "required": false, "description": "The customer's phone number, with + and the country code. Give exactly one of to and recipient." },
       { "name": "recipient", "type": "string", "required": false, "description": "The customer's WhatsApp user ID, for a customer whose phone number is hidden. It is customer.userId in webhooks." },
-      { "name": "type", "type": "string", "required": true, "description": "One of text, template, image, video, audio, document, sticker, location, contacts or reaction. The field of the same name holds the message." },
+      { "name": "type", "type": "string", "required": true, "description": "One of text, template, image, video, audio, document, sticker, location, contacts, buttons, list, link, location_request or reaction. The field of the same name holds the message." },
       { "name": "text", "type": "object", "required": false, "description": "Required when type is text. body holds up to 4,096 characters." },
       { "name": "template", "type": "object", "required": false, "description": "Required when type is template. name and language of a template approved by Meta, and the values it needs: variables, header, buttons or code." },
       { "name": "image, video", "type": "object", "required": false, "description": "mediaId from an upload, and an optional caption of up to 1,024 characters." },
@@ -18,6 +18,7 @@
       { "name": "audio, sticker", "type": "object", "required": false, "description": "mediaId. WhatsApp shows no caption with these." },
       { "name": "location", "type": "object", "required": false, "description": "latitude and longitude, and an optional name and address." },
       { "name": "contacts", "type": "array", "required": false, "description": "1 to 10 contacts, each with a name and phones, 1 to 5 numbers with + and the country code." },
+      { "name": "buttons, list, link, location_request", "type": "object", "required": false, "description": "A message the customer answers with a tap. See Buttons and lists." },
       { "name": "reaction", "type": "object", "required": false, "description": "messageId of the message to react to, and emoji. An empty emoji removes the reaction." },
       { "name": "replyTo", "type": "string", "required": false, "description": "The messageId of a message in the same conversation, shown as a quote. Not for template or reaction." },
       { "name": "idempotencyKey", "type": "string", "required": false, "description": "Up to 255 characters. A repeat with the same key returns the first message with duplicate set to true." }

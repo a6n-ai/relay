@@ -314,6 +314,15 @@ function MessageRow({ item, customer, currentUserId, actions, children }: RowPro
           <LinkifiedText text={text} linkClassName={cn("underline underline-offset-2 break-all", !out && "text-info")} />
         </div>
       ) : null}
+      {item.choices.length > 0 ? (
+        <ul aria-label="Buttons" className={cn("flex max-w-full flex-wrap gap-1.5", out && "justify-end")}>
+          {item.choices.map((choice, i) => (
+            <li key={i} className="max-w-full truncate rounded-md border border-border px-3 py-1.5 text-sm">
+              {choice}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {item.reactions.length > 0 ? (
         <p aria-label={`Reactions: ${item.reactions.join(" ")}`} className="rounded-full border border-border px-2 py-0.5 text-sm">
           {item.reactions.join(" ")}
