@@ -38,6 +38,20 @@ import type { SesEventJob } from "../core/ses-events";
 import type { SendOutcome } from "../core/whatsapp/meta";
 import type { WhatsAppEvent } from "../core/whatsapp/events";
 import type { LiveTopic } from "../shared/live";
+import {
+  cancelWhatsAppCampaign,
+  createWhatsAppCampaign,
+  dropWhatsAppCampaign,
+  getWhatsAppCampaign,
+  listWhatsAppCampaigns,
+  moveWhatsAppCursor,
+  type NewWhatsAppCampaign,
+  nextWhatsAppBatch,
+  pauseWhatsAppCampaign,
+  resumeWhatsAppCampaign,
+  startWhatsAppRun,
+  whatsappAudience,
+} from "./whatsapp-campaigns";
 import { applyEvent, type WhatsAppNumberRef } from "./whatsapp-inbound";
 import { contactChats, linkCustomers } from "./whatsapp-people";
 import { addPastMailContacts, contactMail, ensureMailContact, pastMailLeft } from "./mail-people";
@@ -175,9 +189,12 @@ type EventNotice = { event: string; webhookIds: string[]; appId: string; payload
 type WhatsAppSendResult = { messageId: string; status: "queued"; duplicate: boolean };
 
 const CAMPAIGN_SIGNAL_MS = 1_000;
+// Below the 80 a second Meta allows a number, so replies still get through.
+const WHATSAPP_PER_SECOND = 50;
 
 export class ClientDO extends DurableObject<Env> {
   private campaignSignal: ReturnType<typeof setTimeout> | undefined;
+  private whatsappSignal: { timer: ReturnType<typeof setTimeout>; again: boolean } | undefined;
   readonly db: DrizzleSqliteDODatabase<typeof schema>;
   // Public so tests can force the failure path; a failed migration must never serve data.
   migrateError: Error | undefined;
@@ -220,6 +237,21 @@ export class ClientDO extends DurableObject<Env> {
         // Closing. The page connects again and reloads.
       }
     }
+  }
+
+  // At once, then at most once a second: a campaign changes many messages a second.
+  private whatsappChanged(): void {
+    if (this.whatsappSignal) {
+      this.whatsappSignal.again = true;
+      return;
+    }
+    this.changed("whatsapp");
+    const timer = setTimeout(() => {
+      const again = this.whatsappSignal?.again;
+      this.whatsappSignal = undefined;
+      if (again) this.whatsappChanged();
+    }, CAMPAIGN_SIGNAL_MS);
+    this.whatsappSignal = { timer, again: false };
   }
 
   // Most messages are campaign or app mail that no mailbox lists, so only a message of a listed conversation counts.
@@ -297,8 +329,107 @@ export class ClientDO extends DurableObject<Env> {
     } catch (err) {
       if (dropUnqueued(this.db, accepted)) throw new RelayError("queue_failed", undefined, undefined, { cause: err });
     }
-    this.changed("whatsapp");
+    this.whatsappChanged();
     return { messageId, status: "queued", duplicate };
+  }
+
+  async whatsappAudience(workspaceId: string, appId: string, segmentIds: string[]) {
+    await this.ready(workspaceId);
+    return whatsappAudience(this.db, this.ctx.storage.sql, appId, segmentIds, this.optoutKey());
+  }
+
+  async createWhatsAppCampaign(workspaceId: string, input: NewWhatsAppCampaign): Promise<{ id: string }> {
+    await this.ready(workspaceId);
+    const stopped = sendingStop(await this.limitsOrThrow(workspaceId));
+    if (stopped) throw new RelayError(stopped);
+    const created = createWhatsAppCampaign(this.db, this.ctx.storage.sql, input, Date.now());
+    this.whatsappChanged();
+    return created;
+  }
+
+  async dropWhatsAppCampaign(workspaceId: string, id: string): Promise<void> {
+    await this.ready(workspaceId);
+    dropWhatsAppCampaign(this.ctx.storage.sql, id);
+    this.whatsappChanged();
+  }
+
+  async listWhatsAppCampaigns(workspaceId: string, numberIds: string[], cursor?: string) {
+    await this.ready(workspaceId);
+    return listWhatsAppCampaigns(this.ctx.storage.sql, numberIds, cursor);
+  }
+
+  async getWhatsAppCampaign(workspaceId: string, id: string) {
+    await this.ready(workspaceId);
+    return getWhatsAppCampaign(this.ctx.storage.sql, id);
+  }
+
+  /** The number to send from, or null when this run is out of date. */
+  async startWhatsAppCampaign(workspaceId: string, id: string, runSeq: number): Promise<string | null> {
+    await this.ready(workspaceId);
+    const live = startWhatsAppRun(this.ctx.storage.sql, id, runSeq, Date.now());
+    this.whatsappChanged();
+    return live ? (getWhatsAppCampaign(this.ctx.storage.sql, id)?.numberId ?? null) : null;
+  }
+
+  // `dailyLimit` is null when the number can no longer send.
+  async whatsappCampaignStep(
+    workspaceId: string,
+    id: string,
+    runSeq: number,
+    dailyLimit: number | null,
+  ): Promise<{ state: "done" | "stopped" | "limit" | "more"; paceMs: number }> {
+    await this.ready(workspaceId);
+    const sql = this.ctx.storage.sql;
+    const problem = sendingStop(await this.limitsOrThrow(workspaceId)) ?? (dailyLimit === null ? "whatsapp_number_not_found" : null);
+    if (problem || dailyLimit === null) {
+      pauseWhatsAppCampaign(sql, id, problem, Date.now(), runSeq);
+      this.whatsappChanged();
+      return { state: "stopped", paceMs: 0 };
+    }
+    let queued = 0;
+    let state: "done" | "stopped" | "limit" | "more" = "more";
+    for (let i = 0; i < 5 && state === "more"; i++) {
+      const batch = this.ctx.storage.transactionSync(() => nextWhatsAppBatch(this.db, sql, id, runSeq, dailyLimit, this.optoutKey(), Date.now()));
+      state = batch.state;
+      if (batch.state !== "more") break;
+      const { numberId, conversationIds } = batch;
+      if (conversationIds.length > 0) await this.env.WHATSAPP_SEND.sendBatch(conversationIds.map((conversationId) => ({ body: { workspaceId, numberId, conversationId } })));
+      moveWhatsAppCursor(sql, id, runSeq, batch.cursor);
+      queued += conversationIds.length;
+    }
+    this.linkWhatsAppCustomers();
+    this.whatsappChanged();
+    return { state, paceMs: Math.max(1, Math.ceil(queued / WHATSAPP_PER_SECOND)) * 1000 };
+  }
+
+  async pauseWhatsAppCampaign(workspaceId: string, id: string): Promise<boolean> {
+    await this.ready(workspaceId);
+    const paused = pauseWhatsAppCampaign(this.ctx.storage.sql, id, null, Date.now());
+    this.whatsappChanged();
+    return paused;
+  }
+
+  // A stale run pauses nothing, so its step does not retry.
+  async pauseWhatsAppRun(workspaceId: string, id: string, runSeq: number, error: string | null): Promise<void> {
+    await this.ready(workspaceId);
+    pauseWhatsAppCampaign(this.ctx.storage.sql, id, error, Date.now(), runSeq);
+    this.whatsappChanged();
+  }
+
+  async resumeWhatsAppCampaign(workspaceId: string, id: string): Promise<number | null> {
+    await this.ready(workspaceId);
+    const stopped = sendingStop(await this.limitsOrThrow(workspaceId));
+    if (stopped) throw new RelayError(stopped);
+    const runSeq = resumeWhatsAppCampaign(this.ctx.storage.sql, id, Date.now());
+    this.whatsappChanged();
+    return runSeq;
+  }
+
+  async cancelWhatsAppCampaign(workspaceId: string, id: string): Promise<boolean> {
+    await this.ready(workspaceId);
+    const cancelled = this.ctx.storage.transactionSync(() => cancelWhatsAppCampaign(this.ctx.storage.sql, id, Date.now()));
+    this.whatsappChanged();
+    return cancelled;
   }
 
   // Not the token key: replacing that key must never forget who said STOP.
@@ -326,7 +457,7 @@ export class ClientDO extends DurableObject<Env> {
       for (const w of applyEvent(this.db, number, event, key, Date.now())) waiting.set(w.conversationId, w.numberId);
     }
     this.linkWhatsAppCustomers();
-    this.changed("whatsapp");
+    this.whatsappChanged();
     await this.enqueueWhatsAppDeliveries(workspaceId, started);
     for (const [conversationId, numberId] of waiting) await this.env.WHATSAPP_SEND.send({ workspaceId, numberId, conversationId });
     // Found by status, so a repeated event queues a file again only while it is still missing.
@@ -342,7 +473,7 @@ export class ClientDO extends DurableObject<Env> {
     const now = Date.now();
     const claim = claimNext(this.db, conversationId, refusal, this.optoutKey(), now);
     // It may have failed messages that could no longer go out.
-    this.changed("whatsapp");
+    this.whatsappChanged();
     await this.enqueueWhatsAppDeliveries(workspaceId, now);
     return claim;
   }
@@ -351,7 +482,7 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     const now = Date.now();
     const result = recordOutcome(this.db, messageId, attempt, outcome, now);
-    this.changed("whatsapp");
+    this.whatsappChanged();
     await this.enqueueWhatsAppDeliveries(workspaceId, now);
     return result;
   }
@@ -406,7 +537,7 @@ export class ClientDO extends DurableObject<Env> {
     const customer = { phone: found.customer.phone, bsuid: found.bsuid };
     if (blocked) block(this.db, this.optoutKey(), customer, "team", Date.now());
     else unblock(this.db, this.optoutKey(), customer);
-    this.changed("whatsapp");
+    this.whatsappChanged();
   }
 
   async listWhatsAppTemplates(workspaceId: string, accountIds: string[]) {
@@ -449,19 +580,19 @@ export class ClientDO extends DurableObject<Env> {
   async settleWhatsAppMedia(workspaceId: string, messageId: string, stored: { key: string; size: number } | null): Promise<void> {
     await this.ready(workspaceId);
     settleMedia(this.db, messageId, stored, Date.now());
-    this.changed("whatsapp");
+    this.whatsappChanged();
   }
 
   async updateWhatsApp(workspaceId: string, conversationId: string, set: Parameters<typeof updateConversation>[2]): Promise<void> {
     await this.ready(workspaceId);
     updateConversation(this.db, conversationId, set, Date.now());
-    this.changed("whatsapp");
+    this.whatsappChanged();
   }
 
   async noteWhatsApp(workspaceId: string, conversationId: string, userId: string, body: string): Promise<string> {
     await this.ready(workspaceId);
     const noteId = addNote(this.db, conversationId, userId, body, Date.now());
-    this.changed("whatsapp");
+    this.whatsappChanged();
     return noteId;
   }
 
@@ -670,7 +801,7 @@ export class ClientDO extends DurableObject<Env> {
       await this.dropHistory(workspaceId, gone);
     }
     const keys = storage.transactionSync(() => deleteContactRow(storage.sql, id));
-    this.changed("whatsapp");
+    this.whatsappChanged();
     this.changed("mail");
     await this.dropHistory(workspaceId, { keys, rawKeys: [] });
     return true;

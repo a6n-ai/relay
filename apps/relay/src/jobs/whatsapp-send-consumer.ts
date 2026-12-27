@@ -48,7 +48,7 @@ async function drain(env: Env, job: WhatsAppSendJob, fetchImpl: typeof fetch): P
 type Sender = { token: string; phoneNumberId: string };
 
 async function deliver(env: Env, workspaceId: string, sender: Sender, claim: Extract<WhatsAppClaim, { kind: "claimed" }>, fetchImpl: typeof fetch): Promise<SendOutcome> {
-  const { messageId, content, recipient, file, codeEnc } = claim;
+  const { messageId, content, recipient, file, metaMediaId, codeEnc } = claim;
   if (codeEnc) {
     let code: string;
     try {
@@ -60,7 +60,7 @@ async function deliver(env: Env, workspaceId: string, sender: Sender, claim: Ext
     // Meta can quote what it refused, and errors are kept.
     return outcome.kind === "accepted" ? outcome : { ...outcome, error: outcome.error.replaceAll(code, "[code]") };
   }
-  if (!file) return sendWhatsApp(sender, { ...recipient, messageId, content }, fetchImpl);
+  if (!file) return sendWhatsApp(sender, { ...recipient, messageId, content, metaMediaId }, fetchImpl);
   let object: R2ObjectBody | null;
   try {
     object = await env.MAIL.get(file.key);

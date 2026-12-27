@@ -70,6 +70,40 @@ CREATE TABLE IF NOT EXISTS customer_label (
 `;
 
 // Lists became segments. The campaign column default stays 'lists', so every insert names its audience_kind.
+const WHATSAPP_CAMPAIGNS = `
+CREATE TABLE wa_campaign (
+  id TEXT PRIMARY KEY NOT NULL,
+  app_id TEXT NOT NULL,
+  account_id TEXT NOT NULL,
+  number_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  template_name TEXT NOT NULL,
+  template_language TEXT NOT NULL,
+  values_json TEXT NOT NULL,
+  meta_media_id TEXT,
+  preview TEXT NOT NULL,
+  segment_ids TEXT NOT NULL,
+  status TEXT NOT NULL,
+  run_seq INTEGER NOT NULL,
+  cursor TEXT,
+  waiting INTEGER NOT NULL DEFAULT 0,
+  error TEXT,
+  created_by TEXT NOT NULL,
+  scheduled_at INTEGER NOT NULL,
+  started_at INTEGER,
+  finished_at INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CONSTRAINT wa_campaign_status CHECK (status IN ('scheduled', 'sending', 'paused', 'sent', 'cancelled'))
+);
+CREATE INDEX wa_campaign_created ON wa_campaign (created_at, id);
+ALTER TABLE wa_conversation ADD COLUMN quiet INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE wa_message ADD COLUMN campaign_id TEXT;
+ALTER TABLE wa_message ADD COLUMN campaign_person TEXT;
+CREATE UNIQUE INDEX wa_message_campaign_person ON wa_message (campaign_id, campaign_person) WHERE campaign_id IS NOT NULL;
+CREATE INDEX wa_message_campaign_status ON wa_message (campaign_id, status) WHERE campaign_id IS NOT NULL;
+CREATE INDEX wa_message_template_sent ON wa_message (created_at) WHERE direction = 'out' AND type = 'template';`;
+
 const SEGMENTS = `
 ALTER TABLE contact_list RENAME TO segment;
 ALTER TABLE contact_list_member RENAME TO segment_member;
@@ -573,6 +607,7 @@ CREATE INDEX contact_list_member_contact ON contact_list_member (contact_id);
 DROP TABLE customer_label;`,
 WHATSAPP,
 SEGMENTS,
+WHATSAPP_CAMPAIGNS,
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.

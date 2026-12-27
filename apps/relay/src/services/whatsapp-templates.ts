@@ -22,7 +22,7 @@ export const templateCreateSchema = z
   .discriminatedUnion("category", [
     z.object({
       ...common,
-      category: z.literal("UTILITY"),
+      category: z.enum(["UTILITY", "MARKETING"]),
       header: z
         .discriminatedUnion("kind", [
           z.object({ kind: z.literal("text"), text: text(TEMPLATE_LIMITS.header), sample: text(TEMPLATE_LIMITS.header).optional() }),
@@ -51,7 +51,7 @@ export const templateCreateSchema = z
     }),
   ])
   .superRefine((t, ctx) => {
-    const problem = t.category === "UTILITY" ? templateProblem(t) : null;
+    const problem = t.category !== "AUTHENTICATION" ? templateProblem(t) : null;
     if (problem) ctx.addIssue({ code: "custom", message: problem });
   });
 export type TemplateCreateInput = z.output<typeof templateCreateSchema>;

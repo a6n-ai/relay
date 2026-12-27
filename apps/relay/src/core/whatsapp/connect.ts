@@ -78,3 +78,12 @@ export const registerNumber = (token: string, phoneNumberId: string, pin: string
     { method: "POST", headers: { ...bearer(token), "content-type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", pin }) },
     fetchImpl,
   );
+
+/** How many people this business may write to first in 24 hours. Null when Meta does not say; Infinity when there is no limit. */
+export async function readDailyLimit(sender: { token: string; phoneNumberId: string }, fetchImpl: typeof fetch): Promise<number | null> {
+  const answer = await ask([sender.token], `${sender.phoneNumberId}?fields=whatsapp_business_manager_messaging_limit`, { headers: bearer(sender.token) }, fetchImpl);
+  const tier = answer.ok ? String(answer.body.whatsapp_business_manager_messaging_limit ?? "") : "";
+  if (tier === "TIER_UNLIMITED") return Infinity;
+  const [, amount, thousands] = /^TIER_(\d+)(K?)$/.exec(tier) ?? [];
+  return amount ? Number(amount) * (thousands ? 1000 : 1) : null;
+}

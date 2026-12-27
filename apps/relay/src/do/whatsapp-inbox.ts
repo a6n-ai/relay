@@ -70,6 +70,7 @@ export function listConversations(
       and(
         sql`${waConversation.numberId} IN (SELECT value FROM json_each(${JSON.stringify(q.numberIds)}))`,
         eq(waConversation.status, q.tab === "solved" ? "solved" : "open"),
+        eq(waConversation.quiet, 0),
         q.tab === "mine" ? eq(waConversation.assigneeId, q.userId) : undefined,
         q.cursor ? sql`(${waConversation.lastMessageAt}, ${waConversation.id}) < (${at}, ${afterId})` : undefined,
       ),

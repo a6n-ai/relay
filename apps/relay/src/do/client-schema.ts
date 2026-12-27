@@ -556,6 +556,8 @@ export const waConversation = sqliteTable(
     // Meta's time of the customer's newest message; free text is allowed for 24 hours after it.
     lastInboundAt: integer("last_inbound_at"),
     lastMessageAt: integer("last_message_at").notNull(),
+    // 1 while it holds only campaign messages; the inbox leaves those out.
+    quiet: integer("quiet").notNull().default(0),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
@@ -589,6 +591,9 @@ export const waMessage = sqliteTable(
     retryUntil: integer("retry_until"),
     // A login code, encrypted. Gone once the message is sent or given up.
     codeEnc: text("code_enc"),
+    campaignId: text("campaign_id"),
+    // The Relay contact it was for: one message per person and campaign, even after two chats merge.
+    campaignPerson: text("campaign_person"),
     // When it happened: Meta's time for incoming messages, Relay's for outgoing ones.
     occurredAt: integer("occurred_at").notNull(),
     createdAt: integer("created_at").notNull(),
@@ -601,6 +606,43 @@ export const waMessage = sqliteTable(
     uniqueIndex("wa_message_meta").on(t.numberId, t.metaMessageId).where(sql`${t.metaMessageId} IS NOT NULL`),
     index("wa_message_conversation").on(t.conversationId, t.occurredAt, t.id),
     index("wa_message_status").on(t.status, t.updatedAt),
+    uniqueIndex("wa_message_campaign_person").on(t.campaignId, t.campaignPerson).where(sql`${t.campaignId} IS NOT NULL`),
+    index("wa_message_campaign_status").on(t.campaignId, t.status).where(sql`${t.campaignId} IS NOT NULL`),
+    index("wa_message_template_sent").on(t.createdAt).where(sql`${t.direction} = 'out' AND ${t.type} = 'template'`),
+  ],
+);
+
+export const waCampaign = sqliteTable(
+  "wa_campaign",
+  {
+    id: text("id").primaryKey(),
+    appId: text("app_id").notNull(),
+    accountId: text("account_id").notNull(),
+    numberId: text("number_id").notNull(),
+    name: text("name").notNull(),
+    templateName: text("template_name").notNull(),
+    templateLanguage: text("template_language").notNull(),
+    valuesJson: text("values_json").notNull(),
+    // The header's file at Meta, uploaded once.
+    metaMediaId: text("meta_media_id"),
+    preview: text("preview").notNull(),
+    segmentIds: text("segment_ids").notNull(),
+    status: text("status").notNull(),
+    // Each resume starts a new run, and an older run stops itself.
+    runSeq: integer("run_seq").notNull(),
+    cursor: text("cursor"),
+    waiting: integer("waiting").notNull().default(0),
+    error: text("error"),
+    createdBy: text("created_by").notNull(),
+    scheduledAt: integer("scheduled_at").notNull(),
+    startedAt: integer("started_at"),
+    finishedAt: integer("finished_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    check("wa_campaign_status", sql`${t.status} IN ('scheduled', 'sending', 'paused', 'sent', 'cancelled')`),
+    index("wa_campaign_created").on(t.createdAt, t.id),
   ],
 );
 

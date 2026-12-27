@@ -31,10 +31,11 @@ export type TemplateContent = {
   text: string;
 };
 
-export function templateRefusal(t: Pick<StoredTemplate, "status" | "category"> | undefined): ErrorCode | null {
+// Only a campaign may send marketing: it alone checks that each person agreed to it.
+export function templateRefusal(t: Pick<StoredTemplate, "status" | "category"> | undefined, { marketing = false } = {}): ErrorCode | null {
   if (!t) return "whatsapp_template_not_found";
   if (t.status !== "APPROVED") return "whatsapp_template_not_approved";
-  return t.category === "MARKETING" ? "whatsapp_template_marketing" : null;
+  return t.category === "MARKETING" && !marketing ? "whatsapp_template_marketing" : null;
 }
 
 export function buildTemplate(t: StoredTemplate, v: TemplateValues): TemplateContent {
@@ -134,7 +135,7 @@ function codeComponents(t: CodeTemplateInput): object[] {
   ];
 }
 
-export const metaComponents = (t: UtilityTemplateInput | CodeTemplateInput) => (t.category === "UTILITY" ? utilityComponents(t) : codeComponents(t));
+export const metaComponents = (t: UtilityTemplateInput | CodeTemplateInput) => (t.category !== "AUTHENTICATION" ? utilityComponents(t) : codeComponents(t));
 
 type Account = { token: string; wabaId: string };
 type Answer = { ok: true; body: any } | { ok: false; reason: string | null };

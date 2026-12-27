@@ -100,7 +100,6 @@ export function templateNote({ status, category, reason }: TemplateState): strin
   if (status === "REJECTED") return REASONS[reason ?? ""] ?? "Meta rejected this template.";
   if (status === "PAUSED") return "Meta paused it because customers blocked or reported it.";
   if (status === "DISABLED") return "Meta disabled it because customers kept blocking or reporting it.";
-  if (category === "MARKETING") return "Marketing templates cannot be sent from Relay yet.";
   return status === "APPROVED" ? null : status === "PENDING" || status === "IN_APPEAL" ? "Meta usually answers within a day." : "Meta does not allow this template now.";
 }
 
@@ -109,7 +108,7 @@ export type TemplateButtonInput =
   | { type: "URL"; text: string; url: string; sample?: string }
   | { type: "PHONE_NUMBER"; text: string; phone: string };
 export type UtilityTemplateInput = {
-  category: "UTILITY";
+  category: "UTILITY" | "MARKETING";
   header: { kind: "text"; text: string; sample?: string } | { kind: MediaHeader; handle: string } | null;
   body: string;
   samples: string[];

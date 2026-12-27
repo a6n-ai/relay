@@ -17,8 +17,8 @@ type Template = NonNullable<Awaited<ReturnType<typeof fetchWhatsAppTemplates>>>[
 type Loaded = { kind: "loading" | "failed" } | { kind: "ready"; list: Template[] };
 type Props = { conversationId: string; accountId: string; onOpenChange: (open: boolean) => void; onSent: () => Promise<void> };
 
-// Login codes come from the customer's own app, never from a person.
-const sendable = (t: Template) => t.category !== "AUTHENTICATION" && templateNote(t) === null && !templateParts(t.components).unsupported;
+// Login codes come from the customer's own app, and marketing goes out as a campaign.
+const sendable = (t: Template) => t.category === "UTILITY" && templateNote(t) === null && !templateParts(t.components).unsupported;
 
 export function TemplateDialog({ conversationId, accountId, onOpenChange, onSent }: Props) {
   const [state, setState] = useState<Loaded>({ kind: "loading" });

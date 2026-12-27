@@ -54,6 +54,7 @@ function applyMessage(tx: Tx, number: WhatsAppNumberRef, event: WhatsAppIncoming
       target: [waConversation.contactId, waConversation.numberId],
       set: {
         status: "open",
+        quiet: 0,
         lastInboundAt: sql`max(coalesce(${waConversation.lastInboundAt}, 0), ${at})`,
         lastMessageAt: sql`max(${waConversation.lastMessageAt}, ${at})`,
         updatedAt: now,
@@ -202,6 +203,7 @@ function mergeContact(tx: Tx, from: Contact, into: Contact, now: number): void {
     tx.update(waConversation)
       .set({
         status: kept.status === "open" || moving.status === "open" ? "open" : "solved",
+        quiet: Math.min(kept.quiet, moving.quiet),
         assigneeId: kept.assigneeId ?? moving.assigneeId,
         lastInboundAt: Math.max(kept.lastInboundAt ?? 0, moving.lastInboundAt ?? 0) || null,
         lastMessageAt: Math.max(kept.lastMessageAt, moving.lastMessageAt),

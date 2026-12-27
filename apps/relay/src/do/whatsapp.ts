@@ -31,7 +31,7 @@ export type WhatsAppAccepted = { messageId: string; conversationId: string; dupl
 export type WhatsAppClaim =
   | { kind: "empty" }
   | { kind: "wait"; seconds: number }
-  | { kind: "claimed"; messageId: string; attempt: number; recipient: WhatsAppRecipient; content: WhatsAppContent; file: WhatsAppFile | null; codeEnc: string | null; answers: string | null };
+  | { kind: "claimed"; messageId: string; attempt: number; recipient: WhatsAppRecipient; content: WhatsAppContent; file: WhatsAppFile | null; metaMediaId?: string; codeEnc: string | null; answers: string | null };
 export type WhatsAppFile = { key: string; contentType: string };
 
 export const WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -55,6 +55,19 @@ const identityHashes = (key: string, c: WhatsAppIdentity) =>
 export function isBlocked(db: Pick<Db, "select">, key: string, c: WhatsAppIdentity): boolean {
   const { identityHash } = schema.waOptout;
   return !!db.select({ identityHash }).from(schema.waOptout).where(inArray(identityHash, identityHashes(key, c))).limit(1).get();
+}
+
+/** Which of these phone numbers said STOP, or were blocked by the team. */
+export function blockedAmong(db: Pick<Db, "select">, key: string, phones: string[]): Set<string> {
+  const { identityHash } = schema.waOptout;
+  if (!db.select({ identityHash }).from(schema.waOptout).limit(1).get()) return new Set();
+  const byHash = new Map(phones.map((phone) => [identityHashes(key, { phone, bsuid: null })[0], phone]));
+  const found = db
+    .select({ identityHash })
+    .from(schema.waOptout)
+    .where(sql`${identityHash} IN (SELECT value FROM json_each(${JSON.stringify([...byHash.keys()])}))`)
+    .all();
+  return new Set(found.map((r) => byHash.get(r.identityHash)!));
 }
 
 export function block(db: Pick<Db, "insert">, key: string, c: WhatsAppIdentity, source: "customer" | "team", now: number): void {
@@ -183,7 +196,7 @@ export function acceptMessage(db: Db, input: WhatsAppAccept, optoutKey: string, 
         .returning()
         .get();
     tx.update(waConversation)
-      .set({ lastMessageAt: sql`max(${waConversation.lastMessageAt}, ${now})`, updatedAt: now })
+      .set({ lastMessageAt: sql`max(${waConversation.lastMessageAt}, ${now})`, quiet: 0, updatedAt: now })
       .where(eq(waConversation.id, conversation.id))
       .run();
     const { id } = tx
@@ -303,7 +316,7 @@ export function claimNext(db: Db, conversationId: string, refusal: ErrorCode | n
       if (content.type === "template") {
         // Meta or the customer may have changed their mind since it was accepted.
         const blocked = !content.code && isBlocked(tx, optoutKey, owner);
-        const problem = blocked ? "whatsapp_opted_out" : templateRefusal(findTemplate(tx, owner.accountId, content));
+        const problem = blocked ? "whatsapp_opted_out" : templateRefusal(findTemplate(tx, owner.accountId, content), { marketing: head.campaignId !== null });
         if (problem) {
           settle(tx, head.id, { status: "failed", error: problem }, now);
           continue;
@@ -325,6 +338,9 @@ export function claimNext(db: Db, conversationId: string, refusal: ErrorCode | n
             .get()
         : undefined;
       const media = tx.select().from(schema.waMedia).where(eq(schema.waMedia.messageId, head.id)).get();
+      const campaign = head.campaignId
+        ? tx.select({ metaMediaId: schema.waCampaign.metaMediaId }).from(schema.waCampaign).where(eq(schema.waCampaign.id, head.campaignId)).get()
+        : undefined;
       const file = media?.r2Key ? { key: media.r2Key, contentType: media.contentType } : null;
       tx.update(waMessage)
         .set({ attempts: attempt, claimedUntil: now + (file ? FILE_LEASE_MS : LEASE_MS), notBefore: null, retryUntil: head.retryUntil ?? now + RETRY_FOR_MS, updatedAt: now })
@@ -337,6 +353,8 @@ export function claimNext(db: Db, conversationId: string, refusal: ErrorCode | n
         recipient: owner.phone ? { to: owner.phone } : { recipient: owner.bsuid ?? "" },
         content,
         file,
+        // A campaign uploads its file to Meta once, for everyone.
+        metaMediaId: campaign?.metaMediaId ?? undefined,
         codeEnc: head.codeEnc,
         // Meta's ID of the customer's newest message, to be marked as read.
         answers: answered?.metaId ?? null,
