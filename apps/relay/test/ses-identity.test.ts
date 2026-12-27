@@ -27,11 +27,13 @@ describe("sesIdentityApi over SES v2", () => {
     const found = json(200, {
       VerifiedForSendingStatus: true,
       DkimAttributes: { Status: "SUCCESS", Tokens: ["t1", "t2", "t3"] },
+      MailFromAttributes: { MailFromDomain: "mail.seen.test", MailFromDomainStatus: "SUCCESS", BehaviorOnMxFailure: "REJECT_MESSAGE" },
     });
     await expect(sesIdentityApi(credsEnv, found as unknown as typeof fetch).get("ap-south-1", "seen.test")).resolves.toEqual({
       verified: true,
       dkimStatus: "SUCCESS",
       dkimTokens: ["t1", "t2", "t3"],
+      mailFrom: { domain: "mail.seen.test", status: "SUCCESS", rejectsWithoutMx: true },
     });
     const req = found.mock.calls[0][0];
     expect(req.method).toBe("GET");
@@ -39,6 +41,15 @@ describe("sesIdentityApi over SES v2", () => {
 
     const missing = json(404, { __type: "NotFoundException", message: "nope" });
     await expect(sesIdentityApi(credsEnv, missing as unknown as typeof fetch).get("ap-south-1", "gone.test")).resolves.toBeNull();
+  });
+
+  it("sets a bounce domain that never stops mail", async () => {
+    const ok = json(200, {});
+    await sesIdentityApi(credsEnv, ok as unknown as typeof fetch).setMailFrom("ap-south-1", "a.test", "send.a.test");
+    const req = ok.mock.calls[0][0];
+    expect(req.method).toBe("PUT");
+    expect(req.url).toBe("https://email.ap-south-1.amazonaws.com/v2/email/identities/a.test/mail-from");
+    expect(await req.clone().json()).toEqual({ MailFromDomain: "send.a.test", BehaviorOnMxFailure: "USE_DEFAULT_VALUE" });
   });
 
   it("treats a 404 on delete as success and surfaces a 500", async () => {

@@ -9,7 +9,7 @@ import {
   addAddress,
   addDomain,
   checkDomain,
-  domainRecords,
+  openDomain,
   listAddresses,
   listDomainChoices, listDomains,
   moveAddress,
@@ -29,9 +29,9 @@ const EDIT = WRITE("sending", "write");
 // Null means the role cannot read sending domains (billing): the page shows a denied state instead of an error.
 export const fetchDomains = createServerFn({ method: "GET" }).handler(() => read(VIEW, (p) => listDomains(env, p)));
 
-export const fetchDomainRecords = createServerFn({ method: "GET" })
+export const openDomainFn = createServerFn({ method: "GET" })
   .validator(validate(z.object({ id })))
-  .handler(({ data }) => read(VIEW, (p) => domainRecords(env, p, data.id)));
+  .handler(({ data }) => read(VIEW, (p) => openDomain(env, p, data.id)));
 
 export const fetchDomainChoices = createServerFn({ method: "GET" }).handler(() => read(VIEW, (p) => listDomainChoices(env, p)));
 

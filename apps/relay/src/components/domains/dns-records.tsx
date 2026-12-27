@@ -1,52 +1,59 @@
+import { Badge } from "@foundry/ui/admin/badge";
 import { Collapse } from "@foundry/ui/admin/collapse";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
-import { Button } from "@foundry/ui/admin/button";
-import { useState } from "react";
-import { fetchDomainRecords } from "../../console/domains.fns";
-import { errorText } from "../lib/error-text";
+import type { DnsRecord, DomainRecord, RecordStatus } from "../../shared/domains";
 import { Hint } from "../form/text";
+import { ResourceTable } from "../page/resource-table";
 
-type DnsRecord = { type: "CNAME"; name: string; value: string };
+const STATUS = {
+  verified: { tone: "success", label: "Verified" },
+  found: { tone: "info", label: "Found" },
+  different: { tone: "danger", label: "Different value" },
+  missing: { tone: "warning", label: "Not found" },
+  unknown: { tone: "neutral", label: "Not checked" },
+} as const satisfies Record<RecordStatus, { tone: string; label: string }>;
 
-export function LazyDnsRecords({ id, domain }: { id: string; domain: string }) {
-  const [records, setRecords] = useState<DnsRecord[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  if (records) return <DnsRecords domain={domain} records={records} defaultExpanded />;
-  const load = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      setRecords(await fetchDomainRecords({ data: { id } }));
-    } catch (err) {
-      setError(errorText(err, "Could not load the DNS records. Try again."));
-    } finally {
-      setBusy(false);
-    }
-  };
+// DNS hosts add the zone to every name themselves, so a full name pasted there would end in the domain twice.
+const nameIn = (zone: string | undefined, name: string) => {
+  if (!zone) return name;
+  if (name === zone) return "@";
+  return name.endsWith(`.${zone}`) ? name.slice(0, -zone.length - 1) : name;
+};
+
+const copyable = (text: string, label: string) => (
+  <TextWithCopyButton textToCopy={text} textLabel={label} ellipsis>
+    <MiddleTruncate value={text} tail={16} className="font-mono" />
+  </TextWithCopyButton>
+);
+
+/** The records of one purpose, each with what DNS says about it. */
+export function RecordsTable({ records, zone, label }: { records: DomainRecord[]; zone?: string; label: string }) {
+  const numberOf = (r: DomainRecord) => records.indexOf(r) + 1;
   return (
-    <div className="flex flex-col items-start gap-1 py-2">
-      <Button variant="ghost" disabled={busy} onClick={load}>
-        Show DNS records
-      </Button>
-      {error ? <Hint size="xs">{error}</Hint> : null}
-    </div>
+    <ResourceTable
+      columns={[
+        { header: "Type", cell: (r) => r.type },
+        { header: "Name", cell: (r) => copyable(nameIn(zone, r.name), `name of ${label} record ${numberOf(r)}`) },
+        { header: "Value", cell: (r) => copyable(r.value, `value of ${label} record ${numberOf(r)}`) },
+        { header: "Priority", numeric: true, cell: (r) => r.priority ?? "—" },
+        { header: "Status", cell: (r) => <Badge variant={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge> },
+      ]}
+      rows={records}
+      rowKey={(r) => `${r.type} ${r.name}`}
+      empty="DNS records are not available yet. Try again in a minute."
+    />
   );
 }
 
-export function DnsRecords({ domain, records, defaultExpanded }: { domain: string; records: DnsRecord[]; defaultExpanded?: boolean }) {
+/** A plain list of records, for removing them again. */
+export function DnsRecords({ domain, records }: { domain: string; records: DnsRecord[] }) {
   if (records.length === 0) return <Hint size="xs" className="py-2.5">DNS records are not available yet</Hint>;
-  const copyable = (text: string, label: string) => (
-    <TextWithCopyButton textToCopy={text} textLabel={label} ellipsis>
-      <MiddleTruncate value={text} tail={16} className="font-mono" />
-    </TextWithCopyButton>
-  );
   return (
-    <Collapse size="small" title={`DNS records (${records.length})`} defaultExpanded={defaultExpanded} className="border-b-0">
+    <Collapse size="small" title={`DNS records (${records.length})`} className="border-b-0">
       <ul className="flex flex-col gap-3 text-xs">
         {records.map((r, i) => (
-          <li key={r.name} className="flex min-w-0 flex-col items-start">
+          <li key={`${r.type} ${r.name}`} className="flex min-w-0 flex-col items-start">
             {copyable(r.name, `name of record ${i + 1} for ${domain}`)}
             <span className="flex max-w-full min-w-0 items-center gap-1">
               <span className="shrink-0">{r.type} to</span>

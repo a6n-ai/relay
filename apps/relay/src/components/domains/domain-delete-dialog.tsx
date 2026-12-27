@@ -18,11 +18,14 @@ export function DomainDeleteDialog({
   domain,
   open: controlledOpen,
   onOpenChange,
+  onDeleted,
 }: {
   id: string;
   domain: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Where to go when the page that opened this is about the deleted domain. */
+  onDeleted?: () => Promise<void>;
 }) {
   const router = useRouter();
   const [innerOpen, setInnerOpen] = useState(false);
@@ -54,7 +57,7 @@ export function DomainDeleteDialog({
       "Domain deleted",
       async () => {
         if (ownerCommand) toast("Delete the SES identity as the owner", { description: ownerCommand });
-        await router.invalidate();
+        await (onDeleted ? onDeleted() : router.invalidate());
       },
     );
   }

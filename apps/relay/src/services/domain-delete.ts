@@ -12,7 +12,8 @@ import { addressGrant } from "../db/security/schema";
 import type { Env } from "../env";
 import { writeAudit } from "../auth/audit";
 import type { Principal } from "./principal";
-import { dkimRecords, domainRow } from "./domains";
+import { recordsInUse } from "./domain-records";
+import { domainRow } from "./domains";
 import { RelayError } from "../shared/errors";
 
 const ownerCommand = (d: { sesRegion: string; domain: string }) =>
@@ -61,7 +62,7 @@ export async function previewDomainDelete(env: Env, p: Principal, id: string) {
     campaigns: usage.campaigns,
     automations: usage.automations,
     messages: usage.messages,
-    dnsRecords: dkimRecords(row.domain, identity),
+    dnsRecords: recordsInUse(row, identity),
     sesDelete,
     ownerCommand: sesDelete ? null : ownerCommand(row),
   };

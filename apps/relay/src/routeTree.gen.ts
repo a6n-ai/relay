@@ -40,6 +40,7 @@ import { Route as AppCampaignsCampaignIdRouteImport } from './routes/_app/campai
 import { Route as AppCampaignsAutomationsRouteImport } from './routes/_app/campaigns_.automations'
 import { Route as AppCampaignsNewRouteImport } from './routes/_app/campaigns_.new'
 import { Route as AppCampaignsTemplatesRouteImport } from './routes/_app/campaigns_.templates'
+import { Route as AppDomainsDomainIdRouteImport } from './routes/_app/domains_.$domainId'
 import { Route as AppDomainsNewRouteImport } from './routes/_app/domains_.new'
 import { Route as AppListsListIdRouteImport } from './routes/_app/lists_.$listId'
 import { Route as AppListsNewRouteImport } from './routes/_app/lists_.new'
@@ -253,6 +254,11 @@ const AppCampaignsNewRoute = AppCampaignsNewRouteImport.update({
 const AppCampaignsTemplatesRoute = AppCampaignsTemplatesRouteImport.update({
   id: '/campaigns_/templates',
   path: '/campaigns/templates',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDomainsDomainIdRoute = AppDomainsDomainIdRouteImport.update({
+  id: '/domains_/$domainId',
+  path: '/domains/$domainId',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDomainsNewRoute = AppDomainsNewRouteImport.update({
@@ -595,6 +601,7 @@ export interface FileRoutesByFullPath {
   '/campaigns/automations': typeof AppCampaignsAutomationsRoute
   '/campaigns/new': typeof AppCampaignsNewRoute
   '/campaigns/templates': typeof AppCampaignsTemplatesRoute
+  '/domains/$domainId': typeof AppDomainsDomainIdRoute
   '/domains/new': typeof AppDomainsNewRoute
   '/lists/$listId': typeof AppListsListIdRoute
   '/lists/new': typeof AppListsNewRoute
@@ -687,6 +694,7 @@ export interface FileRoutesByTo {
   '/campaigns/automations': typeof AppCampaignsAutomationsRoute
   '/campaigns/new': typeof AppCampaignsNewRoute
   '/campaigns/templates': typeof AppCampaignsTemplatesRoute
+  '/domains/$domainId': typeof AppDomainsDomainIdRoute
   '/domains/new': typeof AppDomainsNewRoute
   '/lists/$listId': typeof AppListsListIdRoute
   '/lists/new': typeof AppListsNewRoute
@@ -781,6 +789,7 @@ export interface FileRoutesById {
   '/_app/campaigns_/automations': typeof AppCampaignsAutomationsRoute
   '/_app/campaigns_/new': typeof AppCampaignsNewRoute
   '/_app/campaigns_/templates': typeof AppCampaignsTemplatesRoute
+  '/_app/domains_/$domainId': typeof AppDomainsDomainIdRoute
   '/_app/domains_/new': typeof AppDomainsNewRoute
   '/_app/lists_/$listId': typeof AppListsListIdRoute
   '/_app/lists_/new': typeof AppListsNewRoute
@@ -875,6 +884,7 @@ export interface FileRouteTypes {
     | '/campaigns/automations'
     | '/campaigns/new'
     | '/campaigns/templates'
+    | '/domains/$domainId'
     | '/domains/new'
     | '/lists/$listId'
     | '/lists/new'
@@ -967,6 +977,7 @@ export interface FileRouteTypes {
     | '/campaigns/automations'
     | '/campaigns/new'
     | '/campaigns/templates'
+    | '/domains/$domainId'
     | '/domains/new'
     | '/lists/$listId'
     | '/lists/new'
@@ -1060,6 +1071,7 @@ export interface FileRouteTypes {
     | '/_app/campaigns_/automations'
     | '/_app/campaigns_/new'
     | '/_app/campaigns_/templates'
+    | '/_app/domains_/$domainId'
     | '/_app/domains_/new'
     | '/_app/lists_/$listId'
     | '/_app/lists_/new'
@@ -1373,6 +1385,13 @@ declare module '@tanstack/react-router' {
       path: '/campaigns/templates'
       fullPath: '/campaigns/templates'
       preLoaderRoute: typeof AppCampaignsTemplatesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/domains_/$domainId': {
+      id: '/_app/domains_/$domainId'
+      path: '/domains/$domainId'
+      fullPath: '/domains/$domainId'
+      preLoaderRoute: typeof AppDomainsDomainIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/domains_/new': {
@@ -1816,6 +1835,7 @@ interface AppRouteChildren {
   AppCampaignsAutomationsRoute: typeof AppCampaignsAutomationsRoute
   AppCampaignsNewRoute: typeof AppCampaignsNewRoute
   AppCampaignsTemplatesRoute: typeof AppCampaignsTemplatesRoute
+  AppDomainsDomainIdRoute: typeof AppDomainsDomainIdRoute
   AppDomainsNewRoute: typeof AppDomainsNewRoute
   AppListsListIdRoute: typeof AppListsListIdRoute
   AppListsNewRoute: typeof AppListsNewRoute
@@ -1864,6 +1884,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCampaignsAutomationsRoute: AppCampaignsAutomationsRoute,
   AppCampaignsNewRoute: AppCampaignsNewRoute,
   AppCampaignsTemplatesRoute: AppCampaignsTemplatesRoute,
+  AppDomainsDomainIdRoute: AppDomainsDomainIdRoute,
   AppDomainsNewRoute: AppDomainsNewRoute,
   AppListsListIdRoute: AppListsListIdRoute,
   AppListsNewRoute: AppListsNewRoute,

@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { requireActor } from "../src/console/actor";
 import { addApp } from "../src/services/apps";
-import { addAddress, addDomain } from "../src/services/domains";
+import { addAddress, addDomain, listDomains } from "../src/services/domains";
 import { addGrant, getAddressAccess, removeGrant } from "../src/services/grants";
 import { messageAccess } from "../src/services/inbox";
 import { coreDb } from "../src/db/core/client";
@@ -163,7 +163,8 @@ describe("console address access grants", { timeout: 60_000 }, () => {
     expect(ownerRes.status).toBe(200);
     expect(await ownerRes.text()).toContain("grant-ssr-m@example.com");
 
-    const domainsHtml = await (await SELF.fetch(`${ORIGIN}/domains`, { redirect: "manual", headers: { cookie: owner.cookie } })).text();
+    const [{ id: domainId }] = await listDomains(env, ownerActor);
+    const domainsHtml = await (await SELF.fetch(`${ORIGIN}/domains/${domainId}?tab=addresses`, { redirect: "manual", headers: { cookie: owner.cookie } })).text();
     expect(domainsHtml).toContain(`href="/domains/addresses/${addressId}"`);
 
     const memberRes = await SELF.fetch(`${ORIGIN}/domains/addresses/${addressId}`, {
