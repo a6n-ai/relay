@@ -8,7 +8,7 @@ A WhatsApp campaign sends an approved template to the contacts on one or more se
 ## Before you start
 
 - **Connect a number.** See [Connect an account](/docs/whatsapp/connect/).
-- **Get a template approved.** Create it under **Templates**, **WhatsApp**. Choose **Marketing** for offers and news. Meta usually answers within a day.
+- **Get a template approved.** Create it under **Templates**, **WhatsApp templates**. Choose **Marketing** for offers and news. Meta usually answers within a day.
 - **Have people who agreed.** Relay sends only to contacts with a phone number and a WhatsApp consent date. Agreeing to email does not count.
 
 ## Send a campaign

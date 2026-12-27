@@ -24,7 +24,7 @@ import { scopedLoad } from "../../components/lib/scoped-load";
 type TemplatesSearch = { appId?: string; cursor?: string; q?: string; event?: string; locale?: string };
 
 export const Route = createFileRoute("/_app/templates")({
-  staticData: { title: "Templates", copy: "Reusable layouts for your campaigns and app emails.", scoped: "first" },
+  staticData: { title: "Email templates", copy: "Reusable layouts for your campaigns and app emails.", scoped: "first" },
   validateSearch: (search: Record<string, unknown>): TemplatesSearch => ({
     appId: str(search.appId),
     cursor: str(search.cursor),

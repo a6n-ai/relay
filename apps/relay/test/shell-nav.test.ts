@@ -33,7 +33,7 @@ describe("visibleNav", () => {
   it("shows the Roles tab to roles that can read roles", () => {
     const tabs = (roles: Parameters<typeof grantsFor>[0]) =>
       sectionTabs(grantsFor(roles), "/settings/roles", {}, pageOf)?.tabs.map((t) => t.label) ?? [];
-    expect(tabs(["owner"])).toEqual(["General", "Members", "Teams", "Roles", "WhatsApp", "AI apps"]);
+    expect(tabs(["owner"])).toEqual(["General", "Members", "Teams", "Roles", "WhatsApp accounts", "AI apps"]);
     expect(tabs(["member"])).toContain("Roles");
     expect(tabs(["billing"])).not.toContain("Roles");
   });

@@ -20,7 +20,7 @@ import { showNotAdded } from "../../components/whatsapp/not-added";
 import { connectOwnAppFn, connectSignupFn, fetchWhatsAppSignup } from "../../console/whatsapp.fns";
 import { liveApps } from "../../shared/scope";
 
-const crumbs: Crumb[] = [{ label: "WhatsApp", to: "/settings/whatsapp" }, { label: "Connect account" }];
+const crumbs: Crumb[] = [{ label: "WhatsApp accounts", to: "/settings/whatsapp" }, { label: "Connect account" }];
 
 export const Route = createFileRoute("/_app/settings_/whatsapp_/connect")({
   loader: () => fetchWhatsAppSignup(),

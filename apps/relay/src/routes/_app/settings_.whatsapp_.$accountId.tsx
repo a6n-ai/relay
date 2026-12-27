@@ -20,7 +20,7 @@ import { showNotAdded } from "../../components/whatsapp/not-added";
 import { disconnectAccountFn, fetchWhatsAppAccount, replaceTokenFn } from "../../console/whatsapp.fns";
 
 const DESCRIPTION = "How Relay reaches this WhatsApp account.";
-const crumbs = (label: string): Crumb[] => [{ label: "WhatsApp", to: "/settings/whatsapp" }, { label }];
+const crumbs = (label: string): Crumb[] => [{ label: "WhatsApp accounts", to: "/settings/whatsapp" }, { label }];
 
 export const Route = createFileRoute("/_app/settings_/whatsapp_/$accountId")({
   loader: ({ params }) => fetchWhatsAppAccount({ data: { accountId: params.accountId } }),

@@ -16,6 +16,8 @@ describe("sectionTabs keeps the section sidebar on pages below a tab", () => {
   it.each([
     ["/campaigns/cmp_1", "campaigns", "campaigns"],
     ["/campaigns/automations/aut_1", "campaigns", "automations"],
+    ["/templates/tpl_1", "templates", "email-templates"],
+    ["/templates/whatsapp/new", "templates", "whatsapp-templates"],
   ])("%s stays in its section", (path, id, active) => {
     expect(at(path)).toMatchObject({ id, active });
   });
@@ -27,7 +29,7 @@ describe("sectionTabs keeps the section sidebar on pages below a tab", () => {
 
   it("does not drill in on pages that belong to no section", () => {
     expect(at("/")).toBeNull();
-    expect(at("/templates/tpl_1")).toBeNull();
+    expect(at("/numbers/num_1")).toBeNull();
     expect(at("/domains/addresses/adr_1")).toBeNull();
   });
 });

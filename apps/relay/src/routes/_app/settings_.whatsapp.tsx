@@ -11,7 +11,7 @@ import { PageHeader } from "../../components/shell/page-header";
 import { fetchWhatsAppNumbers } from "../../console/whatsapp.fns";
 
 export const Route = createFileRoute("/_app/settings_/whatsapp")({
-  staticData: { title: "WhatsApp", copy: "The Meta accounts your numbers come from. You can connect as many as you need." },
+  staticData: { title: "WhatsApp accounts", copy: "The Meta accounts your numbers come from. You can connect as many as you need." },
   loader: () => fetchWhatsAppNumbers(),
   pendingComponent: loadingState(WhatsAppAccountsPage),
   component: WhatsAppAccountsPage,

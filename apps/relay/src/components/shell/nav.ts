@@ -99,8 +99,8 @@ const NAV: RawGroup[] = [
         icon: FileText,
         label: "Templates",
         children: [
-          { id: "email-templates", icon: Mail, label: "Email", to: "/templates", need: { template: ["read"] } },
-          { id: "whatsapp-templates", icon: MessageCircle, label: "WhatsApp", to: "/templates/whatsapp", need: { whatsapp: ["read"] } },
+          { id: "email-templates", icon: Mail, label: "Email templates", to: "/templates", need: { template: ["read"] } },
+          { id: "whatsapp-templates", icon: MessageCircle, label: "WhatsApp templates", to: "/templates/whatsapp", need: { whatsapp: ["read"] } },
         ],
       },
       {
@@ -131,7 +131,7 @@ const NAV: RawGroup[] = [
           { id: "members", icon: Users, to: "/settings/members" },
           { id: "teams", icon: UsersRound, to: "/settings/teams" },
           { id: "roles", icon: KeyRound, to: "/settings/roles", need: { ac: ["read"] } },
-          { id: "whatsapp-accounts", icon: MessageCircle, label: "WhatsApp", to: "/settings/whatsapp", need: { whatsapp: ["manage"] } },
+          { id: "whatsapp-accounts", icon: MessageCircle, label: "WhatsApp accounts", to: "/settings/whatsapp", need: { whatsapp: ["manage"] } },
           { id: "ai", icon: Bot, label: "AI apps", to: "/settings/ai" },
         ],
       },
