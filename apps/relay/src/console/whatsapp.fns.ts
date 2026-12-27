@@ -18,6 +18,9 @@ import {
 import {
   createWhatsAppTemplate, deleteWhatsAppTemplate, listWhatsAppTemplates, refreshWhatsAppTemplates, templateCreateSchema,
 } from "../services/whatsapp-templates";
+import {
+  connectOwnApp, connectOwnSchema, connectSignup, connectSignupSchema, disconnectAccount, getWhatsAppAccount, listWhatsAppAccounts, newTokenSchema, replaceToken, signupConfig,
+} from "../services/whatsapp-connect";
 import { addNumberGrant, getNumberAccess, listWhatsAppNumbers, removeNumberGrant } from "../services/whatsapp-numbers";
 import { WHATSAPP_CAPTION_MAX, WHATSAPP_TABS, WHATSAPP_TEXT_MAX } from "../shared/whatsapp";
 
@@ -94,7 +97,10 @@ export const deleteWhatsAppTemplateFn = createServerFn({ method: "POST" })
   .handler(({ data }) => run(WRITE("whatsapp", "manage"), (p) => deleteWhatsAppTemplate(env, p, data)));
 
 export const fetchWhatsAppNumbers = createServerFn({ method: "GET" }).handler(() =>
-  read(READ("whatsapp", "manage"), (p) => listWhatsAppNumbers(env, p)),
+  read(READ("whatsapp", "manage"), async (p) => {
+    const [numbers, accounts] = await Promise.all([listWhatsAppNumbers(env, p), listWhatsAppAccounts(env, p)]);
+    return { numbers, accounts };
+  }),
 );
 
 export const fetchNumberAccess = createServerFn({ method: "GET" })
@@ -108,3 +114,28 @@ export const addNumberGrantFn = createServerFn({ method: "POST" })
 export const removeNumberGrantFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id })))
   .handler(({ data }) => run(WRITE("whatsapp", "manage"), (p) => removeNumberGrant(env, p, data.id)));
+
+// Null config means Relay's own Meta app is not open to clients yet.
+export const fetchWhatsAppSignup = createServerFn({ method: "GET" }).handler(() =>
+  read(READ("whatsapp", "manage"), async () => ({ signup: signupConfig(env) })),
+);
+
+export const connectOwnAppFn = createServerFn({ method: "POST" })
+  .validator(validate(connectOwnSchema))
+  .handler(({ data }) => run(WRITE("whatsapp", "manage"), (p) => connectOwnApp(env, p, data)));
+
+export const connectSignupFn = createServerFn({ method: "POST" })
+  .validator(validate(connectSignupSchema))
+  .handler(({ data }) => run(WRITE("whatsapp", "manage"), (p) => connectSignup(env, p, data)));
+
+export const fetchWhatsAppAccount = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ accountId: id })))
+  .handler(({ data }) => read(READ("whatsapp", "manage"), orMissing((p) => getWhatsAppAccount(env, p, data.accountId))));
+
+export const replaceTokenFn = createServerFn({ method: "POST" })
+  .validator(validate(newTokenSchema))
+  .handler(({ data }) => run(WRITE("whatsapp", "manage"), (p) => replaceToken(env, p, data)));
+
+export const disconnectAccountFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ accountId: id })))
+  .handler(({ data }) => run(WRITE("whatsapp", "manage"), (p) => disconnectAccount(env, p, data.accountId)));

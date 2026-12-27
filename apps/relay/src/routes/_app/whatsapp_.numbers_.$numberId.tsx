@@ -1,6 +1,6 @@
 import { Description, DescriptionList } from "@foundry/ui/admin/description";
 import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { FormPanel } from "../../components/form/form-parts";
 import { AccessSection } from "../../components/page/access-section";
 import { PageDenied } from "../../components/page/page-denied";
@@ -31,6 +31,14 @@ function NumberPage() {
           <Description title="Number" content={<TextWithCopyButton textToCopy={number.phone} textLabel="number" className="font-mono" />} />
           <Description title="Status" content={<StatusBadge status={number.status} />} />
           <Description title="App" content={number.appName || "—"} />
+          <Description
+            title="WhatsApp account"
+            content={
+              <Link to="/whatsapp/numbers/accounts/$accountId" params={{ accountId: number.accountId }} className="underline underline-offset-4">
+                {number.accountName || "Open account"}
+              </Link>
+            }
+          />
         </DescriptionList>
         <AccessSection
           access={access}

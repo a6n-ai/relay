@@ -92,6 +92,13 @@
       "when": 1798320603746,
       "tag": "0012_whatsapp_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798362581370,
+      "tag": "0013_whatsapp_meta_app",
+      "breakpoints": true
     }
   ]
 }

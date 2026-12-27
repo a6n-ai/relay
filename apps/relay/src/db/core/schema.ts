@@ -115,12 +115,29 @@ export const deadLetter = sqliteTable("dead_letter", {
   createdAt: createdAt(),
 });
 
-// tokenEnc is encrypted under WHATSAPP_TOKEN_KEY and opened only to call Meta.
+// A client's own Meta app. Its webhooks come to an address of their own, signed with its own secret.
+export const whatsappMetaApp = sqliteTable("whatsapp_meta_app", {
+  id: id("wma"),
+  workspaceId: text("workspace_id").notNull(),
+  metaAppId: text("meta_app_id").notNull().unique(),
+  secretEnc: text("secret_enc").notNull(),
+  verifyToken: text("verify_token").notNull(),
+  // When Meta last confirmed the webhook address.
+  verifiedAt: timestamp("verified_at"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+// tokenEnc is encrypted under WHATSAPP_TOKEN_KEY and opened only to call Meta. It is empty once disconnected.
 export const whatsappAccount = sqliteTable("whatsapp_account", {
   id: id("waa"),
   workspaceId: text("workspace_id").notNull(),
   wabaId: text("waba_id").notNull().unique(),
   tokenEnc: text("token_enc").notNull(),
+  // Null when connected through Relay's Meta app.
+  metaAppRef: text("meta_app_ref").references(() => whatsappMetaApp.id),
+  name: text("name").notNull().default(""),
+  tokenExpiresAt: timestamp("token_expires_at"),
   status: text("status", { enum: ["connected", "disconnected"] }).notNull().default("connected"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

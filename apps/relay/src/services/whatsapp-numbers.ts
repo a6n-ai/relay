@@ -17,9 +17,9 @@ import { audit, type Principal } from "./principal";
 type Account = Pick<typeof whatsappAccount.$inferSelect, "workspaceId" | "wabaId" | "tokenEnc">;
 
 // Binds a stored token to its workspace and account, so a copied ciphertext does not open elsewhere.
-const tokenAad = (a: Pick<Account, "workspaceId" | "wabaId">) => `whatsapp:${a.workspaceId}:${a.wabaId}`;
+export const tokenAad = (a: Pick<Account, "workspaceId" | "wabaId">) => `whatsapp:${a.workspaceId}:${a.wabaId}`;
 
-function tokenKey(env: Env): string {
+export function tokenKey(env: Env): string {
   if (!env.WHATSAPP_TOKEN_KEY) throw new RelayError("whatsapp key not configured");
   return env.WHATSAPP_TOKEN_KEY;
 }
@@ -112,7 +112,7 @@ export async function addWhatsAppNumber(
   return { id };
 }
 
-function requireManage(p: Principal): void {
+export function requireManage(p: Principal): void {
   if (!allows(p.grants ?? [], { whatsapp: ["manage"] })) throw new RelayError("forbidden");
 }
 
@@ -122,12 +122,16 @@ const numberColumns = {
   appId: whatsappNumber.appId,
   status: whatsappNumber.status,
   account: whatsappAccount.status,
+  accountId: whatsappAccount.id,
+  accountName: whatsappAccount.name,
 };
-type NumberRow = { id: string; phone: string; appId: string; status: "active" | "disabled"; account: "connected" | "disconnected" };
+type NumberRow = { id: string; phone: string; appId: string; status: "active" | "disabled"; account: "connected" | "disconnected"; accountId: string; accountName: string };
 
 const numberView = (row: NumberRow, apps: { id: string; name: string }[]) => ({
   id: row.id,
   phone: row.phone,
+  accountId: row.accountId,
+  accountName: row.accountName,
   appName: apps.find((a) => a.id === row.appId)?.name ?? "",
   // The same two checks sending makes.
   status: row.status === "disabled" ? ("disabled" as const) : row.account === "connected" ? ("active" as const) : ("disconnected" as const),

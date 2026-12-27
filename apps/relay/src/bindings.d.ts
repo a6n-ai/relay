@@ -52,6 +52,9 @@ declare global {
       WHATSAPP_TOKEN_KEY?: string;
       // From Relay's Meta app: the secret signs its webhooks; the verify token is a random string also entered in its webhook settings.
       WHATSAPP_APP_SECRET?: string;
+      // Relay's Meta app and its sign-up configuration. Clients can connect through Relay's app once both are set.
+      WHATSAPP_APP_ID?: string;
+      WHATSAPP_SIGNUP_CONFIG_ID?: string;
       WHATSAPP_VERIFY_TOKEN?: string;
       UNSUBSCRIBE_SECRET?: string;
       // Optional so a deploy works without the client Workers bound.

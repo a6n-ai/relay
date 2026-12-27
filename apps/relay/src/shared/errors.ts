@@ -60,6 +60,7 @@ export const ERRORS = {
   "webhooks unavailable": { status: 503, copy: "Webhooks are unavailable right now. Try again later." },
   "webhook key not configured": { status: 503 },
   "whatsapp key not configured": { status: 503 },
+  "whatsapp account in use": { status: 409, copy: "That WhatsApp account or Meta app is already connected in another workspace." },
   "whatsapp number in use": { status: 409, copy: "That WhatsApp number is already connected." },
   "missing email column": { status: 400, copy: "The CSV needs an email or phone column in its first row." },
   "too many rows": { status: 400, copy: "Import at most 10,000 contacts at a time." },
@@ -136,6 +137,13 @@ export const ERRORS = {
   template_disabled: { status: 409 },
   empty_subject: { status: 400 },
   queue_failed: { status: 503 },
+  whatsapp_app_details: { status: 422, copy: "Meta did not accept this app ID and app secret. Copy both from your app's Basic settings." },
+  whatsapp_token_invalid: { status: 422, copy: "This access token has ended, or it belongs to another Meta app. Make a new one." },
+  whatsapp_token_scopes: { status: 422, copy: "This access token needs two permissions: whatsapp_business_management and whatsapp_business_messaging." },
+  whatsapp_connect_refused: { status: 422, copy: "Meta did not let Relay open this WhatsApp account. Check its ID and that the token can use it." },
+  whatsapp_no_numbers: { status: 422, copy: "This WhatsApp account has no phone number yet. Add one in Meta, then try again." },
+  whatsapp_signup_unavailable: { status: 503, copy: "Connecting through Relay's Meta app is not open yet. Use your own Meta app." },
+  whatsapp_signup_failed: { status: 422, copy: "Meta did not finish connecting. Start again." },
   whatsapp_number_not_found: { status: 404, copy: "That WhatsApp number is not available to this app." },
   whatsapp_assignee_no_access: { status: 422, copy: "That person cannot see this WhatsApp number. Give them access first." },
   whatsapp_file_type: { status: 422, copy: "WhatsApp does not take this kind of file." },
@@ -177,6 +185,8 @@ export const APP_HAS_ADDRESSES_LEAD = "Move or delete these addresses first:";
 
 // "whatsapp_template_refused" can carry Meta's own explanation after this.
 export const META_REFUSED_LEAD = "Meta did not accept this template:";
+// The same for "whatsapp_connect_refused".
+export const META_REFUSED_CONNECT_LEAD = "Meta refused:";
 
 // The message is the code unless a caller passes `message` to carry detail (a joined problem list, an upstream auth message).
 export class RelayError extends AppError {
