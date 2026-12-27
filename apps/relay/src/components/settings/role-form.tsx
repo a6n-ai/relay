@@ -2,7 +2,7 @@ import { type FormEvent, useState } from "react";
 import { createRoleFn, updateRoleFn } from "../../console/roles.fns";
 import type { Grants, Statements } from "../../shared/permissions";
 import { TextField } from "../form/text-field";
-import { FormActions, FormBody, FormError } from "../form/form-parts";
+import { FormActions, FormBody } from "../form/form-parts";
 import { useSubmit } from "../lib/use-submit";
 import { PermissionGrid } from "./permission-grid";
 
@@ -18,7 +18,7 @@ export function RoleForm({
 }) {
   const [name, setName] = useState(role?.name ?? "");
   const [statements, setStatements] = useState<Statements>(role?.statements ?? {});
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const readOnly = role?.builtIn === true;
   const empty = Object.keys(statements).length === 0;
 
@@ -44,7 +44,6 @@ export function RoleForm({
         hint={role ? undefined : "Lowercase letters, numbers, spaces, - and _."}
       />
       <PermissionGrid id="role-perms" value={statements} onChange={setStatements} grantable={grants} disabled={readOnly} />
-      <FormError message={error} />
       {readOnly ? null : (
         <FormActions
           cancel

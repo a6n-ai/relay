@@ -1,6 +1,6 @@
 import { Button } from "@foundry/ui/admin/button";
 import { Switch } from "@foundry/ui/switch";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@foundry/ui/sheet";
 import { createFileRoute, Link, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { BuildingIcon } from "lucide-react";
@@ -14,7 +14,6 @@ import { type Facet } from "@foundry/ui/admin/filters";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { SettingsCard, SettingsForm } from "../../components/page/settings-card";
-import { FormError } from "../../components/form/form-parts";
 import { changedLimits, type Limits, saveLimits, wholeNumber } from "../../components/platform/limits";
 import { SearchInput } from "@foundry/ui/admin/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
@@ -127,7 +126,6 @@ function LimitsCard({ w, refresh }: { w: Workspace; refresh: () => Promise<void>
   const [dailyQuota, setDailyQuota] = useState(String(before.dailyQuota));
   const [cap, setCap] = useState(String(before.inviteCap));
   const [invalid, setInvalid] = useState<{ quota?: boolean; dailyQuota?: boolean; cap?: boolean }>({});
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
@@ -141,12 +139,11 @@ function LimitsCard({ w, refresh }: { w: Workspace; refresh: () => Promise<void>
     setQuota(String(nextQuota));
     setDailyQuota(String(nextDaily));
     setCap(String(nextCap));
-    setError(null);
     setPending(true);
     const failed = await saveLimits(changedLimits(before, after), (key) => SAVE_LIMIT[key](w.id, after));
     await refresh();
     setPending(false);
-    if (failed.length > 0) setError(`Could not save ${failed.join(" ")}`);
+    if (failed.length > 0) showError(`Could not save ${failed.join(" ")}`);
     else toast.success("Limits saved");
   }
 
@@ -207,7 +204,6 @@ function LimitsCard({ w, refresh }: { w: Workspace; refresh: () => Promise<void>
         onClearError={() => setInvalid((v) => ({ ...v, cap: false }))}
         onChange={(e) => setCap(e.target.value)}
       />
-      <FormError message={error} />
     </SettingsForm>
   );
 }
@@ -219,8 +215,7 @@ const percent = (n: number, of: number) => (of === 0 ? "0%" : `${((n / of) * 100
 function SendingHealthCard({ w, confirm }: { w: Workspace; confirm: Confirm }) {
   const [health, setHealth] = useState<Awaited<ReturnType<typeof fetchWorkspaceHealth>> | null>(null);
   const [version, setVersion] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  useLoad(() => fetchWorkspaceHealth({ data: { workspaceId: w.id } }), [w.id, version], { onData: setHealth, onError: setError, fallback: "Could not load sending health." });
+  const { failed, retry } = useLoad(() => fetchWorkspaceHealth({ data: { workspaceId: w.id } }), [w.id, version], { onData: setHealth, fallback: "Could not load sending health." });
   const held = health?.reason != null && health.overrideUntil === null;
   const lifted = health?.overrideUntil != null;
   return (
@@ -229,11 +224,15 @@ function SendingHealthCard({ w, confirm }: { w: Workspace; confirm: Confirm }) {
       description={
         health
           ? `Last 7 days of campaigns: ${health.sent.toLocaleString("en-US")} sent, ${percent(health.complained, health.sent)} complaints, ${percent(health.bounced, health.sent)} bounces.`
-          : (error ?? "Loading.")
+          : (failed ? "Could not load sending health." : "Loading.")
       }
       footer={held ? "Campaigns are on hold: over the complaint or bounce limit." : lifted ? `Hold lifted until ${formatDate(health.overrideUntil!)}.` : "Within the limits."}
       action={
-        held || lifted ? (
+        failed ? (
+          <Button variant="outline" onClick={retry}>
+            Retry
+          </Button>
+        ) : held || lifted ? (
           <ConfirmDialog
             trigger={lifted ? "Restore hold" : "Lift hold for 24 hours"}
             title={lifted ? "Restore the hold?" : `Lift the hold for ${w.name}?`}

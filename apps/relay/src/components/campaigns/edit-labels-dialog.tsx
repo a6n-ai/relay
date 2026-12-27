@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
 import { type FormEvent, useId, useState } from "react";
 import { LABEL_MAX } from "../../shared/limits";
-import { FormActions, FormBody, FormError } from "../form/form-parts";
+import { FormActions, FormBody } from "../form/form-parts";
 import { TextField } from "../form/text-field";
 import { useSubmit } from "../lib/use-submit";
 
@@ -25,7 +25,7 @@ export function EditLabelsDialog({
 }) {
   const [section, setSection] = useState(current ?? "");
   const [tags, setTags] = useState(currentTags.join(", "));
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const listId = useId();
   const dirty = section.trim() !== (current ?? "") || splitTags(tags).join(",") !== currentTags.join(",");
 
@@ -61,7 +61,6 @@ export function EditLabelsDialog({
             ))}
           </datalist>
           <TextField id="labels-tags" label="Tags" hint="Separate tags with commas." wide value={tags} onChange={(e) => setTags(e.target.value)} />
-          <FormError message={error} />
           <FormActions cancel submitLabel="Save labels" pending={pending} pendingLabel="Saving…" disabled={!dirty} disabledReason="Change the section or tags to save" />
         </FormBody>
       </DialogContent>

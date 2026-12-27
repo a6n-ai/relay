@@ -1,3 +1,4 @@
+import { Toaster } from "@foundry/ui/admin/toast";
 import { InlineScript } from "@foundry/ui/inline-script";
 import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
@@ -35,6 +36,7 @@ function RootComponent() {
   return (
     <RootDocument>
       <Outlet />
+      <Toaster />
     </RootDocument>
   );
 }

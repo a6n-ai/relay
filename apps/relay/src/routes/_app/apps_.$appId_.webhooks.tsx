@@ -23,7 +23,7 @@ import { WEBHOOK_EVENT_LABELS, WEBHOOK_EVENT_LIST } from "../../components/webho
 import { attemptsFrom, EditWebhookForm, WebhookAttemptsField, WebhookEventsField, WebhookUrlField } from "../../components/webhooks/webhook-form";
 import { WEBHOOK_ATTEMPTS_DEFAULT } from "../../shared/limits";
 import { createWebhookFn, deleteWebhookFn, fetchWebhooks, updateWebhookFn } from "../../console/webhooks.fns";
-import { FormError, FormBody, FormActions } from "../../components/form/form-parts";
+import { FormBody, FormActions } from "../../components/form/form-parts";
 import { type WebhookEvent } from "../../shared/mail";
 import { hostOf } from "../../components/lib/path";
 import { appName } from "../../shared/scope";
@@ -149,7 +149,7 @@ function NewWebhookForm({ appId, done, lock }: { appId: string; done: () => void
   const [attempts, setAttempts] = useState(String(WEBHOOK_ATTEMPTS_DEFAULT));
   const maxAttempts = attemptsFrom(attempts);
   const [created, setCreated] = useState<string | null>(null);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -168,7 +168,6 @@ function NewWebhookForm({ appId, done, lock }: { appId: string; done: () => void
       <WebhookUrlField value={url} onChange={setUrl} />
       <WebhookEventsField value={events} onChange={setEvents} />
       <WebhookAttemptsField value={attempts} onChange={setAttempts} />
-      <FormError message={error} />
       <FormActions cancel submitLabel="Create webhook" pending={pending} pendingLabel="Creating…" disabled={events.length === 0 || maxAttempts === null} disabledReason={events.length === 0 ? "Pick at least one event." : "Check the number of attempts."} />
     </FormBody>
   );

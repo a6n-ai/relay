@@ -10,7 +10,7 @@ import { DangerCard } from "../src/components/page/danger-card";
 import { FormActions } from "../src/components/form/form-parts";
 import { choiceMode } from "../src/components/form/choice-mode";
 import { addressDomains, defaultDomain, normaliseLocal, splitEmail } from "../src/components/form/domain-email";
-import { slugify, splitSlugError } from "../src/components/form/slugify";
+import { slugify, slugError } from "../src/components/form/slugify";
 
 const dialog = vi.hoisted(() => ({ props: null as Record<string, unknown> | null }));
 vi.mock("../src/components/page/confirm-dialog", async (orig) => ({
@@ -89,11 +89,11 @@ describe("slugify", () => {
   });
 });
 
-describe("splitSlugError", () => {
+describe("slugError", () => {
   it("routes slug errors to the slug field only", () => {
-    expect(splitSlugError("That slug is already used in this workspace.")).toEqual({ slug: "That slug is already used in this workspace.", rest: null });
-    expect(splitSlugError("Could not create the app.")).toEqual({ slug: null, rest: "Could not create the app." });
-    expect(splitSlugError(null)).toEqual({ slug: null, rest: null });
+    expect(slugError("That slug is already used in this workspace.")).toBe("That slug is already used in this workspace.");
+    expect(slugError("Could not create the app.")).toBeNull();
+    expect(slugError(null)).toBeNull();
   });
 });
 

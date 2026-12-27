@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { useState } from "react";
 import { errorText } from "./error-text";
 
@@ -13,7 +13,7 @@ type Done<T> = {
 };
 
 // The submit handler every form repeats: pending flag, error copy from the server's code, then the success tail.
-// `run` never throws, so a form handler can `await run(...)` and stop there. Anything set with `setError` (a validation message) shows in the same slot.
+// `run` never throws, so a form handler can `await run(...)` and stop there. A failure is a toast; `error` is for a form that also marks a field.
 export function useSubmit() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -29,10 +29,12 @@ export function useSubmit() {
         if (done.invalidate !== false) await router.invalidate();
       }
     } catch (err) {
-      setError(errorText(err, fallback));
+      const message = errorText(err, fallback);
+      setError(message);
+      showError(message);
     } finally {
       setPending(false);
     }
   }
-  return { pending, error, setError, run };
+  return { pending, error, run };
 }

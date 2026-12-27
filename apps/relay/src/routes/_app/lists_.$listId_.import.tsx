@@ -5,7 +5,7 @@ import { type FormEvent, useState } from "react";
 import { consentHint } from "../../components/lists/consent-labels";
 import { PageDenied } from "../../components/page/page-denied";
 import { CreatePage, FormSection } from "../../components/page/create-page";
-import { FormActions, FormError, FormPanel } from "../../components/form/form-parts";
+import { FormActions, FormPanel } from "../../components/form/form-parts";
 import { SettingsCard } from "../../components/page/settings-card";
 import { AgreedField } from "../../components/contacts/agreed-field";
 import { FormSkeleton } from "../../components/page/page-skeleton";
@@ -17,6 +17,7 @@ import { str } from "../../components/lib/route-search";
 import { Description, DescriptionList } from "@foundry/ui/admin/description";
 import { useSubmit } from "../../components/lib/use-submit";
 import type { Crumb } from "../../components/shell/page-header";
+import { showError } from "@foundry/ui/toast";
 
 
 export const Route = createFileRoute("/_app/lists_/$listId_/import")({
@@ -48,7 +49,7 @@ function ImportPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [whatsappAgreed, setWhatsappAgreed] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
-  const { pending, error, setError, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const listsCrumb: Crumb = { label: "Lists", to: "/lists", search: { appId } };
   const back = () => void navigate({ to: "/lists/$listId", params: { listId }, search: { appId } });
 
@@ -68,7 +69,7 @@ function ImportPage() {
     await run(async () => {
       const counts = await importCsvFn({ data: { listId, csv: await file.text(), whatsappAgreed } });
       if (counts) setResult(counts);
-      else setError("Could not import this file.");
+      else showError("Could not import this file.");
     }, "Could not import this file.");
   }
 
@@ -117,17 +118,14 @@ function ImportPage() {
       description={`Add people to ${list.name} from a CSV file.`}
       onSubmit={submit}
       actions={
-        <>
-          <FormError message={error} />
-          <FormActions
-            onCancel={back}
-            submitLabel="Import contacts"
-            pending={pending}
-            pendingLabel="Importing…"
-            disabled={files.length === 0}
-            disabledReason="Choose a CSV file first."
-          />
-        </>
+        <FormActions
+          onCancel={back}
+          submitLabel="Import contacts"
+          pending={pending}
+          pendingLabel="Importing…"
+          disabled={files.length === 0}
+          disabledReason="Choose a CSV file first."
+        />
       }
     >
       <FormSection title="CSV file" description="Needs an email or phone column. Optional: first_name, last_name, name, consent_at, whatsapp_consent_at.">
@@ -138,9 +136,8 @@ function ImportPage() {
           value={files}
           onValueChange={(next) => {
             setFiles(next);
-            setError(null);
           }}
-          onFileReject={(_, message) => setError(message)}
+          onFileReject={(_, message) => showError(message)}
           label="CSV file"
         >
           <FileUploadDropzone className="gap-2 text-sm text-muted-foreground">

@@ -5,7 +5,7 @@ import { PageDenied } from "../../components/page/page-denied";
 import { AppField, needsAppChoice } from "../../components/form/app-field";
 import { NameField } from "../../components/form/text-field";
 import { CreatePage, FormSection } from "../../components/page/create-page";
-import { FormActions, FormError } from "../../components/form/form-parts";
+import { FormActions } from "../../components/form/form-parts";
 import { NoAppState } from "../../components/page/no-app-state";
 import { useCan } from "../../components/lib/use-can";
 import { createListFn } from "../../console/lists.fns";
@@ -35,7 +35,7 @@ function NewListPage() {
   const [name, setName] = useState("");
   const [consent, setConsent] = useState<ConsentSource>("express_optin");
   const [note, setNote] = useState("");
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
 
   if (!canWrite) {
     return <PageDenied crumbs={crumbs} />;
@@ -61,17 +61,14 @@ function NewListPage() {
       description="Lists hold the people a campaign sends to."
       onSubmit={submit}
       actions={
-        <>
-          <FormError message={error} />
-          <FormActions
-            onCancel={() => void navigate({ to: "/lists", search: { appId: scopedAppId } })}
-            submitLabel="Create list"
-            pending={pending}
-            pendingLabel="Creating…"
-            disabled={!name.trim()}
-            disabledReason="Enter a name first."
-          />
-        </>
+        <FormActions
+          onCancel={() => void navigate({ to: "/lists", search: { appId: scopedAppId } })}
+          submitLabel="Create list"
+          pending={pending}
+          pendingLabel="Creating…"
+          disabled={!name.trim()}
+          disabledReason="Enter a name first."
+        />
       }
     >
       <FormSection title="Details" description="Name the list.">

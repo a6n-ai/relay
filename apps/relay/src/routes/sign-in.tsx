@@ -2,7 +2,6 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@foundry/ui/input-otp";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { AuthButton, AuthCard, AuthField, AuthForm, AuthLink, AuthText, authLink } from "../components/auth-card";
-import { FormError } from "../components/form/form-parts";
 import { authOptionsFn } from "../console/shell.fns";
 import { aiRequestTarget } from "../shared/ai-connect";
 import { safeRedirect } from "../shared/redirect";
@@ -10,6 +9,7 @@ import { signInErrorText } from "../shared/sign-in";
 import { PASSWORD_MAX } from "../shared/limits";
 import { SITE_ORIGIN } from "../shared/site";
 import { authFetch } from "../components/lib/auth-fetch";
+import { showError } from "@foundry/ui/toast";
 
 const TITLE = "Sign in to Relay";
 const DESCRIPTION = "Sign in to Relay with a one-time code sent to your email, a password, or Google.";
@@ -52,10 +52,13 @@ function SignIn() {
   const [otp, setOtp] = useState("");
   const [usePassword, setUsePassword] = useState(false);
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(signInErrorText(errorCode));
   const [pending, setPending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    showError(signInErrorText(errorCode));
+  }, [errorCode]);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -66,11 +69,10 @@ function SignIn() {
   // The countdown is UX only: the server limits sends to 5 per 10 minutes and answers 429.
   async function requestCode(): Promise<boolean> {
     setPending(true);
-    setError(null);
     const res = await authFetch("/email-otp/send-verification-otp", { email, type: "sign-in" }, TOO_MANY_CODES);
     setPending(false);
     if (!res.ok) {
-      setError(res.error ?? "Could not send a code. Try again in a minute.");
+      showError(res.error ?? "Could not send a code. Try again in a minute.");
       return false;
     }
     setWait(RESEND_SECONDS);
@@ -86,7 +88,6 @@ function SignIn() {
 
   async function signInWithGoogle() {
     setPending(true);
-    setError(null);
     const target = aiRequestTarget(window.location.search) ?? safeRedirect(redirect);
     const res = await authFetch<{ url?: string }>("/sign-in/social", {
       provider: "google",
@@ -94,7 +95,7 @@ function SignIn() {
       errorCallbackURL: `/sign-in?redirect=${encodeURIComponent(target)}`,
     });
     if (!res.ok || !res.data?.url) {
-      setError(signInErrorText("google_failed"));
+      showError(signInErrorText("google_failed"));
       setPending(false);
       return;
     }
@@ -109,11 +110,10 @@ function SignIn() {
   async function signInWithPassword(event: FormEvent) {
     event.preventDefault();
     setPending(true);
-    setError(null);
     const res = await authFetch("/sign-in/email", { email, password });
     if (!res.ok) {
       setPending(false);
-      return setError(res.error ?? "Wrong email or password.");
+      return showError(res.error ?? "Wrong email or password.");
     }
     await goOn();
   }
@@ -122,13 +122,12 @@ function SignIn() {
     if (pending) return;
     setPending(true);
     setVerifying(true);
-    setError(null);
     const res = await authFetch("/sign-in/email-otp", { email, otp: code }, TOO_MANY_CODES);
     if (!res.ok) {
       setPending(false);
       setVerifying(false);
       setOtp("");
-      return setError(res.error ?? "That code is not right. Try again.");
+      return showError(res.error ?? "That code is not right. Try again.");
     }
     await goOn();
   }
@@ -190,7 +189,6 @@ function SignIn() {
             onClick={() => {
               setUsePassword(!usePassword);
               setPassword("");
-              setError(null);
             }}
           >
             {usePassword ? "Use an email code instead" : "Sign in with password"}
@@ -225,14 +223,12 @@ function SignIn() {
             onClick={() => {
               setStep("email");
               setOtp("");
-              setError(null);
             }}
           >
             Use another email
           </AuthButton>
         </AuthForm>
       )}
-      <FormError message={error} />
     </AuthCard>
   );
 }

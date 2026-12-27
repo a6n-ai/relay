@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import { composeFn, fetchComposeBoxes } from "../../console/mail.fns";
 import { Field } from "../../components/form/field";
-import { FormActions, FormError } from "../../components/form/form-parts";
+import { FormActions } from "../../components/form/form-parts";
 import { SenderField } from "../../components/form/sender-field";
 import { TextField } from "../../components/form/text-field";
 import { type EditorValue, RichEditor } from "../../components/editor/rich-editor";
@@ -27,7 +27,7 @@ function NewMessagePage() {
   const [to, setTo] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState<EditorValue>({ html: "", text: "", empty: true });
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   // One key per page visit: a second tap on Send, or a retry after a dropped connection, goes out once.
   const key = useRef(crypto.randomUUID());
   if (!boxes) return <PageDenied crumbs={crumbs} />;
@@ -52,17 +52,14 @@ function NewMessagePage() {
       description="Start a conversation. Replies come back to this mailbox."
       onSubmit={submit}
       actions={
-        <>
-          <FormError message={error} />
-          <FormActions
-            onCancel={() => void navigate({ to: "/mail", search: { tab: "all" } })}
-            submitLabel="Send"
-            pending={pending}
-            pendingLabel="Sending…"
-            disabled={!from || !to.trim() || !subject.trim() || body.empty}
-            disabledReason="Choose a mailbox, then add who it goes to, a subject and a message."
-          />
-        </>
+        <FormActions
+          onCancel={() => void navigate({ to: "/mail", search: { tab: "all" } })}
+          submitLabel="Send"
+          pending={pending}
+          pendingLabel="Sending…"
+          disabled={!from || !to.trim() || !subject.trim() || body.empty}
+          disabledReason="Choose a mailbox, then add who it goes to, a subject and a message."
+        />
       }
     >
       <FormSection title="Message">

@@ -6,7 +6,6 @@ import { type FormEvent, useState } from "react";
 import { updateTemplateFn } from "../../console/templates.fns";
 import { TEMPLATE_NAME_MAX } from "../../shared/limits";
 import type { TemplateView } from "../../shared/views";
-import { FormError } from "../form/form-parts";
 import { Hint } from "../form/text";
 import { NameField, TextField } from "../form/text-field";
 import { useSubmit } from "../lib/use-submit";
@@ -24,7 +23,7 @@ function SettingsForm({ template, onClose }: { template: TemplateView; onClose: 
   const [event, setEvent] = useState(template.event ?? "");
   const [locale, setLocale] = useState(template.locale);
   const [enabled, setEnabled] = useState(template.enabled);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -46,7 +45,6 @@ function SettingsForm({ template, onClose }: { template: TemplateView; onClose: 
       <TextField id="template-event" label="Event key" value={event} onChange={(e) => setEvent(e.target.value)} />
       <TextField id="template-locale" label="Locale" value={locale} onChange={(e) => setLocale(e.target.value)} />
       <Hint size="xs">Your app sends this template when it reports this event in this locale. Most templates need no event.</Hint>
-      <FormError message={error} />
       <Button type="submit" className="justify-self-end" disabled={pending || !name.trim()}>
         Save settings
       </Button>

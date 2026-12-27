@@ -1,3 +1,4 @@
+import { Note, NoteContent } from "@foundry/ui/admin/note";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { useRouter } from "@tanstack/react-router";
@@ -7,7 +8,6 @@ import { copyOf } from "../../shared/errors";
 import { errorText } from "../lib/error-text";
 
 import { ConfirmDialog } from "../page/confirm-dialog";
-import { FormError } from "../form/form-parts";
 import { formatWhen } from "../lib/format-date";
 import { MeterBar } from "../page/meter-bar";
 import { confirmAction, runAction } from "../lib/run-action";
@@ -47,13 +47,9 @@ export function CampaignReport({
   const { id, status } = campaign;
   // The audience is counted once for the meter; the polled loader would re-run the whole audience count every tick.
   const [audience, setAudience] = useState<AudiencePreview | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   useLoad(() => previewAudienceFn({ data: { id } }), [id], {
     onData: (a) => setAudience(a ?? null),
-    onError: (copy) => {
-      setAudience(null);
-      setLoadError(copy);
-    },
+    onError: () => setAudience(null),
     fallback: "Could not count the audience.",
   });
 
@@ -170,8 +166,12 @@ export function CampaignReport({
         />
       )}
       <div className="grid gap-4 px-4 pb-4">
+        {status === "paused" && campaign.error ? (
+          <Note variant="warning">
+            <NoteContent>{reasonText(campaign.error)}</NoteContent>
+          </Note>
+        ) : null}
         {times.length > 0 && <Hint>{times.join(" · ")}</Hint>}
-        <FormError message={loadError ?? (status === "paused" ? reasonText(campaign.error) : null)} />
         {status === "sending" && (
           <div className="flex items-center gap-3">
             <MeterBar percent={percent} />

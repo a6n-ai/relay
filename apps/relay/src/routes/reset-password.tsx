@@ -1,9 +1,9 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { AuthButton, AuthCard, AuthField, AuthForm, AuthLink, AuthText } from "../components/auth-card";
-import { FormError } from "../components/form/form-parts";
 import { PASSWORD_MAX, PASSWORD_MIN } from "../shared/limits";
 import { authFetch } from "../components/lib/auth-fetch";
+import { showError } from "@foundry/ui/toast";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({ meta: [{ title: "Choose a new Relay password" }, { name: "robots", content: "noindex" }] }),
@@ -19,7 +19,6 @@ function ResetPassword() {
   const { token, error: linkError } = Route.useSearch();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   if (!token || linkError) {
@@ -35,13 +34,12 @@ function ResetPassword() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setError(null);
-    if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) return setError(`Use ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`);
-    if (password !== confirm) return setError("The passwords do not match.");
+    if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) return showError(`Use ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`);
+    if (password !== confirm) return showError("The passwords do not match.");
     setPending(true);
     const res = await authFetch("/reset-password", { newPassword: password, token });
     setPending(false);
-    if (!res.ok) return setError(res.error ?? "This reset link is not valid or has expired.");
+    if (!res.ok) return showError(res.error ?? "This reset link is not valid or has expired.");
     await router.navigate({ to: "/sign-in" });
   }
 
@@ -54,7 +52,6 @@ function ResetPassword() {
           Reset password
         </AuthButton>
       </AuthForm>
-      <FormError message={error} />
     </AuthCard>
   );
 }

@@ -15,7 +15,7 @@ import { NameField } from "../form/text-field";
 import { TopicField } from "./topic-form";
 import type { TopicView } from "../../shared/topics";
 import { DangerCard } from "../page/danger-card";
-import { FormActions, FormError, FormPanel } from "../form/form-parts";
+import { FormActions, FormPanel } from "../form/form-parts";
 import { SettingsCard } from "../page/settings-card";
 import { CreatePage, FormSection } from "../page/create-page";
 import type { Crumb } from "../shell/page-header";
@@ -90,16 +90,13 @@ export function AutomationForm({
     topics: TopicView[];
   } | null>(null);
   const fe = useFieldErrors<"name" | "list" | "template" | "from" | "delay">();
-  const { pending, error, setError, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const leaving = useRef(false);
 
   useEffect(() => setChoices(null), [app]);
   useLoad(() => Promise.all([fetchCampaignOptions({ data: { appId: app } }), fetchTemplates({ data: { appId: app } })]), [app], {
     onData: ([options, templates]) => setChoices({ lists: options?.lists ?? [], templates: templates?.rows ?? [], senders: options?.senders ?? [], topics: options?.topics ?? [] }),
-    onError: (copy) => {
-      setChoices({ lists: [], templates: [], senders: [], topics: [] });
-      setError(copy);
-    },
+    onError: () => setChoices({ lists: [], templates: [], senders: [], topics: [] }),
     fallback: "Could not load the lists and templates.",
   });
 
@@ -216,17 +213,14 @@ export function AutomationForm({
     </>
   );
   const actions = (
-    <>
-      <FormError message={error} />
-      <FormActions
-        onCancel={back}
-        pending={pending}
-        pendingLabel={automation ? "Saving…" : "Creating…"}
-        disabled={!name.trim() || !dirty}
-        disabledReason={name.trim() ? "Change something to save." : "Enter a name first."}
-        submitLabel={automation ? "Save automation" : "Create automation"}
-      />
-    </>
+    <FormActions
+      onCancel={back}
+      pending={pending}
+      pendingLabel={automation ? "Saving…" : "Creating…"}
+      disabled={!name.trim() || !dirty}
+      disabledReason={name.trim() ? "Change something to save." : "Enter a name first."}
+      submitLabel={automation ? "Save automation" : "Create automation"}
+    />
   );
   if (!automation) {
     return (

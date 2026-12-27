@@ -35,7 +35,7 @@ import {
   removeMemberFn,
   updateListFn,
 } from "../../console/lists.fns";
-import { FormError, FormBody, FormActions } from "../../components/form/form-parts";
+import { FormBody, FormActions } from "../../components/form/form-parts";
 import { type ConsentSource } from "../../shared/views";
 import { str } from "../../components/lib/route-search";
 import { appName } from "../../shared/scope";
@@ -44,6 +44,7 @@ import { emailSchema, typedPhoneSchema } from "../../shared/schemas";
 import { AgreedField } from "../../components/contacts/agreed-field";
 import { contactName, PHONE_ERROR, PHONE_HINT } from "../../components/contacts/contact-form";
 import type { Crumb } from "../../components/shell/page-header";
+import { showError } from "@foundry/ui/toast";
 
 type ListSearch = { appId?: string; cursor?: string; q?: string };
 
@@ -262,7 +263,7 @@ function EditListForm({
   const [name, setName] = useState(list.name);
   const [consent, setConsent] = useState(list.consentSource);
   const [note, setNote] = useState(list.consentNote ?? "");
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const dirty = name !== list.name || consent !== list.consentSource || note.trim() !== (list.consentNote ?? "");
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -276,7 +277,6 @@ function EditListForm({
       <FixedField label="App" value={appName} hint="Create a new list in the other app instead." />
       <NameField id="list-rename" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
       <ConsentFields idPrefix="list-edit" consent={consent} onConsent={setConsent} note={note} onNote={setNote} />
-      <FormError message={error} />
       <FormActions
         cancel
         submitLabel="Save list"
@@ -300,14 +300,17 @@ function AddContactForm({ listId, consent, done }: { listId: string; consent: Co
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const hasPhone = phone.trim() !== "";
   const blocker = !email.trim() && !hasPhone ? "Enter an email or a phone number first." : !email.trim() && !whatsapp ? "Tick that they agreed to WhatsApp messages." : null;
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   async function submit(event: FormEvent) {
     event.preventDefault();
     const badEmail = email.trim() !== "" && !emailSchema.safeParse(email).success;
     const badPhone = hasPhone && !typedPhoneSchema.safeParse(phone).success;
     setEmailError(badEmail ? "Enter a valid email address." : null);
     setPhoneError(badPhone ? PHONE_ERROR : null);
-    if (badEmail || badPhone) return;
+    if (badEmail || badPhone) {
+      showError(badEmail ? "Enter a valid email address." : PHONE_ERROR);
+      return;
+    }
     await run(async () => {
       await addMemberFn({
         data: {
@@ -354,7 +357,6 @@ function AddContactForm({ listId, consent, done }: { listId: string; consent: Co
           </Button>
         </div>
       )}
-      <FormError message={error} />
       <FormActions cancel submitLabel="Add contact" pending={pending} pendingLabel="Adding…" disabled={blocker !== null} disabledReason={blocker ?? undefined} />
     </FormBody>
   );

@@ -2,10 +2,10 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { PageDenied } from "../../components/page/page-denied";
 import { SlugField } from "../../components/form/slug-field";
-import { splitSlugError } from "../../components/form/slugify";
+import { slugError } from "../../components/form/slugify";
 import { NameField } from "../../components/form/text-field";
 import { CreatePage, FormSection } from "../../components/page/create-page";
-import { FormActions, FormError } from "../../components/form/form-parts";
+import { FormActions } from "../../components/form/form-parts";
 import { useCan } from "../../components/lib/use-can";
 import { createAppFn } from "../../console/apps.fns";
 import { useSubmit } from "../../components/lib/use-submit";
@@ -40,29 +40,25 @@ function NewAppPage() {
     });
   }
 
-  const split = splitSlugError(error);
   return (
     <CreatePage
       crumbs={crumbs}
       description="An app gets its own API keys, senders and messages."
       onSubmit={submit}
       actions={
-        <>
-          <FormError message={split.rest} />
-          <FormActions
-            onCancel={() => void navigate({ to: "/apps" })}
-            submitLabel="Create app"
-            pending={pending}
-            pendingLabel="Creating…"
-            disabled={!name.trim()}
-            disabledReason="Enter a name first."
-          />
-        </>
+        <FormActions
+          onCancel={() => void navigate({ to: "/apps" })}
+          submitLabel="Create app"
+          pending={pending}
+          pendingLabel="Creating…"
+          disabled={!name.trim()}
+          disabledReason="Enter a name first."
+        />
       }
     >
       <FormSection title="Details" description="Name the product that sends mail through Relay.">
         <NameField id="app-name" autoFocus placeholder="Marketing site" value={name} onChange={(e) => setName(e.target.value)} />
-        <SlugField id="app-slug" name={name} value={slug} onChange={setSlug} error={split.slug} />
+        <SlugField id="app-slug" name={name} value={slug} onChange={setSlug} error={slugError(error)} />
       </FormSection>
     </CreatePage>
   );

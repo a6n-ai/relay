@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { SlugField } from "../../components/form/slug-field";
-import { splitSlugError } from "../../components/form/slugify";
+import { slugError } from "../../components/form/slugify";
 import { NameField } from "../../components/form/text-field";
 import { CreatePage, FormSection } from "../../components/page/create-page";
-import { FormActions, FormError } from "../../components/form/form-parts";
+import { FormActions } from "../../components/form/form-parts";
 import { createWorkspaceFn } from "../../console/workspaces.fns";
 import { useSubmit } from "../../components/lib/use-submit";
 
@@ -38,29 +38,25 @@ function NewWorkspacePage() {
     });
   }
 
-  const split = splitSlugError(error);
   return (
     <CreatePage
       crumbs={[back, { label: "New workspace" }]}
       description="A separate space with its own apps and people."
       onSubmit={submit}
       actions={
-        <>
-          <FormError message={split.rest} />
-          <FormActions
-            onCancel={() => void navigate({ to: back.to })}
-            submitLabel="Create workspace"
-            pending={pending}
-            pendingLabel="Creating…"
-            disabled={!name.trim()}
-            disabledReason="Enter a name first."
-          />
-        </>
+        <FormActions
+          onCancel={() => void navigate({ to: back.to })}
+          submitLabel="Create workspace"
+          pending={pending}
+          pendingLabel="Creating…"
+          disabled={!name.trim()}
+          disabledReason="Enter a name first."
+        />
       }
     >
       <FormSection title="Details" description="Name the team or company that will send mail.">
         <NameField id="workspace-name" autoFocus placeholder="Your company" value={name} onChange={(e) => setName(e.target.value)} />
-        <SlugField id="workspace-slug" name={name} value={slug} onChange={setSlug} error={split.slug} />
+        <SlugField id="workspace-slug" name={name} value={slug} onChange={setSlug} error={slugError(error)} />
       </FormSection>
     </CreatePage>
   );

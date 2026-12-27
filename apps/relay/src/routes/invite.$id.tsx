@@ -3,7 +3,6 @@ import { getShell } from "../console/shell.fns";
 import { signInRedirect } from "../components/lib/sign-in-redirect";
 import { acceptInviteFn, getInviteFn } from "../console/members.fns";
 import { AuthButton, AuthCard, AuthText, AuthTitle } from "../components/auth-card";
-import { FormError } from "../components/form/form-parts";
 import { ROLE_LABEL, type OrgRole } from "../shared/roles";
 import { PASSWORD_MARKER } from "../components/shell/password-dialog";
 import { useSignOut } from "../components/shell/sign-out";
@@ -23,7 +22,7 @@ function InvitePage() {
   const invite = Route.useLoaderData();
   const router = useRouter();
   const signOut = useSignOut();
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
 
   async function accept() {
     await run(async () => {
@@ -65,7 +64,6 @@ function InvitePage() {
           </AuthButton>
         </>
       )}
-      <FormError message={error} />
     </AuthCard>
   );
 }

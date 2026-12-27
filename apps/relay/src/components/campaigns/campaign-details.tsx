@@ -6,7 +6,7 @@ import { updateCampaignFn } from "../../console/campaigns.fns";
 import type { CampaignView } from "../../shared/views";
 import { ChoiceField } from "../form/choice-field";
 import { FixedField } from "../form/fixed-field";
-import { FormActions, FormError } from "../form/form-parts";
+import { FormActions } from "../form/form-parts";
 import { SenderField } from "../form/sender-field";
 import { Hint } from "../form/text";
 import { NameField, TextField } from "../form/text-field";
@@ -32,7 +32,7 @@ function DetailsForm({ campaign, options, hookReady, appName, onClose }: Props &
   const [audienceKind, setAudienceKind] = useState(campaign.audienceKind);
   const [audienceQuery, setAudienceQuery] = useState(campaign.audienceQuery ?? "");
   const [topicId, setTopicId] = useState(campaign.topicId);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -75,7 +75,6 @@ function DetailsForm({ campaign, options, hookReady, appName, onClose }: Props &
           ))}
         </fieldset>
       )}
-      <FormError message={error} />
       <FormActions pending={pending} pendingLabel="Saving…" submitLabel="Save details" disabled={!name.trim()} disabledReason="Add a name first." />
     </form>
   );

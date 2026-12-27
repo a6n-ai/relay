@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@foundry/ui/cn";
 import { Label } from "@foundry/ui/admin/label";
 import { Hint } from "./text";
+import { showError } from "@foundry/ui/toast";
 
 export function fieldDescribedBy(id: string, hint?: ReactNode, error?: string | null) {
   return [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined;
@@ -57,5 +58,10 @@ export function withoutKey<K extends string>(errors: Partial<Record<K, string>>,
 // A form keeps one error per field. Pass `error={errors.name}` and `onClearError={() => clear("name")}` to the field.
 export function useFieldErrors<K extends string>() {
   const [errors, setErrors] = useState<Partial<Record<K, string>>>({});
-  return { errors, set: setErrors, clear: (key: K) => setErrors((e) => withoutKey(e, key)) };
+  // The field keeps its note after the toast is gone.
+  function set(next: Partial<Record<K, string>>) {
+    setErrors(next);
+    showError(Object.values(next).find(Boolean) as string | undefined);
+  }
+  return { errors, set, clear: (key: K) => setErrors((e) => withoutKey(e, key)) };
 }

@@ -1,5 +1,5 @@
 import { Button } from "@foundry/ui/admin/button";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { UsersIcon } from "lucide-react";
 import { type FormEvent, type RefObject, useRef, useState } from "react";
@@ -27,7 +27,7 @@ import { PageHeader } from "../../components/shell/page-header";
 import { fetchApps } from "../../console/apps.fns";
 import { fetchAddresses, fetchDomainChoices, removeAddressFn, updateAddressFn } from "../../console/domains.fns";
 import { addGrantFn, fetchAddressAccess, removeGrantFn } from "../../console/grants.fns";
-import { FormError, FormBody, FormActions, FormPanel } from "../../components/form/form-parts";
+import { FormBody, FormActions, FormPanel } from "../../components/form/form-parts";
 import { KIND_LABEL, KINDS } from "../../components/lib/address-kinds";
 import { EMAIL_MAX } from "../../shared/limits";
 import { emailSchema } from "../../shared/schemas";
@@ -148,7 +148,7 @@ function AddressDetailsCard({ address, canWrite, bypass }: { address: Address; c
   const [name, setName] = useState(address.displayName ?? "");
   const [replyTo, setReplyTo] = useState(address.replyTo ?? "");
   const [replyError, setReplyError] = useState<string | null>(null);
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
   const dirty = name.trim() !== (address.displayName ?? "") || replyTo.trim() !== (address.replyTo ?? "");
 
   async function save(event: FormEvent) {
@@ -156,6 +156,7 @@ function AddressDetailsCard({ address, canWrite, bypass }: { address: Address; c
     const reply = replyTo.trim();
     if (reply && !emailSchema.safeParse(reply).success) {
       setReplyError("Enter a valid email address or leave it blank.");
+      showError("Enter a valid email address or leave it blank.");
       return;
     }
     await run(async () => {
@@ -186,7 +187,6 @@ function AddressDetailsCard({ address, canWrite, bypass }: { address: Address; c
         onClearError={() => setReplyError(null)}
         onChange={(e) => setReplyTo(e.target.value)}
       />
-      <FormError message={error} />
     </SettingsForm>
   );
 }
@@ -211,7 +211,7 @@ function NewGrantForm({
 }) {
   const [choice, setChoice] = useState(options.length === 1 ? options[0]!.value : "");
   const fe = useFieldErrors<"who">();
-  const { pending, error, run } = useSubmit();
+  const { pending, run } = useSubmit();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -241,7 +241,6 @@ function NewGrantForm({
   return (
     <FormBody onSubmit={submit}>
       <ChoiceField id="grant-who" label="Member or team" value={choice} onChange={setChoice} options={options} people autoFocus error={fe.errors.who} onClearError={() => fe.clear("who")} />
-      <FormError message={error} />
       <FormActions cancel submitLabel="Add access" pending={pending} pendingLabel="Adding access…" />
     </FormBody>
   );

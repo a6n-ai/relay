@@ -6,7 +6,7 @@ import { ChoiceField } from "../../components/form/choice-field";
 import { NameField } from "../../components/form/text-field";
 import { CreatePage, FormSection } from "../../components/page/create-page";
 import { NoAppState } from "../../components/page/no-app-state";
-import { FormActions, FormError } from "../../components/form/form-parts";
+import { FormActions } from "../../components/form/form-parts";
 import { useCan } from "../../components/lib/use-can";
 import { createCampaignFn } from "../../console/campaigns.fns";
 import { fetchTemplates } from "../../console/templates.fns";
@@ -36,15 +36,12 @@ function NewCampaignPage() {
   const [name, setName] = useState("");
   const [template, setTemplate] = useState("blank");
   const [choices, setChoices] = useState<{ id: string; name: string; subject?: string }[]>([]);
-  const { pending, error, setError, run } = useSubmit();
+  const { pending, run } = useSubmit();
 
   useEffect(() => setTemplate("blank"), [app]);
   useLoad(app ? () => fetchTemplates({ data: { appId: app } }) : null, [app], {
     onData: (t) => setChoices(t?.rows ?? []),
-    onError: (copy) => {
-      setChoices([]);
-      setError(copy);
-    },
+    onError: () => setChoices([]),
     fallback: "Could not load the templates.",
   });
 
@@ -74,17 +71,14 @@ function NewCampaignPage() {
       description="Write a message and send it to the people on your lists."
       onSubmit={submit}
       actions={
-        <>
-          <FormError message={error} />
-          <FormActions
-            onCancel={() => void navigate({ to: "/campaigns", search: { appId: scopedAppId } })}
-            submitLabel="Create campaign"
-            pending={pending}
-            pendingLabel="Creating…"
-            disabled={!name.trim()}
-            disabledReason="Enter a name first."
-          />
-        </>
+        <FormActions
+          onCancel={() => void navigate({ to: "/campaigns", search: { appId: scopedAppId } })}
+          submitLabel="Create campaign"
+          pending={pending}
+          pendingLabel="Creating…"
+          disabled={!name.trim()}
+          disabledReason="Enter a name first."
+        />
       }
     >
       <FormSection title="Details" description="Name the campaign and pick where it starts.">

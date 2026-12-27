@@ -1,11 +1,11 @@
 import { Checkbox } from "@foundry/ui/admin/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
 import { Label } from "@foundry/ui/label";
-import { toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "@foundry/ui/admin/toast";
 import { type FormEvent, useEffect, useState } from "react";
 import { passwordStatusFn, setPasswordFn } from "../../console/password.fns";
 import { PASSWORD_MAX, PASSWORD_MIN } from "../../shared/limits";
-import { FormActions, FormBody, FormError } from "../form/form-parts";
+import { FormActions, FormBody } from "../form/form-parts";
 import { Hint } from "../form/text";
 import { TextField } from "../form/text-field";
 import { authFetch } from "../lib/auth-fetch";
@@ -21,35 +21,37 @@ export function PasswordDialog({ onOpenChange }: { onOpenChange: (open: boolean)
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [others, setOthers] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
     passwordStatusFn().then(
       (r) => setHasPassword(r.hasPassword),
-      (err) => setError(errorText(err, "Could not load your password settings.")),
+      (err) => {
+        setFailed(true);
+        showError(errorText(err, "Could not load your password settings."));
+      },
     );
   }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setError(null);
-    if (next.length < PASSWORD_MIN || next.length > PASSWORD_MAX) return setError(`Use ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`);
-    if (next !== confirm) return setError("The passwords do not match.");
+    if (next.length < PASSWORD_MIN || next.length > PASSWORD_MAX) return showError(`Use ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`);
+    if (next !== confirm) return showError("The passwords do not match.");
     setPending(true);
     try {
       if (hasPassword) {
         const res = await authFetch("/change-password", { currentPassword: current, newPassword: next, revokeOtherSessions: others });
-        if (res.error) return setError(res.error);
-        if (res.status === 403) return setError("Sign in again to set a password.");
-        if (!res.ok) return setError(res.status === 400 ? "Your current password is wrong." : "Could not change the password. Try again.");
+        if (res.error) return showError(res.error);
+        if (res.status === 403) return showError("Sign in again to set a password.");
+        if (!res.ok) return showError(res.status === 400 ? "Your current password is wrong." : "Could not change the password. Try again.");
       } else {
         await setPasswordFn({ data: { newPassword: next } });
       }
       toast.success(hasPassword ? "Password changed" : "Password set");
       onOpenChange(false);
     } catch (err) {
-      setError(errorText(err, "Could not save the password."));
+      showError(errorText(err, "Could not save the password."));
     } finally {
       setPending(false);
     }
@@ -66,7 +68,7 @@ export function PasswordDialog({ onOpenChange }: { onOpenChange: (open: boolean)
         </DialogHeader>
         <FormBody onSubmit={submit}>
           {hasPassword === null ? (
-            error ? null : <p className="text-sm">Loading…</p>
+            <p className="text-sm">{failed ? "Could not load your password settings. Close this and try again." : "Loading…"}</p>
           ) : (
             <>
               <Hint size="xs">{hasPassword ? `At least ${PASSWORD_MIN} characters.` : `At least ${PASSWORD_MIN} characters. You can still sign in with an email code.`}</Hint>
@@ -83,7 +85,6 @@ export function PasswordDialog({ onOpenChange }: { onOpenChange: (open: boolean)
               ) : null}
             </>
           )}
-          <FormError message={error} />
           <FormActions
             cancel
             submitLabel={hasPassword === null ? undefined : title}
