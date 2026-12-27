@@ -100,31 +100,29 @@ function AddDomainPage() {
                           setFieldError(clean && !looksLikeDomain(clean) ? BAD_DOMAIN : null);
                         }}
                       />
-                      <Collapse size="small" title="Advanced options" className="border-b-0">
-                        <div className="grid gap-4">
-                          {shell.platformAdmin ? (
-                            <ChoiceField
-                              id="domain-region"
-                              label="Region"
-                              value={region}
-                              onChange={setRegion}
-                              options={[{ value: "default", label: "Workspace default" }, ...SES_REGIONS.map((r) => ({ value: r.id, label: r.label }))]}
-                            />
-                          ) : null}
-                          <TextField
-                            id="domain-bounce"
-                            label="Bounce address"
-                            hint="Where mail that could not be delivered comes back to."
-                            suffix={`.${looksLikeDomain(clean) ? clean : "example.com"}`}
-                            maxLength={63}
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            placeholder={DEFAULT_BOUNCE}
-                            value={bounceName}
-                            onChange={(e) => setBounceName(e.target.value)}
+                      <TextField
+                        id="domain-bounce"
+                        label="Bounce address"
+                        hint="Where mail that could not be delivered comes back to."
+                        suffix={`.${looksLikeDomain(clean) ? clean : "example.com"}`}
+                        maxLength={63}
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        placeholder={DEFAULT_BOUNCE}
+                        value={bounceName}
+                        onChange={(e) => setBounceName(e.target.value)}
+                      />
+                      {shell.platformAdmin ? (
+                        <Collapse size="small" title="Advanced options" className="border-b-0">
+                          <ChoiceField
+                            id="domain-region"
+                            label="Region"
+                            value={region}
+                            onChange={setRegion}
+                            options={[{ value: "default", label: "Workspace default" }, ...SES_REGIONS.map((r) => ({ value: r.id, label: r.label }))]}
                           />
-                        </div>
-                      </Collapse>
+                        </Collapse>
+                      ) : null}
                     </div>
                   </FieldsetContent>
                   <FieldsetFooter>
