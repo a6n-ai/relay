@@ -500,11 +500,11 @@ describe("the bounce domain", { timeout: 60_000 }, () => {
     return { spf, open: () => openDomain(env, actor, id), set: (label: string) => setBounceDomain(env, actor, id, label), check: () => checkDomain(env, actor, id), mailFrom: async () => (await memorySesIdentity.get(REGION, name))?.mailFrom };
   }
 
-  it("is switched on only once its records are in DNS, and never holds sending back", async () => {
+  it("is set as soon as a domain is added, and never holds sending back", async () => {
     const d = await domainWith("bounce-new.test", live);
+    expect(await d.mailFrom()).toMatchObject({ domain: "send.bounce-new.test" });
     expect(await d.check()).toMatchObject({ status: "verified", bounces: "missing" });
     expect((await d.spf()).map((r) => r.status)).toEqual(["missing", "missing"]);
-    expect(await d.mailFrom()).toBeNull();
 
     publish("send.bounce-new.test");
     expect((await d.spf()).map((r) => r.status)).toEqual(["found", "found"]);
@@ -513,8 +513,9 @@ describe("the bounce domain", { timeout: 60_000 }, () => {
   });
 
   it("uses another name when send is taken by a different service", async () => {
-    const d = await domainWith("bounce-taken.test", live);
     memoryDns.preset("send.bounce-taken.test", "MX", ["10 mx.other-service.test"]);
+    const d = await domainWith("bounce-taken.test", live);
+    expect(await d.mailFrom()).toMatchObject({ domain: "relay.bounce-taken.test" });
     expect((await d.spf()).map((r) => r.name)).toEqual(["relay.bounce-taken.test", "relay.bounce-taken.test"]);
   });
 
@@ -530,16 +531,45 @@ describe("the bounce domain", { timeout: 60_000 }, () => {
     expect(await d.mailFrom()).toEqual(mailFrom);
   });
 
-  it("still verifies the domain when the mail provider refuses the bounce domain", async () => {
+  it("is left for a person to choose when other services use both names", async () => {
+    for (const name of ["send", "relay"]) memoryDns.preset(`${name}.bounce-full.test`, "MX", ["10 mx.other-service.test"]);
+    const d = await domainWith("bounce-full.test", live);
+    expect(await d.check()).toMatchObject({ status: "verified", bounces: "missing" });
+    expect(await d.mailFrom()).toBeNull();
+  });
+
+  it("starts over after the provider gave up, once its records exist", async () => {
+    const d = await domainWith("bounce-late.test", { ...live, mailFrom: { domain: "send.bounce-late.test", status: "FAILED", rejectsWithoutMx: false } });
+    expect(await d.check()).toMatchObject({ bounces: "missing" });
+    expect(await d.mailFrom()).toMatchObject({ status: "FAILED" });
+    publish("send.bounce-late.test");
+    expect(await d.check()).toMatchObject({ bounces: "waiting" });
+    expect(await d.mailFrom()).toMatchObject({ status: "PENDING" });
+  });
+
+  it("still adds and verifies the domain when the mail provider refuses the bounce domain, and tries again on a check", async () => {
+    const refuse = vi.spyOn(memorySesIdentity, "setMailFrom").mockRejectedValue(new Error("AccessDenied"));
     const d = await domainWith("bounce-refused.test", live);
     publish("send.bounce-refused.test");
-    vi.spyOn(memorySesIdentity, "setMailFrom").mockRejectedValueOnce(new Error("AccessDenied"));
     expect(await d.check()).toMatchObject({ status: "verified", bounces: "refused" });
+    refuse.mockRestore();
+    expect(await d.check()).toMatchObject({ bounces: "waiting" });
+    expect(await d.mailFrom()).toMatchObject({ domain: "send.bounce-refused.test" });
+  });
+
+  it("is set for a brand new domain too, which is still added when that is refused", async () => {
+    const a = await workspaceFor("bounce-fresh@example.com", "bounce-fresh");
+    const actor = await requireActor(env, headersFor(a.cookie), WRITE);
+    await addDomain(env, actor, { domain: "bounce-fresh.test" });
+    expect((await memorySesIdentity.get(REGION, "bounce-fresh.test"))?.mailFrom?.domain).toBe("send.bounce-fresh.test");
+    vi.spyOn(memorySesIdentity, "setMailFrom").mockRejectedValueOnce(new Error("AccessDenied"));
+    await addDomain(env, actor, { domain: "bounce-fresh2.test" });
+    expect(await listDomains(env, actor)).toHaveLength(2);
   });
 
   it("can be named by hand, before its records exist and in place of another", async () => {
     const d = await domainWith("bounce-pick.test", live);
-    expect((await d.open()).bounce).toBeNull();
+    expect((await d.open()).bounce).toEqual({ domain: "send.bounce-pick.test", on: false });
     await d.set(" Bounces ");
     expect((await d.open()).bounce).toEqual({ domain: "bounces.bounce-pick.test", on: false });
     expect((await d.spf()).map((r) => [r.name, r.status])).toEqual([
@@ -560,8 +590,8 @@ describe("the bounce domain", { timeout: 60_000 }, () => {
     await coreDb(env).insert(sendingDomain).values({ workspaceId: "wsp_bounce_x", domain: "news.bounce-own.test", sesRegion: REGION, status: "verified" });
     await expect(own.set("news")).rejects.toThrow("bounce name taken");
     vi.spyOn(memorySesIdentity, "setMailFrom").mockRejectedValueOnce(new Error("AccessDenied"));
-    await expect(d.set("send")).rejects.toThrow("bounce refused");
-    expect(await d.mailFrom()).toBeNull();
+    await expect(d.set("mail")).rejects.toThrow("bounce refused");
+    expect(await d.mailFrom()).toMatchObject({ domain: "send.bounce-bad.test" });
   });
 
   it("can be named while adding the domain, which is still added when only the name is refused", async () => {

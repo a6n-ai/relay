@@ -160,7 +160,10 @@ export async function addDomain(env: Env, p: Principal, input: { domain: string;
     await checkDomain(env, p, row.id);
   }
   await refreshWorkspaceLimits(env, p.workspaceId);
-  if (input.bounceName === undefined) return row;
+  if (input.bounceName === undefined) {
+    if (!alreadyExists) await startBounces(env, { id: row.id, domain, sesRegion });
+    return row;
+  }
   try {
     await setBounceDomain(env, p, row.id, input.bounceName);
     return row;
@@ -171,21 +174,34 @@ export async function addDomain(env: Env, p: Principal, input: { domain: string;
   }
 }
 
-// Bounces move to the domain's own name only once its records are in DNS, and a bounce domain set up elsewhere is never replaced.
+// Checking the records tries again, so a failure here never fails adding the domain.
+async function startBounces(env: Env, row: { id: string; domain: string; sesRegion: string }): Promise<void> {
+  try {
+    await turnOnBounces(env, row, await sesRead.failClosed(env, row.sesRegion, row.domain));
+  } catch (err) {
+    console.error("bounce domain not set while adding", row.id, describeError(err));
+  }
+}
+
+// Every domain gets its own bounce name, before its records exist: until they are found, the provider uses its own name and mail still goes out.
+// One that is already set is never replaced.
 async function turnOnBounces(env: Env, row: { id: string; domain: string; sesRegion: string }, identity: SesIdentity | null): Promise<BounceState> {
   const set = identity?.mailFrom;
   if (set?.status === "SUCCESS") return "on";
-  // The provider stops looking after three days; setting the same name again makes it start over.
-  if (set && (set.status !== "FAILED" || set.rejectsWithoutMx)) return "waiting";
   if (!identity) return "missing";
   const spf = (await recordsWithStatus(env, row, identity)).filter((r) => r.purpose === "spf");
-  if (!spf[0] || spf.some((r) => r.status !== "found")) return "missing";
+  const inDns = spf.every((r) => r.status === "found");
+  const state = inDns ? "waiting" : "missing";
+  // The provider stops looking after three days; setting the same name again, once its records exist, makes it start over.
+  if (set && (set.status !== "FAILED" || set.rejectsWithoutMx || !inDns)) return state;
+  // Another service uses every name Relay would pick, so a person has to choose one.
+  if (!spf[0] || spf.some((r) => r.status === "different")) return "missing";
   try {
     await sesIdentityApi(env).setMailFrom(row.sesRegion, row.domain, spf[0].name);
-    return "waiting";
+    return state;
   } catch (err) {
     console.error("bounce domain refused", row.id, describeError(err));
-    return "refused";
+    return inDns ? "refused" : "missing";
   }
 }
 
