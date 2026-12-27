@@ -4,14 +4,17 @@ import { renderEmail } from "@foundry/editor/email/render";
 import type { EditorBinding } from "@foundry/editor/server";
 import { defaultTheme } from "@foundry/editor/theme";
 import { validate } from "@foundry/editor/validate";
-import { env as testEnv, SELF } from "cloudflare:test";
+import { env as testEnv, SELF, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { requireActor } from "../src/console/actor";
+import { coreDb } from "../src/db/core/client";
+import { address } from "../src/db/core/schema";
 import { clientFor } from "../src/do/client";
 import type { Env } from "../src/env";
 import { addApp } from "../src/services/apps";
-import { campaignWarnings, openCampaignEditor, saveCampaignDraft, undoCampaignConversion } from "../src/services/campaign-editor";
-import { createCampaign, getCampaign, updateCampaign } from "../src/services/campaigns";
+import { checkCampaign, openCampaignEditor, saveCampaignDraft, undoCampaignConversion } from "../src/services/campaign-editor";
+import { createCampaign, getCampaign, scheduleCampaign, testSendCampaign, updateCampaign } from "../src/services/campaigns";
 import { createList } from "../src/services/lists";
 import { publishTemplate, saveTemplateDraft } from "../src/services/template-editor";
 import { createTemplate } from "../src/services/templates";
@@ -133,7 +136,38 @@ describe("campaign editor", () => {
   it("warns about a field with no fallback", async () => {
     const { owner, id } = await setup("cmp-ed-warn");
     await saveCampaignDraft(env, owner, id, { rev: 0, value: email("{{contact.first_name}}") });
-    expect(await campaignWarnings(env, owner, id)).toEqual(["missing_fallback"]);
+    const { checks } = await checkCampaign(env, owner, id);
+    expect(checks).toMatchObject([{ id: "missing_fallback", blocking: false, target: { blockId: "a" } }]);
+  });
+
+  it("sends the campaign's own Reply-To, and the sender's when it has none", async () => {
+    for (const [name, own, expected] of [
+      ["cmp-ed-reply", "Help@Example.com", "help@example.com"],
+      ["cmp-ed-reply-none", undefined, "sender@example.com"],
+    ] as const) {
+      const { owner, id, store, ws } = await ready(name);
+      await coreDb(env).update(address).set({ replyTo: "sender@example.com" }).where(eq(address.email, `relay@${name}.test`));
+      const [listId] = (await getCampaign(env, owner, id)).listIds;
+      await store.addMember(ws, listId!, { email: "a@example.com" });
+      await saveCampaignDraft(env, owner, id, { rev: 0, value: { ...email("dal"), ...(own ? { replyTo: own } : {}) } });
+
+      const test = await testSendCampaign(env, owner, id);
+      expect(await store.getMessage(ws, test.messageId)).toMatchObject({ replyTo: expected });
+
+      const run = await store.scheduleCampaign(ws, id, Date.now(), "1 Main St");
+      if ("problems" in run) throw new Error(run.problems.join());
+      await store.startCampaign(ws, id, run.runSeq);
+      expect(await store.campaignChunk(ws, id, run.runSeq)).toMatchObject({ enqueued: 1 });
+      const sent = await runInDurableObject(store, (_instance, state) => state.storage.sql.exec("SELECT reply_to FROM message WHERE campaign_id = ?", id).toArray());
+      expect(sent).toEqual([{ reply_to: expected }]);
+    }
+  });
+
+  it("saves a half-typed Reply-To but does not schedule it", async () => {
+    const { owner, id } = await ready("cmp-ed-reply-bad");
+    await saveCampaignDraft(env, owner, id, { rev: 0, value: { ...email("dal"), replyTo: "help@" } });
+    expect((await checkCampaign(env, owner, id)).checks).toMatchObject([{ id: "reply-to", blocking: true, target: { field: "replyTo" } }]);
+    await expect(scheduleCampaign(env, owner, id, Date.now() + 3_600_000)).rejects.toThrow("reply-to not valid");
   });
 
   it("keeps another workspace out", async () => {

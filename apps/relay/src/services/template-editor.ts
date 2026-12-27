@@ -5,9 +5,11 @@ import { loadWorkspaceLimits } from "../core/limits";
 import type { Env } from "../env";
 import { RelayError } from "../shared/errors";
 import { hasMergeToken, MERGE_SAMPLES, renderMerge, sampleValues, unknownMergeFields } from "../shared/merge";
+import type { EmailChecks } from "../shared/email-check";
 import type { TemplateView } from "../shared/views";
 import type { SendResult } from "../do/types";
-import { checkedEmail, fromHtmlColumns, renderEmailValue } from "./email-draft";
+import { checkEmail } from "./email-check";
+import { checkedEmail, fromHtmlColumns, renderEmailValue, replyToIsValid } from "./email-draft";
 import { defaultSender, ownEmail } from "./messages";
 import { audit, type Principal } from "./principal";
 import { getTemplate } from "./templates";
@@ -41,6 +43,7 @@ export async function saveTemplateDraft(
 }
 
 async function renderValue(env: Env, value: EmailValue): Promise<{ subject: string; html: string; text: string }> {
+  if (!replyToIsValid(value)) throw new RelayError("reply-to not valid");
   const email = { subject: value.subject, ...(await renderEmailValue(env, value)) };
   for (const body of Object.values(email)) {
     if (unknownMergeFields(body, { data: true }).length > 0) throw new RelayError("unknown merge field");
@@ -61,6 +64,7 @@ export async function testSendTemplate(env: Env, p: Principal, id: string): Prom
     appId: template.appId,
     stream,
     from: await defaultSender(env, app, stream),
+    ...(value.replyTo ? { replyTo: value.replyTo } : {}),
     to,
     subject: `[Test] ${renderMerge(subject, values, "subject")}`,
     html: renderMerge(html, values, "html"),
@@ -68,6 +72,11 @@ export async function testSendTemplate(env: Env, p: Principal, id: string): Prom
   });
   await audit(env, p, "template.test", id);
   return result;
+}
+
+/** What the Publish panel shows about the draft. */
+export async function checkTemplate(env: Env, p: Principal, id: string): Promise<EmailChecks> {
+  return checkEmail(env, (await openTemplateEditor(env, p, id)).value, { from: null });
 }
 
 export async function publishTemplate(env: Env, p: Principal, id: string, input: { rev: number; confirmed: string[] }): Promise<PublishResult> {

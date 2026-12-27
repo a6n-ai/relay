@@ -1,5 +1,5 @@
 import { Editor } from "@foundry/editor/client";
-import type { EmailValue, TemplateChoice } from "@foundry/editor/protocol";
+import type { EmailValue, ShowTarget, TemplateChoice } from "@foundry/editor/protocol";
 import { Button } from "@foundry/ui/admin/button";
 import { useEffect, useState } from "react";
 import { fetchTemplates, openTemplateEditorFn, uploadImageFn } from "../../console/templates.fns";
@@ -68,9 +68,9 @@ async function loadTemplate(id: string): Promise<EmailValue> {
   return opened.value;
 }
 
-type Props = { draft: ReturnType<typeof useDraft>; readOnly: boolean; appId: string; from: string; exclude?: string };
+type Props = { draft: ReturnType<typeof useDraft>; readOnly: boolean; appId: string; from: string; exclude?: string; show: ShowTarget | null };
 
-export function EmailEditor({ draft, readOnly, appId, from, exclude }: Props) {
+export function EmailEditor({ draft, readOnly, appId, from, exclude, show }: Props) {
   const templates = useTemplateChoices(appId, !readOnly && isBlank(draft.value), exclude);
   return (
     <Editor
@@ -78,6 +78,8 @@ export function EmailEditor({ draft, readOnly, appId, from, exclude }: Props) {
       value={draft.value}
       variables={VARIABLES}
       from={from}
+      canSetReplyTo
+      show={show}
       templates={templates}
       readOnly={readOnly}
       onChange={draft.change}
