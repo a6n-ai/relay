@@ -10,7 +10,7 @@ import { clientFor } from "../src/do/client";
 import { handleWhatsAppSendBatch } from "../src/jobs/whatsapp-send-consumer";
 import type { WhatsAppSendJob } from "../src/core/jobs";
 import type { KeyPrincipal } from "../src/services/principal";
-import { setWorkspaceStatus } from "../src/services/admin";
+import { setSendingPaused, setWorkspaceStatus } from "../src/services/admin";
 import { sendWhatsAppMessage } from "../src/services/whatsapp-messages";
 import { addWhatsAppNumber } from "../src/services/whatsapp-numbers";
 import { applyMigrations } from "./migrate";
@@ -137,6 +137,17 @@ describe("accepting a WhatsApp message", () => {
     await coreDb(env).update(whatsappNumber).set({ status: "active" }).where(eq(whatsappNumber.id, t.numberId));
     await setWorkspaceStatus(env, PLATFORM, t.workspaceId, "suspended");
     await expect(t.send(template)).rejects.toThrow("workspace_suspended");
+  });
+
+  it("sends nothing while an admin has paused sending", async () => {
+    const t = await setup();
+    await t.send(template);
+    await setSendingPaused(env, PLATFORM, t.workspaceId, true);
+    await expect(t.send(template)).rejects.toThrow("sending_paused");
+    const meta = fakeMeta(accepted);
+    await deliver(t.jobs()[0], meta.impl);
+    expect(meta.sent).toHaveLength(0);
+    expect((await t.messages())[0]).toMatchObject({ status: "failed", error: "sending_paused" });
   });
 
   it("keeps nothing when the queue refuses the job, so the same key can be sent again", async () => {

@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "c964df00-563d-4484-b03c-5e500f4033e8",
-  "prevId": "7e4273c1-77e8-4fdb-b94d-db0b9b23add0",
+  "id": "31cf6367-ceab-48c3-b8d2-d868efb7c101",
+  "prevId": "8e7b499e-e35e-457f-945e-fb13a2fd979a",
   "tables": {
     "access_request": {
       "name": "access_request",
@@ -878,6 +878,21 @@
           "notNull": true,
           "autoincrement": false,
           "default": "'ap-south-1'"
+        },
+        "ses_tenants": {
+          "name": "ses_tenants",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sending_paused": {
+          "name": "sending_paused",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         },
         "do_schema_version": {
           "name": "do_schema_version",

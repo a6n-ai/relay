@@ -7,6 +7,7 @@ import {
   retryDelaySeconds,
   sendEmailBody,
   sesTransport,
+  strictSesTransport,
   type SesSendRequest,
 } from "../src/core/ses";
 import type { Env } from "../src/env";
@@ -129,6 +130,34 @@ describe("sesTransport", () => {
       expect(fetchSpy).not.toHaveBeenCalled();
     },
   );
+
+  const refusals = (...messages: string[]) =>
+    vi.fn(async (req: Request) => {
+      const message = messages.shift();
+      if (!message) return new Response(JSON.stringify({ MessageId: "ses-2", sent: await req.clone().text() }), { status: 200 });
+      return new Response(JSON.stringify({ message }), { status: message.startsWith("Tenant") ? 403 : 400, headers: { "x-amzn-errortype": message.startsWith("Tenant") ? "AccessDeniedException" : "MessageRejected" } });
+    });
+  const tenantsSent = (spy: ReturnType<typeof refusals>) => Promise.all(spy.mock.calls.map(async ([req]) => (JSON.parse(await req.clone().text()) as { TenantName?: string }).TenantName));
+
+  it("names the tenant, and only when there is one", () => {
+    expect(sendEmailBody({ ...request, tenant: "gharka" }).TenantName).toBe("gharka");
+    expect(sendEmailBody(request)).not.toHaveProperty("TenantName");
+  });
+
+  it("sends without the tenant when the domain is not linked to it, but the strict transport does not", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const unlinked = "Tenant not associated with resources [arn:aws:ses:us-east-1:1:identity/x.test].";
+    const spy = refusals(unlinked);
+    await expect(sesTransport(credsEnv, spy as unknown as typeof fetch).send({ ...request, tenant: "gharka" })).resolves.toEqual({ sesMessageId: "ses-2" });
+    expect(await tenantsSent(spy)).toEqual(["gharka", undefined]);
+    await expect(strictSesTransport(credsEnv, refusals(unlinked) as unknown as typeof fetch).send({ ...request, tenant: "gharka" })).rejects.toThrow("Tenant not associated");
+  });
+
+  it("never sends around a paused tenant", async () => {
+    const spy = refusals("Sending disabled for <arn:aws:ses:us-east-1:1:tenant/gharka/tn-1>.");
+    await expect(sesTransport(credsEnv, spy as unknown as typeof fetch).send({ ...request, tenant: "gharka" })).rejects.toThrow("Sending disabled");
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
 
   it("rejects when SES returns no MessageId", async () => {
     const transport = sesTransport(credsEnv, sesOk({}) as unknown as typeof fetch);

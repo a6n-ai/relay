@@ -228,6 +228,7 @@ function sendRefusal(err: unknown): { defer: true } | { skip: string } {
   if (code === undefined) return err instanceof ZodError ? { skip: "invalid_input" } : { defer: true };
   switch (code) {
     case "workspace_suspended":
+    case "sending_paused":
     case "quota_exceeded":
     case "daily_limit":
     case "limits unavailable":

@@ -102,7 +102,7 @@ function AddDomainPage() {
                       />
                       <TextField
                         id="domain-bounce"
-                        label="Bounce address"
+                        label="Bounce domain"
                         hint="Where mail that could not be delivered comes back to."
                         suffix={`.${looksLikeDomain(clean) ? clean : "example.com"}`}
                         maxLength={63}
@@ -150,4 +150,4 @@ function AddDomainPage() {
   );
 }
 
-const showWarning = () => toast("The bounce address was not set", { description: "Mail still goes out. Set it again on this page." });
+const showWarning = () => toast("The bounce domain was not set", { description: "Mail still goes out. Set it again on this page." });

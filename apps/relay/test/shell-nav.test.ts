@@ -132,5 +132,10 @@ describe("sectionTabs", () => {
     expect(adding).toMatchObject({ back: "/domains", active: "addresses" });
     expect(adding?.tabs[0].params).toEqual({ domainId: "dom_1" });
     expect(sectionTabs(grantsFor(["owner"]), "/domains/addresses/new", {}, pageOf)).toBeNull();
+    const opened = sectionTabs(grantsFor(["owner"]), "/domains/addresses/adr_1", {}, pageOf, false, "dom_1");
+    expect(opened).toMatchObject({ back: "/domains", active: "addresses" });
+    expect(opened?.tabs[0].params).toEqual({ domainId: "dom_1" });
+    // The domain still loaded from the page before never takes over another page.
+    expect(sectionTabs(grantsFor(["owner"]), "/domains", {}, pageOf, false, "dom_1")).toBeNull();
   });
 });

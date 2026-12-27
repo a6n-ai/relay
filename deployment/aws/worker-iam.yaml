@@ -197,6 +197,22 @@ Resources:
             Resource:
               - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/*"
               - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:identity/*"
+          # Relay gives each workspace its own SES tenant and links its domains. Only tenants named relay-*, and no right
+          # to delete one, unlink from one, or lift a pause.
+          - Sid: SesTenants
+            Effect: Allow
+            Action: [ses:CreateTenant, ses:GetTenant, ses:CreateTenantResourceAssociation]
+            Resource:
+              - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:tenant/relay-*"
+              - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:tenant/relay-*"
+          - Sid: SesTenantLinks
+            Effect: Allow
+            Action: ses:CreateTenantResourceAssociation
+            Resource:
+              - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:identity/*"
+              - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:identity/*"
+              - !Sub "arn:aws:ses:${ResourceRegion}:${AWS::AccountId}:configuration-set/*"
+              - !Sub "arn:aws:ses:${SesUsEastRegion}:${AWS::AccountId}:configuration-set/*"
           # Customer self-serve domains: identity create/delete in both regions, and sends from them (the
           # configuration-set ARNs are authorized separately, so the sets stay restricted). Off by default.
           - !If

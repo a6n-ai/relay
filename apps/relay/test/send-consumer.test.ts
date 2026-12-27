@@ -2,7 +2,8 @@ import { AwsError } from "@foundry/cloud";
 import { env, runInDurableObject } from "cloudflare:test";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { setWorkspaceStatus } from "../src/services/admin";
+import { memorySesTenants } from "../src/core/ses-tenants";
+import { setSendingPaused, setSeparateReputation, setWorkspaceStatus } from "../src/services/admin";
 import { LIMITS_KEY } from "../src/core/limits";
 import { refreshWorkspaceLimits } from "../src/services/limits";
 import { handleSendBatch } from "../src/jobs/send-consumer";
@@ -404,6 +405,48 @@ describe("handleSendBatch", () => {
     expect(outcomes).toEqual([{ kind: "retry", delaySeconds: 30 }, { kind: "ack" }]);
     expect(sent).toBe(1);
     expect(memorySesTransport.sent).toHaveLength(1);
+  });
+
+  it("pausing refuses new mail of every kind and fails what is waiting, and resuming sends again", async () => {
+    const ws = "wsp_pause";
+    const admin = { userId: "usr_ops_test" };
+    const stub = await seedWorkspace(ws);
+    const job = await queue(stub, ws);
+    await setSendingPaused(env, admin, ws, true);
+
+    expect((await deliver(job)).outcomes).toEqual([{ kind: "ack" }]);
+    expect(memorySesTransport.sent).toHaveLength(0);
+    expect(await stub.getMessage(ws, job.messageId)).toMatchObject({ status: "failed", error: "sending_paused" });
+    await expect(queue(stub, ws)).rejects.toThrow("sending_paused");
+
+    await setSendingPaused(env, admin, ws, false);
+    expect((await deliver(await queue(stub, ws))).sent).toBe(1);
+  });
+
+  it("moves a sending workspace to its own tenant only after a test email of every kind goes through it", async () => {
+    const ws = "wsp_tenant";
+    const admin = { userId: "usr_ops_test" };
+    const stub = await seedWorkspace(ws);
+    const name = `relay-${ws}`;
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    memorySesTransport.failNext(new AwsError("MessageRejected", "Sending disabled", { status: 400 }));
+    await expect(setSeparateReputation(env, admin, ws, true)).rejects.toThrow("tenant not ready");
+    await deliver(await queue(stub, ws));
+    expect(memorySesTransport.sent.at(-1)?.tenant).toBeUndefined();
+
+    memorySesTransport.reset();
+    // The new link is not seen on the first try, which is waited out.
+    memorySesTransport.failNext(new AwsError("AccessDeniedException", "Tenant not associated with resources [x].", { status: 403 }));
+    await setSeparateReputation(env, admin, ws, true);
+    expect(memorySesTenants.domains("us-east-1", name)).toEqual(["tiffingrab.ca"]);
+    expect(memorySesTransport.sent.map((m) => [m.to, m.tenant, m.stream])).toEqual(["transactional", "tracked", "marketing"].map((s) => ["success@simulator.amazonses.com", name, s]));
+    await deliver(await queue(stub, ws));
+    expect(memorySesTransport.sent.at(-1)).toMatchObject({ to: "guest@x.com", tenant: name });
+
+    await setSeparateReputation(env, admin, ws, false);
+    await deliver(await queue(stub, ws));
+    expect(memorySesTransport.sent.at(-1)?.tenant).toBeUndefined();
   });
 
   it("fails a queued message whose workspace was suspended after it was queued, and drops its html", async () => {

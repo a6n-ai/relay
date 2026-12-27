@@ -4,10 +4,11 @@ import { clientFor } from "../do/client";
 import { domainStateOf, endsWith, releasableFlag, sesRead, type DomainStatus } from "../core/sending-domain";
 import { dnsHost } from "../core/dns";
 import { describeError } from "../core/log";
-import type { BounceState, DomainRecord } from "../shared/domains";
+import type { BounceDomain, BounceState, DomainRecord } from "../shared/domains";
 import { recordsWithStatus } from "./domain-records";
 import { releasePendingRow } from "./domain-state";
 import { refreshWorkspaceLimits } from "./limits";
+import { joinTenant } from "./tenants";
 import { isSesRegion, SES_REGION_IDS } from "../shared/regions";
 import { type SesIdentity, sesIdentityApi } from "../core/ses-identity";
 import { getWorkspaceProfile, SELF_SERVE_DOMAIN_CAP } from "../core/workspace-profile";
@@ -71,6 +72,13 @@ export async function listDomainChoices(env: Env, p: Principal) {
     .orderBy(asc(sendingDomain.createdAt));
 }
 
+const BOUNCE_STATUS: Record<NonNullable<SesIdentity["mailFrom"]>["status"], BounceDomain["status"]> = {
+  SUCCESS: "on",
+  PENDING: "waiting",
+  TEMPORARY_FAILURE: "waiting",
+  FAILED: "failed",
+};
+
 // From the database only: the list never waits for the mail provider or DNS.
 export async function listDomains(env: Env, p: Principal) {
   const { id, domain, sesRegion, status, dkimStatus, protected: isProtected, createdAt } = getTableColumns(sendingDomain);
@@ -100,7 +108,7 @@ export async function openDomain(env: Env, p: Principal, id: string) {
   const identity = await sesRead.logAndAssumeUnknown(env, row.sesRegion, row.domain, id);
   const [records, host] = await Promise.all([recordsWithStatus(env, row, identity), dnsHost(env, row.domain)]);
   const { domain, sesRegion, status, protected: isProtected, releasable, createdAt, verifiedAt } = row;
-  const bounce = identity?.mailFrom ? { domain: identity.mailFrom.domain, on: identity.mailFrom.status === "SUCCESS" } : null;
+  const bounce = identity?.mailFrom ? { domain: identity.mailFrom.domain, status: BOUNCE_STATUS[identity.mailFrom.status] } : null;
   return { id, domain, sesRegion, status, protected: isProtected, releasable, createdAt, verifiedAt, records, host, bounce };
 }
 
@@ -159,6 +167,7 @@ export async function addDomain(env: Env, p: Principal, input: { domain: string;
     // Adopting an identity that already exists: read its real state now instead of waiting for Check now.
     await checkDomain(env, p, row.id);
   }
+  await joinTenant(env, p.workspaceId, { id: row.id, domain, sesRegion }, { start: true });
   await refreshWorkspaceLimits(env, p.workspaceId);
   if (input.bounceName === undefined) {
     if (!alreadyExists) await startBounces(env, { id: row.id, domain, sesRegion });
@@ -168,7 +177,7 @@ export async function addDomain(env: Env, p: Principal, input: { domain: string;
     await setBounceDomain(env, p, row.id, input.bounceName);
     return row;
   } catch (err) {
-    // The domain is added and can send; only its bounce address is still to be set.
+    // The domain is added and can send; only its bounce domain is still to be set.
     console.error("bounce domain not set while adding", row.id, describeError(err));
     return { ...row, bounceRefused: true };
   }
@@ -214,6 +223,8 @@ export async function checkDomain(env: Env, p: Principal, id: string): Promise<{
     .set({ status, dkimStatus, updatedAt: new Date(), ...(status === "verified" && !row.verifiedAt ? { verifiedAt: new Date() } : {}) })
     .where(eq(sendingDomain.id, id));
   if (status !== row.status) await refreshWorkspaceLimits(env, p.workspaceId);
+  // Tries again for a domain whose link failed when it was added.
+  await joinTenant(env, p.workspaceId, row, { start: false });
   return { status, dkimStatus, bounces: await turnOnBounces(env, row, identity) };
 }
 

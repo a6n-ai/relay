@@ -10,12 +10,14 @@ import {
   rebuildMailList,
   setAudienceBinding,
   setHealthOverride,
+  setSendingPaused,
   setWorkspaceInviteCap,
   setWorkspacePersonalRead,
   setWorkspaceDailyQuota,
   setWorkspaceQuota,
   setWorkspaceRegion,
   setWorkspaceStatus,
+  setSeparateReputation,
   workspaceHealth,
 } from "../services/admin";
 import { AUDIENCE_BINDINGS } from "../shared/audience";
@@ -37,6 +39,14 @@ export const joinWorkspaceFn = createServerFn({ method: "POST" })
 export const setWorkspaceRegionFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ workspaceId: z.string().min(1), region: z.string().min(1).max(40) })))
   .handler(({ data }) => runAdmin((admin) => setWorkspaceRegion(env, admin, data.workspaceId, data.region)));
+
+export const setSendingPausedFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ workspaceId: z.string().min(1), paused: z.boolean() })))
+  .handler(({ data }) => runAdmin((admin) => setSendingPaused(env, admin, data.workspaceId, data.paused)));
+
+export const setSeparateReputationFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ workspaceId: z.string().min(1), on: z.boolean() })))
+  .handler(({ data }) => runAdmin((admin) => setSeparateReputation(env, admin, data.workspaceId, data.on)));
 
 export const setWorkspaceQuotaFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ workspaceId: z.string().min(1), quota: z.number().int().min(0).max(MAX_MONTHLY_QUOTA) })))

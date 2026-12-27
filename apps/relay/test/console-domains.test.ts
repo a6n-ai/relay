@@ -20,6 +20,8 @@ import { createAddressGrant, createPersonalAddress } from "../src/core/addresses
 import { LIMITS_KEY, type WorkspaceLimits } from "../src/core/limits";
 import { refreshWorkspaceLimits } from "../src/services/limits";
 import { memorySesIdentity } from "../src/core/ses-identity";
+import { memorySesTenants } from "../src/core/ses-tenants";
+import { getWorkspaceProfile, updateWorkspaceProfile } from "../src/core/workspace-profile";
 import { coreDb } from "../src/db/core/client";
 import { address, sendingDomain } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
@@ -78,6 +80,29 @@ describe("console sending domains and addresses", { timeout: 60_000 }, () => {
       status: 409,
       message: "domain claimed",
     });
+  });
+
+  it("starts a tenant with a workspace's first domain, links later ones, and leaves a workspace on the shared reputation alone", async () => {
+    const a = await workspaceFor("dom-tenant@example.com", "Dom Tenant Co");
+    const actor = await requireActor(env, headersFor(a.cookie), WRITE);
+    const tenants = async (workspaceId: string) => (await getWorkspaceProfile(env, workspaceId)).sesTenants;
+
+    await addDomain(env, actor, { domain: "first-tenant.test" });
+    const name = (await tenants(a.workspaceId))?.["ap-south-1"] as string;
+    expect(name).toBe(`relay-${a.workspaceId}`);
+    expect((await snapshot(a.workspaceId))?.tenants).toEqual({ "ap-south-1": name });
+
+    // A link that fails never fails adding the domain; checking its records tries again.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(memorySesTenants, "link").mockRejectedValueOnce(new Error("down"));
+    const { id } = await addDomain(env, actor, { domain: "second-tenant.test" });
+    expect(memorySesTenants.domains("ap-south-1", name)).toEqual(["first-tenant.test"]);
+    await checkDomain(env, actor, id);
+    expect(memorySesTenants.domains("ap-south-1", name)).toEqual(["first-tenant.test", "second-tenant.test"]);
+
+    await updateWorkspaceProfile(env, a.workspaceId, { sesTenants: {} });
+    await checkDomain(env, actor, (await addDomain(env, actor, { domain: "third-tenant.test" })).id);
+    expect(await tenants(a.workspaceId)).toEqual({});
   });
 
   it("converts a unicode domain to punycode and refuses anything that is not a bare hostname", async () => {
@@ -542,6 +567,7 @@ describe("the bounce domain", { timeout: 60_000 }, () => {
     const d = await domainWith("bounce-late.test", { ...live, mailFrom: { domain: "send.bounce-late.test", status: "FAILED", rejectsWithoutMx: false } });
     expect(await d.check()).toMatchObject({ bounces: "missing" });
     expect(await d.mailFrom()).toMatchObject({ status: "FAILED" });
+    expect((await d.open()).bounce).toEqual({ domain: "send.bounce-late.test", status: "failed" });
     publish("send.bounce-late.test");
     expect(await d.check()).toMatchObject({ bounces: "waiting" });
     expect(await d.mailFrom()).toMatchObject({ status: "PENDING" });
@@ -569,9 +595,9 @@ describe("the bounce domain", { timeout: 60_000 }, () => {
 
   it("can be named by hand, before its records exist and in place of another", async () => {
     const d = await domainWith("bounce-pick.test", live);
-    expect((await d.open()).bounce).toEqual({ domain: "send.bounce-pick.test", on: false });
+    expect((await d.open()).bounce).toEqual({ domain: "send.bounce-pick.test", status: "waiting" });
     await d.set(" Bounces ");
-    expect((await d.open()).bounce).toEqual({ domain: "bounces.bounce-pick.test", on: false });
+    expect((await d.open()).bounce).toEqual({ domain: "bounces.bounce-pick.test", status: "waiting" });
     expect((await d.spf()).map((r) => [r.name, r.status])).toEqual([
       ["bounces.bounce-pick.test", "missing"],
       ["bounces.bounce-pick.test", "missing"],

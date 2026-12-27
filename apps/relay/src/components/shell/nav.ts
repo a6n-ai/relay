@@ -212,6 +212,7 @@ export function sectionTabs(
   search: Record<string, unknown>,
   pageOf: PageOf,
   platformAdmin = false,
+  addressDomainId?: string, // an address's own URL does not name its domain
 ): Section | null {
   const path = trimSlash(pathname);
   const appTabs = /^\/apps\/([^/]+)(?:\/(webhooks|settings))?$/.exec(path);
@@ -234,9 +235,10 @@ export function sectionTabs(
       active: appTabs[2] === "settings" ? String(search.tab ?? "general") : (appTabs[2] ?? "overview"),
     };
   }
-  // Adding an address from a domain is still that domain's Addresses page.
-  const addingTo = path === "/domains/addresses/new" && typeof search.domainId === "string" ? search.domainId : undefined;
-  const domainId = addingTo ?? /^\/domains\/([^/]+)$/.exec(path)?.[1];
+  // Adding an address from a domain, or opening one, is still that domain's Addresses page.
+  const addingTo = typeof search.domainId === "string" ? search.domainId : undefined;
+  const inAddresses = path === "/domains/addresses/new" ? addingTo : /^\/domains\/addresses\/[^/]+$/.test(path) ? addressDomainId : undefined;
+  const domainId = inAddresses ?? /^\/domains\/([^/]+)$/.exec(path)?.[1];
   if (domainId && domainId !== "new") {
     const page = (tab: string, label: string, icon: LucideIcon): SectionTab => ({ id: tab, label, icon, to: "/domains/$domainId", params: { domainId }, search: { tab } });
     return {
@@ -248,7 +250,7 @@ export function sectionTabs(
         page("addresses", "Addresses", AtSign),
         ...(platformAdmin ? [page("settings", "Settings", Settings)] : []),
       ],
-      active: addingTo ? "addresses" : String(search.tab ?? "records"),
+      active: inAddresses ? "addresses" : String(search.tab ?? "records"),
     };
   }
   const items = NAV.flatMap((g) => g.items);
