@@ -20,7 +20,8 @@ export type WhatsAppRow = {
   lastFromUs: boolean;
   // How far our own newest message got; null when the customer wrote last.
   lastStatus: string | null;
-  unread: boolean;
+  // Messages this person has not read yet.
+  unread: number;
 };
 export type WhatsAppItem = {
   id: string;
@@ -43,18 +44,27 @@ export type WhatsAppItem = {
 
 const customer = { phone: waContact.phone, username: waContact.username, name: waContact.profileName };
 // By arrival, not by Meta's time: a message that arrives late is still new to the reader.
-const unreadFor = (userId: string) => sql<number>`EXISTS (
-  SELECT 1 FROM wa_message m WHERE m.conversation_id = ${waConversation.id} AND m.direction = 'in'
-  AND m.created_at > coalesce((SELECT read_at FROM wa_read r WHERE r.conversation_id = ${waConversation.id} AND r.user_id = ${userId}), 0))`;
+// Counted to 100: the list says "99+" beyond that.
+const unreadFor = (userId: string) => sql<number>`(SELECT count(*) FROM (SELECT 1 FROM wa_message m WHERE m.conversation_id = ${waConversation.id} AND m.direction = 'in'
+  AND m.created_at > coalesce((SELECT read_at FROM wa_read r WHERE r.conversation_id = ${waConversation.id} AND r.user_id = ${userId}), 0) LIMIT 100))`;
 const newest = (column: string) =>
   sql<string | null>`(SELECT ${sql.raw(column)} FROM wa_message m WHERE m.conversation_id = ${waConversation.id} ORDER BY m.occurred_at DESC, m.rowid DESC LIMIT 1)`;
 
 export function listConversations(
   db: Db,
   q: { numberIds: string[]; tab: WhatsAppTab; userId: string; cursor?: string },
-): { rows: WhatsAppRow[]; nextCursor: string | null } {
+): { rows: WhatsAppRow[]; nextCursor: string | null; counts: { unread: number; mine: number } } {
   const [at, afterId] = q.cursor?.split("_", 2).length === 2 ? [Number(q.cursor.slice(0, q.cursor.indexOf("_"))), q.cursor.slice(q.cursor.indexOf("_") + 1)] : [];
   if (q.cursor && !Number.isSafeInteger(at)) throw new RelayError("invalid input");
+  const inbox = and(sql`${waConversation.numberId} IN (SELECT value FROM json_each(${JSON.stringify(q.numberIds)}))`, eq(waConversation.quiet, 0));
+  const [counts] = db
+    .select({
+      unread: sql<number>`coalesce(sum(${unreadFor(q.userId)} > 0), 0)`,
+      mine: sql<number>`coalesce(sum(${waConversation.assigneeId} IS ${q.userId}), 0)`,
+    })
+    .from(waConversation)
+    .where(and(inbox, eq(waConversation.status, "open")))
+    .all();
   const rows = db
     .select({
       id: waConversation.id,
@@ -71,9 +81,9 @@ export function listConversations(
     .innerJoin(waContact, eq(waContact.id, waConversation.contactId))
     .where(
       and(
-        sql`${waConversation.numberId} IN (SELECT value FROM json_each(${JSON.stringify(q.numberIds)}))`,
+        inbox,
         eq(waConversation.status, q.tab === "solved" ? "solved" : "open"),
-        eq(waConversation.quiet, 0),
+        q.tab === "unread" ? sql`${unreadFor(q.userId)} > 0` : undefined,
         q.tab === "mine" ? eq(waConversation.assigneeId, q.userId) : undefined,
         q.cursor ? sql`(${waConversation.lastMessageAt}, ${waConversation.id}) < (${at}, ${afterId})` : undefined,
       ),
@@ -84,8 +94,9 @@ export function listConversations(
   const page = rows.slice(0, PAGE);
   const last = page[page.length - 1];
   return {
-    rows: page.map(({ direction, status, preview, unread, ...r }) => ({ ...r, preview: preview ?? "", lastFromUs: direction === "out", lastStatus: direction === "out" ? status : null, unread: Boolean(unread) })),
+    rows: page.map(({ direction, status, preview, ...r }) => ({ ...r, preview: preview ?? "", lastFromUs: direction === "out", lastStatus: direction === "out" ? status : null })),
     nextCursor: rows.length > PAGE ? `${last.lastMessageAt}_${last.id}` : null,
+    counts,
   };
 }
 
@@ -191,7 +202,11 @@ export function addNote(db: Db, conversationId: string, userId: string, body: st
 // readTo is the arrival time of the newest message the person was shown; null makes the conversation unread again.
 export function markRead(db: Db, conversationId: string, userId: string, readTo: number | null): void {
   if (readTo === null) {
-    db.delete(waRead).where(and(eq(waRead.conversationId, conversationId), eq(waRead.userId, userId))).run();
+    // Back to just before the customer's newest message, so a long chat counts one and not all of them.
+    db.update(waRead)
+      .set({ readAt: sql`min(${waRead.readAt}, coalesce((SELECT max(m.created_at) - 1 FROM wa_message m WHERE m.conversation_id = ${conversationId} AND m.direction = 'in'), ${waRead.readAt}))` })
+      .where(and(eq(waRead.conversationId, conversationId), eq(waRead.userId, userId)))
+      .run();
     return;
   }
   db.insert(waRead)

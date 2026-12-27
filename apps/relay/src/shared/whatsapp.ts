@@ -1,6 +1,6 @@
 import { copyOf } from "./errors";
 
-export const WHATSAPP_TABS = ["open", "mine", "solved"] as const;
+export const WHATSAPP_TABS = ["open", "unread", "mine", "solved"] as const;
 export type WhatsAppTab = (typeof WHATSAPP_TABS)[number];
 // Meta's limit for one text message.
 export const WHATSAPP_TEXT_MAX = 4096;

@@ -181,13 +181,19 @@ describe("WhatsApp conversations", { timeout: 90_000 }, () => {
     const ravi = await t.join("ravi");
     await addNumberGrant(env, t.admin, { numberId: t.one.numberId, memberId: ravi.memberId });
     await markWhatsAppRead(env, t.admin, row.id, Date.now());
-    expect([(await t.first()).unread, (await t.first(ravi.actor)).unread]).toEqual([false, true]);
+    expect([(await t.first()).unread, (await t.first(ravi.actor)).unread]).toEqual([0, 1]);
     await new Promise((r) => setTimeout(r, 5));
     await t.receive({ at: Date.now() - 2 * HOUR });
-    expect((await t.first()).unread).toBe(true);
+    expect((await t.first()).unread).toBe(1);
+    const list = (tab: "open" | "unread" | "mine", who = t.admin) => listWhatsAppConversations(env, who, { tab });
+    expect((await list("unread")).rows.map((r) => r.id)).toEqual([row.id]);
+    expect((await list("open")).counts).toEqual({ unread: 1, mine: 0 });
+    await markWhatsAppRead(env, t.admin, row.id, Date.now());
+    expect(await list("unread")).toMatchObject({ rows: [], counts: { unread: 0, mine: 0 } });
+    expect((await list("open", ravi.actor)).counts.unread).toBe(1);
     await markWhatsAppRead(env, t.admin, row.id, Date.now());
     await markWhatsAppRead(env, t.admin, row.id, null);
-    expect((await t.first()).unread).toBe(true);
+    expect((await t.first()).unread).toBe(1);
   });
 
   it("leaves a message unread that arrived after the screen was loaded", async () => {
@@ -198,9 +204,9 @@ describe("WhatsApp conversations", { timeout: 90_000 }, () => {
     await new Promise((r) => setTimeout(r, 5));
     await t.receive();
     await markWhatsAppRead(env, t.admin, row.id, seen.readTo);
-    expect((await t.first()).unread).toBe(true);
+    expect((await t.first()).unread).toBe(1);
     await markWhatsAppRead(env, t.admin, row.id, (await getWhatsAppConversation(env, t.admin, row.id)).readTo);
-    expect((await t.first()).unread).toBe(false);
+    expect((await t.first()).unread).toBe(0);
   });
 
   it("solves, and reopens with the same person when the customer writes", async () => {
@@ -255,7 +261,7 @@ describe("WhatsApp conversations", { timeout: 90_000 }, () => {
     await t.receive({ phone: "+6593330000", bsuid: "SG.77" });
     const { rows } = await listWhatsAppConversations(env, t.admin, { tab: "open" });
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ unread: true, assignee: { id: t.admin.userId } });
+    expect(rows[0]).toMatchObject({ unread: 3, assignee: { id: t.admin.userId } });
     const c = await getWhatsAppConversation(env, t.admin, rows[0].id);
     expect(c.items.filter((i) => i.kind === "note").map((i) => i.text)).toEqual(["VIP"]);
     expect(c.items.filter((i) => i.kind === "in")).toHaveLength(3);

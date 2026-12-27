@@ -61,13 +61,14 @@ export async function listWhatsAppConversations(env: Env, p: Principal, q: { tab
   if (q.numberId && !numbers.some((n) => n.id === q.numberId)) throw new RelayError("not found");
   const shown = numbers.map(({ id, phone, active }) => ({ id, phone, active }));
   const loadedAt = Date.now();
-  if (numbers.length === 0) return { rows: [], nextCursor: null, numbers: shown, loadedAt };
+  if (numbers.length === 0) return { rows: [], nextCursor: null, counts: { unread: 0, mine: 0 }, numbers: shown, loadedAt };
   const numberIds = q.numberId ? [q.numberId] : numbers.map((n) => n.id);
-  const { rows, nextCursor } = await clientFor(env, p.workspaceId).listWhatsApp(p.workspaceId, { numberIds, tab: q.tab, userId, cursor: q.cursor });
+  const { rows, nextCursor, counts } = await clientFor(env, p.workspaceId).listWhatsApp(p.workspaceId, { numberIds, tab: q.tab, userId, cursor: q.cursor });
   const people = rows.some((r) => r.assigneeId) ? await peopleOn(env, p.workspaceId, numberIds) : new Map<string, Person[]>();
   return {
     rows: rows.map(({ assigneeId, ...r }) => ({ ...r, assignee: people.get(r.numberId)?.find((x) => x.id === assigneeId) ?? null })),
     nextCursor,
+    counts,
     numbers: shown,
     loadedAt,
   };
