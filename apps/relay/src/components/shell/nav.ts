@@ -100,6 +100,7 @@ const NAV: RawGroup[] = [
         children: [
           { id: "contacts", icon: Users, to: "/audience", need: { list: ["read"] } },
           { id: "lists", icon: List, to: "/lists", need: { list: ["read"] } },
+          { id: "topics", icon: Tags, to: "/topics", need: { campaign: ["read"] } },
         ],
       },
     ],
@@ -205,7 +206,7 @@ export function sectionTabs(
   pageOf: PageOf,
 ): { id: string | null; title: string | null; tabs: SectionTab[]; active: string } | null {
   const path = trimSlash(pathname);
-  const appTabs = /^\/apps\/([^/]+)(?:\/(topics|webhooks|settings))?$/.exec(path);
+  const appTabs = /^\/apps\/([^/]+)(?:\/(webhooks|settings))?$/.exec(path);
   if (appTabs && appTabs[1] !== "new") {
     const params = { appId: appTabs[1] };
     return {
@@ -213,7 +214,6 @@ export function sectionTabs(
       title: null,
       tabs: [
         { id: "overview", label: "Overview", icon: LayoutDashboard, to: "/apps/$appId", params },
-        { id: "topics", label: "Topics", icon: Tags, to: "/apps/$appId/topics", params },
         { id: "webhooks", label: "Webhooks", icon: Webhook, to: "/apps/$appId/webhooks", params },
         { id: "settings", label: "Settings", icon: Settings, to: "/apps/$appId/settings", params },
       ],
