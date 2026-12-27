@@ -67,8 +67,51 @@ async function setup() {
     return { actor, memberId: row.id };
   };
   const first = async (p: Principal = admin) => (await listWhatsAppConversations(env, p, { tab: "open" })).rows[0];
-  return { workspaceId, admin, one, number, receive, join, first };
+  return { workspaceId, cookie, admin, one, number, receive, join, first };
 }
+
+describe("live updates", { timeout: 90_000 }, () => {
+  const connect = (cookie: string, headers: Record<string, string> = {}) =>
+    SELF.fetch(`${ORIGIN}/api/console/whatsapp/live`, { headers: { cookie, upgrade: "websocket", origin: ORIGIN, ...headers } });
+  const open = async (cookie: string) => {
+    const res = await connect(cookie);
+    expect(res.status).toBe(101);
+    const socket = res.webSocket!;
+    const heard: unknown[] = [];
+    socket.addEventListener("message", (e) => void heard.push(e.data));
+    socket.accept();
+    return { socket, heard, next: () => vi.waitFor(() => expect(heard.splice(0)).toContain("changed")) };
+  };
+
+  it("tells the workspace's open pages about every change, but not what changed", async () => {
+    const [t, elsewhere] = [await setup(), await setup()];
+    const [page, stranger] = [await open(t.cookie), await open(elsewhere.cookie)];
+    await t.receive();
+    await page.next();
+    const { id } = await t.first();
+    const changes = [
+      () => addWhatsAppNote(env, t.admin, id, "Call back"),
+      () => setWhatsAppStatus(env, t.admin, id, "solved"),
+      () => replyWhatsApp(env, t.admin, { conversationId: id, content: { type: "text" as const, body: "Hi" }, idempotencyKey: "k-live-1" }),
+    ];
+    for (const change of changes) {
+      await change();
+      await page.next();
+    }
+    expect(stranger.heard).toEqual([]);
+    page.socket.send("ping");
+    await vi.waitFor(() => expect(page.heard).toContain("pong"));
+    for (const { socket } of [page, stranger]) socket.close();
+  });
+
+  it("opens only for people who may read WhatsApp, and only from Relay's own pages", async () => {
+    const t = await setup();
+    expect((await connect("")).status).toBe(401);
+    expect((await connect(await addMember(t.workspaceId, `wai-live-${seq}@example.com`, "billing"))).status).toBe(403);
+    expect((await connect(t.cookie, { origin: "https://evil.example" })).status).toBe(403);
+    expect((await connect(t.cookie, { upgrade: "" })).status).toBe(426);
+  });
+});
 
 describe("WhatsApp inbox access", { timeout: 90_000 }, () => {
   it("shows members only their numbers, and stops at once when the grant goes", async () => {

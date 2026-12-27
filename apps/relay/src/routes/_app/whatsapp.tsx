@@ -1,16 +1,16 @@
 import { Skeleton } from "@foundry/ui/skeleton";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect } from "react";
+import { useCallback } from "react";
 import { shellCache } from "../../components/lib/shell-cache";
 import { PageDenied } from "../../components/page/page-denied";
 import { PageHeader } from "../../components/shell/page-header";
 import { ConversationList } from "../../components/whatsapp/conversation-list";
 import { ConversationPane } from "../../components/whatsapp/conversation-pane";
 import { useConversation } from "../../components/whatsapp/use-conversation";
+import { useLive } from "../../components/whatsapp/use-live";
 import { parseWhatsAppSearch, type WhatsAppSearch } from "../../components/whatsapp/whatsapp-search";
 import { fetchWhatsAppList } from "../../console/whatsapp.fns";
 
-const POLL_MS = 15_000;
 const FRAME = "grid h-[calc(100dvh-3.6rem)] min-h-[28rem] grid-cols-1 overflow-hidden md:h-[calc(100dvh-4.6rem)] min-[700px]:grid-cols-[21rem_minmax(0,1fr)]";
 
 export const Route = createFileRoute("/_app/whatsapp")({
@@ -58,12 +58,7 @@ function WhatsAppPage() {
     await Promise.all([reload(), reloadList()]);
   }, [reload, reloadList]);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void reloadList();
-    }, POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [reloadList]);
+  useLive("/api/console/whatsapp/live", refresh);
 
   if (!list) return <PageDenied />;
   if ("missing" in list) return <PageDenied reason="not-found" label="WhatsApp number" />;

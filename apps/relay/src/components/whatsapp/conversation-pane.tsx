@@ -98,7 +98,13 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
   const canSend = useCan({ whatsapp: ["send"] });
   const name = customerName(c.customer);
   const handle = customerHandle(c.customer);
-  const timeLeft = replyTimeLeft(c.replyUntil, c.loadedAt);
+  const [now, setNow] = useState(c.loadedAt);
+  // The time left to reply runs down on the page itself: nothing changes on the server.
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const timeLeft = replyTimeLeft(c.replyUntil, Math.max(now, c.loadedAt));
   const solved = c.status === "solved";
   const lastMessage = c.items.filter((i) => i.kind !== "note").at(-1);
   const log = useRef<HTMLDivElement>(null);

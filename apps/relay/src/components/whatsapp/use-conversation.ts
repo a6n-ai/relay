@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchWhatsAppConversation } from "../../console/whatsapp.fns";
 
-const POLL_MS = 5_000;
-
 type Loaded = Awaited<ReturnType<typeof fetchWhatsAppConversation>>;
 export type Conversation = Extract<NonNullable<Loaded>, { conversation: unknown }>["conversation"];
 export type ConversationState = { kind: "none" | "loading" | "missing" | "error" } | { kind: "open"; conversation: Conversation };
 
-// The open conversation, refreshed while the page is visible. The list beside it refreshes on its own, less often.
+// The open conversation. The page calls reload when something changed.
 export function useConversation(id: string | undefined): { state: ConversationState; reload: () => Promise<void> } {
   const [held, setHeld] = useState<{ id: string; state: ConversationState } | null>(null);
   const latest = useRef(0);
@@ -30,12 +28,8 @@ export function useConversation(id: string | undefined): { state: ConversationSt
 
   useEffect(() => {
     void reload();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void reload();
-    }, POLL_MS);
     return () => {
       latest.current++;
-      window.clearInterval(timer);
     };
   }, [reload]);
 

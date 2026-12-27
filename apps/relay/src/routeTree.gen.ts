@@ -95,6 +95,7 @@ import { Route as AppWhatsappNumbersNumberIdRouteImport } from './routes/_app/wh
 import { Route as AppWhatsappNumbersConnectRouteImport } from './routes/_app/whatsapp_.numbers_.connect'
 import { Route as AppWhatsappTemplatesNewRouteImport } from './routes/_app/whatsapp_.templates_.new'
 import { Route as ApiConsoleWhatsappMessageIdRouteImport } from './routes/api/console/whatsapp.$messageId'
+import { Route as ApiConsoleWhatsappLiveRouteImport } from './routes/api/console/whatsapp.live'
 import { Route as ApiConsoleWhatsappTemplateSampleRouteImport } from './routes/api/console/whatsapp.template-sample'
 import { Route as ApiConsoleWhatsappUploadsRouteImport } from './routes/api/console/whatsapp.uploads'
 import { Route as ApiV1AutomationsIdRouteImport } from './routes/api/v1/automations.$id'
@@ -559,6 +560,11 @@ const ApiConsoleWhatsappMessageIdRoute =
     path: '/api/console/whatsapp/$messageId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiConsoleWhatsappLiveRoute = ApiConsoleWhatsappLiveRouteImport.update({
+  id: '/api/console/whatsapp/live',
+  path: '/api/console/whatsapp/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiConsoleWhatsappTemplateSampleRoute =
   ApiConsoleWhatsappTemplateSampleRouteImport.update({
     id: '/api/console/whatsapp/template-sample',
@@ -780,6 +786,7 @@ export interface FileRoutesByFullPath {
   '/whatsapp/numbers/connect': typeof AppWhatsappNumbersConnectRoute
   '/whatsapp/templates/new': typeof AppWhatsappTemplatesNewRoute
   '/api/console/whatsapp/$messageId': typeof ApiConsoleWhatsappMessageIdRoute
+  '/api/console/whatsapp/live': typeof ApiConsoleWhatsappLiveRoute
   '/api/console/whatsapp/template-sample': typeof ApiConsoleWhatsappTemplateSampleRoute
   '/api/console/whatsapp/uploads': typeof ApiConsoleWhatsappUploadsRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
@@ -892,6 +899,7 @@ export interface FileRoutesByTo {
   '/whatsapp/numbers/connect': typeof AppWhatsappNumbersConnectRoute
   '/whatsapp/templates/new': typeof AppWhatsappTemplatesNewRoute
   '/api/console/whatsapp/$messageId': typeof ApiConsoleWhatsappMessageIdRoute
+  '/api/console/whatsapp/live': typeof ApiConsoleWhatsappLiveRoute
   '/api/console/whatsapp/template-sample': typeof ApiConsoleWhatsappTemplateSampleRoute
   '/api/console/whatsapp/uploads': typeof ApiConsoleWhatsappUploadsRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
@@ -1006,6 +1014,7 @@ export interface FileRoutesById {
   '/_app/whatsapp_/numbers_/connect': typeof AppWhatsappNumbersConnectRoute
   '/_app/whatsapp_/templates_/new': typeof AppWhatsappTemplatesNewRoute
   '/api/console/whatsapp/$messageId': typeof ApiConsoleWhatsappMessageIdRoute
+  '/api/console/whatsapp/live': typeof ApiConsoleWhatsappLiveRoute
   '/api/console/whatsapp/template-sample': typeof ApiConsoleWhatsappTemplateSampleRoute
   '/api/console/whatsapp/uploads': typeof ApiConsoleWhatsappUploadsRoute
   '/api/v1/automations/$id': typeof ApiV1AutomationsIdRouteWithChildren
@@ -1120,6 +1129,7 @@ export interface FileRouteTypes {
     | '/whatsapp/numbers/connect'
     | '/whatsapp/templates/new'
     | '/api/console/whatsapp/$messageId'
+    | '/api/console/whatsapp/live'
     | '/api/console/whatsapp/template-sample'
     | '/api/console/whatsapp/uploads'
     | '/api/v1/automations/$id'
@@ -1232,6 +1242,7 @@ export interface FileRouteTypes {
     | '/whatsapp/numbers/connect'
     | '/whatsapp/templates/new'
     | '/api/console/whatsapp/$messageId'
+    | '/api/console/whatsapp/live'
     | '/api/console/whatsapp/template-sample'
     | '/api/console/whatsapp/uploads'
     | '/api/v1/automations/$id'
@@ -1345,6 +1356,7 @@ export interface FileRouteTypes {
     | '/_app/whatsapp_/numbers_/connect'
     | '/_app/whatsapp_/templates_/new'
     | '/api/console/whatsapp/$messageId'
+    | '/api/console/whatsapp/live'
     | '/api/console/whatsapp/template-sample'
     | '/api/console/whatsapp/uploads'
     | '/api/v1/automations/$id'
@@ -1406,6 +1418,7 @@ export interface RootRouteChildren {
   ApiWebhooksWhatsappRoute: typeof ApiWebhooksWhatsappRoute
   SegmentsSegmentIdExportRoute: typeof SegmentsSegmentIdExportRoute
   ApiConsoleWhatsappMessageIdRoute: typeof ApiConsoleWhatsappMessageIdRoute
+  ApiConsoleWhatsappLiveRoute: typeof ApiConsoleWhatsappLiveRoute
   ApiConsoleWhatsappTemplateSampleRoute: typeof ApiConsoleWhatsappTemplateSampleRoute
   ApiConsoleWhatsappUploadsRoute: typeof ApiConsoleWhatsappUploadsRoute
   ApiV1WhatsappMediaRoute: typeof ApiV1WhatsappMediaRouteWithChildren
@@ -2018,6 +2031,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiConsoleWhatsappMessageIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/console/whatsapp/live': {
+      id: '/api/console/whatsapp/live'
+      path: '/api/console/whatsapp/live'
+      fullPath: '/api/console/whatsapp/live'
+      preLoaderRoute: typeof ApiConsoleWhatsappLiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/console/whatsapp/template-sample': {
       id: '/api/console/whatsapp/template-sample'
       path: '/api/console/whatsapp/template-sample'
@@ -2501,6 +2521,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWebhooksWhatsappRoute: ApiWebhooksWhatsappRoute,
   SegmentsSegmentIdExportRoute: SegmentsSegmentIdExportRoute,
   ApiConsoleWhatsappMessageIdRoute: ApiConsoleWhatsappMessageIdRoute,
+  ApiConsoleWhatsappLiveRoute: ApiConsoleWhatsappLiveRoute,
   ApiConsoleWhatsappTemplateSampleRoute: ApiConsoleWhatsappTemplateSampleRoute,
   ApiConsoleWhatsappUploadsRoute: ApiConsoleWhatsappUploadsRoute,
   ApiV1WhatsappMediaRoute: ApiV1WhatsappMediaRouteWithChildren,

@@ -187,6 +187,8 @@ export class ClientDO extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.db = drizzle(ctx.storage, { schema });
+    // Answered without waking the object.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     ctx.blockConcurrencyWhile(async () => {
       try {
         migrate(ctx.storage);
@@ -194,6 +196,26 @@ export class ClientDO extends DurableObject<Env> {
         this.migrateError = err instanceof Error ? err : new Error(String(err));
       }
     });
+  }
+
+  // Open WhatsApp pages. The route has checked the user; sockets stay open while the object sleeps.
+  async fetch(): Promise<Response> {
+    const { 0: client, 1: server } = new WebSocketPair();
+    this.ctx.acceptWebSocket(server);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  webSocketMessage(): void {}
+
+  // Says only that something changed: each page then loads what its user may see.
+  private whatsappChanged(): void {
+    for (const socket of this.ctx.getWebSockets()) {
+      try {
+        socket.send("changed");
+      } catch {
+        // Closing. The page connects again and reloads.
+      }
+    }
   }
 
   async ping(workspaceId: string): Promise<{ version: number }> {
@@ -246,6 +268,7 @@ export class ClientDO extends DurableObject<Env> {
     } catch (err) {
       if (dropUnqueued(this.db, accepted)) throw new RelayError("queue_failed", undefined, undefined, { cause: err });
     }
+    this.whatsappChanged();
     return { messageId, status: "queued", duplicate };
   }
 
@@ -274,6 +297,7 @@ export class ClientDO extends DurableObject<Env> {
       for (const w of applyEvent(this.db, number, event, key, Date.now())) waiting.set(w.conversationId, w.numberId);
     }
     this.linkWhatsAppCustomers();
+    this.whatsappChanged();
     await this.enqueueWhatsAppDeliveries(workspaceId, started);
     for (const [conversationId, numberId] of waiting) await this.env.WHATSAPP_SEND.send({ workspaceId, numberId, conversationId });
     // Found by status, so a repeated event queues a file again only while it is still missing.
@@ -288,6 +312,8 @@ export class ClientDO extends DurableObject<Env> {
     const refusal = stopped ?? (hasSender ? null : "whatsapp_number_not_found");
     const now = Date.now();
     const claim = claimNext(this.db, conversationId, refusal, this.optoutKey(), now);
+    // It may have failed messages that could no longer go out.
+    this.whatsappChanged();
     await this.enqueueWhatsAppDeliveries(workspaceId, now);
     return claim;
   }
@@ -296,6 +322,7 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     const now = Date.now();
     const result = recordOutcome(this.db, messageId, attempt, outcome, now);
+    this.whatsappChanged();
     await this.enqueueWhatsAppDeliveries(workspaceId, now);
     return result;
   }
@@ -350,6 +377,7 @@ export class ClientDO extends DurableObject<Env> {
     const customer = { phone: found.customer.phone, bsuid: found.bsuid };
     if (blocked) block(this.db, this.optoutKey(), customer, "team", Date.now());
     else unblock(this.db, this.optoutKey(), customer);
+    this.whatsappChanged();
   }
 
   async listWhatsAppTemplates(workspaceId: string, accountIds: string[]) {
@@ -392,16 +420,20 @@ export class ClientDO extends DurableObject<Env> {
   async settleWhatsAppMedia(workspaceId: string, messageId: string, stored: { key: string; size: number } | null): Promise<void> {
     await this.ready(workspaceId);
     settleMedia(this.db, messageId, stored, Date.now());
+    this.whatsappChanged();
   }
 
   async updateWhatsApp(workspaceId: string, conversationId: string, set: Parameters<typeof updateConversation>[2]): Promise<void> {
     await this.ready(workspaceId);
     updateConversation(this.db, conversationId, set, Date.now());
+    this.whatsappChanged();
   }
 
   async noteWhatsApp(workspaceId: string, conversationId: string, userId: string, body: string): Promise<string> {
     await this.ready(workspaceId);
-    return addNote(this.db, conversationId, userId, body, Date.now());
+    const noteId = addNote(this.db, conversationId, userId, body, Date.now());
+    this.whatsappChanged();
+    return noteId;
   }
 
   async markWhatsAppRead(workspaceId: string, conversationId: string, userId: string, readTo: number | null): Promise<void> {
@@ -607,6 +639,7 @@ export class ClientDO extends DurableObject<Env> {
       await this.dropHistory(workspaceId, gone);
     }
     const keys = storage.transactionSync(() => deleteContactRow(storage.sql, id));
+    this.whatsappChanged();
     await this.dropHistory(workspaceId, { keys, rawKeys: [] });
     return true;
   }
