@@ -18,6 +18,8 @@ const text = (value: unknown) => (typeof value === "string" ? value : null);
 // WhatsApp events carry customers' names, numbers and words; Meta's message IDs are enough to say what was lost.
 function storable(queue: string, body: unknown): unknown {
   if (queue !== "relay-whatsapp-events") return body;
+  // A file job holds only IDs.
+  if (body && typeof body === "object" && "kind" in body) return body;
   const job = body as Partial<WhatsAppEventJob> | null;
   return { phoneNumberId: job?.phoneNumberId, metaMessageIds: job?.events?.map((e) => e.metaMessageId) };
 }

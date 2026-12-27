@@ -9,6 +9,7 @@ export const r2Keys = {
     `${root(workspaceId)}att/${messageId}/${position}-${filename}`,
   raw: (workspaceId: string, iso: string, uuid: string) =>
     `${root(workspaceId)}raw/${iso.slice(0, 4)}/${iso.slice(5, 7)}/${uuid}.eml`,
+  whatsappMedia: (workspaceId: string, messageId: string) => `${root(workspaceId)}whatsapp/${messageId}`,
   rawPrefix: (workspaceId: string) => `${root(workspaceId)}raw/`,
 };
 

@@ -67,7 +67,8 @@ async function setup() {
     eventQueue.mockClear();
     expect((await post(envelope(phoneNumberId, value))).status).toBe(200);
     expect(eventQueue).toHaveBeenCalled();
-    for (const [job] of eventQueue.mock.calls) expect(await consume(job as WhatsAppEventJob)).toBe("ack");
+    // A copy: applying an event can queue a file download, which these tests leave alone.
+    for (const [job] of [...eventQueue.mock.calls]) expect(await consume(job as WhatsAppEventJob)).toBe("ack");
   }
   const receive = (m: { id: string; at?: number; phone?: string | null; bsuid?: string | null; name?: string; content?: object }) => {
     const phone = m.phone === undefined ? PHONE : m.phone;
@@ -186,7 +187,7 @@ describe("incoming WhatsApp messages", () => {
     await t.receive({ id: "wamid.img", content: { type: "image", image: { id: "media1", mime_type: "image/jpeg", caption: "My order" } } });
     await t.receive({ id: "wamid.uns", content: { type: "unsupported", unsupported: { type: "poll" } } });
     const rows = await t.messages();
-    expect(rows.map((r) => [r.type, r.preview])).toEqual([["image", "My order"], ["unsupported", "[unsupported]"]]);
+    expect(rows.map((r) => [r.type, r.preview])).toEqual([["image", "My order"], ["unsupported", "Unsupported message"]]);
     expect(JSON.parse(rows[0].payload)).toMatchObject({ image: { id: "media1" } });
   });
 

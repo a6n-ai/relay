@@ -1,0 +1,68 @@
+// What a stored WhatsApp message says and carries. Payloads are Meta's own JSON, so every field may be missing.
+export const MEDIA_KINDS = ["image", "video", "audio", "document", "sticker"] as const;
+export type MediaKind = (typeof MEDIA_KINDS)[number];
+export type MediaRef = { kind: MediaKind; metaMediaId: string; contentType: string; filename: string | null };
+
+type Json = Record<string, any>;
+
+const words = (...values: unknown[]): string | undefined => values.find((v): v is string => typeof v === "string" && v.trim() !== "")?.trim();
+const parse = (payload: string): Json => {
+  try {
+    const value: unknown = JSON.parse(payload);
+    return value && typeof value === "object" ? (value as Json) : {};
+  } catch {
+    return {};
+  }
+};
+const contactNames = (raw: Json): string[] =>
+  (Array.isArray(raw.contacts) ? raw.contacts : []).flatMap((c: Json) => words(c?.name?.formatted_name, c?.phones?.[0]?.phone) ?? []);
+
+export function previewOf(type: string, raw: Json): string {
+  const part = raw[type];
+  const said = words(part?.body, part?.text, part?.caption, part?.button_reply?.title, part?.list_reply?.title);
+  const label = (): string => {
+    switch (type) {
+      case "image": return "Photo";
+      case "video": return "Video";
+      case "audio": return part?.voice === true ? "Voice message" : "Audio";
+      case "document": return words(part?.filename) ?? "Document";
+      case "sticker": return "Sticker";
+      case "location": return words(part?.name, part?.address) ?? "Location";
+      case "contacts": return `Contact: ${contactNames(raw).join(", ") || "shared"}`;
+      case "reaction": return words(part?.emoji) ? `Reacted ${words(part.emoji)}` : "Removed a reaction";
+      case "unsupported": return "Unsupported message";
+      default: return `[${type}]`;
+    }
+  };
+  return (said ?? label()).slice(0, 200);
+}
+
+export function mediaOf(type: string, payload: string): MediaRef | null {
+  const kind = MEDIA_KINDS.find((k) => k === type);
+  const part = kind && parse(payload)[kind];
+  // The ID becomes part of a URL that carries the access token.
+  if (!kind || typeof part?.id !== "string" || !/^\w{1,100}$/.test(part.id)) return null;
+  return { kind, metaMediaId: part.id, contentType: words(part.mime_type) ?? "application/octet-stream", filename: words(part.filename) ?? null };
+}
+
+export function textOf(type: string, preview: string | null, payload: string): string {
+  const raw = parse(payload);
+  if (type === "text") return words(raw.text?.body, raw.body) ?? preview ?? "";
+  if (MEDIA_KINDS.some((k) => k === type) && raw[type]) return words(raw[type].caption) ?? "";
+  if (type === "location" && Number.isFinite(raw.location?.latitude) && Number.isFinite(raw.location?.longitude)) {
+    const { name, address, latitude, longitude } = raw.location;
+    return [words(name), words(address), `https://www.google.com/maps?q=${latitude},${longitude}`].filter(Boolean).join("\n");
+  }
+  if (type === "contacts" && Array.isArray(raw.contacts)) {
+    const cards = raw.contacts.map((c: Json) =>
+      [words(c?.name?.formatted_name), ...(Array.isArray(c?.phones) ? c.phones.map((p: Json) => words(p?.phone)) : [])].filter(Boolean).join("\n"),
+    );
+    return cards.filter(Boolean).join("\n\n") || (preview ?? "");
+  }
+  return preview ?? "";
+}
+
+export function reactionOf(payload: string): { metaMessageId: string; emoji: string | null } | null {
+  const { reaction } = parse(payload);
+  return typeof reaction?.message_id === "string" ? { metaMessageId: reaction.message_id, emoji: words(reaction.emoji) ?? null } : null;
+}

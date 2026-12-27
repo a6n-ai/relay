@@ -1,10 +1,12 @@
 import { and, desc, eq, sql } from "drizzle-orm";
+import { type MediaKind, reactionOf, textOf } from "../core/whatsapp/content";
+import { inlineType } from "../core/whatsapp/media";
 import { RelayError } from "../shared/errors";
 import type { WhatsAppCustomer, WhatsAppTab } from "../shared/whatsapp";
 import * as schema from "./client-schema";
 import { type Db, WINDOW_MS } from "./whatsapp";
 
-const { waContact, waConversation, waMessage, waNote, waRead } = schema;
+const { waContact, waConversation, waMedia, waMessage, waNote, waRead } = schema;
 const PAGE = 40;
 const HISTORY = 200;
 
@@ -27,6 +29,8 @@ export type WhatsAppItem = {
   error: string | null;
   byId: string | null;
   at: number;
+  media: { kind: MediaKind; status: "pending" | "ready" | "failed"; inline: boolean; name: string | null; size: number | null } | null;
+  reactions: string[];
 };
 
 const customer = { phone: waContact.phone, username: waContact.username, name: waContact.profileName };
@@ -93,12 +97,6 @@ export function findConversation(db: Db, id: string) {
     .get();
 }
 
-function textOf(type: string, preview: string | null, payload: string): string {
-  if (type !== "text") return preview ?? "";
-  const body = JSON.parse(payload) as { body?: string; text?: { body?: string } };
-  return body.text?.body ?? body.body ?? preview ?? "";
-}
-
 export function readConversation(db: Db, id: string) {
   const found = findConversation(db, id);
   if (!found) return null;
@@ -114,8 +112,34 @@ export function readConversation(db: Db, id: string) {
   const shown = messages.slice(0, HISTORY).reverse();
   const from = more ? shown[0].occurredAt : 0;
   const notes = db.select().from(waNote).where(and(eq(waNote.conversationId, id), sql`${waNote.createdAt} >= ${from}`)).all();
+  const files = new Map(
+    db
+      .select({ media: waMedia })
+      .from(waMedia)
+      .innerJoin(waMessage, eq(waMessage.id, waMedia.messageId))
+      .where(and(eq(waMessage.conversationId, id), sql`${waMessage.occurredAt} >= ${from}`))
+      .all()
+      .map(({ media: f }) => [
+        f.messageId,
+        { kind: f.kind as MediaKind, status: f.status as "pending" | "ready" | "failed", inline: inlineType(f.contentType) !== null, name: f.filename, size: f.size },
+      ]),
+  );
+  // Each side has one reaction per message, and the newest counts. One whose message is not on screen stays a line of its own.
+  const onScreen = new Set(shown.map((m) => m.metaMessageId));
+  const reactions = new Map<string, Map<string, string>>();
+  const lines = shown.filter((m) => {
+    const reaction = m.type === "reaction" ? reactionOf(m.payload) : null;
+    if (!reaction || !onScreen.has(reaction.metaMessageId)) return true;
+    const sides = reactions.get(reaction.metaMessageId) ?? new Map<string, string>();
+    if (reaction.emoji) sides.set(m.direction, reaction.emoji);
+    else sides.delete(m.direction);
+    reactions.set(reaction.metaMessageId, sides);
+    return false;
+  });
   const items: WhatsAppItem[] = [
-    ...shown.map((m) => ({
+    ...lines.map((m) => ({
+      media: files.get(m.id) ?? null,
+      reactions: [...(reactions.get(m.metaMessageId ?? "")?.values() ?? [])],
       id: m.id,
       kind: m.direction as "in" | "out",
       type: m.type,
@@ -125,7 +149,7 @@ export function readConversation(db: Db, id: string) {
       byId: m.sentBy,
       at: m.occurredAt,
     })),
-    ...notes.map((n) => ({ id: n.id, kind: "note" as const, type: "note", text: n.body, status: null, error: null, byId: n.userId, at: n.createdAt })),
+    ...notes.map((n) => ({ id: n.id, kind: "note" as const, type: "note", text: n.body, status: null, error: null, byId: n.userId, at: n.createdAt, media: null, reactions: [] })),
   ].sort((a, b) => a.at - b.at);
   const arrived = shown.filter((m) => m.direction === "in").map((m) => m.createdAt);
   const readTo = arrived.length > 0 ? Math.max(...arrived) : null;
@@ -163,4 +187,45 @@ export function mergeInbox(db: Pick<Db, "select" | "update" | "delete">, fromId:
     else db.update(waRead).set({ readAt: Math.min(other, kept.readAt) }).where(row).run();
   }
   db.delete(waRead).where(eq(waRead.conversationId, fromId)).run();
+}
+
+export function findMedia(db: Db, messageId: string) {
+  return db
+    .select({
+      numberId: waMessage.numberId,
+      kind: waMedia.kind,
+      metaMediaId: waMedia.metaMediaId,
+      contentType: waMedia.contentType,
+      filename: waMedia.filename,
+      status: waMedia.status,
+      key: waMedia.r2Key,
+    })
+    .from(waMedia)
+    .innerJoin(waMessage, eq(waMessage.id, waMedia.messageId))
+    .where(eq(waMedia.messageId, messageId))
+    .get();
+}
+
+// Null: the file could not be had.
+export function settleMedia(db: Db, messageId: string, stored: { key: string; size: number } | null, now: number): void {
+  db.update(waMedia)
+    .set(stored ? { status: "ready", r2Key: stored.key, size: stored.size, updatedAt: now } : { status: "failed", updatedAt: now })
+    .where(and(eq(waMedia.messageId, messageId), eq(waMedia.status, "pending")))
+    .run();
+}
+
+export function pendingMedia(db: Db, numberId: string, metaMessageIds: string[]): string[] {
+  return db
+    .select({ id: waMedia.messageId })
+    .from(waMedia)
+    .innerJoin(waMessage, eq(waMessage.id, waMedia.messageId))
+    .where(
+      and(
+        eq(waMessage.numberId, numberId),
+        eq(waMedia.status, "pending"),
+        sql`${waMessage.metaMessageId} IN (SELECT value FROM json_each(${JSON.stringify(metaMessageIds)}))`,
+      ),
+    )
+    .all()
+    .map((r) => r.id);
 }

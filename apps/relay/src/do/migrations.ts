@@ -133,6 +133,19 @@ CREATE TABLE IF NOT EXISTS wa_message_event (
   created_at INTEGER NOT NULL,
   PRIMARY KEY (message_id, status)
 );
+CREATE TABLE IF NOT EXISTS wa_media (
+  message_id TEXT PRIMARY KEY NOT NULL,
+  meta_media_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  content_type TEXT NOT NULL,
+  filename TEXT,
+  status TEXT NOT NULL,
+  r2_key TEXT,
+  size INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CONSTRAINT wa_media_status CHECK (status IN ('pending', 'ready', 'failed'))
+);
 CREATE TABLE IF NOT EXISTS wa_note (
   id TEXT PRIMARY KEY NOT NULL,
   conversation_id TEXT NOT NULL,

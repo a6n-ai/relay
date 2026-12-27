@@ -539,6 +539,24 @@ export const waMessageEvent = sqliteTable(
 );
 
 // Keyed by a keyed hash of the phone or BSUID, so a STOP outlives the deletion of the customer.
+// The file of a message. Meta deletes its copy after 7 days, so Relay keeps its own.
+export const waMedia = sqliteTable(
+  "wa_media",
+  {
+    messageId: text("message_id").primaryKey(),
+    metaMediaId: text("meta_media_id").notNull(),
+    kind: text("kind").notNull(),
+    contentType: text("content_type").notNull(),
+    filename: text("filename"),
+    status: text("status").notNull(),
+    r2Key: text("r2_key"),
+    size: integer("size"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [check("wa_media_status", sql`${t.status} IN ('pending', 'ready', 'failed')`)],
+);
+
 // Private to the team: never sent to the customer or to client webhooks.
 export const waNote = sqliteTable(
   "wa_note",

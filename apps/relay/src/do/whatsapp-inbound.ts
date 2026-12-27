@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import type { WhatsAppEvent, WhatsAppIdentity, WhatsAppIncoming, WhatsAppMoved, WhatsAppStatus } from "../core/whatsapp/events";
+import { mediaOf } from "../core/whatsapp/content";
 import * as schema from "./client-schema";
 import { block, type Db, isBlocked, recordEvent, settle, unblock } from "./whatsapp";
 import { mergeInbox } from "./whatsapp-inbox";
@@ -78,6 +79,8 @@ function applyMessage(tx: Tx, number: WhatsAppNumberRef, event: WhatsAppIncoming
     })
     .returning({ id: waMessage.id })
     .get();
+  const media = mediaOf(event.type, event.payload);
+  if (media) tx.insert(schema.waMedia).values({ messageId: message.id, ...media, status: "pending", createdAt: now, updatedAt: now }).run();
   notifyClient(tx, message.id, "received", now);
   if (COMMAND_TYPES.includes(event.type) && COMMANDS.includes(event.preview.toUpperCase())) followNewestCommand(tx, contact, key, now);
   return contact.id;

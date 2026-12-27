@@ -20,6 +20,7 @@ import { LinkifiedText } from "../linkified-text";
 import { dayKey, formatDaySeparator, formatMessageTime } from "../mail/mail-dates";
 import { IconAction } from "../page/icon-action";
 import { Composer } from "./composer";
+import { MessageMedia } from "./message-media";
 import type { Conversation, ConversationState } from "./use-conversation";
 import type { WhatsAppSearch } from "./whatsapp-search";
 
@@ -197,7 +198,7 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
 function MessageRow({ item, customer, currentUserId, children }: { item: Item; customer: string; currentUserId: string; children: ReactNode }) {
   const who = item.kind === "in" ? customer : item.by ? (item.by.id === currentUserId ? "You" : item.by.name) : "Sent by an app";
   const meta = [who, formatMessageTime(item.at), item.status ? STATUS_LABEL[item.status] : null].filter(Boolean).join(" · ");
-  const text = item.type === "template" ? `Template: ${item.text}` : item.text || "This kind of message cannot be shown yet.";
+  const text = item.type === "template" ? `Template: ${item.text}` : item.text || (item.media ? "" : "This kind of message cannot be shown yet.");
   if (item.kind === "note") {
     return (
       <div className="flex w-full max-w-[35rem] flex-col gap-1.5 self-center rounded-md border border-dashed border-border px-3.5 py-2.5">
@@ -212,9 +213,17 @@ function MessageRow({ item, customer, currentUserId, children }: { item: Item; c
   const out = item.kind === "out";
   return (
     <div className={cn("flex max-w-[min(35rem,85%)] flex-col gap-1.5", out ? "items-end self-end" : "items-start self-start")}>
-      <div className={cn("max-w-full rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere whitespace-pre-wrap", out ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
-        <LinkifiedText text={text} linkClassName={cn("underline underline-offset-2 break-all", !out && "text-info")} />
-      </div>
+      {item.media ? <MessageMedia messageId={item.id} media={item.media} from={who} /> : null}
+      {text ? (
+        <div className={cn("max-w-full rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere whitespace-pre-wrap", out ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
+          <LinkifiedText text={text} linkClassName={cn("underline underline-offset-2 break-all", !out && "text-info")} />
+        </div>
+      ) : null}
+      {item.reactions.length > 0 ? (
+        <p aria-label={`Reactions: ${item.reactions.join(" ")}`} className="rounded-full border border-border px-2 py-0.5 text-sm">
+          {item.reactions.join(" ")}
+        </p>
+      ) : null}
       <p className="text-xs text-muted-foreground">{meta}</p>
       {item.status === "failed" ? <p className="text-xs text-destructive">{failureText(item.error)}</p> : null}
       {item.status === "unknown" ? (

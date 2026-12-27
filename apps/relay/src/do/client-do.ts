@@ -20,7 +20,9 @@ import type { SesEventJob } from "../core/ses-events";
 import type { SendOutcome } from "../core/whatsapp/meta";
 import type { WhatsAppEvent } from "../core/whatsapp/events";
 import { applyEvent, type WhatsAppNumberRef } from "./whatsapp-inbound";
-import { addNote, findConversation, listConversations, markRead, readConversation, updateConversation } from "./whatsapp-inbox";
+import {
+  addNote, findConversation, findMedia, listConversations, markRead, pendingMedia, readConversation, settleMedia, updateConversation,
+} from "./whatsapp-inbox";
 import { whatsappPayload } from "./whatsapp-notify";
 import { whatsappNumberPhone } from "../services/whatsapp-numbers";
 import { acceptMessage, claimNext, dropUnqueued, recordOutcome, type WhatsAppAccept, type WhatsAppClaim } from "./whatsapp";
@@ -231,6 +233,10 @@ export class ClientDO extends DurableObject<Env> {
     }
     await this.enqueueWhatsAppDeliveries(workspaceId, started);
     for (const [conversationId, numberId] of waiting) await this.env.WHATSAPP_SEND.send({ workspaceId, numberId, conversationId });
+    // Found by status, so a repeated event queues a file again only while it is still missing.
+    for (const messageId of pendingMedia(this.db, number.numberId, events.map((e) => e.metaMessageId))) {
+      await this.env.WHATSAPP_EVENTS.send({ kind: "media", workspaceId, messageId });
+    }
   }
 
   async claimWhatsApp(workspaceId: string, conversationId: string, hasSender: boolean): Promise<WhatsAppClaim> {
@@ -292,6 +298,16 @@ export class ClientDO extends DurableObject<Env> {
   async readWhatsApp(workspaceId: string, conversationId: string) {
     await this.ready(workspaceId);
     return readConversation(this.db, conversationId);
+  }
+
+  async findWhatsAppMedia(workspaceId: string, messageId: string) {
+    await this.ready(workspaceId);
+    return findMedia(this.db, messageId);
+  }
+
+  async settleWhatsAppMedia(workspaceId: string, messageId: string, stored: { key: string; size: number } | null): Promise<void> {
+    await this.ready(workspaceId);
+    settleMedia(this.db, messageId, stored, Date.now());
   }
 
   async updateWhatsApp(workspaceId: string, conversationId: string, set: Parameters<typeof updateConversation>[2]): Promise<void> {

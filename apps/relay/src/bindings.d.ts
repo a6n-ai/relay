@@ -1,6 +1,6 @@
 import type { AudienceRequest } from "./core/audience-protocol";
 import type { CampaignRunParams } from "./core/campaign-run";
-import type { InboundJob, SendJob, WebhookJob, WhatsAppEventJob, WhatsAppSendJob } from "./core/jobs";
+import type { InboundJob, SendJob, WebhookJob, WhatsAppEventJob, WhatsAppMediaJob, WhatsAppSendJob } from "./core/jobs";
 import type { OpsParams } from "./core/ops-params";
 import type { SesEventJob } from "./core/ses-events";
 import type { EditorBinding } from "@foundry/editor/server";
@@ -20,7 +20,7 @@ declare global {
       IMAGES: R2Bucket;
       SEND: Queue<SendJob>;
       WHATSAPP_SEND: Queue<WhatsAppSendJob>;
-      WHATSAPP_EVENTS: Queue<WhatsAppEventJob>;
+      WHATSAPP_EVENTS: Queue<WhatsAppEventJob | WhatsAppMediaJob>;
       SES_EVENTS: Queue<SesEventJob>;
       INBOUND: Queue<InboundJob>;
       WEBHOOKS: Queue<WebhookJob>;

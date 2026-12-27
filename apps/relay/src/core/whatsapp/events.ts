@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { previewOf } from "./content";
 
 // What Relay keeps of one webhook entry. Phones are +E.164; times are Meta's, in milliseconds.
 export type WhatsAppIdentity = { phone: string | null; bsuid: string | null };
@@ -65,14 +66,6 @@ const STATUSES = new Map<string, WhatsAppStatus["status"]>([
 ]);
 const e164 = (d: string | undefined) => (d ? `+${d}` : null);
 const byteLength = (s: string) => new TextEncoder().encode(s).byteLength;
-
-function previewOf(type: string, raw: Record<string, any>): string {
-  const part = raw[type];
-  const words = [part?.body, part?.text, part?.caption, part?.button_reply?.title, part?.list_reply?.title].find(
-    (v): v is string => typeof v === "string" && v.trim() !== "",
-  );
-  return words ? words.trim().slice(0, 200) : `[${type}]`;
-}
 
 // Unreadable parts are skipped: Meta would send the same bytes again for days.
 export function parseWhatsAppWebhook(body: unknown): { phoneNumberId: string; events: WhatsAppEvent[] }[] {

@@ -1,4 +1,4 @@
-const GRAPH_URL = "https://graph.facebook.com/v27.0";
+export const GRAPH_URL = "https://graph.facebook.com/v27.0";
 const TIMEOUT_MS = 20_000;
 
 export type WhatsAppContent =
