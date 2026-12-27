@@ -7,7 +7,7 @@ import { whatsappAccount, whatsappNumber } from "../src/db/core/schema";
 import { securityDb } from "../src/db/security/client";
 import { member, numberGrant, team, teamMember, user } from "../src/db/security/schema";
 import { addApp } from "../src/services/apps";
-import { addNumberGrant, addWhatsAppNumber, openAccountToken, removeNumberGrant, whatsappAccess } from "../src/services/whatsapp-numbers";
+import { addNumberGrant, addWhatsAppNumber, getNumberAccess, listWhatsAppNumbers, openAccountToken, removeNumberGrant, whatsappAccess } from "../src/services/whatsapp-numbers";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -95,6 +95,40 @@ describe("WhatsApp number access", { timeout: 60_000 }, () => {
     const billing = await join(t.workspaceId, "wa-b2@example.com", "billing");
     await addNumberGrant(env, t.admin, { numberId: id, memberId: billing.memberId });
     expect(await whatsappAccess(env, billing.actor)).toEqual([]);
+  });
+
+  it("lists a workspace's numbers with who they are shared with, for people who manage them", async () => {
+    const [t, other] = [await setup(), await setup()];
+    const [one, two] = [await t.add("1"), await t.add("2")];
+    await other.add("1");
+    const m = await join(t.workspaceId, `wa-list-${t.n}@example.com`, "member");
+    const billing = await join(t.workspaceId, `wa-list-b-${t.n}@example.com`, "billing");
+    const { id: grantId } = await addNumberGrant(env, t.admin, { numberId: one.id, memberId: m.memberId });
+    expect((await listWhatsAppNumbers(env, t.admin)).map((n) => [n.id, n.appName, n.status, n.shared])).toEqual([
+      [one.id, "Web", "active", 1],
+      [two.id, "Web", "active", 0],
+    ]);
+
+    const { number, access } = await getNumberAccess(env, t.admin, one.id);
+    expect(number.phone).toBe(`+65912345${t.n}1`);
+    expect(access.grants).toMatchObject([{ id: grantId, kind: "member", targetId: m.memberId }]);
+    // The billing role never sees a number, so it is not offered.
+    expect(access.members.map((x) => x.id)).toContain(m.memberId);
+    expect(access.members.map((x) => x.id)).not.toContain(billing.memberId);
+
+    await expect(listWhatsAppNumbers(env, m.actor)).rejects.toThrow("forbidden");
+    await expect(getNumberAccess(env, m.actor, one.id)).rejects.toThrow("forbidden");
+    await expect(getNumberAccess(env, other.admin, one.id)).rejects.toThrow("not found");
+  });
+
+  it("shows a number that cannot send as disconnected or off", async () => {
+    const t = await setup();
+    const { id } = await t.add("1");
+    const status = async () => (await listWhatsAppNumbers(env, t.admin))[0]!.status;
+    await coreDb(env).update(whatsappAccount).set({ status: "disconnected" }).where(eq(whatsappAccount.workspaceId, t.workspaceId));
+    expect(await status()).toBe("disconnected");
+    await coreDb(env).update(whatsappNumber).set({ status: "disabled" }).where(eq(whatsappNumber.id, id));
+    expect(await status()).toBe("disabled");
   });
 
   it("shows a member only the numbers granted to them or their team, and removal works at once", async () => {

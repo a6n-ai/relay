@@ -1,4 +1,4 @@
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, count, eq, inArray, or } from "drizzle-orm";
 import { uniqueViolation } from "../auth/session";
 import { describeError } from "../core/log";
 import { decryptSecret, encryptSecret } from "../core/webhook-crypto";
@@ -11,6 +11,7 @@ import { RelayError } from "../shared/errors";
 import { newId } from "../shared/ids";
 import { allows } from "../shared/permissions";
 import { granteesOf } from "./grantees";
+import { accessView } from "./grants";
 import { audit, type Principal } from "./principal";
 
 type Account = Pick<typeof whatsappAccount.$inferSelect, "workspaceId" | "wabaId" | "tokenEnc">;
@@ -113,6 +114,65 @@ export async function addWhatsAppNumber(
 
 function requireManage(p: Principal): void {
   if (!allows(p.grants ?? [], { whatsapp: ["manage"] })) throw new RelayError("forbidden");
+}
+
+const numberColumns = {
+  id: whatsappNumber.id,
+  phone: whatsappNumber.phone,
+  appId: whatsappNumber.appId,
+  status: whatsappNumber.status,
+  account: whatsappAccount.status,
+};
+type NumberRow = { id: string; phone: string; appId: string; status: "active" | "disabled"; account: "connected" | "disconnected" };
+
+const numberView = (row: NumberRow, apps: { id: string; name: string }[]) => ({
+  id: row.id,
+  phone: row.phone,
+  appName: apps.find((a) => a.id === row.appId)?.name ?? "",
+  // The same two checks sending makes.
+  status: row.status === "disabled" ? ("disabled" as const) : row.account === "connected" ? ("active" as const) : ("disconnected" as const),
+});
+
+const workspaceApps = (env: Env, p: Principal) =>
+  securityDb(env).select({ id: app.id, name: app.name }).from(app).where(eq(app.workspaceId, p.workspaceId));
+
+export async function listWhatsAppNumbers(env: Env, p: Principal) {
+  requireManage(p);
+  const [rows, apps, grants] = await Promise.all([
+    coreDb(env)
+      .select(numberColumns)
+      .from(whatsappNumber)
+      .innerJoin(whatsappAccount, eq(whatsappAccount.id, whatsappNumber.accountId))
+      .where(eq(whatsappNumber.workspaceId, p.workspaceId))
+      .orderBy(whatsappNumber.createdAt, whatsappNumber.id),
+    workspaceApps(env, p),
+    securityDb(env)
+      .select({ numberId: numberGrant.numberId, shared: count() })
+      .from(numberGrant)
+      .where(eq(numberGrant.workspaceId, p.workspaceId))
+      .groupBy(numberGrant.numberId),
+  ]);
+  const shared = new Map(grants.map((g) => [g.numberId, g.shared]));
+  return rows.map((row) => ({ ...numberView(row, apps), shared: shared.get(row.id) ?? 0 }));
+}
+
+export async function getNumberAccess(env: Env, p: Principal, numberId: string) {
+  requireManage(p);
+  const [[row], apps, grants] = await Promise.all([
+    coreDb(env)
+      .select(numberColumns)
+      .from(whatsappNumber)
+      .innerJoin(whatsappAccount, eq(whatsappAccount.id, whatsappNumber.accountId))
+      .where(and(eq(whatsappNumber.id, numberId), eq(whatsappNumber.workspaceId, p.workspaceId))),
+    workspaceApps(env, p),
+    securityDb(env)
+      .select({ id: numberGrant.id, memberId: numberGrant.memberId, teamId: numberGrant.teamId })
+      .from(numberGrant)
+      .where(and(eq(numberGrant.numberId, numberId), eq(numberGrant.workspaceId, p.workspaceId))),
+  ]);
+  if (!row) throw new RelayError("not found");
+  // Owners and admins already see every number; the billing role never sees one.
+  return { number: numberView(row, apps), access: await accessView(env, p.workspaceId, grants, ["owner", "admin", "billing"]) };
 }
 
 export async function addNumberGrant(

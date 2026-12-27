@@ -8,8 +8,7 @@ import type { Env } from "../env";
 import { parseRoles, uniqueViolation } from "../auth/session";
 import { audit, type Principal } from "./principal";
 import { RelayError, codeOf } from "../shared/errors";
-
-type GrantView = { id: string; kind: "member" | "team"; targetId: string; label: string };
+import type { AccessView } from "../shared/views";
 
 export async function getAddressAccess(env: Env, p: Principal, addressId: string) {
   const [owned] = await coreDb(env)
@@ -18,43 +17,38 @@ export async function getAddressAccess(env: Env, p: Principal, addressId: string
     .where(and(eq(address.id, addressId), eq(address.workspaceId, p.workspaceId)));
   if (!owned) throw new RelayError("not found");
 
+  const rows = await securityDb(env)
+    .select({ id: addressGrant.id, memberId: addressGrant.memberId, teamId: addressGrant.teamId })
+    .from(addressGrant)
+    .where(and(eq(addressGrant.addressId, addressId), eq(addressGrant.workspaceId, p.workspaceId)));
+  // Owners and admins already read every address, so a grant would change nothing for them.
+  return { address: owned, ...(await accessView(env, p.workspaceId, rows, ["owner", "admin"])) };
+}
+
+/** Names the people and teams behind a workspace's grants, and who else can be given one. `skip` holds the roles a grant changes nothing for. */
+export async function accessView(
+  env: Env,
+  workspaceId: string,
+  rows: { id: string; memberId: string | null; teamId: string | null }[],
+  skip: string[],
+): Promise<AccessView> {
   const db = securityDb(env);
-  const [grantRows, memberRows, teamRows] = await Promise.all([
-    db
-      .select({
-        id: addressGrant.id,
-        memberId: addressGrant.memberId,
-        teamId: addressGrant.teamId,
-        memberName: user.name,
-        memberEmail: user.email,
-        teamName: team.name,
-      })
-      .from(addressGrant)
-      .leftJoin(member, eq(member.id, addressGrant.memberId))
-      .leftJoin(user, eq(user.id, member.userId))
-      .leftJoin(team, eq(team.id, addressGrant.teamId))
-      .where(and(eq(addressGrant.addressId, addressId), eq(addressGrant.workspaceId, p.workspaceId))),
+  const [people, teamRows] = await Promise.all([
     db
       .select({ id: member.id, name: user.name, email: user.email, role: member.role })
       .from(member)
       .innerJoin(user, eq(user.id, member.userId))
-      .where(eq(member.organizationId, p.workspaceId)),
-    db.select({ id: team.id, name: team.name }).from(team).where(eq(team.organizationId, p.workspaceId)),
+      .where(eq(member.organizationId, workspaceId)),
+    db.select({ id: team.id, label: team.name }).from(team).where(eq(team.organizationId, workspaceId)),
   ]);
-
-  const grants: GrantView[] = grantRows.flatMap((g): GrantView[] => {
-    if (g.memberId) return [{ id: g.id, kind: "member", targetId: g.memberId, label: g.memberName || g.memberEmail || "" }];
-    if (g.teamId) return [{ id: g.id, kind: "team", targetId: g.teamId, label: g.teamName ?? "" }];
-    return [];
-  });
+  const names = new Map([...people.map((m) => [m.id, m.name || m.email] as const), ...teamRows.map((t) => [t.id, t.label] as const)]);
   return {
-    address: owned,
-    grants,
-    // Owners and admins already read every address, so a grant would change nothing for them.
-    members: memberRows
-      .filter((m) => !parseRoles(m.role).some((r) => r === "owner" || r === "admin"))
-      .map((m) => ({ id: m.id, label: m.name || m.email })),
-    teams: teamRows.map((t) => ({ id: t.id, label: t.name })),
+    grants: rows.flatMap((g): AccessView["grants"] => {
+      const targetId = g.memberId ?? g.teamId;
+      return targetId ? [{ id: g.id, kind: g.memberId ? "member" : "team", targetId, label: names.get(targetId) ?? "" }] : [];
+    }),
+    members: people.filter((m) => !parseRoles(m.role).some((r) => skip.includes(r))).map((m) => ({ id: m.id, label: m.name || m.email })),
+    teams: teamRows,
   };
 }
 

@@ -8,6 +8,7 @@ import KeyRound from "lucide-react/icons/key-round";
 import AtSign from "lucide-react/icons/at-sign";
 import ListChecks from "lucide-react/icons/list-checks";
 import MailX from "lucide-react/icons/mail-x";
+import Phone from "lucide-react/icons/phone";
 import Inbox from "lucide-react/icons/inbox";
 import Send from "lucide-react/icons/send";
 import SlidersHorizontal from "lucide-react/icons/sliders-horizontal";
@@ -82,6 +83,7 @@ const NAV: RawGroup[] = [
         children: [
           { id: "whatsapp-inbox", icon: Inbox, label: "Inbox", to: "/whatsapp", need: { whatsapp: ["read"] } },
           { id: "whatsapp-templates", icon: FileText, label: "Templates", to: "/whatsapp/templates", need: { whatsapp: ["read"] } },
+          { id: "whatsapp-numbers", icon: Phone, label: "Numbers", to: "/whatsapp/numbers", need: { whatsapp: ["manage"] } },
         ],
       },
       {

@@ -262,3 +262,10 @@ export type ContactMailView = {
   section: string | null;
   tags: string[];
 };
+
+export type AccessView = {
+  grants: { id: string; kind: "member" | "team"; targetId: string; label: string }[];
+  // People and teams that can be given access.
+  members: { id: string; label: string }[];
+  teams: { id: string; label: string }[];
+};

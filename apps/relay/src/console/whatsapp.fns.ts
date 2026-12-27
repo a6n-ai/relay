@@ -18,6 +18,7 @@ import {
 import {
   createWhatsAppTemplate, deleteWhatsAppTemplate, listWhatsAppTemplates, refreshWhatsAppTemplates, templateCreateSchema,
 } from "../services/whatsapp-templates";
+import { addNumberGrant, getNumberAccess, listWhatsAppNumbers, removeNumberGrant } from "../services/whatsapp-numbers";
 import { WHATSAPP_CAPTION_MAX, WHATSAPP_TABS, WHATSAPP_TEXT_MAX } from "../shared/whatsapp";
 
 const text = z.string().trim().min(1).max(WHATSAPP_TEXT_MAX);
@@ -91,3 +92,19 @@ export const createWhatsAppTemplateFn = createServerFn({ method: "POST" })
 export const deleteWhatsAppTemplateFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ accountId: id, id })))
   .handler(({ data }) => run(WRITE("whatsapp", "manage"), (p) => deleteWhatsAppTemplate(env, p, data)));
+
+export const fetchWhatsAppNumbers = createServerFn({ method: "GET" }).handler(() =>
+  read(READ("whatsapp", "manage"), (p) => listWhatsAppNumbers(env, p)),
+);
+
+export const fetchNumberAccess = createServerFn({ method: "GET" })
+  .validator(validate(z.object({ numberId: id })))
+  .handler(({ data }) => read(READ("whatsapp", "manage"), orMissing((p) => getNumberAccess(env, p, data.numberId))));
+
+export const addNumberGrantFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ numberId: id, memberId: id.optional(), teamId: id.optional() })))
+  .handler(({ data }) => run(WRITE("whatsapp", "manage"), (p) => addNumberGrant(env, p, data)));
+
+export const removeNumberGrantFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id })))
+  .handler(({ data }) => run(WRITE("whatsapp", "manage"), (p) => removeNumberGrant(env, p, data.id)));
