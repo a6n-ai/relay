@@ -206,6 +206,17 @@ export function importMemberRow(
   return insertMember(sql, listId, appId, input, "import");
 }
 
+// The app knows when someone last said yes, such as their latest order. A later date counts; an earlier one never takes time away.
+export function moveConsentForward(sql: SqlStorage, listId: string, rows: MemberInput[]): void {
+  for (const { email, consentAt } of rows) {
+    if (!email || consentAt === undefined) continue;
+    sql.exec(
+      "UPDATE contact_list_member SET consent_at = ? WHERE list_id = ? AND consent_at < ? AND contact_id = (SELECT id FROM contact WHERE email = ?)",
+      consentAt, listId, consentAt, email.trim().toLowerCase(),
+    );
+  }
+}
+
 // Takes out everyone the caller did not name. A person counts as named by their email, or by phone when that is all the caller gave.
 export function removeOtherMembers(sql: SqlStorage, listId: string, keep: MemberInput[]): number {
   const emails = keep.flatMap((m) => (m.email ? [m.email.trim().toLowerCase()] : []));

@@ -61,7 +61,7 @@ import { appHistory, deleteAppData, type AppHistory } from "./app-history";
 import { describeError } from "../core/log";
 import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, listSentCampaignRows, previewAudienceRows, recipientQuery, consentParams, updateCampaignRow, type CampaignListFilter, type CampaignPatch, type CampaignSummary } from "./campaigns";
 import { CLIENT_MIGRATIONS, migrate } from "./migrations";
-import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, removeOtherMembers, updateListRow, type ImportResult, type ListInput } from "./lists";
+import { addMemberRow, createListRow, deleteListRow, listListRows, listMemberRows, listRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, moveConsentForward, removeOtherMembers, updateListRow, type ImportResult, type ListInput } from "./lists";
 import { maskEmails } from "../core/mask-emails";
 import { savedReplyTo } from "./reply-to";
 import { createTemplateRow, deleteTemplateRow, getTemplateRow, listTemplateRows, templateOverrideRows, updateTemplateRow, type TemplateInput, type RenderedTemplate, type TemplateOverride } from "./templates";
@@ -849,6 +849,7 @@ export class ClientDO extends DurableObject<Env> {
     const total: ImportResult = { added: 0, existing: 0, suppressed: 0, conflicts: 0 };
     const removed = this.ctx.storage.transactionSync(() => {
       this.putMembers(listId, rows, total);
+      moveConsentForward(this.ctx.storage.sql, listId, rows);
       return removeOtherMembers(this.ctx.storage.sql, listId, rows);
     });
     if (total.added > 0) await this.scheduleAlarmAt(earliestDue(this.ctx.storage.sql));

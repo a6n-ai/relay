@@ -63,6 +63,17 @@ describe("RelayRpc lists", () => {
     expect(await rpc.replaceMembers(key1, list.id, [])).toMatchObject({ removed: 3 });
   });
 
+  it("moves a person's yes to a later date on a full sync, never to an earlier one", async () => {
+    const { rpc, key1 } = await seed("rpc-consent");
+    const list = await rpc.createList(key1, { name: "Buyers", consentSource: "purchase" });
+    const [may, june, july] = [Date.UTC(2026, 4, 1), Date.UTC(2026, 5, 1), Date.UTC(2026, 6, 1)];
+    const dated = async (consentAt?: number) => {
+      await rpc.replaceMembers(key1, list.id, [{ email: "Ann@x.test", consentAt }]);
+      return (await rpc.listMembers(key1, list.id)).rows[0]!.consentAt;
+    };
+    expect([await dated(june), await dated(july), await dated(may), await dated()]).toEqual([june, july, july, july]);
+  });
+
   it("finds members by email, phone or name, and reads a wildcard as text", async () => {
     const { rpc, key1 } = await seed("rpc-search");
     const list = await rpc.createList(key1, { name: "All", consentSource: "purchase" });
