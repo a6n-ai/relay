@@ -327,8 +327,8 @@ describe("campaign live counters", () => {
       ev(3, "Bounce", "b3", { bounceType: "Permanent" }),
       ev(1, "Complaint", "k1"),
     ]);
-    await stub.unsubscribe(ws, msgs[0].id);
-    await stub.unsubscribe(ws, msgs[0].id);
+    await stub.setPreferences(ws, msgs[0].id, "stop");
+    await stub.setPreferences(ws, msgs[0].id, "stop");
     await stub.markSendFailed(ws, msgs[4].id, "boom", true);
 
     const expected = {

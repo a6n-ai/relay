@@ -47,3 +47,4 @@ export const WEBHOOK_ATTEMPTS_MOST = 10;
 export function webhookRetryDelaySeconds(attempt: number): number {
   return Math.min(60 * 2 ** (attempt - 1), 3600);
 }
+export const TOPIC_DESCRIPTION_MAX = 200;

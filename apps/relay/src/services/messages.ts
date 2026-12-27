@@ -86,10 +86,6 @@ export function isSuppressed(env: Env, p: KeyPrincipal, email: string, stream: S
   return clientFor(env, p.workspaceId).isSuppressed(p.workspaceId, email, stream, from);
 }
 
-export function unsubscribeMessage(env: Env, workspaceId: string, messageId: string) {
-  return clientFor(env, workspaceId).unsubscribe(workspaceId, messageId);
-}
-
 // The caller's route has already checked log.read (tokens) or holds an app-wide key, so the read access is the app's outbound log only.
 export async function listAppMessages(env: Env, p: KeyPrincipal, q: { status?: MessageStatus; email?: string; cursor?: string }) {
   const { rows, nextCursor } = await clientFor(env, p.workspaceId).listMessages(

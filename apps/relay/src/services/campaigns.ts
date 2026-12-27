@@ -1,3 +1,4 @@
+import type { TopicView } from "../shared/topics";
 import { loadWorkspaceLimits } from "../core/limits";
 import { describeError } from "../core/log";
 import { z } from "zod";
@@ -90,7 +91,7 @@ export async function deleteCampaign(env: Env, p: Principal, id: string): Promis
 export async function previewAudience(env: Env, p: Principal, id: string): Promise<AudiencePreview | null> {
   const campaign = await getCampaign(env, p, id);
   if (campaign.audienceKind === "hook") return null;
-  return clientFor(env, p.workspaceId).previewAudience(p.workspaceId, campaign.appId, campaign.listIds, campaign.fromEmail);
+  return clientFor(env, p.workspaceId).previewAudience(p.workspaceId, campaign.appId, campaign.listIds, campaign.fromEmail, campaign.topicId);
 }
 
 /** The app's verified senders, its marketing default first: what a host's campaign screen offers as From. */
@@ -116,14 +117,15 @@ export async function campaignOptions(
   env: Env,
   p: Principal,
   appId: string,
-): Promise<{ senders: string[]; lists: ListView[]; postalAddress: string | null }> {
+): Promise<{ senders: string[]; lists: ListView[]; topics: TopicView[]; postalAddress: string | null }> {
   await ownApp(env, p, appId);
-  const [senders, lists, profile] = await Promise.all([
+  const [senders, lists, topics, profile] = await Promise.all([
     verifiedSenders(env, p.workspaceId, appId),
     clientFor(env, p.workspaceId).listLists(p.workspaceId, appId),
+    clientFor(env, p.workspaceId).listTopics(p.workspaceId, appId),
     getWorkspaceProfile(env, p.workspaceId),
   ]);
-  return { senders, lists, postalAddress: profile.physicalAddress ?? null };
+  return { senders, lists, topics, postalAddress: profile.physicalAddress ?? null };
 }
 
 // Settings write: the address reaches every campaign body, so the limits snapshot is refreshed at once.

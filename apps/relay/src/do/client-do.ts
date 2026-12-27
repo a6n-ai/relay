@@ -7,6 +7,7 @@ import { brandDomain } from "../core/campaigns";
 import { consentPolicy } from "../shared/countries";
 import { HEALTH_OVERRIDE_KEY, HEALTH_OVERRIDE_MS, HEALTH_WINDOW_MS, type PauseReason, unhealthyReason } from "../core/reputation";
 import { withFooter } from "@relay/email/footer";
+import type { EditorContent } from "@foundry/editor/content";
 import type { EmailValue } from "@foundry/editor/protocol";
 import { type CampaignEditState, campaignEditState, saveCampaignDraftRow, undoCampaignConversionRow } from "./campaign-drafts";
 import { campaignProblems, type CampaignProblem } from "../shared/campaign-problems";
@@ -48,6 +49,10 @@ import { rebuildThreadSummaries, refreshThreadSummary } from "./thread-summary";
 import { storeInbound, writeInboundFailure, type InboundDeps, type InboundResult } from "./inbound";
 import * as schema from "./client-schema";
 import { blockSummaryRows, listBlockRows } from "./blocks";
+import type { PageKind, PageSummary } from "../shared/pages";
+import type { PreferenceChange, PreferenceView, TopicInput, TopicPatch, TopicView } from "../shared/topics";
+import { listPageRows, type PageState, pageState, publishedPageOf, publishPageRow, resetPageRow, savePageRow } from "./pages";
+import { createTopicRow, deleteTopicRow, getTopicRow, listTopicRows, preferencesOf, savePreferences, topicRefuses, undoPreferences, updateTopicRow } from "./topics";
 import { senderUses } from "./sender-uses";
 import { appHistory, deleteAppData, type AppHistory } from "./app-history";
 import { describeError } from "../core/log";
@@ -379,7 +384,7 @@ export class ClientDO extends DurableObject<Env> {
     const held = data.stream === "marketing" ? this.healthBlock(null) : null;
     if (held) throw new RelayError(held);
     const id = newId("msg");
-    const preSuppressed = this.suppressed(data.to, data.stream, data.from);
+    const preSuppressed = this.suppressed(data.to, data.stream, data.from, data.topicId);
     // shortcut: an R2 object orphaned by a crash between the put and the insert is never swept, add a sweeper when storage cost shows up.
     const htmlKey = preSuppressed ? null : r2Keys.msgHtml(workspaceId, id);
     if (htmlKey) await this.env.MAIL.put(htmlKey, data.html);
@@ -405,7 +410,7 @@ export class ClientDO extends DurableObject<Env> {
         if (limits.monthlyQuota > 0 && this.monthUsed(now) >= limits.monthlyQuota) throw new RelayError("quota_exceeded");
         if ((limits.dailyQuota ?? 0) > 0 && this.dayUsed(now) >= (limits.dailyQuota ?? 0)) throw new RelayError("daily_limit");
         // Re-checked here: an unsubscribe can land during the R2 put above.
-        suppressed = this.suppressed(data.to, data.stream, data.from);
+        suppressed = this.suppressed(data.to, data.stream, data.from, data.topicId);
         this.db
           .insert(schema.message)
           .values({
@@ -417,6 +422,7 @@ export class ClientDO extends DurableObject<Env> {
             idempotencyKey: data.idempotencyKey ?? null,
             event: data.event ?? null,
             campaignId: data.campaignId ?? null,
+            topicId: data.topicId ?? null,
             fromEmail: data.from,
             fromName: data.fromName ?? sender.name,
             replyTo: data.replyTo ?? sender.replyTo ?? null,
@@ -1042,8 +1048,8 @@ export class ClientDO extends DurableObject<Env> {
     const live = () => this.runIsLive(id, runSeq);
     if (!live()) return stopped();
     const campaign = sql
-      .exec<{ appId: string; fromEmail: string | null; subject: string; listIds: string; postalAddress: string | null; cursor: string | null }>(
-        "SELECT app_id AS appId, from_email AS fromEmail, subject, list_ids AS listIds, postal_address AS postalAddress, cursor FROM campaign WHERE id = ?",
+      .exec<{ appId: string; fromEmail: string | null; subject: string; listIds: string; postalAddress: string | null; topicId: string | null; cursor: string | null }>(
+        "SELECT app_id AS appId, from_email AS fromEmail, subject, list_ids AS listIds, postal_address AS postalAddress, topic_id AS topicId, cursor FROM campaign WHERE id = ?",
         id,
       )
       .one();
@@ -1071,7 +1077,7 @@ export class ClientDO extends DurableObject<Env> {
         return { state: "done", enqueued, paceMs: 0 };
       }
       const batch = await this.enqueueRecipients(
-        { workspaceId, id, runSeq, appId: campaign.appId, fromEmail: campaign.fromEmail, subject: campaign.subject, postalAddress: campaign.postalAddress, replyTo: savedReplyTo(sql, "campaign", id), cursor, limits, sender, rate, now, offset: enqueued },
+        { workspaceId, id, runSeq, appId: campaign.appId, fromEmail: campaign.fromEmail, subject: campaign.subject, postalAddress: campaign.postalAddress, topicId: campaign.topicId, replyTo: savedReplyTo(sql, "campaign", id), cursor, limits, sender, rate, now, offset: enqueued },
         rows.map((r) => ({ email: r.email, firstName: r.firstName, lastName: r.lastName })),
       );
       // Runs even if a pause landed during sendBatch: the rows are enqueued, so the cursor must cover them.
@@ -1168,11 +1174,12 @@ export class ClientDO extends DurableObject<Env> {
     appId: string,
     listIds: string[],
     fromEmail: string | null,
+    topicId: string | null = null,
     now = Date.now(),
   ): Promise<AudiencePreview> {
     await this.ready(workspaceId);
     const policy = consentPolicy((await this.limitsOrThrow(workspaceId)).country, now);
-    return previewAudienceRows(this.ctx.storage.sql, appId, listIds, fromEmail, (email) => this.suppressed(email, "marketing"), policy);
+    return previewAudienceRows(this.ctx.storage.sql, appId, listIds, fromEmail, (email) => this.suppressed(email, "marketing", null, topicId), policy);
   }
 
   async listWebhookDeliveries(
@@ -1382,7 +1389,7 @@ export class ClientDO extends DurableObject<Env> {
       if ("gate" in gated) return gated.gate;
       const { row } = gated;
       // Re-checked at claim time: a bounce or complaint can land while the row waits in the queue.
-      if (this.suppressed(row.toEmail ?? "", row.stream as Stream, row.fromEmail)) {
+      if (this.suppressed(row.toEmail ?? "", row.stream as Stream, row.fromEmail, row.topicId)) {
         this.db
           .update(schema.message)
           .set({ status: "suppressed", htmlKey: null, claimedUntil: null, updatedAt: now })
@@ -1824,29 +1831,61 @@ export class ClientDO extends DurableObject<Env> {
   }
 
   // Opts out of marketing mail from the message's sending domain only. The domain comes from the stored message, never the request.
-  async unsubscribe(workspaceId: string, messageId: string, now = Date.now()): Promise<void> {
+  async preferences(workspaceId: string, messageId: string): Promise<PreferenceView | null> {
     await this.ready(workspaceId);
-    this.ctx.storage.transactionSync(() => {
-      const msg = this.db
-        .select({
-          toEmail: schema.message.toEmail,
-          fromEmail: schema.message.fromEmail,
-          campaignId: schema.message.campaignId,
-          unsubscribedAt: schema.message.unsubscribedAt,
-        })
-        .from(schema.message)
-        .where(eq(schema.message.id, messageId))
-        .get();
-      if (!msg?.toEmail || !msg.fromEmail) return;
-      this.db
-        .insert(schema.marketingOptout)
-        .values({ email: msg.toEmail, domain: brandDomain(msg.fromEmail), createdAt: now })
-        .onConflictDoNothing()
-        .run();
-      if (msg.unsubscribedAt !== null) return;
-      this.db.update(schema.message).set({ unsubscribedAt: now }).where(eq(schema.message.id, messageId)).run();
-      bumpCampaign(this.ctx.storage.sql, msg.campaignId, { unsubscribed: 1 });
-    });
+    return preferencesOf(this.ctx.storage.sql, messageId);
+  }
+  async setPreferences(workspaceId: string, messageId: string, change: PreferenceChange, now = Date.now()): Promise<void> {
+    await this.ready(workspaceId);
+    this.ctx.storage.transactionSync(() => savePreferences(this.ctx.storage.sql, messageId, change, now));
+  }
+  async undoPreferences(workspaceId: string, messageId: string, now = Date.now()): Promise<boolean> {
+    await this.ready(workspaceId);
+    return this.ctx.storage.transactionSync(() => undoPreferences(this.ctx.storage.sql, messageId, now));
+  }
+  async listTopics(workspaceId: string, appId: string): Promise<TopicView[]> {
+    await this.ready(workspaceId);
+    return listTopicRows(this.ctx.storage.sql, appId);
+  }
+  async getTopic(workspaceId: string, id: string): Promise<TopicView | null> {
+    await this.ready(workspaceId);
+    return getTopicRow(this.ctx.storage.sql, id);
+  }
+  async createTopic(workspaceId: string, appId: string, input: TopicInput): Promise<TopicView> {
+    await this.ready(workspaceId);
+    return createTopicRow(this.ctx.storage.sql, appId, input);
+  }
+  async updateTopic(workspaceId: string, id: string, patch: TopicPatch): Promise<TopicView> {
+    await this.ready(workspaceId);
+    return updateTopicRow(this.ctx.storage.sql, id, patch);
+  }
+  async deleteTopic(workspaceId: string, id: string): Promise<void> {
+    await this.ready(workspaceId);
+    this.ctx.storage.transactionSync(() => deleteTopicRow(this.ctx.storage.sql, id));
+  }
+  async listPages(workspaceId: string, appId: string): Promise<PageSummary[]> {
+    await this.ready(workspaceId);
+    return listPageRows(this.ctx.storage.sql, appId);
+  }
+  async getPage(workspaceId: string, appId: string, kind: PageKind): Promise<PageState> {
+    await this.ready(workspaceId);
+    return pageState(this.ctx.storage.sql, appId, kind);
+  }
+  async savePage(workspaceId: string, appId: string, kind: PageKind, rev: number, content: EditorContent): Promise<{ rev: number }> {
+    await this.ready(workspaceId);
+    return savePageRow(this.ctx.storage.sql, appId, kind, rev, content);
+  }
+  async publishPage(workspaceId: string, appId: string, kind: PageKind, rev: number, html: string): Promise<void> {
+    await this.ready(workspaceId);
+    publishPageRow(this.ctx.storage.sql, appId, kind, rev, html);
+  }
+  async resetPage(workspaceId: string, appId: string, kind: PageKind, rev: number): Promise<void> {
+    await this.ready(workspaceId);
+    resetPageRow(this.ctx.storage.sql, appId, kind, rev);
+  }
+  async publishedPage(workspaceId: string, messageId: string, kind: PageKind): Promise<string | null> {
+    await this.ready(workspaceId);
+    return publishedPageOf(this.ctx.storage.sql, messageId, kind);
   }
   async listSuppressions(workspaceId: string, q: { prefix?: string; cursor?: string }): Promise<{ rows: SuppressionView[]; nextCursor: string | null }> {
     await this.ready(workspaceId);
@@ -2103,8 +2142,9 @@ export class ClientDO extends DurableObject<Env> {
     else if (bound !== workspaceId) throw new Error("workspace mismatch");
   }
 
-  // Marketing mail is also refused when the recipient opted out of this sending domain. Other streams ignore the domain.
-  private suppressed(email: string, stream: Stream, from: string | null = null): boolean {
+  // Marketing mail is also refused when the recipient opted out of this sending domain or of the email's topic. Other streams ignore both.
+  private suppressed(email: string, stream: Stream, from: string | null = null, topicId: string | null = null): boolean {
+    if (stream === "marketing" && topicId !== null && topicRefuses(this.ctx.storage.sql, email, topicId)) return true;
     if (
       stream === "marketing" &&
       from !== null &&
@@ -2365,8 +2405,8 @@ export class ClientDO extends DurableObject<Env> {
     const live = () => this.runIsLive(id, runSeq);
     if (!live()) return stopped();
     const campaign = sql
-      .exec<{ appId: string; fromEmail: string | null; subject: string; postalAddress: string | null; cursor: string | null }>(
-        "SELECT app_id AS appId, from_email AS fromEmail, subject, postal_address AS postalAddress, cursor FROM campaign WHERE id = ?",
+      .exec<{ appId: string; fromEmail: string | null; subject: string; postalAddress: string | null; topicId: string | null; cursor: string | null }>(
+        "SELECT app_id AS appId, from_email AS fromEmail, subject, postal_address AS postalAddress, topic_id AS topicId, cursor FROM campaign WHERE id = ?",
         id,
       )
       .one();
@@ -2393,7 +2433,7 @@ export class ClientDO extends DurableObject<Env> {
     for (let i = 0; i < rows.length; i += ENQUEUE_BATCH) {
       if (!live()) return stopped();
       const batch = await this.enqueueRecipients(
-        { workspaceId, id, runSeq, appId: campaign.appId, fromEmail: campaign.fromEmail, subject: campaign.subject, postalAddress: campaign.postalAddress, replyTo: savedReplyTo(sql, "campaign", id), cursor: "", limits, sender, rate, now, offset: enqueued },
+        { workspaceId, id, runSeq, appId: campaign.appId, fromEmail: campaign.fromEmail, subject: campaign.subject, postalAddress: campaign.postalAddress, topicId: campaign.topicId, replyTo: savedReplyTo(sql, "campaign", id), cursor: "", limits, sender, rate, now, offset: enqueued },
         rows.slice(i, i + ENQUEUE_BATCH),
       );
       // Counted per batch: a row already held by an earlier page or run is not new, and a stop mid-page keeps the rows made so far.
@@ -2451,7 +2491,7 @@ export class ClientDO extends DurableObject<Env> {
             break;
           }
           const values = contactValues(r, ctx.postalAddress ?? "");
-          const suppressed = r.lapsed === true || this.suppressed(r.email, "marketing", ctx.fromEmail);
+          const suppressed = r.lapsed === true || this.suppressed(r.email, "marketing", ctx.fromEmail, ctx.topicId);
           const messageId = newId("msg");
           this.db
             .insert(schema.message)
@@ -2465,6 +2505,7 @@ export class ClientDO extends DurableObject<Env> {
               idempotencyKey: key,
               event: "campaign",
               campaignId: ctx.id,
+              topicId: ctx.topicId,
               fromEmail: ctx.fromEmail,
               fromName: ctx.sender.name,
               replyTo: ctx.replyTo ?? ctx.sender.replyTo ?? null,
@@ -2573,6 +2614,7 @@ type EnqueueCtx = {
   fromEmail: string | null;
   subject: string;
   postalAddress: string | null;
+  topicId: string | null;
   cursor: string;
   limits: WorkspaceLimits;
   /** The campaign's own Reply-To, ahead of the sender's. */

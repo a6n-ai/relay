@@ -3,15 +3,16 @@ import type { ConsentPolicy } from "../shared/countries";
 import { newId } from "../shared/ids";
 import { keysetBefore, keysetSlice, parseCursor } from "../core/cursor";
 import { getTemplateRow } from "./templates";
+import { checkTopic } from "./topics";
 import { type CampaignView, type AudiencePreview, type CampaignStats, type SentCampaignView } from "../shared/views";
 import { PAGE_SIZE } from "../shared/limits";
 import { RelayError } from "../shared/errors";
 
 export type CampaignSummary = Omit<CampaignView, "html" | "text">;
 export type CampaignListFilter = { q?: string; status?: CampaignView["status"] };
-export type CampaignPatch = Partial<Pick<CampaignView, "name" | "fromEmail" | "subject" | "html" | "text" | "listIds" | "audienceKind" | "audienceQuery" | "section" | "tags">>;
+export type CampaignPatch = Partial<Pick<CampaignView, "name" | "fromEmail" | "subject" | "html" | "text" | "listIds" | "audienceKind" | "audienceQuery" | "topicId" | "section" | "tags">>;
 
-const SUMMARY_COLUMNS = `id, app_id AS appId, name, status, from_email AS fromEmail, subject, list_ids AS listIds, audience_kind AS audienceKind, audience_query AS audienceQuery, section, tags,
+const SUMMARY_COLUMNS = `id, app_id AS appId, name, status, from_email AS fromEmail, subject, list_ids AS listIds, audience_kind AS audienceKind, audience_query AS audienceQuery, topic_id AS topicId, section, tags,
   scheduled_at AS scheduledAt, run_seq AS runSeq, started_at AS startedAt, finished_at AS finishedAt, recipients, error,
   created_at AS createdAt, updated_at AS updatedAt`;
 // Once scheduled, a campaign shows what goes out.
@@ -172,6 +173,7 @@ export function updateCampaignRow(sql: SqlStorage, id: string, patch: CampaignPa
   // Labels only organise a campaign, so a sent one can still be filed.
   const labelsOnly = Object.keys(patch).every((k) => k === "section" || k === "tags");
   if (current.status !== "draft" && !labelsOnly) throw new RelayError("campaign not editable");
+  checkTopic(sql, current.appId, patch.topicId);
   const audienceKind = patch.audienceKind ?? current.audienceKind;
   // A hook audience names no lists, so switching to it clears them.
   const listIds = audienceKind === "hook" ? [] : patch.listIds ? [...new Set(patch.listIds)] : current.listIds;
@@ -182,7 +184,7 @@ export function updateCampaignRow(sql: SqlStorage, id: string, patch: CampaignPa
     if (owned !== listIds.length) throw new RelayError("unknown list");
   }
   sql.exec(
-    "UPDATE campaign SET name = ?, from_email = ?, subject = ?, html = coalesce(?, html), text = coalesce(?, text), list_ids = ?, audience_kind = ?, audience_query = ?, section = ?, tags = ?, updated_at = ? WHERE id = ?",
+    "UPDATE campaign SET name = ?, from_email = ?, subject = ?, html = coalesce(?, html), text = coalesce(?, text), list_ids = ?, audience_kind = ?, audience_query = ?, topic_id = ?, section = ?, tags = ?, updated_at = ? WHERE id = ?",
     patch.name ?? current.name,
     patch.fromEmail !== undefined ? patch.fromEmail : current.fromEmail,
     patch.subject ?? current.subject,
@@ -191,6 +193,7 @@ export function updateCampaignRow(sql: SqlStorage, id: string, patch: CampaignPa
     JSON.stringify(listIds),
     audienceKind,
     patch.audienceQuery !== undefined ? patch.audienceQuery : current.audienceQuery,
+    patch.topicId !== undefined ? patch.topicId : current.topicId,
     patch.section !== undefined ? cleanSection(patch.section) : current.section,
     JSON.stringify(patch.tags ? cleanTags(patch.tags) : current.tags),
     Date.now(),

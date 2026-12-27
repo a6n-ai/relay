@@ -12,6 +12,7 @@ import { Hint } from "../form/text";
 import { NameField, TextField } from "../form/text-field";
 import { useSubmit } from "../lib/use-submit";
 import type { CampaignOptions } from "./campaign-editor";
+import { TopicField } from "./topic-form";
 
 type Props = { campaign: CampaignView; options: CampaignOptions; hookReady: boolean; appName: string };
 
@@ -30,11 +31,12 @@ function DetailsForm({ campaign, options, hookReady, appName, onClose }: Props &
   const [listIds, setListIds] = useState(campaign.listIds);
   const [audienceKind, setAudienceKind] = useState(campaign.audienceKind);
   const [audienceQuery, setAudienceQuery] = useState(campaign.audienceQuery ?? "");
+  const [topicId, setTopicId] = useState(campaign.topicId);
   const { pending, error, run } = useSubmit();
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    const patch = { name: name.trim(), fromEmail: from || null, listIds, audienceKind, audienceQuery: audienceQuery.trim() || null };
+    const patch = { name: name.trim(), fromEmail: from || null, topicId, listIds, audienceKind, audienceQuery: audienceQuery.trim() || null };
     await run(() => updateCampaignFn({ data: { id: campaign.id, patch } }), "Could not save these details.", { success: "Details saved", after: onClose });
   }
 
@@ -43,6 +45,7 @@ function DetailsForm({ campaign, options, hookReady, appName, onClose }: Props &
       <NameField id="campaign-name" value={name} onChange={(e) => setName(e.target.value)} />
       <FixedField label="App" value={appName} hint="To use another app, create a new campaign there." />
       <SenderField id="campaign-from" appId={campaign.appId} senders={options.senders.map((s) => ({ value: s, label: s }))} value={from} onChange={setFrom} />
+      <TopicField id="campaign-topic" topics={options.topics} value={topicId} onChange={setTopicId} />
       <ChoiceField
         id="campaign-audience"
         label="Audience"

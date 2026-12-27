@@ -66,7 +66,7 @@ export const sendBody = sendInputSchema.omit({ appId: true, campaignId: true });
 export type SendInput = z.input<typeof sendInputSchema>;
 
 // What the client DO receives: the sender is always resolved by then.
-export const resolvedSendSchema = sendInputSchema.extend({ from: emailSchema });
+export const resolvedSendSchema = sendInputSchema.extend({ from: emailSchema, topicId: idSchema.nullable().optional() });
 export type ResolvedSendInput = z.input<typeof resolvedSendSchema>;
 
 export const mergeDataSchema = z

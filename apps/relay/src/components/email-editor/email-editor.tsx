@@ -90,6 +90,11 @@ export function EmailEditor({ draft, readOnly, appId, from, exclude, show }: Pro
   );
 }
 
+/** The same editor for a web page: no subject line and no fields to fill in. */
+export function PageEditor({ draft, readOnly, show }: Pick<Props, "draft" | "readOnly" | "show">) {
+  return <Editor surface="page" value={draft.value} variables={[]} show={show} readOnly={readOnly} onChange={draft.change} onUploadImage={upload} onBeforeConvert={draft.beforeConvert} />;
+}
+
 export function DraftStatusText({ status }: { status: DraftStatus }) {
   return (
     <span role="status" className="text-muted-foreground max-sm:sr-only text-sm">
@@ -99,19 +104,19 @@ export function DraftStatusText({ status }: { status: DraftStatus }) {
 }
 
 /** Shown only when typing is not being saved. */
-export function DraftAlert({ what, status, onReload, onCopy, onRetry }: { what: "template" | "campaign"; status: DraftStatus; onReload: () => void; onCopy: () => void; onRetry: () => void }) {
+export function DraftAlert({ what, status, onReload, onCopy, onRetry }: { what: "template" | "campaign" | "page"; status: DraftStatus; onReload: () => void; onCopy?: () => void; onRetry: () => void }) {
   if (status !== "conflict" && status !== "failed") return null;
   return (
     <div role="alert" className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm">
       <span className="mr-auto">
         {status === "conflict"
-          ? `This ${what} was changed somewhere else. Reload to see that version, or save yours as a copy.`
+          ? `This ${what} was changed somewhere else. Reload to see that version${onCopy ? ", or save yours as a copy" : ""}.`
           : "Your last change isn't saved. Check your connection and try again."}
       </span>
       {status === "conflict" ? (
         <>
           <Button variant="secondary" onClick={onReload}>Reload {what}</Button>
-          <Button variant="secondary" onClick={onCopy}>Save as a copy</Button>
+          {onCopy ? <Button variant="secondary" onClick={onCopy}>Save as a copy</Button> : null}
         </>
       ) : (
         <Button variant="secondary" onClick={onRetry}>Save again</Button>

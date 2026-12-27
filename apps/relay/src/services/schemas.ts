@@ -24,6 +24,7 @@ export const campaignPatch = z.object({
   listIds: z.array(id).max(50).optional(),
   audienceKind: z.enum(["lists", "hook"]).optional(),
   audienceQuery: z.string().max(AUDIENCE_QUERY_MAX).nullable().optional(),
+  topicId: id.nullable().optional(),
   section: z.string().trim().max(LABEL_MAX).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(LABEL_MAX)).max(TAGS_MAX).optional(),
 });

@@ -20,6 +20,7 @@ import List from "lucide-react/icons/list";
 import Megaphone from "lucide-react/icons/megaphone";
 import MessageCircle from "lucide-react/icons/message-circle";
 import Settings from "lucide-react/icons/settings";
+import Tags from "lucide-react/icons/tags";
 import Shield from "lucide-react/icons/shield";
 import type { FileRouteTypes } from "../../routeTree.gen";
 import { allows, type Grants, type Permission } from "../../shared/permissions";
@@ -195,7 +196,7 @@ export function sectionTabs(
   pageOf: PageOf,
 ): { id: string | null; title: string | null; tabs: SectionTab[]; active: string } | null {
   const path = trimSlash(pathname);
-  const appTabs = /^\/apps\/([^/]+)(?:\/(webhooks|settings))?$/.exec(path);
+  const appTabs = /^\/apps\/([^/]+)(?:\/(topics|webhooks|settings))?$/.exec(path);
   if (appTabs && appTabs[1] !== "new") {
     const params = { appId: appTabs[1] };
     return {
@@ -203,6 +204,7 @@ export function sectionTabs(
       title: null,
       tabs: [
         { id: "overview", label: "Overview", icon: LayoutDashboard, to: "/apps/$appId", params },
+        { id: "topics", label: "Topics", icon: Tags, to: "/apps/$appId/topics", params },
         { id: "webhooks", label: "Webhooks", icon: Webhook, to: "/apps/$appId/webhooks", params },
         { id: "settings", label: "Settings", icon: Settings, to: "/apps/$appId/settings", params },
       ],

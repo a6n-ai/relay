@@ -22,7 +22,7 @@
     "@better-auth/oauth-provider": "1.7.29",
     "@foundry/cloud": "github:a6n-ai/foundry#path:packages/cloud",
     "@foundry/commons": "github:a6n-ai/foundry#path:packages/commons",
-    "@foundry/editor": "github:a6n-ai/foundry#01a3e5787611dc98b40b7726903b1752f1f78ddc&path:packages/editor",
+    "@foundry/editor": "github:a6n-ai/foundry#2167da5d3ebef68b772431195599fe6420b9dcba&path:packages/editor",
     "@foundry/navigation": "github:a6n-ai/foundry#path:packages/navigation",
     "@foundry/themes": "github:a6n-ai/foundry#path:packages/themes",
     "@foundry/ui": "github:a6n-ai/foundry#path:packages/ui",

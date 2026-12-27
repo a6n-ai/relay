@@ -5,7 +5,7 @@ export type DraftStatus = "saved" | "saving" | "unsaved" | "failed" | "conflict"
 type Save = (input: { rev: number; value: EmailValue; keep?: "session" | "conversion" }) => Promise<{ rev: number }>;
 
 const PAUSE_MS = 1000;
-const CHANGED = new Set(["template changed", "campaign changed"]);
+const CHANGED = new Set(["template changed", "campaign changed", "page changed"]);
 /** The server's refusal of a save made from an older copy. */
 export const isConflict = (err: unknown) => err instanceof Error && CHANGED.has(err.message);
 

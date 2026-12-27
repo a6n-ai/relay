@@ -2,7 +2,7 @@ import { setResponseStatus } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { id, name } from "../services/schemas";
 import { recordFailure } from "../core/log";
-import { AUTOMATION_DELAY_MAX, NAME_MAX } from "../shared/limits";
+import { AUTOMATION_DELAY_MAX, NAME_MAX, TOPIC_DESCRIPTION_MAX } from "../shared/limits";
 import { emailSchema, idSchema, slugSchema } from "../shared/schemas";
 import { CUSTOM_ROLE_NAME, isHiddenRole, ORG_ROLES } from "../shared/roles";
 import { ORG_PERMISSIONS, type Resource } from "../shared/permissions";
@@ -42,9 +42,17 @@ export const automationInput = z.object({
   listId: id,
   templateId: id,
   fromEmail: emailSchema,
+  topicId: id.nullable().optional(),
   delayHours: z.number().int().min(0).max(AUTOMATION_DELAY_MAX),
 });
 export const automationPatch = automationInput.omit({ listId: true }).partial();
+export const topicInput = z.object({
+  name,
+  description: z.string().trim().max(TOPIC_DESCRIPTION_MAX),
+  defaultOn: z.boolean(),
+  isPublic: z.boolean(),
+});
+export const topicPatch = topicInput.omit({ defaultOn: true }).partial();
 
 const RESERVED = new Set<string>(ORG_ROLES);
 export const roleName = z

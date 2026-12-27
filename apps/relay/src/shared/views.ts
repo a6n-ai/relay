@@ -19,6 +19,7 @@ export type CampaignView = {
   listIds: string[];
   audienceKind: "lists" | "hook";
   audienceQuery: string | null;
+  topicId: string | null;
   section: string | null;
   tags: string[];
   scheduledAt: number | null;
@@ -95,6 +96,7 @@ export type AutomationView = {
   listId: string;
   templateId: string;
   fromEmail: string;
+  topicId: string | null;
   delayHours: number;
   enabled: boolean;
   pending: number;

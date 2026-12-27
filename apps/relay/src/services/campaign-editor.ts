@@ -1,3 +1,4 @@
+import { listTopics } from "./topics";
 import type { EmailValue } from "@foundry/editor/protocol";
 import { clientFor } from "../do/client";
 import type { Env } from "../env";
@@ -44,5 +45,10 @@ export async function checkCampaign(env: Env, p: Principal, id: string): Promise
   const { campaign, value } = await openCampaignEditor(env, p, id);
   const { checks, inbox } = await checkEmail(env, value, { from: campaign.fromEmail });
   // The campaign's own problems already name these two.
-  return { inbox, checks: checks.filter((c) => c.id !== "subject" && !c.id.startsWith("unknown:")) };
+  const shown = checks.filter((c) => c.id !== "subject" && !c.id.startsWith("unknown:"));
+  // Said only when the app has topics: without any, there is nothing to choose.
+  if (campaign.topicId === null && (await listTopics(env, p, campaign.appId)).length > 0) {
+    shown.push({ id: "topic", blocking: false, text: "No topic is chosen, so people can only unsubscribe from everything." });
+  }
+  return { inbox, checks: shown };
 }

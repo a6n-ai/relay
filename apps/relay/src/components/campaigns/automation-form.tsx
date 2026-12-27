@@ -12,6 +12,8 @@ import { Field, useFieldErrors } from "../form/field";
 import { FixedField } from "../form/fixed-field";
 import { SenderField } from "../form/sender-field";
 import { NameField } from "../form/text-field";
+import { TopicField } from "./topic-form";
+import type { TopicView } from "../../shared/topics";
 import { DangerCard } from "../page/danger-card";
 import { FormActions, FormError, FormPanel } from "../form/form-parts";
 import { SettingsCard } from "../page/settings-card";
@@ -79,11 +81,13 @@ export function AutomationForm({
   const [listId, setListId] = useState("");
   const [templateId, setTemplateId] = useState(automation?.templateId ?? "");
   const [fromEmail, setFromEmail] = useState(automation?.fromEmail ?? "");
+  const [topicId, setTopicId] = useState(automation?.topicId ?? null);
   const [delay, setDelay] = useState(String(automation?.delayHours ?? 0));
   const [choices, setChoices] = useState<{
     lists: { id: string; name: string }[];
     templates: { id: string; name: string }[];
     senders: string[];
+    topics: TopicView[];
   } | null>(null);
   const fe = useFieldErrors<"name" | "list" | "template" | "from" | "delay">();
   const { pending, error, setError, run } = useSubmit();
@@ -91,9 +95,9 @@ export function AutomationForm({
 
   useEffect(() => setChoices(null), [app]);
   useLoad(() => Promise.all([fetchCampaignOptions({ data: { appId: app } }), fetchTemplates({ data: { appId: app } })]), [app], {
-    onData: ([options, templates]) => setChoices({ lists: options?.lists ?? [], templates: templates?.rows ?? [], senders: options?.senders ?? [] }),
+    onData: ([options, templates]) => setChoices({ lists: options?.lists ?? [], templates: templates?.rows ?? [], senders: options?.senders ?? [], topics: options?.topics ?? [] }),
     onError: (copy) => {
-      setChoices({ lists: [], templates: [], senders: [] });
+      setChoices({ lists: [], templates: [], senders: [], topics: [] });
       setError(copy);
     },
     fallback: "Could not load the lists and templates.",
@@ -110,6 +114,7 @@ export function AutomationForm({
     name.trim() !== automation.name ||
     templateId !== automation.templateId ||
     fromEmail !== automation.fromEmail ||
+    topicId !== automation.topicId ||
     Number(delay) !== automation.delayHours;
 
   async function submit(event: FormEvent) {
@@ -125,8 +130,8 @@ export function AutomationForm({
     if (Object.keys(missing).length > 0) return;
     await run(async () => {
       const delayHours = Number(delay);
-      if (automation) await updateAutomationFn({ data: { id: automation.id, patch: { name: name.trim(), templateId, fromEmail, delayHours } } });
-      else await createAutomationFn({ data: { appId: app, automation: { name, listId, templateId, fromEmail, delayHours } } });
+      if (automation) await updateAutomationFn({ data: { id: automation.id, patch: { name: name.trim(), templateId, fromEmail, topicId, delayHours } } });
+      else await createAutomationFn({ data: { appId: app, automation: { name, listId, templateId, fromEmail, topicId, delayHours } } });
     }, automation ? "Could not save this automation." : "Could not create this automation.", {
       success: automation ? "Automation saved" : "Automation created",
       description: name.trim(),
@@ -168,6 +173,7 @@ export function AutomationForm({
                 setListId("");
                 setTemplateId("");
                 setFromEmail("");
+                setTopicId(null);
               }}
               id="automation-app"
               autoFocus={choose}
@@ -201,6 +207,7 @@ export function AutomationForm({
           {choices ? (
             <SenderField id="automation-from" appId={app} senders={choices.senders.map((s) => ({ value: s, label: s }))} value={fromEmail} onChange={setFromEmail} error={fe.errors.from} onClearError={() => fe.clear("from")} />
           ) : null}
+          {choices ? <TopicField id="automation-topic" topics={choices.topics} value={topicId} onChange={setTopicId} /> : null}
         </div>
       </Section>
       <Section title="Timing" description="How long to wait after they join.">

@@ -1,3 +1,4 @@
+import type { TopicView } from "../../shared/topics";
 import type { ShowTarget } from "@foundry/editor/client";
 import { Button } from "@foundry/ui/admin/button";
 import { toast } from "@foundry/ui/admin/toast";
@@ -19,7 +20,7 @@ import { type Crumb, PageHeader } from "../shell/page-header";
 import { CampaignDetails } from "./campaign-details";
 import { CampaignReview } from "./campaign-review";
 
-export type CampaignOptions = { senders: string[]; lists: ListView[]; postalAddress: string | null };
+export type CampaignOptions = { senders: string[]; lists: ListView[]; topics: TopicView[]; postalAddress: string | null };
 export type OpenCampaign = NonNullable<Awaited<ReturnType<typeof openCampaignEditorFn>>>;
 
 function audienceText(campaign: CampaignView, lists: ListView[]): string {
