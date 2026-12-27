@@ -127,13 +127,13 @@ describe("sectionTabs", () => {
     expect(sectionTabs(grantsFor(["owner"]), "/apps/a1", {}, pageOf)).toMatchObject({ active: "overview" });
   });
 
-  it("gives a domain its Records and Addresses, and Settings only to the platform admin", () => {
+  it("gives a domain its Records, Addresses and Bounces, and Settings only to the platform admin", () => {
     const labels = (admin: boolean) => sectionTabs(grantsFor(["owner"]), "/domains/dom_1", {}, pageOf, admin)?.tabs.map((t) => t.label);
-    expect(labels(false)).toEqual(["Records", "Addresses"]);
-    expect(labels(true)).toEqual(["Records", "Addresses", "Settings"]);
+    expect(labels(false)).toEqual(["Records", "Addresses", "Bounces"]);
+    expect(labels(true)).toEqual(["Records", "Addresses", "Bounces", "Settings"]);
     expect(sectionTabs(grantsFor(["owner"]), "/domains/dom_1", { tab: "addresses" }, pageOf)).toMatchObject({ back: "/domains", active: "addresses" });
     expect(sectionTabs(grantsFor(["owner"]), "/domains/new", {}, pageOf)).toBeNull();
-    expect(sectionTabs(grantsFor(["owner"]), "/domains/dom_1/bounce", {}, pageOf)).toMatchObject({ back: "/domains", active: "records" });
+    expect(sectionTabs(grantsFor(["owner"]), "/domains/dom_1/bounce", {}, pageOf)).toMatchObject({ back: "/domains", active: "bounces" });
     const adding = sectionTabs(grantsFor(["owner"]), "/domains/addresses/new", { domainId: "dom_1" }, pageOf);
     expect(adding).toMatchObject({ back: "/domains", active: "addresses" });
     expect(adding?.tabs[0].params).toEqual({ domainId: "dom_1" });

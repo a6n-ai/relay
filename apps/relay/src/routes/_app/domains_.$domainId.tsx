@@ -10,6 +10,7 @@ import { MailIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AddressList } from "../../components/domains/address-list";
 import { BounceDomainStatus } from "../../components/domains/bounce-domain";
+import { BounceStats, BouncesTable, RECENT_BOUNCES } from "../../components/domains/bounces";
 import { DnsHostButton } from "../../components/domains/dns-host-button";
 import { RecordsTable } from "../../components/domains/dns-records";
 import { DomainSkeleton } from "../../components/domains/domain-skeleton";
@@ -26,20 +27,22 @@ import { PageDenied } from "../../components/page/page-denied";
 import { StatusBadge } from "../../components/page/status-badge";
 import { type Crumb, PageHeader } from "../../components/shell/page-header";
 import { checkDomainFn, fetchAddresses, openDomainFn } from "../../console/domains.fns";
-import type { BounceState } from "../../shared/domains";
+import { fetchBounces } from "../../console/messages.fns";
+import { type BounceState, DOMAIN_TABS, type DomainTab } from "../../shared/domains";
 
 const CHECK_EVERY_MS = 30_000;
 const domainsCrumb: Crumb = { label: "Domains", to: "/domains" };
 
 export const Route = createFileRoute("/_app/domains_/$domainId")({
-  validateSearch: (search: Record<string, unknown>): { tab?: "records" | "addresses" | "settings" } => ({
-    tab: oneOf(["records", "addresses", "settings"] as const, search.tab),
-  }),
-  loader: async ({ params }) => {
+  validateSearch: (search: Record<string, unknown>): { tab?: DomainTab } => ({ tab: oneOf(DOMAIN_TABS, search.tab) }),
+  loaderDeps: ({ search }) => ({ withBounces: search.tab === "bounces" }),
+  loader: async ({ params, deps }) => {
     const [domain, addresses] = await Promise.all([orMissing(openDomainFn({ data: { id: params.domainId } })), fetchAddresses()]);
     if (!domain || !addresses) return null;
     if ("missing" in domain) return domain;
-    return { domain, addresses: addresses.filter((a) => a.email.endsWith(`@${domain.domain}`)) };
+    // Null when the reader may not see the delivery log.
+    const bounces = deps.withBounces ? await fetchBounces({ data: { domain: domain.domain } }) : null;
+    return { domain, addresses: addresses.filter((a) => a.email.endsWith(`@${domain.domain}`)), bounces };
   },
   pendingComponent: loadingState(DomainPending),
   component: DomainPage,
@@ -63,7 +66,6 @@ function DomainPage() {
   const { shell } = Route.useRouteContext();
   const router = useRouter();
   const canWrite = useCan({ sending: ["write"] });
-  const canReadBounces = useCan({ log: ["read"] });
   const [checking, setChecking] = useState(false);
   const waiting = Boolean(canWrite && data && !("missing" in data) && data.domain.status !== "verified");
 
@@ -85,7 +87,7 @@ function DomainPage() {
 
   if (!data) return <PageDenied crumbs={[domainsCrumb, { label: "Domain" }]} />;
   if ("missing" in data) return <PageDenied crumbs={[domainsCrumb, { label: "Domain" }]} reason="not-found" label="Domain not found" />;
-  const { domain: d, addresses } = data;
+  const { domain: d, addresses, bounces } = data;
   const dkim = d.records.filter((r) => r.purpose === "dkim");
   const spf = d.records.filter((r) => r.purpose === "spf");
   const spfMissing = spf.some((r) => r.status === "missing" || r.status === "different");
@@ -142,12 +144,59 @@ function DomainPage() {
       </>
     );
   }
+  const spfRecords = (
+    <RecordSection title="SPF" description="Lists Relay as allowed to send for this domain, and brings back mail that could not be delivered.">
+      <RecordsTable records={spf} zone={d.host?.zone} label="SPF" />
+    </RecordSection>
+  );
+  if (tab === "bounces") {
+    return (
+      <>
+        <PageHeader
+          crumbs={[domainsCrumb, here, { label: "Bounces" }]}
+          description={`Where mail from ${d.domain} goes when it cannot be delivered, and what came back.`}
+          actions={
+            canWrite ? (
+              <>
+                {d.bounce && d.bounce.status !== "on" ? (
+                  <Button variant="outline" disabled={checking} onClick={() => void check()}>
+                    {checking ? "Checking…" : "Check records"}
+                  </Button>
+                ) : null}
+                <Button render={<Link to="/domains/$domainId/bounce" params={{ domainId }} />}>{d.bounce ? "Change bounce domain" : "Set bounce domain"}</Button>
+              </>
+            ) : undefined
+          }
+        />
+        <FormPanel className="max-w-none gap-10">
+          <DescriptionList columns={2}>
+            <Description title="Bounce domain" content={<BounceDomainStatus bounce={d.bounce} recordsFound={!spfMissing} />} />
+            <Description title="Sending region" content={d.sesRegion} />
+          </DescriptionList>
+          {bounces ? (
+            <>
+              <BounceStats domains={bounces.domains} domain={d.domain} />
+              <RecordSection title="Recent bounces" description={RECENT_BOUNCES}>
+                <BouncesTable rows={bounces.rows} domain={d.domain} />
+              </RecordSection>
+              {bounces.nextCursor ? (
+                <Button variant="outline" className="self-start" render={<Link to="/messages/bounces" search={{ domain: d.domain }} />}>
+                  View all bounces
+                </Button>
+              ) : null}
+            </>
+          ) : null}
+          {spfRecords}
+        </FormPanel>
+      </>
+    );
+  }
   const facts = (
     <DescriptionList columns={2}>
       <Description title="Added" content={formatWhen(d.createdAt)} />
       <Description title="DNS provider" content={d.host?.provider ?? "Not found"} />
       <Description title="Sending region" content={d.sesRegion} />
-      <Description title="Bounce domain" content={<BounceDomainStatus domainId={domainId} domain={d.domain} bounce={d.bounce} recordsFound={!spfMissing} canChange={canWrite} canReadBounces={canReadBounces} />} />
+      <Description title="Bounce domain" content={<BounceDomainStatus bounce={d.bounce} recordsFound={!spfMissing} linkTo={domainId} />} />
     </DescriptionList>
   );
   const tables = (
@@ -155,9 +204,7 @@ function DomainPage() {
       <RecordSection title="DKIM" description="Signs your mail, so inboxes can tell it is really from you. Needed before you can send.">
         <RecordsTable records={dkim} zone={d.host?.zone} label="DKIM" />
       </RecordSection>
-      <RecordSection title="SPF" description="Lists Relay as allowed to send for this domain, and brings back mail that could not be delivered.">
-        <RecordsTable records={spf} zone={d.host?.zone} label="SPF" />
-      </RecordSection>
+      {spfRecords}
     </>
   );
   return (

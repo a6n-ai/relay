@@ -10,3 +10,7 @@ export type BounceState = "on" | "waiting" | "missing" | "refused";
 
 /** Where undelivered mail returns. "failed": the provider stopped looking for its records. */
 export type BounceDomain = { domain: string; status: "on" | "waiting" | "failed" };
+
+/** The pages of one domain. */
+export const DOMAIN_TABS = ["records", "addresses", "bounces", "settings"] as const;
+export type DomainTab = (typeof DOMAIN_TABS)[number];

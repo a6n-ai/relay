@@ -257,9 +257,10 @@ export function sectionTabs(
       tabs: [
         page("records", "Records", ListChecks),
         page("addresses", "Addresses", AtSign),
+        page("bounces", "Bounces", MailX),
         ...(platformAdmin ? [page("settings", "Settings", Settings)] : []),
       ],
-      active: inAddresses ? "addresses" : String(search.tab ?? "records"),
+      active: inAddresses ? "addresses" : path.endsWith("/bounce") ? "bounces" : String(search.tab ?? "records"),
     };
   }
   const items = NAV.flatMap((g) => g.items);

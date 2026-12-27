@@ -79,7 +79,7 @@ function BounceSetupPage() {
   const inUse = d.bounce?.status === "on" ? d.bounce.domain : null;
   const chosen = next && "records" in next ? next : null;
   const found = Boolean(chosen?.records.every((r) => r.status === "found"));
-  const toDomain = () => navigate({ to: "/domains/$domainId", params: { domainId } });
+  const toBounces = () => navigate({ to: "/domains/$domainId", params: { domainId }, search: { tab: "bounces" } });
   const pick = (picked?: string) => navigate({ to: "/domains/$domainId/bounce", params: { domainId }, search: { name: picked } });
 
   async function check() {
@@ -98,14 +98,19 @@ function BounceSetupPage() {
       invalidate: false,
       after: async () => {
         await router.invalidate();
-        await toDomain();
+        await toBounces();
       },
     });
 
   return (
     <>
       <PageHeader
-        crumbs={[domainsCrumb, { label: d.domain, to: "/domains/$domainId", params: { domainId } }, { label: d.bounce ? TITLE : "Set bounce domain" }]}
+        crumbs={[
+          domainsCrumb,
+          { label: d.domain, to: "/domains/$domainId", params: { domainId } },
+          { label: "Bounces", to: "/domains/$domainId", params: { domainId }, search: { tab: "bounces" } },
+          { label: d.bounce ? TITLE : "Set bounce domain" },
+        ]}
         description={COPY}
       />
       <div className="px-4 pt-2 pb-8">
@@ -129,7 +134,7 @@ function BounceSetupPage() {
                 inUse={inUse}
                 name={name}
                 error={next && "error" in next ? next.error : null}
-                onCancel={() => void toDomain()}
+                onCancel={() => void toBounces()}
                 onChoose={pick}
               />
             )}
