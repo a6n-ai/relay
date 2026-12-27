@@ -5,7 +5,7 @@ import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
 import { toast } from "@foundry/ui/admin/toast";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { createTemplateFn, deleteTemplateFn, type openTemplateEditorFn, publishTemplateFn, restoreTemplateVersionFn, saveTemplateDraftFn, testSendTemplateFn } from "../../console/templates.fns";
+import { createTemplateFn, deleteTemplateFn, type openTemplateEditorFn, publishTemplateFn, restoreTemplateVersionFn, saveTemplateDraftFn, testSendTemplateFn, updateTemplateFn } from "../../console/templates.fns";
 import { TEMPLATE_NAME_MAX } from "../../shared/limits";
 import { PROBLEM_LABEL } from "../campaigns/campaign-problems";
 import { errorText } from "../lib/error-text";
@@ -14,6 +14,7 @@ import { ConfirmDialog } from "../page/confirm-dialog";
 import { RowMenu } from "../page/row-menu";
 import { UnsavedGuard } from "../page/unsaved-guard";
 import { type Crumb, PageHeader } from "../shell/page-header";
+import { RenameTitle } from "../shell/rename-title";
 import { TemplateSettings } from "./template-settings";
 import { TemplateVersions } from "./template-versions";
 import { DraftAlert, DraftStatusText, EmailEditor } from "../email-editor/email-editor";
@@ -78,6 +79,11 @@ export function TemplateEditor({ opened, crumbs, canWrite, onReload }: { opened:
     }
   }
 
+  async function rename(name: string) {
+    await updateTemplateFn({ data: { id: template.id, patch: { name } } });
+    await router.invalidate();
+  }
+
   async function saveCopy() {
     try {
       const copy = await createTemplateFn({ data: { appId: template.appId, input: { name: `${template.name} copy`.slice(0, TEMPLATE_NAME_MAX) } } });
@@ -95,6 +101,7 @@ export function TemplateEditor({ opened, crumbs, canWrite, onReload }: { opened:
     <div className="flex h-dvh min-h-0 flex-col md:h-[calc(100dvh-1.125rem)]">
       <PageHeader
         crumbs={crumbs}
+        title={canWrite ? <RenameTitle name={template.name} maxLength={TEMPLATE_NAME_MAX} onRename={rename} /> : undefined}
         showTitle={false}
         actions={
           <>
@@ -123,7 +130,7 @@ export function TemplateEditor({ opened, crumbs, canWrite, onReload }: { opened:
       <DraftAlert what="template" status={draft.status} onReload={onReload} onCopy={() => void saveCopy()} onRetry={() => void draft.flush().catch(() => {})} />
       <UnsavedGuard when={canWrite && draft.status !== "saved"} bypass={leaving} />
       <div className="min-h-0 flex-1">
-        <EmailEditor draft={draft} readOnly={!canWrite} />
+        <EmailEditor draft={draft} readOnly={!canWrite} appId={template.appId} exclude={template.id} from="Set when it is sent" />
       </div>
 
       <ConfirmDialog

@@ -14,7 +14,7 @@ import { ScopeSwitcher } from "./scope-switcher";
 export type Crumb = { label: string; to?: FileRouteTypes["to"]; params?: Record<string, string>; search?: Record<string, unknown> };
 
 // Static pages pass no crumbs: the route's `staticData.title` is the crumb and `copy` the description. Detail pages pass crumbs with the record's name.
-export function PageHeader({ crumbs, badge, actions, description, showTitle = true }: { crumbs?: Crumb[]; badge?: ReactNode; actions?: ReactNode; description?: string; showTitle?: boolean }) {
+export function PageHeader({ crumbs, badge, actions, description, showTitle = true, title: ownTitle }: { crumbs?: Crumb[]; badge?: ReactNode; title?: ReactNode; actions?: ReactNode; description?: string; showTitle?: boolean }) {
   // The match this header is rendered in, not the address bar: while the next page loads, this one is still on screen.
   const pathname = useMatch({ strict: false, select: (m) => m.pathname });
   const search = useMatch({ strict: false, select: (m) => m.search as Record<string, unknown> });
@@ -49,15 +49,17 @@ export function PageHeader({ crumbs, badge, actions, description, showTitle = tr
                 </BreadcrumbItem>
               ))}
               {title ? (
-                <BreadcrumbItem key="page" active>
-                  {title}
+                // The active item is a disabled link, so a title that can be clicked goes in a plain one.
+                <BreadcrumbItem key="page" active={!ownTitle}>
+                  {ownTitle ? <span className="text-foreground font-medium">{ownTitle}</span> : title}
                 </BreadcrumbItem>
               ) : null}
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-1">
             {showTitle ? null : actions}
-            <AddNewMenu />
+            {/* A page with its own buttons up here shows only those. */}
+            {!showTitle && actions ? null : <AddNewMenu />}
           </div>
         </div>
       </header>
