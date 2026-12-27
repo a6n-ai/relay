@@ -2,6 +2,7 @@ import { Toaster } from "@foundry/ui/admin/toast";
 import { InlineScript } from "@foundry/ui/inline-script";
 import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
+import { DEFAULT_PREVIEW, ICONS } from "../components/landing/public-head";
 import { themeBootScript } from "../components/shell/theme";
 import { StateMessage } from "../components/page/denied-state";
 import appCss from "../styles.css?url";
@@ -12,8 +13,9 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Relay" },
+      ...DEFAULT_PREVIEW,
     ],
-    links: [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }, { rel: "stylesheet", href: appCss }],
+    links: [...ICONS, { rel: "stylesheet", href: appCss }],
   }),
   component: RootComponent,
   notFoundComponent: NotFound,

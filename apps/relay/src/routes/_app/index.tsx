@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { fetchOverview } from "../../console/overview.fns";
-import { FONT_PRELOAD, shareImage } from "../../components/landing/public-head";
+import { FONT_PRELOAD } from "../../components/landing/public-head";
 import { SITE_ORIGIN } from "../../shared/site";
 
 // Overview and its shell pieces load only when it renders, never on the signed-out landing page.
@@ -16,12 +16,9 @@ const landingHead = () => ({
   meta: [
     { title: "Relay: email for your product, on record" },
     { name: "description", content: DESCRIPTION },
-    { property: "og:type", content: "website" },
-    { property: "og:site_name", content: "Relay" },
     { property: "og:title", content: "Relay: email for your product, on record" },
     { property: "og:description", content: DESCRIPTION },
     { property: "og:url", content: SITE_ORIGIN },
-    ...shareImage("og.png", "Relay: every email, on record."),
     { name: "twitter:title", content: "Relay: email for your product, on record" },
     { name: "twitter:description", content: DESCRIPTION },
   ],
