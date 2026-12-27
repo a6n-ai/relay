@@ -111,11 +111,22 @@ describe("sectionTabs", () => {
     expect(billing).not.toContain("sent");
   });
 
-  it("gives an app its Overview, Webhooks and Settings tabs", () => {
+  it("gives an app its pages, then its settings one by one", () => {
     const webhooks = sectionTabs(grantsFor(["owner"]), "/apps/a1/webhooks", {}, pageOf);
     expect(webhooks).toMatchObject({ title: null, active: "webhooks" });
-    expect(webhooks?.tabs.map((t) => t.label)).toEqual(["Overview", "Webhooks", "Settings"]);
-    expect(sectionTabs(grantsFor(["owner"]), "/apps/a1/settings", {}, pageOf)).toMatchObject({ active: "settings" });
+    expect(webhooks?.tabs.map((t) => t.label)).toEqual([
+      "Overview", "Webhooks", "Settings", "Senders", "Audience", "Unsubscribe page", "Advanced",
+    ]);
+    expect(sectionTabs(grantsFor(["owner"]), "/apps/a1/settings", {}, pageOf)).toMatchObject({ active: "general", back: "/apps" });
+    expect(sectionTabs(grantsFor(["owner"]), "/apps/a1/settings", { tab: "senders" }, pageOf)).toMatchObject({ active: "senders" });
     expect(sectionTabs(grantsFor(["owner"]), "/apps/a1", {}, pageOf)).toMatchObject({ active: "overview" });
+  });
+
+  it("gives a domain its Records and Addresses, and Settings only to the platform admin", () => {
+    const labels = (admin: boolean) => sectionTabs(grantsFor(["owner"]), "/domains/dom_1", {}, pageOf, admin)?.tabs.map((t) => t.label);
+    expect(labels(false)).toEqual(["Records", "Addresses"]);
+    expect(labels(true)).toEqual(["Records", "Addresses", "Settings"]);
+    expect(sectionTabs(grantsFor(["owner"]), "/domains/dom_1", { tab: "addresses" }, pageOf)).toMatchObject({ back: "/domains", active: "addresses" });
+    expect(sectionTabs(grantsFor(["owner"]), "/domains/new", {}, pageOf)).toBeNull();
   });
 });

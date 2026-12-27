@@ -36,7 +36,7 @@ export function RecordsTable({ records, zone, label }: { records: DomainRecord[]
         { header: "Type", cell: (r) => r.type },
         { header: "Name", cell: (r) => copyable(nameIn(zone, r.name), `name of ${label} record ${numberOf(r)}`) },
         { header: "Value", cell: (r) => copyable(r.value, `value of ${label} record ${numberOf(r)}`) },
-        { header: "Priority", numeric: true, cell: (r) => r.priority ?? "—" },
+        ...(records.some((r) => r.priority) ? [{ header: "Priority", numeric: true, cell: (r: DomainRecord) => r.priority ?? "—" }] : []),
         { header: "Status", cell: (r) => <Badge variant={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge> },
       ]}
       rows={records}

@@ -5,6 +5,9 @@ import Ban from "lucide-react/icons/ban";
 import Bot from "lucide-react/icons/bot";
 import FileText from "lucide-react/icons/file-text";
 import KeyRound from "lucide-react/icons/key-round";
+import AtSign from "lucide-react/icons/at-sign";
+import ListChecks from "lucide-react/icons/list-checks";
+import MailX from "lucide-react/icons/mail-x";
 import Inbox from "lucide-react/icons/inbox";
 import Send from "lucide-react/icons/send";
 import SlidersHorizontal from "lucide-react/icons/sliders-horizontal";
@@ -198,26 +201,51 @@ export function createItems(grants: Grants, suspended: boolean): CreateItem[] {
 
 export type SectionTab = { id: string; label: string; icon: LucideIcon; to: FileRouteTypes["to"]; params?: Record<string, string>; search?: Record<string, string>; divider?: true };
 
-// On a section's own pages (the children of a nav item, or one app) the sidebar drills in and lists these.
+type Section = { id: string | null; title: string | null; back: "/" | "/apps" | "/domains"; tabs: SectionTab[]; active: string };
+
+// On a section's own pages (the children of a nav item, one app or one domain) the sidebar drills in and lists these.
+// A null title is a record's own name, which the shell fills in.
 export function sectionTabs(
   grants: Grants,
   pathname: string,
   search: Record<string, unknown>,
   pageOf: PageOf,
-): { id: string | null; title: string | null; tabs: SectionTab[]; active: string } | null {
+  platformAdmin = false,
+): Section | null {
   const path = trimSlash(pathname);
   const appTabs = /^\/apps\/([^/]+)(?:\/(webhooks|settings))?$/.exec(path);
   if (appTabs && appTabs[1] !== "new") {
     const params = { appId: appTabs[1] };
+    const setting = (tab: string, label: string, icon: LucideIcon): SectionTab => ({ id: tab, label, icon, to: "/apps/$appId/settings", params, search: { tab } });
     return {
       id: null,
       title: null,
+      back: "/apps",
       tabs: [
         { id: "overview", label: "Overview", icon: LayoutDashboard, to: "/apps/$appId", params },
         { id: "webhooks", label: "Webhooks", icon: Webhook, to: "/apps/$appId/webhooks", params },
-        { id: "settings", label: "Settings", icon: Settings, to: "/apps/$appId/settings", params },
+        { ...setting("general", "Settings", Settings), divider: true },
+        setting("senders", "Senders", AtSign),
+        setting("audience", "Audience", Users),
+        ...(permitted(grants, { campaign: ["read"] }) ? [setting("pages", "Unsubscribe page", MailX)] : []),
+        setting("advanced", "Advanced", SlidersHorizontal),
       ],
-      active: appTabs[2] ?? "overview",
+      active: appTabs[2] === "settings" ? String(search.tab ?? "general") : (appTabs[2] ?? "overview"),
+    };
+  }
+  const domainId = /^\/domains\/([^/]+)$/.exec(path)?.[1];
+  if (domainId && domainId !== "new") {
+    const page = (tab: string, label: string, icon: LucideIcon): SectionTab => ({ id: tab, label, icon, to: "/domains/$domainId", params: { domainId }, search: { tab } });
+    return {
+      id: null,
+      title: null,
+      back: "/domains",
+      tabs: [
+        page("records", "Records", ListChecks),
+        page("addresses", "Addresses", AtSign),
+        ...(platformAdmin ? [page("settings", "Settings", Settings)] : []),
+      ],
+      active: String(search.tab ?? "records"),
     };
   }
   const items = NAV.flatMap((g) => g.items);
@@ -230,5 +258,5 @@ export function sectionTabs(
   // The delivery log and a single message are where mail an app sent lives, so they read as Sent.
   const logPage = path.startsWith("/messages") && tabs.some((t) => t.id === "sent") ? "sent" : undefined;
   const active = tabs.some((t) => t.id === child) ? (child as string) : (logPage ?? tabs.find((t) => t.to === path)?.id ?? tabs[0].id);
-  return { id: item.id, title: item.label ?? pageOf(item.to)?.title ?? item.id, tabs, active };
+  return { id: item.id, title: item.label ?? pageOf(item.to)?.title ?? item.id, back: "/", tabs, active };
 }
