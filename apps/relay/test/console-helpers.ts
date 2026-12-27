@@ -1,10 +1,11 @@
 import { env, SELF } from "cloudflare:test";
 import { eq } from "drizzle-orm";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import { securityDb } from "../src/db/security/client";
 import { member, user } from "../src/db/security/schema";
 import { memoryOtpMailer } from "../src/auth/otp-mailer";
 import { newId } from "../src/shared/ids";
+import type { LiveTopic } from "../src/shared/live";
 import { type OrgRole } from "../src/shared/roles";
 
 export const ORIGIN = "http://localhost";
@@ -85,4 +86,18 @@ export async function addMember(workspaceId: string, email: string, role: OrgRol
   const cookie = await signIn(email);
   await setActive(cookie, workspaceId);
   return cookie;
+}
+
+export const connectLive = (topic: LiveTopic, cookie: string, headers: Record<string, string> = {}) =>
+  SELF.fetch(`${ORIGIN}/api/console/live/${topic}`, { headers: { cookie, upgrade: "websocket", origin: ORIGIN, ...headers } });
+
+// An open page. `next` waits for word of a change and forgets what came before.
+export async function openLive(topic: LiveTopic, cookie: string) {
+  const res = await connectLive(topic, cookie);
+  expect(res.status).toBe(101);
+  const socket = res.webSocket!;
+  const heard: unknown[] = [];
+  socket.addEventListener("message", (e) => void heard.push(e.data));
+  socket.accept();
+  return { socket, heard, next: (what: LiveTopic = topic) => vi.waitFor(() => expect(heard.splice(0)).toContain(what), 3_000) };
 }

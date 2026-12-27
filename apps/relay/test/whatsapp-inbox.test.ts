@@ -20,7 +20,7 @@ import {
   setWhatsAppStatus,
 } from "../src/services/whatsapp-inbox";
 import { addNumberGrant, addWhatsAppNumber, findWhatsAppNumber, removeNumberGrant } from "../src/services/whatsapp-numbers";
-import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
+import { addMember, connectLive, cookieFor, createWorkspace, headersFor, openLive, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
 beforeAll(async () => {
@@ -71,21 +71,9 @@ async function setup() {
 }
 
 describe("live updates", { timeout: 90_000 }, () => {
-  const connect = (cookie: string, headers: Record<string, string> = {}) =>
-    SELF.fetch(`${ORIGIN}/api/console/whatsapp/live`, { headers: { cookie, upgrade: "websocket", origin: ORIGIN, ...headers } });
-  const open = async (cookie: string) => {
-    const res = await connect(cookie);
-    expect(res.status).toBe(101);
-    const socket = res.webSocket!;
-    const heard: unknown[] = [];
-    socket.addEventListener("message", (e) => void heard.push(e.data));
-    socket.accept();
-    return { socket, heard, next: () => vi.waitFor(() => expect(heard.splice(0)).toContain("changed")) };
-  };
-
   it("tells the workspace's open pages about every change, but not what changed", async () => {
     const [t, elsewhere] = [await setup(), await setup()];
-    const [page, stranger] = [await open(t.cookie), await open(elsewhere.cookie)];
+    const [page, stranger] = [await openLive("whatsapp", t.cookie), await openLive("whatsapp", elsewhere.cookie)];
     await t.receive();
     await page.next();
     const { id } = await t.first();
@@ -106,10 +94,10 @@ describe("live updates", { timeout: 90_000 }, () => {
 
   it("opens only for people who may read WhatsApp, and only from Relay's own pages", async () => {
     const t = await setup();
-    expect((await connect("")).status).toBe(401);
-    expect((await connect(await addMember(t.workspaceId, `wai-live-${seq}@example.com`, "billing"))).status).toBe(403);
-    expect((await connect(t.cookie, { origin: "https://evil.example" })).status).toBe(403);
-    expect((await connect(t.cookie, { upgrade: "" })).status).toBe(426);
+    expect((await connectLive("whatsapp", "")).status).toBe(401);
+    expect((await connectLive("whatsapp", await addMember(t.workspaceId, `wai-live-${seq}@example.com`, "billing"))).status).toBe(403);
+    expect((await connectLive("whatsapp", t.cookie, { origin: "https://evil.example" })).status).toBe(403);
+    expect((await connectLive("whatsapp", t.cookie, { upgrade: "" })).status).toBe(426);
   });
 });
 

@@ -1,6 +1,6 @@
 import { Skeleton } from "@foundry/ui/skeleton";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ConversationView } from "../../components/mail/conversation-view";
 import { type MailSearch, mailListDeps, parseMailSearch } from "../../components/mail/mail-search";
 import { useMailLayout, useMailView } from "../../components/mail/mail-view-pref";
@@ -9,11 +9,11 @@ import { LayoutToggle } from "../../components/mail/layout-toggle";
 import { useMailRail } from "../../components/mail/use-mail-rail";
 import { ThreadList } from "../../components/mail/thread-list";
 import { useOpenThread } from "../../components/mail/use-open-thread";
+import { shellCache } from "../../components/lib/shell-cache";
+import { useLive } from "../../components/lib/use-live";
 import { PageDenied } from "../../components/page/page-denied";
 import { PageHeader } from "../../components/shell/page-header";
 import { fetchMailMessageImages, fetchThread, fetchThreads } from "../../console/mail.fns";
-
-const POLL_MS = 30_000;
 
 export const Route = createFileRoute("/_app/mail")({
   staticData: { title: "Mail", copy: "Conversations with your contacts.", scoped: "all", wide: true },
@@ -75,14 +75,12 @@ function MailPage() {
   const opened = useOpenThread(search.thread, data);
   const rail = useMailRail(true, search.appId);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
-        void router.invalidate();
-      }
-    }, POLL_MS);
-    return () => window.clearInterval(timer);
+  const reload = useCallback(() => {
+    shellCache.keepOnce();
+    return router.invalidate();
   }, [router]);
+  const listsCampaigns = search.tab === "sent" || search.tab === "campaigns";
+  useLive("mail", reload, (what) => what === "mail" || listsCampaigns);
 
   if (!data) {
     return <PageDenied />;

@@ -37,6 +37,7 @@ import { resolvedSendSchema, type MemberInput, type ResolvedSendInput } from "..
 import type { SesEventJob } from "../core/ses-events";
 import type { SendOutcome } from "../core/whatsapp/meta";
 import type { WhatsAppEvent } from "../core/whatsapp/events";
+import type { LiveTopic } from "../shared/live";
 import { applyEvent, type WhatsAppNumberRef } from "./whatsapp-inbound";
 import { contactChats, linkCustomers } from "./whatsapp-people";
 import { addPastMailContacts, contactMail, ensureMailContact, pastMailLeft } from "./mail-people";
@@ -173,7 +174,10 @@ type EventNotice = { event: string; webhookIds: string[]; appId: string; payload
 
 type WhatsAppSendResult = { messageId: string; status: "queued"; duplicate: boolean };
 
+const CAMPAIGN_SIGNAL_MS = 1_000;
+
 export class ClientDO extends DurableObject<Env> {
+  private campaignSignal: ReturnType<typeof setTimeout> | undefined;
   readonly db: DrizzleSqliteDODatabase<typeof schema>;
   // Public so tests can force the failure path; a failed migration must never serve data.
   migrateError: Error | undefined;
@@ -198,24 +202,49 @@ export class ClientDO extends DurableObject<Env> {
     });
   }
 
-  // Open WhatsApp pages. The route has checked the user; sockets stay open while the object sleeps.
-  async fetch(): Promise<Response> {
+  // Open pages, one kind each. The route has checked the user; sockets stay open while the object sleeps.
+  async fetch(request: Request): Promise<Response> {
     const { 0: client, 1: server } = new WebSocketPair();
-    this.ctx.acceptWebSocket(server);
+    this.ctx.acceptWebSocket(server, [new URL(request.url).pathname.slice(1)]);
     return new Response(null, { status: 101, webSocket: client });
   }
 
   webSocketMessage(): void {}
 
-  // Says only that something changed: each page then loads what its user may see.
-  private whatsappChanged(): void {
-    for (const socket of this.ctx.getWebSockets()) {
+  // Says only what kind of thing changed: each page then loads what its user may see.
+  private changed(what: LiveTopic, pages: LiveTopic[] = [what]): void {
+    for (const socket of pages.flatMap((page) => this.ctx.getWebSockets(page))) {
       try {
-        socket.send("changed");
+        socket.send(what);
       } catch {
         // Closing. The page connects again and reloads.
       }
     }
+  }
+
+  // Most messages are campaign or app mail that no mailbox lists, so only a message of a listed conversation counts.
+  private mailChanged(messageIds: string[]): void {
+    if (messageIds.length === 0 || this.ctx.getWebSockets("mail").length === 0) return;
+    const listed = this.ctx.storage.sql
+      .exec(
+        "SELECT 1 FROM thread_summary WHERE thread_id IN (SELECT thread_id FROM message WHERE id IN (SELECT value FROM json_each(?))) LIMIT 1",
+        JSON.stringify(messageIds),
+      )
+      .toArray();
+    if (listed.length > 0) this.changed("mail");
+  }
+
+  // A sending campaign changes many times a second; open pages hear of it once a second. Mail lists campaigns too.
+  private campaignsChanged(): void {
+    this.campaignSignal ??= setTimeout(() => {
+      this.campaignSignal = undefined;
+      this.changed("campaigns", ["campaigns", "mail"]);
+    }, CAMPAIGN_SIGNAL_MS);
+  }
+
+  private bump(campaignId: string | null, delta: Parameters<typeof bumpCampaign>[2]): void {
+    bumpCampaign(this.ctx.storage.sql, campaignId, delta);
+    if (campaignId) this.campaignsChanged();
   }
 
   async ping(workspaceId: string): Promise<{ version: number }> {
@@ -268,7 +297,7 @@ export class ClientDO extends DurableObject<Env> {
     } catch (err) {
       if (dropUnqueued(this.db, accepted)) throw new RelayError("queue_failed", undefined, undefined, { cause: err });
     }
-    this.whatsappChanged();
+    this.changed("whatsapp");
     return { messageId, status: "queued", duplicate };
   }
 
@@ -297,7 +326,7 @@ export class ClientDO extends DurableObject<Env> {
       for (const w of applyEvent(this.db, number, event, key, Date.now())) waiting.set(w.conversationId, w.numberId);
     }
     this.linkWhatsAppCustomers();
-    this.whatsappChanged();
+    this.changed("whatsapp");
     await this.enqueueWhatsAppDeliveries(workspaceId, started);
     for (const [conversationId, numberId] of waiting) await this.env.WHATSAPP_SEND.send({ workspaceId, numberId, conversationId });
     // Found by status, so a repeated event queues a file again only while it is still missing.
@@ -313,7 +342,7 @@ export class ClientDO extends DurableObject<Env> {
     const now = Date.now();
     const claim = claimNext(this.db, conversationId, refusal, this.optoutKey(), now);
     // It may have failed messages that could no longer go out.
-    this.whatsappChanged();
+    this.changed("whatsapp");
     await this.enqueueWhatsAppDeliveries(workspaceId, now);
     return claim;
   }
@@ -322,7 +351,7 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     const now = Date.now();
     const result = recordOutcome(this.db, messageId, attempt, outcome, now);
-    this.whatsappChanged();
+    this.changed("whatsapp");
     await this.enqueueWhatsAppDeliveries(workspaceId, now);
     return result;
   }
@@ -377,7 +406,7 @@ export class ClientDO extends DurableObject<Env> {
     const customer = { phone: found.customer.phone, bsuid: found.bsuid };
     if (blocked) block(this.db, this.optoutKey(), customer, "team", Date.now());
     else unblock(this.db, this.optoutKey(), customer);
-    this.whatsappChanged();
+    this.changed("whatsapp");
   }
 
   async listWhatsAppTemplates(workspaceId: string, accountIds: string[]) {
@@ -420,19 +449,19 @@ export class ClientDO extends DurableObject<Env> {
   async settleWhatsAppMedia(workspaceId: string, messageId: string, stored: { key: string; size: number } | null): Promise<void> {
     await this.ready(workspaceId);
     settleMedia(this.db, messageId, stored, Date.now());
-    this.whatsappChanged();
+    this.changed("whatsapp");
   }
 
   async updateWhatsApp(workspaceId: string, conversationId: string, set: Parameters<typeof updateConversation>[2]): Promise<void> {
     await this.ready(workspaceId);
     updateConversation(this.db, conversationId, set, Date.now());
-    this.whatsappChanged();
+    this.changed("whatsapp");
   }
 
   async noteWhatsApp(workspaceId: string, conversationId: string, userId: string, body: string): Promise<string> {
     await this.ready(workspaceId);
     const noteId = addNote(this.db, conversationId, userId, body, Date.now());
-    this.whatsappChanged();
+    this.changed("whatsapp");
     return noteId;
   }
 
@@ -531,6 +560,7 @@ export class ClientDO extends DurableObject<Env> {
     }
     if (suppressed) {
       await this.dropObjects([htmlKey, ...fileKeys]);
+      if (reply) this.changed("mail");
       return { messageId: id, status: "suppressed", duplicate: false };
     }
     try {
@@ -545,6 +575,7 @@ export class ClientDO extends DurableObject<Env> {
       await this.dropObjects([htmlKey, ...fileKeys]);
       throw new RelayError("queue_failed", undefined, undefined, { cause: err });
     }
+    if (reply) this.changed("mail");
     return { messageId: id, status: "queued", duplicate: false };
   }
 
@@ -639,7 +670,8 @@ export class ClientDO extends DurableObject<Env> {
       await this.dropHistory(workspaceId, gone);
     }
     const keys = storage.transactionSync(() => deleteContactRow(storage.sql, id));
-    this.whatsappChanged();
+    this.changed("whatsapp");
+    this.changed("mail");
     await this.dropHistory(workspaceId, { keys, rawKeys: [] });
     return true;
   }
@@ -732,7 +764,9 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     // Armed so the sweep re-enqueues any delivery whose enqueue below fails.
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + SWEEP_INTERVAL_MS);
-    return storeInbound(this.inboundDeps(), workspaceId, job);
+    const stored = await storeInbound(this.inboundDeps(), workspaceId, job);
+    this.changed("mail");
+    return stored;
   }
 
   async recordInboundFailure(workspaceId: string, job: InboundJob, error: string): Promise<void> {
@@ -1107,6 +1141,7 @@ export class ClientDO extends DurableObject<Env> {
       const problems = campaignProblems({ ...row, ...body, hookReady }, postalAddress);
       if (problems.length > 0) return { problems };
       const runSeq = row.runSeq + 1;
+      this.campaignsChanged();
       this.ctx.storage.sql.exec(
         "UPDATE campaign SET status = 'scheduled', scheduled_at = ?, run_seq = ?, postal_address = ?, sent_html = ?, sent_text = ?, cursor = NULL, recipients = 0, error = NULL, updated_at = ? WHERE id = ?",
         at,
@@ -1126,6 +1161,7 @@ export class ClientDO extends DurableObject<Env> {
       const head = this.campaignHead(id);
       if (!head) throw new RelayError("not found");
       if (head.status !== "scheduled") throw new RelayError("campaign not scheduled");
+      this.campaignsChanged();
       this.ctx.storage.sql.exec("UPDATE campaign SET status = 'draft', scheduled_at = NULL, sent_html = NULL, sent_text = NULL, updated_at = ? WHERE id = ?", Date.now(), id);
     });
   }
@@ -1138,6 +1174,7 @@ export class ClientDO extends DurableObject<Env> {
       if (!head || head.runSeq !== runSeq) return "stale";
       if (head.status !== "sending" && head.status !== "scheduled") return "stale";
       if (head.status === "scheduled") {
+        this.campaignsChanged();
         this.ctx.storage.sql.exec("UPDATE campaign SET status = 'sending', started_at = coalesce(started_at, ?), updated_at = ? WHERE id = ?", now, now, id);
       }
       const row = this.ctx.storage.sql
@@ -1184,6 +1221,7 @@ export class ClientDO extends DurableObject<Env> {
         )
         .toArray();
       if (rows.length === 0) {
+        this.campaignsChanged();
         this.ctx.storage.transactionSync(() =>
           sql.exec("UPDATE campaign SET status = 'sent', finished_at = ?, updated_at = ? WHERE id = ? AND run_seq = ?", now, now, id, runSeq),
         );
@@ -1235,6 +1273,7 @@ export class ClientDO extends DurableObject<Env> {
     const held = this.healthBlock(id);
     if (held) throw new RelayError(held);
     const runSeq = head.runSeq + 1;
+    this.campaignsChanged();
     this.ctx.storage.sql.exec("UPDATE campaign SET status = 'sending', run_seq = ?, error = NULL, updated_at = ? WHERE id = ?", runSeq, Date.now(), id);
     return { runSeq };
   }
@@ -1245,6 +1284,7 @@ export class ClientDO extends DurableObject<Env> {
       const head = this.campaignHead(id);
       if (!head) throw new RelayError("not found");
       if (!["scheduled", "sending", "paused"].includes(head.status)) throw new RelayError("campaign not cancellable");
+      this.campaignsChanged();
       this.ctx.storage.sql.exec("UPDATE campaign SET status = 'cancelled', finished_at = ?, updated_at = ? WHERE id = ?", now, now, id);
       const dropped = this.db
         .update(schema.message)
@@ -1259,7 +1299,7 @@ export class ClientDO extends DurableObject<Env> {
         )
         .returning({ id: schema.message.id })
         .all().length;
-      bumpCampaign(this.ctx.storage.sql, id, { queued: -dropped, failed: dropped });
+      this.bump(id, { queued: -dropped, failed: dropped });
       return { dropped };
     });
   }
@@ -1462,7 +1502,9 @@ export class ClientDO extends DurableObject<Env> {
       .where(and(eq(schema.message.id, messageId), eq(schema.message.status, "queued")))
       .returning({ campaignId: schema.message.campaignId })
       .all();
-    if (changed.length) bumpCampaign(this.ctx.storage.sql, changed[0].campaignId, { queued: -1, failed: 1 });
+    if (changed.length === 0) return;
+    this.bump(changed[0].campaignId, { queued: -1, failed: 1 });
+    this.mailChanged([messageId]);
   }
 
   // A lease (claimed_until) stops a second job from sending while the first is in flight.
@@ -1508,7 +1550,8 @@ export class ClientDO extends DurableObject<Env> {
           .set({ status: "suppressed", htmlKey: null, claimedUntil: null, updatedAt: now })
           .where(eq(schema.message.id, messageId))
           .run();
-        bumpCampaign(this.ctx.storage.sql, row.campaignId, { queued: -1, suppressed: 1 });
+        this.bump(row.campaignId, { queued: -1, suppressed: 1 });
+        this.mailChanged([messageId]);
         return { kind: "suppressed", htmlKey: row.htmlKey };
       }
       // A suspension, a pause or a revoked sender can land while the row waits in the queue; the message fails, it is not held.
@@ -1620,8 +1663,9 @@ export class ClientDO extends DurableObject<Env> {
         .set({ status: "sent", sesMessageId, sentAt: now, claimedUntil: null, error: null, updatedAt: now })
         .where(and(eq(schema.message.id, messageId), ne(schema.message.status, "sent")))
         .run();
-      bumpCampaign(this.ctx.storage.sql, prior.campaignId, { sent: 1, [prior.status]: -1 });
+      this.bump(prior.campaignId, { sent: 1, [prior.status]: -1 });
       this.addRecipient(prior, now);
+      this.mailChanged([messageId]);
       return true;
     });
   }
@@ -1730,6 +1774,7 @@ export class ClientDO extends DurableObject<Env> {
     await this.ready(workspaceId);
     const result: SesEventResult = { applied: 0, ignored: 0, failed: [], usage: [] };
     const deliveryIds: string[] = [];
+    const settled: string[] = [];
     const days = new Map<string, { delivered: number; bounced: number; sent: number }>();
     for (const [index, job] of events.entries()) {
       let delta: ReturnType<ClientDO["applySesEvent"]>;
@@ -1747,6 +1792,7 @@ export class ClientDO extends DurableObject<Env> {
         continue;
       }
       result.applied++;
+      if (job.type !== "Open" && job.type !== "Click") settled.push(job.messageId);
       deliveryIds.push(...delta.deliveryIds);
       const day = utcDay(job.occurredAt);
       const usage = days.get(day) ?? { delivered: 0, bounced: 0, sent: 0 };
@@ -1755,6 +1801,7 @@ export class ClientDO extends DurableObject<Env> {
       usage.bounced += delta.bounced;
       days.set(day, usage);
     }
+    this.mailChanged(settled);
     result.usage = [...days]
       .filter(([, u]) => u.delivered || u.bounced || u.sent)
       .map(([day, { sent, ...u }]) => ({ day, ...u, ...(sent ? { sent } : {}) }));
@@ -1884,7 +1931,7 @@ export class ClientDO extends DurableObject<Env> {
         .set({ sesMessageId: job.sesMessageId, status: "sent", sentAt: now, claimedUntil: null, error: null, updatedAt: now })
         .where(and(eq(schema.message.id, job.messageId), eq(schema.message.status, "queued")))
         .run();
-      bumpCampaign(this.ctx.storage.sql, row.campaignId, { sent: 1, queued: -1 });
+      this.bump(row.campaignId, { sent: 1, queued: -1 });
       this.addRecipient(row, now);
       usage.sent = 1;
     }
@@ -1897,7 +1944,7 @@ export class ClientDO extends DurableObject<Env> {
           .set({ opens: sql`${schema.message.opens} + 1` })
           .where(eq(schema.message.id, job.messageId))
           .run();
-        if (row.opens === 0) bumpCampaign(this.ctx.storage.sql, row.campaignId, { opened: 1 });
+        if (row.opens === 0) this.bump(row.campaignId, { opened: 1 });
         break;
       case "Click":
         this.db
@@ -1905,16 +1952,16 @@ export class ClientDO extends DurableObject<Env> {
           .set({ clicks: sql`${schema.message.clicks} + 1` })
           .where(eq(schema.message.id, job.messageId))
           .run();
-        if (row.clicks === 0) bumpCampaign(this.ctx.storage.sql, row.campaignId, { clicked: 1 });
+        if (row.clicks === 0) this.bump(row.campaignId, { clicked: 1 });
         break;
       case "Delivery":
         usage.delivered = 1;
-        if (firstOf("Delivery")) bumpCampaign(this.ctx.storage.sql, row.campaignId, { delivered: 1 });
+        if (firstOf("Delivery")) this.bump(row.campaignId, { delivered: 1 });
         break;
       case "Bounce":
         usage.bounced = 1;
         if (firstOf("Bounce")) {
-          bumpCampaign(this.ctx.storage.sql, row.campaignId, { bounced: 1 });
+          this.bump(row.campaignId, { bounced: 1 });
           usage.deliveryIds.push(...this.insertDeliveries(notice, job.messageId));
           this.pauseIfUnhealthy(row.campaignId);
         }
@@ -1922,7 +1969,7 @@ export class ClientDO extends DurableObject<Env> {
         break;
       case "Complaint":
         if (firstOf("Complaint")) {
-          bumpCampaign(this.ctx.storage.sql, row.campaignId, { complained: 1 });
+          this.bump(row.campaignId, { complained: 1 });
           usage.deliveryIds.push(...this.insertDeliveries(notice, job.messageId));
           this.pauseIfUnhealthy(row.campaignId);
         }
@@ -1969,10 +2016,12 @@ export class ClientDO extends DurableObject<Env> {
   }
   async setPreferences(workspaceId: string, messageId: string, change: PreferenceChange, now = Date.now()): Promise<void> {
     await this.ready(workspaceId);
+    this.campaignsChanged();
     this.ctx.storage.transactionSync(() => savePreferences(this.ctx.storage.sql, messageId, change, now));
   }
   async undoPreferences(workspaceId: string, messageId: string, now = Date.now()): Promise<boolean> {
     await this.ready(workspaceId);
+    this.campaignsChanged();
     return this.ctx.storage.transactionSync(() => undoPreferences(this.ctx.storage.sql, messageId, now));
   }
   async listTopics(workspaceId: string, appId: string): Promise<TopicView[]> {
@@ -2109,9 +2158,10 @@ export class ClientDO extends DurableObject<Env> {
         .all();
       const perCampaign = new Map<string, number>();
       for (const r of rows) if (r.campaignId) perCampaign.set(r.campaignId, (perCampaign.get(r.campaignId) ?? 0) + 1);
-      for (const [campaignId, n] of perCampaign) bumpCampaign(this.ctx.storage.sql, campaignId, { queued: -n, failed: n });
+      for (const [campaignId, n] of perCampaign) this.bump(campaignId, { queued: -n, failed: n });
       return rows.length;
     });
+    if (expired > 0) this.changed("mail");
     const stale = this.db
       .select({ id: schema.message.id })
       .from(schema.message)
@@ -2235,6 +2285,7 @@ export class ClientDO extends DurableObject<Env> {
       const batch = historyBatch(sql, domain);
       if (batch.ids.length === 0) break;
       this.ctx.storage.transactionSync(() => deleteHistoryRows(sql, batch.ids));
+      this.changed("mail");
       objects += await this.dropHistory(workspaceId, batch);
       messages += batch.ids.length;
     }
@@ -2491,6 +2542,7 @@ export class ClientDO extends DurableObject<Env> {
   private pauseIfUnhealthy(campaignId: string | null): void {
     const reason = this.healthBlock(campaignId);
     if (reason && campaignId) console.warn(`ClientDO: campaign ${campaignId} auto-paused: ${reason}`);
+    this.campaignsChanged();
     if (reason && campaignId) this.ctx.storage.sql.exec("UPDATE campaign SET status = 'paused', error = ?, updated_at = ? WHERE id = ? AND status = 'sending'", reason, Date.now(), campaignId);
   }
 
@@ -2532,6 +2584,7 @@ export class ClientDO extends DurableObject<Env> {
   // Pauses only the run that is still sending: a newer run or a manual pause stays as it is.
   private pauseRun(id: string, runSeq: number, error: string | null, now: number): void {
     this.ctx.storage.transactionSync(() => {
+      this.campaignsChanged();
       this.ctx.storage.sql.exec(
         "UPDATE campaign SET status = 'paused', error = ?, updated_at = ? WHERE id = ? AND status = 'sending' AND run_seq = ?",
         error,
@@ -2632,6 +2685,7 @@ export class ClientDO extends DurableObject<Env> {
         id,
         runSeq,
       );
+      this.campaignsChanged();
       if (last) sql.exec("UPDATE campaign SET status = 'sent', finished_at = ?, updated_at = ? WHERE id = ? AND run_seq = ?", now, now, id, runSeq);
       return last;
     });
@@ -2643,7 +2697,6 @@ export class ClientDO extends DurableObject<Env> {
     ctx: EnqueueCtx,
     rows: EnqueueRow[],
   ): Promise<{ handled: number; created: number; queued: number; lastEmail: string; limitHit: "quota_exceeded" | "daily_limit" | null }> {
-    const sql = this.ctx.storage.sql;
     const queue: string[] = [];
     let handled = 0;
     let created = 0;
@@ -2698,12 +2751,12 @@ export class ClientDO extends DurableObject<Env> {
             })
             .run();
           created += 1;
-          if (suppressed) bumpCampaign(sql, ctx.id, { suppressed: 1 });
+          if (suppressed) this.bump(ctx.id, { suppressed: 1 });
           else {
             used += 1;
             usedToday += 1;
             queue.push(messageId);
-            bumpCampaign(sql, ctx.id, { queued: 1 });
+            this.bump(ctx.id, { queued: 1 });
           }
         }
         lastEmail = r.email;

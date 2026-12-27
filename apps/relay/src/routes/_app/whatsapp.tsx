@@ -7,7 +7,7 @@ import { PageHeader } from "../../components/shell/page-header";
 import { ConversationList } from "../../components/whatsapp/conversation-list";
 import { ConversationPane } from "../../components/whatsapp/conversation-pane";
 import { useConversation } from "../../components/whatsapp/use-conversation";
-import { useLive } from "../../components/whatsapp/use-live";
+import { useLive } from "../../components/lib/use-live";
 import { parseWhatsAppSearch, type WhatsAppSearch } from "../../components/whatsapp/whatsapp-search";
 import { fetchWhatsAppList } from "../../console/whatsapp.fns";
 
@@ -58,7 +58,7 @@ function WhatsAppPage() {
     await Promise.all([reload(), reloadList()]);
   }, [reload, reloadList]);
 
-  useLive("/api/console/whatsapp/live", refresh);
+  useLive("whatsapp", refresh);
 
   if (!list) return <PageDenied />;
   if ("missing" in list) return <PageDenied reason="not-found" label="WhatsApp number" />;

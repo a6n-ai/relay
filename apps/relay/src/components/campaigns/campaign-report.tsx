@@ -2,7 +2,7 @@ import { Note, NoteContent } from "@foundry/ui/admin/note";
 import { Badge } from "@foundry/ui/admin/badge";
 import { Button } from "@foundry/ui/admin/button";
 import { useRouter } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { cancelCampaignFn, pauseCampaignFn, previewAudienceFn, resumeCampaignFn, unscheduleCampaignFn, updateCampaignFn } from "../../console/campaigns.fns";
 import { copyOf } from "../../shared/errors";
 import { errorText } from "../lib/error-text";
@@ -20,12 +20,13 @@ import { rate } from "./rate";
 import { useCan } from "../lib/use-can";
 import { Hint, SectionTitle } from "../form/text";
 import { type AudiencePreview, type CampaignStats, type CampaignView, type SegmentView } from "../../shared/views";
+import { shellCache } from "../lib/shell-cache";
+import { useLive } from "../lib/use-live";
 import { useLoad } from "../lib/use-load";
 
 // A paused campaign stores a code on its row, not an Error.
 export const reasonText = (code: string | null): string | null => (code ? (copyOf(code) ?? errorText(null)) : null);
 
-const LIVE = 10_000;
 
 export function CampaignReport({
   campaign,
@@ -45,7 +46,7 @@ export function CampaignReport({
   const canWrite = useCan({ campaign: ["write"] });
   const [labelling, setLabelling] = useState(false);
   const { id, status } = campaign;
-  // The audience is counted once for the meter; the polled loader would re-run the whole audience count every tick.
+  // The audience is counted once for the meter; the live reload would re-run the whole audience count every tick.
   const [audience, setAudience] = useState<AudiencePreview | null>(null);
   useLoad(() => previewAudienceFn({ data: { id } }), [id], {
     onData: (a) => setAudience(a ?? null),
@@ -53,14 +54,10 @@ export function CampaignReport({
     fallback: "Could not count the audience.",
   });
 
-  // Counters move while a send runs, so the loader re-reads them on an interval until the campaign settles.
-  // Queued mail can still be waiting after the status reads sent, so polling continues while anything is queued.
-  const waiting = stats.queued > 0;
-  useEffect(() => {
-    if (status !== "scheduled" && status !== "sending" && !waiting) return;
-    const timer = setInterval(() => void router.invalidate(), LIVE);
-    return () => clearInterval(timer);
-  }, [status, waiting, router]);
+  useLive("campaigns", () => {
+    shellCache.keepOnce();
+    return router.invalidate();
+  });
 
   const act = (action: () => Promise<unknown>, success: string) => runAction(action, success, () => router.invalidate());
   const cancel = (

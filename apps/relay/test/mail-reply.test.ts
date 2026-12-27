@@ -12,7 +12,8 @@ import { clientFor } from "../src/do/client";
 import { deleteHistoryRows } from "../src/do/domain-cleanup";
 import { summaryDrift } from "../src/do/thread-summary";
 import { composeBoxes, composeMessage, getThread, listThreads, markThreadRead, replyToThread } from "../src/services/mail";
-import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive } from "./console-helpers";
+import * as schema from "../src/do/client-schema";
+import { addMember, connectLive, cookieFor, createWorkspace, headersFor, openLive, ORIGIN, setActive } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
 beforeAll(async () => {
@@ -74,6 +75,48 @@ async function arrive(t: T, o: { from?: string; subject: string; messageId: stri
 }
 
 const firstThread = async (t: T) => (await listThreads(env, t.owner, { tab: "all" })).rows[0]!.threadId;
+
+describe("the live mail page", { timeout: 60_000 }, () => {
+  it("hears of new mail, replies and their delivery, but not of app mail no mailbox lists", async () => {
+    const t = await tenant("rp-live");
+    const stub = clientFor(env, t.workspaceId);
+    const page = await openLive("mail", t.cookie);
+    await arrive(t, { subject: "Order 1", messageId: "m1@x", text: "Where is it?", at: 1000 });
+    await page.next();
+    const { messageId } = await replyToThread(env, t.owner, { threadId: await firstThread(t), text: "On its way", idempotencyKey: "compose-live" });
+    await page.next();
+    await stub.claimSend(t.workspaceId, messageId);
+    await stub.markSent(t.workspaceId, messageId, "0100sesid-live01");
+    await page.next();
+
+    const appMail = await runInDurableObject(stub, (o) => {
+      const now = Date.now();
+      const row = { appId: t.appId, direction: "out", stream: "transactional", status: "queued", threadId: "thr_app", toEmail: "sam@example.com", subject: "Receipt", createdAt: now, updatedAt: now } as const;
+      return o.db.insert(schema.message).values(row as never).returning({ id: schema.message.id }).get().id;
+    });
+    expect(await stub.markSent(t.workspaceId, appMail, "0100sesid-live02")).toBe(true);
+    page.socket.send("ping");
+    await vi.waitFor(() => expect(page.heard).toContain("pong"));
+    expect(page.heard).toEqual(["pong"]);
+    page.socket.close();
+  });
+
+  it("hears of a sending campaign once a second at most, as the report page does", async () => {
+    const t = await tenant("rp-live-campaign");
+    const [mail, report] = [await openLive("mail", t.cookie), await openLive("campaigns", t.cookie)];
+    await runInDurableObject(clientFor(env, t.workspaceId), (o) => {
+      for (let i = 0; i < 500; i++) (o as unknown as { bump(id: string, delta: object): void }).bump("cmp_live", { sent: 1 });
+    });
+    await vi.waitFor(() => expect([mail.heard, report.heard]).toEqual([["campaigns"], ["campaigns"]]), 3_000);
+    for (const { socket } of [mail, report]) socket.close();
+  });
+
+  it("opens each page's connection by its own permission", async () => {
+    const t = await tenant("rp-live-access");
+    const biller = await addMember(t.workspaceId, "rp-live-bill@example.com", "billing");
+    for (const topic of ["mail", "campaigns"] as const) expect((await connectLive(topic, biller)).status).toBe(403);
+  });
+});
 
 describe("replying to a conversation", { timeout: 60_000 }, () => {
   it("sends from the mailbox the mail arrived at, to the sender, inside the same conversation", async () => {

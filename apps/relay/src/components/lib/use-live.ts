@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { LiveTopic } from "../../shared/live";
 
 const PING_MS = 30_000;
 // One message changes several times within a moment, so its changes load together.
@@ -6,10 +7,11 @@ const GATHER_MS = 300;
 const RETRY_MS = 1_000;
 const RETRY_MAX_MS = 30_000;
 
-// Calls onChange when anything in the workspace's WhatsApp changed. The server never says what: the page loads what its user may see.
-export function useLive(path: string, onChange: () => unknown): void {
-  const latest = useRef(onChange);
-  latest.current = onChange;
+// Calls onChange when something of this topic changed in the workspace. The server never says what: the page loads what its user may see.
+// `wants` skips changes the page does not show now.
+export function useLive(topic: LiveTopic, onChange: () => unknown, wants: (what: LiveTopic) => boolean = () => true): void {
+  const latest = useRef({ onChange, wants });
+  latest.current = { onChange, wants };
 
   useEffect(() => {
     let socket: WebSocket | undefined;
@@ -28,13 +30,13 @@ export function useLive(path: string, onChange: () => unknown): void {
       }
       gather ??= window.setTimeout(() => {
         gather = undefined;
-        void latest.current();
+        void latest.current.onChange();
       }, GATHER_MS);
     };
 
     const connect = () => {
       window.clearTimeout(retry);
-      const ws = new WebSocket(new URL(path, window.location.href.replace(/^http/, "ws")));
+      const ws = new WebSocket(new URL(`/api/console/live/${topic}`, window.location.href.replace(/^http/, "ws")));
       socket = ws;
       ws.onopen = () => {
         answered = true;
@@ -45,7 +47,7 @@ export function useLive(path: string, onChange: () => unknown): void {
       };
       ws.onmessage = (e) => {
         answered = true;
-        if (e.data !== "pong") changed();
+        if (e.data !== "pong" && latest.current.wants(e.data)) changed();
       };
       ws.onclose = () => {
         if (ended || socket !== ws) return;
@@ -82,5 +84,5 @@ export function useLive(path: string, onChange: () => unknown): void {
       for (const timer of [retry, gather]) window.clearTimeout(timer);
       socket?.close();
     };
-  }, [path]);
+  }, [topic]);
 }
