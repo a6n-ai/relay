@@ -11,3 +11,4 @@ export { EmailEditor, bodyOf } from "./parts/email-editor";
 export type { EditorRun } from "./campaign-form";
 export { NotificationBell, filterItems, timeAgo, type NotificationBellProps } from "./notification-bell";
 export { useNotifications, type FeedItem, type FeedResponse, type RealtimeNotification, type UseNotificationsOptions } from "./use-notifications";
+export type { DesignCheck, DesignReview, DesignSlot, EmailDesign } from "./parts/campaign-design";

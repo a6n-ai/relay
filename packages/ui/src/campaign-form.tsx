@@ -9,6 +9,7 @@ import { useRef, useState, type ReactNode } from "react";
 import type { CampaignRun } from "./campaign-view";
 import { useRelayQuery } from "./hooks";
 import { useRelay } from "./provider";
+import { type DesignSlot, DesignReviewPanel, useDesign, useDesignReview } from "./parts/campaign-design";
 import { EmailEditor, bodyOf } from "./parts/email-editor";
 import { EmailPreview } from "./parts/email-preview";
 import { ErrorState, ErrorToast, failureCopy } from "./parts/error-state";
@@ -41,12 +42,13 @@ const valuesOf = (c: Campaign): Values => ({ name: c.name, fromEmail: c.fromEmai
 const trimmed = (v: Values): Values => ({ ...v, name: v.name.trim(), fromEmail: v.fromEmail.trim(), subject: v.subject.trim(), html: v.html.trim(), text: v.text.trim() });
 
 /** Why the step cannot be left yet: the first thing missing, said as the next action. */
-function contentBlock(v: Values): string | null {
+function contentBlock(v: Values, designed: boolean): string | null {
   if (!v.name.trim()) return "Add a name to continue.";
   if (!v.fromEmail.trim()) return "Add a From email to continue.";
   if (!EMAIL.test(v.fromEmail.trim())) return "Enter a valid From email address.";
   if (!v.subject.trim()) return "Add a subject line to continue.";
-  if (!bodyOf(v.html).trim()) return "Add the email content to continue.";
+  // A designed email is checked on the last step, once Relay has saved it.
+  if (!designed && !bodyOf(v.html).trim()) return "Add the email content to continue.";
   return null;
 }
 
@@ -84,6 +86,8 @@ type FormProps = {
   senders?: string[];
   /** What the added footer will say, so the preview shows it: the postal address and each sender's name. */
   footer?: { address: string | null; names: Record<string, string> };
+  /** The app's visual email editor, which then holds the subject and the content. Without it the form has an HTML box. */
+  design?: DesignSlot;
 };
 
 /** How the editor saves. A rejection's message is what the operator reads. */
@@ -144,7 +148,7 @@ type Props = FormProps & {
 };
 
 /** The campaign flow on a campaign the host already holds (none: a new one): Content, Audience, Review and Send. */
-export function CampaignEditor({ campaign, segments, onDone, audience, senders = [], footer, writes, run, variables = CAMPAIGN_VARIABLES, samples = CAMPAIGN_VARIABLE_SAMPLES, step: stepProp, onStep }: Props) {
+export function CampaignEditor({ campaign, segments, onDone, audience, senders = [], footer, design: slot, writes, run, variables = CAMPAIGN_VARIABLES, samples = CAMPAIGN_VARIABLE_SAMPLES, step: stepProp, onStep }: Props) {
   const [values, setValues] = useState<Values>(() => {
     const held = campaign ? valuesOf(campaign) : BLANK;
     // A draft holding some other address takes the default; a campaign already sent keeps what it was sent from.
@@ -155,19 +159,27 @@ export function CampaignEditor({ campaign, segments, onDone, audience, senders =
   const saved = useRef(campaign?.id);
   // Save draft and Continue can overlap; one save at a time, so the first never creates a second draft.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const design = useDesign(slot);
   const [draft, setDraft] = useState<{ pending: boolean; note?: string; error?: string }>({ pending: false });
   const [mode, setMode] = useState<"now" | "later">("now");
   const [at, setAt] = useState("");
   // What the server holds now; a failed save after the create keeps this so the retry only sends the rest.
   const base = useRef<Values>(campaign ? valuesOf(campaign) : BLANK);
 
+  // With an editor the subject lives in the email.
+  const shownValues = design.value ? { ...values, subject: design.value.subject } : values;
   const readOnly = campaign !== undefined && campaign.status !== "draft";
   // A host-supplied step (e.g. from the URL) never gets past a step that is not finished.
-  const reached: StepKey = readOnly ? "review" : contentBlock(values) ? "content" : audienceBlock(values, audience !== undefined) ? "audience" : "review";
+  const reached: StepKey = readOnly ? "review" : contentBlock(shownValues, slot !== undefined) ? "content" : audienceBlock(values, audience !== undefined) ? "audience" : "review";
   const order: StepKey[] = ["content", "audience", "review"];
   const wanted = stepProp ?? own;
   const step = order.indexOf(wanted) > order.indexOf(reached) ? reached : wanted;
-  const go = (next: string) => (onStep ? onStep(next as StepKey) : setOwn(next as StepKey));
+  // "Draft saved" is about the step it was said on.
+  const go = (next: string) => {
+    setDraft((d) => (d.pending ? d : { pending: false }));
+    if (onStep) onStep(next as StepKey);
+    else setOwn(next as StepKey);
+  };
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setValues((v) => ({ ...v, [key]: value }));
 
   const save = async (): Promise<string> => {
@@ -178,11 +190,13 @@ export function CampaignEditor({ campaign, segments, onDone, audience, senders =
       base.current = { ...BLANK, name: v.name };
       saved.current = target;
     }
-    const patch = diff(v, base.current);
+    // Relay writes the html of a designed email itself, so only the details go in here.
+    const patch = diff(slot ? { ...v, subject: base.current.subject, html: base.current.html, text: base.current.text } : v, base.current);
     if (Object.keys(patch).length > 0) {
       await writes.update(target, patch);
       base.current = v;
     }
+    await design.save(target);
     return target;
   };
 
@@ -203,22 +217,36 @@ export function CampaignEditor({ campaign, segments, onDone, audience, senders =
     }
   };
 
+  const undoSwitch = async () => {
+    setDraft({ pending: true });
+    try {
+      await design.undo(await persist());
+      setDraft({ pending: false, note: "Earlier email restored" });
+    } catch (e) {
+      setDraft({ pending: false, error: failureCopy(e) });
+    }
+  };
+
   const known = [...variables, ...Object.keys(FOOTER_SAMPLES)];
   const shown = { ...FOOTER_SAMPLES, ...samples, ...(footer?.address ? { postal_address: footer.address } : {}) };
-  const unknown = findUnknownVariables(`${values.subject}\n${values.html}`, known);
+  const review = useDesignReview(slot, slot && !readOnly && step === "review" ? saved.current : undefined);
+  const unknown = findUnknownVariables(`${shownValues.subject}\n${slot ? (review.data?.html ?? "") : values.html}`, known);
   const problems = unknown.map((k) => `The email uses {{${k}}}, which is not available.`);
   const names = values.segmentIds.map((id) => segments.find((l) => l.id === id)?.name ?? id);
   const sending = run !== undefined && !readOnly;
-  const finishBlock = readOnly ? null : problems.length > 0 ? "Fix the problems above first." : sending && mode === "later" && !at ? "Pick a send time." : null;
+  const finishBlock = readOnly ? null : slot && !review.data ? "Wait for the email to be checked." : problems.length > 0 || review.data?.checks.some((c) => c.blocking) ? "Fix the problems above first." : sending && mode === "later" && !at ? "Pick a send time." : null;
 
-  const review = (
+  // The saved email has no footer yet; Relay adds it when sending.
+  const reviewed = review.data ? { ...review, data: { ...review.data, html: withFooter({ ...values, html: review.data.html }, footer?.names[values.fromEmail]).html } } : review;
+
+  const reviewStep = (
     <div className="grid gap-4">
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
         {(
           [
             ["Name", values.name],
             ["From", values.fromEmail],
-            ["Subject", values.subject],
+            ["Subject", shownValues.subject],
             ["Audience", audience ? "The audience you picked" : names.join(", ")],
           ] as [string, string][]
         ).map(([label, value]) => (
@@ -255,7 +283,11 @@ export function CampaignEditor({ campaign, segments, onDone, audience, senders =
         </fieldset>
       ) : null}
       <p className="text-xs text-muted-foreground">An unsubscribe link and your postal address are added at the end if the email has none. Write {"{{footer}}"} where you want them instead.</p>
-      <EmailPreview html={withFooter(values, footer?.names[values.fromEmail]).html} samples={shown} />
+      {slot && !readOnly ? (
+        <DesignReviewPanel review={reviewed} samples={shown} onTest={saved.current ? () => slot.sendTest(saved.current!) : undefined} />
+      ) : (
+        <EmailPreview html={withFooter(values, footer?.names[values.fromEmail]).html} samples={shown} />
+      )}
     </div>
   );
 
@@ -285,6 +317,11 @@ export function CampaignEditor({ campaign, segments, onDone, audience, senders =
               <Button variant="outline" disabled={draft.pending} onClick={() => void saveDraft()}>
                 {draft.pending ? "Saving" : "Save draft"}
               </Button>
+              {design.canUndo && step === "content" ? (
+                <Button variant="ghost" disabled={draft.pending} onClick={() => void undoSwitch()}>
+                  Undo last editor switch
+                </Button>
+              ) : null}
               {draft.note ? (
                 <span role="status" className="text-sm text-muted-foreground">
                   {draft.note}
@@ -298,7 +335,7 @@ export function CampaignEditor({ campaign, segments, onDone, audience, senders =
           {
             key: "content",
             label: "Content",
-            blocked: readOnly ? null : contentBlock(values),
+            blocked: readOnly ? null : contentBlock(shownValues, slot !== undefined),
             content: (
               <div className="grid gap-4">
                 <Field id="relay-cf-name" label="Name">
@@ -324,16 +361,35 @@ export function CampaignEditor({ campaign, segments, onDone, audience, senders =
                     </NativeSelect>
                   </Field>
                 )}
-                <Field id="relay-cf-subject" label="Subject">
-                  <Input id="relay-cf-subject" value={values.subject} disabled={readOnly} onChange={(e) => set("subject", e.target.value)} />
-                </Field>
-                <EmailEditor
-                  value={values.html}
-                  variables={known}
-                  samples={shown}
-                  disabled={readOnly}
-                  onChange={(html) => setValues((v) => ({ ...v, html, text: htmlToText(bodyOf(html)) }))}
-                />
+                {slot && design.value ? (
+                  slot.render({
+                    value: design.value,
+                    onChange: (next) => {
+                      setDraft((d) => (d.note ? { pending: false } : d));
+                      design.change(next);
+                    },
+                    readOnly,
+                    from: values.fromEmail,
+                    onBeforeConvert: async () => {
+                      // Nothing is kept for an email that was never saved.
+                      if (saved.current) await persist();
+                      design.keepBefore();
+                    },
+                  })
+                ) : (
+                  <>
+                    <Field id="relay-cf-subject" label="Subject">
+                      <Input id="relay-cf-subject" value={values.subject} disabled={readOnly} onChange={(e) => set("subject", e.target.value)} />
+                    </Field>
+                    <EmailEditor
+                      value={values.html}
+                      variables={known}
+                      samples={shown}
+                      disabled={readOnly}
+                      onChange={(html) => setValues((v) => ({ ...v, html, text: htmlToText(bodyOf(html)) }))}
+                    />
+                  </>
+                )}
               </div>
             ),
           },
@@ -371,7 +427,7 @@ export function CampaignEditor({ campaign, segments, onDone, audience, senders =
               </fieldset>
             ),
           },
-          { key: "review", label: "Review and send", content: review },
+          { key: "review", label: "Review and send", content: reviewStep },
         ]}
       />
     </div>
