@@ -40,7 +40,8 @@ describe("SwitchSplash", () => {
     const { createElement } = await import("react");
     const { SwitchSplash } = await import("../src/components/shell/switch-splash");
     const html = renderToStaticMarkup(createElement(SwitchSplash, { name: "TiffinGrab" }));
-    expect(html).toContain("Switching to TiffinGrab");
+    expect(html).toContain(">TiffinGrab<");
+    expect(html).toContain("Switching workspace");
     expect(html).toContain('aria-live="polite"');
   });
 });
