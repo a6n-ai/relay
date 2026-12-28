@@ -4,7 +4,7 @@ import { Skeleton } from "@foundry/ui/skeleton";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { BounceNameForm } from "../../components/domains/bounce-name-form";
-import { DnsHostButton } from "../../components/domains/dns-host-button";
+import { AutoSetupButton, DnsHostButton } from "../../components/domains/dns-host-button";
 import { RecordsTable } from "../../components/domains/dns-records";
 import { RecordFrame } from "../../components/domains/record-section";
 import { SetupStep, SetupSteps } from "../../components/domains/setup-steps";
@@ -147,15 +147,18 @@ function BounceSetupPage() {
                 ? "Relay shows the records to add once you choose a name."
                 : found
                   ? "Both records are in place."
-                  : `Add these records at ${d.host?.provider ?? "your DNS provider"}, then check them. New records can take a few minutes to show up.`
+                  : chosen.setupUrl
+                    ? "Approve these records at Cloudflare and they are added for you, or add them yourself. New records can take a few minutes to show up."
+                    : `Add these records at ${d.host?.provider ?? "your DNS provider"}, then check them. New records can take a few minutes to show up.`
             }
             action={
               chosen && !found ? (
                 <div className="flex flex-wrap gap-2">
                   <DnsHostButton host={d.host} />
-                  <Button disabled={checking} onClick={() => void check()}>
+                  <Button variant={chosen.setupUrl ? "outline" : "default"} disabled={checking} onClick={() => void check()}>
                     {checking ? "Checking…" : "Check records"}
                   </Button>
+                  <AutoSetupButton url={chosen.setupUrl} />
                 </div>
               ) : undefined
             }

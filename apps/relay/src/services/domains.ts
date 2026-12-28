@@ -6,6 +6,7 @@ import { dnsHost } from "../core/dns";
 import { describeError } from "../core/log";
 import type { BounceDomain, BounceState, DomainRecord } from "../shared/domains";
 import { bounceRecords, recordsWithStatus } from "./domain-records";
+import { bounceSetupUrl, domainSetupUrl } from "./domain-setup";
 import { releasePendingRow } from "./domain-state";
 import { refreshWorkspaceLimits } from "./limits";
 import { joinTenant } from "./tenants";
@@ -109,7 +110,8 @@ export async function openDomain(env: Env, p: Principal, id: string) {
   const [records, host] = await Promise.all([recordsWithStatus(env, row, identity), dnsHost(env, row.domain)]);
   const { domain, sesRegion, status, protected: isProtected, releasable, createdAt, verifiedAt } = row;
   const bounce = identity?.mailFrom ? { domain: identity.mailFrom.domain, status: BOUNCE_STATUS[identity.mailFrom.status] } : null;
-  return { id, domain, sesRegion, status, protected: isProtected, releasable, createdAt, verifiedAt, records, host, bounce };
+  const setupUrl = await domainSetupUrl(env, p, row, host, records);
+  return { id, domain, sesRegion, status, protected: isProtected, releasable, createdAt, verifiedAt, records, host, bounce, setupUrl };
 }
 
 export async function addDomain(env: Env, p: Principal, input: { domain: string; sesRegion?: string; bounceName?: string }): Promise<{ id: string; bounceRefused?: boolean }> {
@@ -241,10 +243,12 @@ async function bounceDomainOf(env: Env, name: string, domain: string): Promise<s
 }
 
 // Lets the records of a new name go in first, so the name in use keeps working until the switch.
-export async function checkBounceName(env: Env, p: Principal, id: string, name: string): Promise<{ bounceDomain: string; records: DomainRecord[] }> {
+export async function checkBounceName(env: Env, p: Principal, id: string, name: string): Promise<{ bounceDomain: string; records: DomainRecord[]; setupUrl: string | null }> {
   const row = await ownDomain(env, p, id);
   const bounceDomain = await bounceDomainOf(env, name, row.domain);
-  return { bounceDomain, records: await bounceRecords(env, bounceDomain, row.sesRegion) };
+  const [records, host] = await Promise.all([bounceRecords(env, bounceDomain, row.sesRegion), dnsHost(env, row.domain)]);
+  const returnPath = `/domains/${id}/bounce?name=${bounceDomain.slice(0, bounceDomain.indexOf("."))}`;
+  return { bounceDomain, records, setupUrl: await bounceSetupUrl(env, p, host, bounceDomain, row.sesRegion, records, returnPath) };
 }
 
 // Chosen by a person, so it may replace the name in use. Mail falls back to the provider's bounce domain until the new name's records are found.

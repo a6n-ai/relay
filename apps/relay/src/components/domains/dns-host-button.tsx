@@ -11,3 +11,8 @@ export function DnsHostButton({ host }: { host: Host }) {
     </Button>
   );
 }
+
+/** Sends the owner to their DNS provider to approve the records, which brings them back to this page. */
+export function AutoSetupButton({ url }: { url: string | null }) {
+  return url ? <Button render={<a href={url} />}>Set up automatically</Button> : null;
+}

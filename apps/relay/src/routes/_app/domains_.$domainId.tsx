@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { AddressList } from "../../components/domains/address-list";
 import { BounceDomainStatus } from "../../components/domains/bounce-domain";
 import { BounceStats, BouncesTable, RECENT_BOUNCES } from "../../components/domains/bounces";
-import { DnsHostButton } from "../../components/domains/dns-host-button";
+import { AutoSetupButton, DnsHostButton } from "../../components/domains/dns-host-button";
 import { RecordsTable } from "../../components/domains/dns-records";
 import { DomainSkeleton } from "../../components/domains/domain-skeleton";
 import { DomainSettings } from "../../components/domains/domain-settings";
@@ -20,7 +20,7 @@ import { SetupStep, SetupSteps } from "../../components/domains/setup-steps";
 import { FormPanel } from "../../components/form/form-parts";
 import { errorText } from "../../components/lib/error-text";
 import { formatWhen } from "../../components/lib/format-date";
-import { oneOf } from "../../components/lib/route-search";
+import { oneOf, str } from "../../components/lib/route-search";
 import { orMissing } from "../../components/lib/scoped-load";
 import { useCan } from "../../components/lib/use-can";
 import { PageDenied } from "../../components/page/page-denied";
@@ -34,7 +34,12 @@ const CHECK_EVERY_MS = 30_000;
 const domainsCrumb: Crumb = { label: "Domains", to: "/domains" };
 
 export const Route = createFileRoute("/_app/domains_/$domainId")({
-  validateSearch: (search: Record<string, unknown>): { tab?: DomainTab } => ({ tab: oneOf(DOMAIN_TABS, search.tab) }),
+  // "setup" and "error" come from the DNS provider, when the owner is back from approving the records there.
+  validateSearch: (search: Record<string, unknown>): { tab?: DomainTab; setup?: "done"; error?: string } => ({
+    tab: oneOf(DOMAIN_TABS, search.tab),
+    setup: oneOf(["done"], search.setup),
+    error: str(search.error),
+  }),
   loaderDeps: ({ search }) => ({ withBounces: search.tab === "bounces" }),
   loader: async ({ params, deps }) => {
     const [domain, addresses] = await Promise.all([orMissing(openDomainFn({ data: { id: params.domainId } })), fetchAddresses()]);
@@ -62,7 +67,7 @@ function DomainPending() {
 function DomainPage() {
   const data = Route.useLoaderData();
   const { domainId } = Route.useParams();
-  const { tab = "records" } = Route.useSearch();
+  const { tab = "records", setup, error } = Route.useSearch();
   const { shell } = Route.useRouteContext();
   const router = useRouter();
   const canWrite = useCan({ sending: ["write"] });
@@ -84,6 +89,20 @@ function DomainPage() {
     }, CHECK_EVERY_MS);
     return () => clearInterval(timer);
   }, [waiting, domainId, router]);
+
+  useEffect(() => {
+    if (!setup) return;
+    void router.navigate({ to: "/domains/$domainId", params: { domainId }, replace: true });
+    if (error) {
+      toast.error("The records were not added", { description: "Try again, or add them yourself." });
+      return;
+    }
+    toast.success("Records sent to Cloudflare", { description: "They can take a few minutes to show up here." });
+    checkDomainFn({ data: { id: domainId } }).then(
+      () => router.invalidate(),
+      () => undefined, // The button reports errors; the owner can check again.
+    );
+  }, [setup, error, domainId, router]);
 
   if (!data) return <PageDenied crumbs={[domainsCrumb, { label: "Domain" }]} />;
   if ("missing" in data) return <PageDenied crumbs={[domainsCrumb, { label: "Domain" }]} reason="not-found" label="Domain not found" />;
@@ -219,9 +238,12 @@ function DomainPage() {
         }
         actions={
           canWrite ? (
-            <Button disabled={checking} onClick={() => void check()}>
-              {checking ? "Checking…" : "Check records"}
-            </Button>
+            <>
+              <Button variant={d.setupUrl ? "outline" : "default"} disabled={checking} onClick={() => void check()}>
+                {checking ? "Checking…" : "Check records"}
+              </Button>
+              <AutoSetupButton url={d.setupUrl} />
+            </>
           ) : undefined
         }
       />
@@ -248,7 +270,9 @@ function DomainPage() {
               description={
                 d.status === "failed"
                   ? `The check failed. Compare these records with the ones at ${provider}.`
-                  : `Add these records at ${provider}. Relay keeps checking, which can take a few hours.`
+                  : d.setupUrl
+                    ? "Approve these records at Cloudflare and they are added for you, or add them yourself. Relay keeps checking, which can take a few hours."
+                    : `Add these records at ${provider}. Relay keeps checking, which can take a few hours.`
               }
               action={<DnsHostButton host={d.host} />}
             >

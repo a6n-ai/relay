@@ -57,6 +57,8 @@ declare global {
       WHATSAPP_SIGNUP_CONFIG_ID?: string;
       WHATSAPP_VERIFY_TOKEN?: string;
       UNSUBSCRIBE_SECRET?: string;
+      // PEM private key that signs Domain Connect links. Its public half is a TXT record at _dck1.domainconnect.a6n.ai.
+      DOMAIN_CONNECT_PRIVATE_KEY?: string;
       // Optional so a deploy works without the client Workers bound.
       TIFFIN_AUDIENCE?: { resolveAudience(request: AudienceRequest): Promise<unknown> };
       GHARKA_AUDIENCE?: { resolveAudience(request: AudienceRequest): Promise<unknown> };
