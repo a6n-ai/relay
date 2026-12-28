@@ -124,7 +124,41 @@ describe("campaign editor", () => {
     await saveCampaignDraft(env, owner, id, { rev: 0, value: email("dal") });
     await updateCampaign(env, owner, id, { html: "<p>API</p>" });
     await expect(saveCampaignDraft(env, owner, id, { rev: 1, value: email("rice") })).rejects.toThrow("campaign changed");
-    expect((await openCampaignEditor(env, owner, id)).value.content).toMatchObject({ mode: "code", source: "<p>API</p>" });
+    expect((await openCampaignEditor(env, owner, id)).value.content).toMatchObject({ mode: "visual", blocks: [{ type: "paragraph" }] });
+  });
+
+  it("opens an old HTML campaign as blocks, and can put the HTML back", async () => {
+    const { owner, id } = await setup("cmp-ed-old");
+    const html = '<h1>Dal week</h1><p>Hi {{contact.first_name}}</p><form action="/x"><input name="a"></form>';
+    await updateCampaign(env, owner, id, { subject: "Old", html });
+    const opened = await openCampaignEditor(env, owner, id);
+    expect(opened).toMatchObject({ imported: true, canUndo: false, value: { subject: "Old", content: { mode: "visual" } } });
+    // The part that has no block of its own is still there.
+    expect(JSON.stringify(opened.value.content)).toContain("<form");
+    // Opening changes nothing: the email is still the one that was written.
+    expect((await getCampaign(env, owner, id)).html).toBe(html);
+
+    const { rev } = await saveCampaignDraft(env, owner, id, { rev: opened.rev, value: opened.value });
+    expect(await openCampaignEditor(env, owner, id)).toMatchObject({ imported: false, canUndo: true });
+    const back = await undoCampaignConversion(env, owner, id, rev);
+    expect(back.value.content).toMatchObject({ mode: "code", source: html });
+    expect((await getCampaign(env, owner, id)).html).toBe(html);
+  });
+
+  it("shows a campaign that is no longer a draft exactly as it was written", async () => {
+    const { owner, id, store, ws } = await ready("cmp-ed-sent");
+    await updateCampaign(env, owner, id, { subject: "Old", html: "<p>Sent</p>", text: "Sent" });
+    expect(await store.scheduleCampaign(ws, id, Date.now() + 3_600_000, "1 Main St")).toEqual({ runSeq: 1 });
+    const opened = await openCampaignEditor(env, owner, id);
+    expect(opened.imported).toBe(false);
+    expect(opened.value.content).toMatchObject({ mode: "code" });
+  });
+
+  it("still opens an old campaign when it cannot be turned into blocks", async () => {
+    const { owner, id } = await setup("cmp-ed-noimport");
+    await updateCampaign(env, owner, id, { html: "<p>Old</p>" });
+    const broken: Env = { ...env, EDITOR: { ...editor, fromHtml: async () => Promise.reject(new Error("down")) } };
+    expect(await openCampaignEditor(broken, owner, id)).toMatchObject({ imported: false, value: { content: { mode: "code", source: "<p>Old</p>" } } });
   });
 
   it("lets details change while the email is being edited", async () => {

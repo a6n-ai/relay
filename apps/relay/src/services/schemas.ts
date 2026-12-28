@@ -87,3 +87,6 @@ export const sessionCreateInput = z.object({
   origin: z.string().max(300),
   ttlSeconds: z.number().int().optional(),
 });
+
+/** A save from the email editor. "rev" is the copy it started from, so an older one cannot replace newer work. */
+export const campaignDraftInput = z.object({ rev: z.number().int().min(0), value: emailValue, keep: z.enum(["session", "conversion"]).optional() });

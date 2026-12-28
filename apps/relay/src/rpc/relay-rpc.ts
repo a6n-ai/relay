@@ -17,6 +17,7 @@ import {
   pauseCampaign,
   resumeCampaign,
   scheduleCampaign,
+  testSendCampaignTo,
   updateCampaign,
 } from "../services/campaigns";
 import { blockSummary, importBlocks, listBlocks, messagesByKeys, removeBlock, resubscribe, suppress, suppressionStatus } from "../services/lookups";
@@ -41,7 +42,10 @@ import {
   sendTemplateMessage,
 } from "../services/messages";
 import { sendWhatsAppMessage, whatsappSendSchema } from "../services/whatsapp-messages";
-import { memberInput, sendBody, templateSendSchema } from "../shared/schemas";
+import { emailSchema, memberInput, sendBody, templateSendSchema } from "../shared/schemas";
+import { checkCampaign, openCampaignEditor, saveCampaignDraft, undoCampaignConversion } from "../services/campaign-editor";
+import { openTemplateEditor } from "../services/template-editor";
+import { uploadImage } from "../services/images";
 import {
   createTemplate,
   deleteTemplate,
@@ -50,7 +54,7 @@ import {
   templateOverrides,
   updateTemplate,
 } from "../services/templates";
-import { campaignCreateInput, campaignPatch, segmentInput, segmentPatch, memberSearch, membersImportInput, membersReplaceInput, templateInput, templatePatch } from "../services/schemas";
+import { campaignCreateInput, campaignDraftInput, campaignPatch, segmentInput, segmentPatch, memberSearch, membersImportInput, membersReplaceInput, templateInput, templatePatch } from "../services/schemas";
 import type { Env } from "../env";
 import { RelayError, statusOf } from "../shared/errors";
 import { STREAMS } from "../shared/mail";
@@ -184,6 +188,38 @@ export class RelayRpc extends WorkerEntrypoint<Env> {
 
   async cancelCampaign(apiKey: string, id: string) {
     return withPrincipal(this.env, apiKey, (p) => cancelCampaign(this.env, p, id));
+  }
+
+  async openCampaignEditor(apiKey: string, id: string) {
+    return withPrincipal(this.env, apiKey, async (p) => {
+      const opened = await openCampaignEditor(this.env, p, id);
+      return { ...opened, campaign: withOldNames(opened.campaign) };
+    });
+  }
+
+  async saveCampaignDraft(apiKey: string, id: string, input: unknown) {
+    return withPrincipal(this.env, apiKey, (p) => saveCampaignDraft(this.env, p, id, campaignDraftInput.parse(input)));
+  }
+
+  async undoCampaignConversion(apiKey: string, id: string, rev: number) {
+    return withPrincipal(this.env, apiKey, (p) => undoCampaignConversion(this.env, p, id, campaignDraftInput.shape.rev.parse(rev)));
+  }
+
+  async checkCampaign(apiKey: string, id: string) {
+    return withPrincipal(this.env, apiKey, (p) => checkCampaign(this.env, p, id));
+  }
+
+  async testCampaign(apiKey: string, id: string, to: string) {
+    return withPrincipal(this.env, apiKey, (p) => testSendCampaignTo(this.env, p, id, emailSchema.parse(to)));
+  }
+
+  /** A template's email, to start a campaign from. */
+  async templateEmail(apiKey: string, id: string) {
+    return withPrincipal(this.env, apiKey, async (p) => (await openTemplateEditor(this.env, p, id)).value);
+  }
+
+  async uploadImage(apiKey: string, bytes: ArrayBuffer) {
+    return withPrincipal(this.env, apiKey, (p) => uploadImage(this.env, p, new Blob([bytes])));
   }
 
   async campaignStats(apiKey: string, id: string) {

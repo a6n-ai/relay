@@ -61,7 +61,7 @@ export function CampaignEditor({
     keepFirst: false,
     save: async (input) => {
       const saved = await saveCampaignDraftFn({ data: { id: campaign.id, ...input } });
-      if (input.keep === "conversion") setCanUndo(true);
+      if (input.keep === "conversion" || (opened.imported && input.rev === opened.rev)) setCanUndo(true);
       return saved;
     },
   });

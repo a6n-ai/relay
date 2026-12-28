@@ -34,6 +34,8 @@ export function saveCampaignDraftRow(
   input: { rev: number; value: EmailValue; rendered: Rendered; converted: boolean },
 ): { rev: number } {
   const row = editable(sql, id, input.rev);
+  // The first save of an email written as HTML turns it into the editor's own, so the HTML is kept too.
+  const converted = input.converted || (row.content === null && row.html.trim() !== "");
   const before: Kept = { subject: row.subject, html: row.html, text: row.text, content: row.content };
   sql.exec(
     "UPDATE campaign SET subject = ?, html = ?, text = ?, content = ?, undo = ?, rev = rev + 1, updated_at = ? WHERE id = ?",
@@ -41,7 +43,7 @@ export function saveCampaignDraftRow(
     input.rendered.html,
     input.rendered.text,
     JSON.stringify(input.value),
-    input.converted ? JSON.stringify(before) : row.undo,
+    converted ? JSON.stringify(before) : row.undo,
     Date.now(),
     id,
   );

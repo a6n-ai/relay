@@ -192,7 +192,16 @@ export async function cancelCampaign(env: Env, p: Principal, id: string): Promis
 
 // The test goes only to the signed-in user's own address; the request names no recipient.
 export async function testSendCampaign(env: Env, p: Principal, id: string): Promise<SendResult> {
-  const to = await ownEmail(env, p);
+  return testSendTo(env, p, id, await ownEmail(env, p));
+}
+
+/** For a connected app, which knows who is signed in to it and passes that person's address. */
+export async function testSendCampaignTo(env: Env, p: KeyPrincipal, id: string, to: string): Promise<SendResult> {
+  await getCampaign(env, p, id);
+  return testSendTo(env, p, id, to);
+}
+
+async function testSendTo(env: Env, p: Principal, id: string, to: string): Promise<SendResult> {
   const profile = await getWorkspaceProfile(env, p.workspaceId);
   const result = await clientFor(env, p.workspaceId).testSendCampaign(p.workspaceId, id, to, profile.physicalAddress ?? null);
   await audit(env, p, "campaign.test", id);
