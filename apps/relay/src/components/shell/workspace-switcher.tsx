@@ -8,7 +8,7 @@ import Check from "lucide-react/icons/check";
 import ChevronsUpDown from "lucide-react/icons/chevrons-up-down";
 import { isSuspended, type WorkspaceStatus } from "../../shared/limits";
 import { type OrgRole } from "../../shared/roles";
-import { afterSwitch } from "../lib/path";
+import { openSwitch } from "../lib/tab-workspace";
 
 type Active = { id: string; name: string; status: WorkspaceStatus; roles: OrgRole[] };
 
@@ -19,11 +19,7 @@ export function WorkspaceSwitcher({ active, workspaces }: { active: Active | nul
   const role = active?.roles[0];
 
   function switchTo(id: string, name: string) {
-    if (id === active?.id) return;
-    const { location, matches } = router.state;
-    // Search filters can hold ids from the old workspace, so only the path is kept.
-    const to = afterSwitch(location.pathname, matches.at(-1)?.params ?? {});
-    void router.navigate({ to: "/switching", replace: true, state: { switchTo: { id, name, to, from: location.href } } });
+    if (id !== active?.id) openSwitch(router, { id, name });
   }
 
   return (

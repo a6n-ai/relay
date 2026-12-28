@@ -7,6 +7,7 @@ import { loadGrants } from "../auth/role-grants";
 import { assertSameOrigin, parseRoles, requireSession } from "../auth/session";
 import type { Principal, Session } from "../services/principal";
 import { RelayError } from "../shared/errors";
+import { SHOWN_WORKSPACE } from "../shared/headers";
 import type { Need } from "./needs";
 import { isSuspended } from "../shared/limits";
 
@@ -18,6 +19,9 @@ export async function requireActor(
   if (need.write) assertSameOrigin(env, headers);
   const { userId, platformAdmin, activeWorkspaceId } = await requireSession(env, headers);
   if (!activeWorkspaceId) throw new RelayError("no workspace");
+  // Another tab switched workspace since this one loaded: its edits belong to the workspace it still shows.
+  const shown = headers.get(SHOWN_WORKSPACE);
+  if (need.write && shown && shown !== activeWorkspaceId) throw new RelayError("workspace changed");
   return memberActor(env, { userId, platformAdmin }, activeWorkspaceId, need);
 }
 

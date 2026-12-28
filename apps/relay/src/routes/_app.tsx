@@ -4,6 +4,7 @@ import { AppError } from "../components/page/denied-state";
 import { Landing } from "../components/landing/landing";
 import { signInRedirect } from "../components/lib/sign-in-redirect";
 import { onShellChange, shellCache } from "../components/lib/shell-cache";
+import { followWorkspace } from "../components/lib/tab-workspace";
 
 // Console code loads only for signed-in visitors, so the landing page ships none of it.
 const ConsoleLayout = lazy(() => import("../components/shell/console-layout"));
@@ -34,6 +35,8 @@ function AppLayout() {
     onShellChange(() => void router.invalidate());
     if (shell && !landing) shellCache.seed(href, shell);
   }, []); // only the first load seeds; later loads fill the cache themselves
+  const active = landing ? null : shell?.active;
+  useEffect(() => followWorkspace(router, active ?? null), [router, active?.id]);
   if (!shell || landing) return <Landing />;
   return (
     <Suspense fallback={null}>

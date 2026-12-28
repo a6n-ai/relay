@@ -3,10 +3,11 @@ import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { reasonText } from "../src/components/campaigns/campaign-report";
 import { clientFor } from "../src/do/client";
-import { requireUser } from "../src/console/actor";
+import { requireActor, requireUser } from "../src/console/actor";
 import { loadShell } from "../src/services/shell";
 import { safeRedirect } from "../src/shared/redirect";
 import { securityDb } from "../src/db/security/client";
+import { SHOWN_WORKSPACE } from "../src/shared/headers";
 import { newId } from "../src/shared/ids";
 import { app, member, team, user, workspace } from "../src/db/security/schema";
 import { addMember, cookieFor, createWorkspace, headersFor, ORIGIN, setActive, signIn } from "./console-helpers";
@@ -40,6 +41,19 @@ describe("console shell", { timeout: 60_000 }, () => {
     const res = await getPage("/switching?id=wsp_other");
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("/");
+  });
+
+  it("refuses a save from a tab that still shows another workspace", async () => {
+    const cookie = await cookieFor("two-tabs@example.com", "user");
+    const first = await createWorkspace(cookie, "two-tabs-first");
+    const second = await createWorkspace(cookie, "two-tabs-second");
+    await setActive(cookie, second);
+    const from = (shown?: string) => new Headers({ cookie, origin: ORIGIN, ...(shown ? { [SHOWN_WORKSPACE]: shown } : {}) });
+
+    await expect(requireActor(env, from(first), { write: true })).rejects.toThrow("workspace changed");
+    await expect(requireActor(env, from(first))).resolves.toMatchObject({ workspaceId: second });
+    await expect(requireActor(env, from(second), { write: true })).resolves.toMatchObject({ workspaceId: second });
+    await expect(requireActor(env, from(), { write: true })).resolves.toMatchObject({ workspaceId: second });
   });
 
   it("redirects a signed-out deep link to sign-in with the path", async () => {

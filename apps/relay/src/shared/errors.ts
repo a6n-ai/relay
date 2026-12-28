@@ -9,6 +9,7 @@ type Row = { status: Status; copy?: string; denied?: true };
 export const ERRORS = {
   forbidden: { status: 403, denied: true, copy: "Your role can't do this in this workspace." },
   "workspace suspended": { status: 403, denied: true, copy: "This workspace is suspended, so changes are paused." },
+  "workspace changed": { status: 409, copy: "You switched workspace in another tab. Copy your changes, then reload this page." },
   "no workspace": { status: 403, denied: true, copy: "Pick or create a workspace first." },
   "not a member": { status: 403, denied: true, copy: "You are not a member of this workspace." },
   "mailbox cannot send": { status: 400, copy: "This mailbox only receives mail. Change it to send and receive before replying." },

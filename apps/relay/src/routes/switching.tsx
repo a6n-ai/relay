@@ -3,10 +3,11 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { authFetch } from "../components/lib/auth-fetch";
 import { forgetSession } from "../components/lib/forget-session";
+import { tellOtherTabs } from "../components/lib/tab-workspace";
 import { SwitchSplash } from "../components/shell/switch-splash";
 
-/** `to` opens in the new workspace; `from` is where to return if the switch fails. */
-export type SwitchTo = { id: string; name: string; to: string; from: string };
+/** `to` opens in the new workspace; `from` is where to return if the switch fails. `follow`: another tab already switched. */
+export type SwitchTo = { id: string; name: string; to: string; from: string; follow?: boolean };
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -35,10 +36,16 @@ function SwitchingPage() {
     if (started.current) return;
     started.current = true;
     void (async () => {
-      const { ok, error } = await authFetch("/organization/set-active", { organizationId: switchTo.id });
-      if (ok) forgetSession(router);
-      else showError(error ?? "Could not switch workspace.");
-      await router.navigate({ href: ok ? switchTo.to : switchTo.from, replace: true });
+      if (!switchTo.follow) {
+        const { ok, error } = await authFetch("/organization/set-active", { organizationId: switchTo.id });
+        if (!ok) {
+          showError(error ?? "Could not switch workspace.");
+          return router.navigate({ href: switchTo.from, replace: true });
+        }
+        tellOtherTabs({ id: switchTo.id, name: switchTo.name });
+      }
+      forgetSession(router);
+      await router.navigate({ href: switchTo.to, replace: true });
     })();
   }, [router, switchTo]);
 
