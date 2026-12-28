@@ -19,6 +19,7 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as RequestAccessRouteImport } from './routes/request-access'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SwitchingRouteImport } from './routes/switching'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAppsRouteImport } from './routes/_app/apps'
@@ -177,6 +178,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SwitchingRoute = SwitchingRouteImport.update({
+  id: '/switching',
+  path: '/switching',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -761,6 +767,7 @@ export interface FileRoutesByFullPath {
   '/request-access': typeof RequestAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/switching': typeof SwitchingRoute
   '/admin': typeof AppAdminRoute
   '/apps': typeof AppAppsRoute
   '/audience': typeof AppAudienceRoute
@@ -881,6 +888,7 @@ export interface FileRoutesByTo {
   '/request-access': typeof RequestAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/switching': typeof SwitchingRoute
   '/admin': typeof AppAdminRoute
   '/apps': typeof AppAppsRoute
   '/audience': typeof AppAudienceRoute
@@ -1004,6 +1012,7 @@ export interface FileRoutesById {
   '/request-access': typeof RequestAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/switching': typeof SwitchingRoute
   '/_app/admin': typeof AppAdminRoute
   '/_app/apps': typeof AppAppsRoute
   '/_app/audience': typeof AppAudienceRoute
@@ -1128,6 +1137,7 @@ export interface FileRouteTypes {
     | '/request-access'
     | '/reset-password'
     | '/sign-in'
+    | '/switching'
     | '/admin'
     | '/apps'
     | '/audience'
@@ -1248,6 +1258,7 @@ export interface FileRouteTypes {
     | '/request-access'
     | '/reset-password'
     | '/sign-in'
+    | '/switching'
     | '/admin'
     | '/apps'
     | '/audience'
@@ -1370,6 +1381,7 @@ export interface FileRouteTypes {
     | '/request-access'
     | '/reset-password'
     | '/sign-in'
+    | '/switching'
     | '/_app/admin'
     | '/_app/apps'
     | '/_app/audience'
@@ -1493,6 +1505,7 @@ export interface RootRouteChildren {
   RequestAccessRoute: typeof RequestAccessRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
+  SwitchingRoute: typeof SwitchingRoute
   ApiHealthRoute: typeof ApiHealthRoute
   INameRoute: typeof INameRoute
   InviteIdRoute: typeof InviteIdRoute
@@ -1598,6 +1611,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/switching': {
+      id: '/switching'
+      path: '/switching'
+      fullPath: '/switching'
+      preLoaderRoute: typeof SwitchingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -2664,6 +2684,7 @@ const rootRouteChildren: RootRouteChildren = {
   RequestAccessRoute: RequestAccessRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
+  SwitchingRoute: SwitchingRoute,
   ApiHealthRoute: ApiHealthRoute,
   INameRoute: INameRoute,
   InviteIdRoute: InviteIdRoute,

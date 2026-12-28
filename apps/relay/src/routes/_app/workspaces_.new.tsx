@@ -1,5 +1,5 @@
 import { toast } from "@foundry/ui/admin/toast";
-import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { ChoiceField } from "../../components/form/choice-field";
 import { SlugField } from "../../components/form/slug-field";
@@ -18,7 +18,6 @@ export const Route = createFileRoute("/_app/workspaces_/new")({
 // Any signed-in user may start a workspace, so there is no role gate; /_app lets it through with no active workspace.
 function NewWorkspacePage() {
   const { shell } = Route.useRouteContext();
-  const router = useRouter();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -32,16 +31,14 @@ function NewWorkspacePage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     await run(async () => {
-      const { inviteFailed } = await createWorkspaceFn({ data: { name, slug, ownerEmail } });
+      const { id, inviteFailed } = await createWorkspaceFn({ data: { name, slug, ownerEmail } });
       if (inviteFailed) toast("The invite was not sent", { description: `Invite ${ownerEmail} again from Members.` });
+      return id;
     }, "Could not create the workspace.", {
       success: "Workspace created",
       description: name,
       invalidate: false,
-      after: async () => {
-        await router.invalidate();
-        await navigate({ to: "/apps" });
-      },
+      after: (id) => navigate({ to: "/switching", replace: true, state: { switchTo: { id, name, to: "/apps", from: "/apps" } } }),
     });
   }
 

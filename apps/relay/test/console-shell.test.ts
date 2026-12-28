@@ -36,6 +36,12 @@ describe("console shell", { timeout: 60_000 }, () => {
     expect(await res.text()).toContain("Every email, on record");
   });
 
+  it("does not switch workspace from a link", async () => {
+    const res = await getPage("/switching?id=wsp_other");
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("/");
+  });
+
   it("redirects a signed-out deep link to sign-in with the path", async () => {
     const res = await getPage("/campaigns");
     expect([302, 307]).toContain(res.status);

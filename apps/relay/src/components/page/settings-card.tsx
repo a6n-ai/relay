@@ -95,9 +95,9 @@ export function SettingsForm({
       }
     >
       <form id={formId} onSubmit={onSubmit} className="grid grid-cols-1 gap-3">
-        <UnsavedGuard when={dirty} bypass={bypass} />
         {children}
       </form>
+      <UnsavedGuard when={dirty} bypass={bypass} />
     </SettingsCard>
   );
 }

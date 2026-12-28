@@ -231,8 +231,8 @@ export function AutomationForm({
   }
   return (
     <FormPanel className="pt-2">
+    <UnsavedGuard when={dirty} bypass={leaving} />
     <form onSubmit={submit} className="grid gap-4">
-      <UnsavedGuard when={dirty} bypass={leaving} />
       {sections}
       {actions}
     </form>

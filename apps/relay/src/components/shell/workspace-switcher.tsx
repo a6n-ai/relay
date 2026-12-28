@@ -6,14 +6,9 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@foundry/ui/sid
 import { Link, useRouter } from "@tanstack/react-router";
 import Check from "lucide-react/icons/check";
 import ChevronsUpDown from "lucide-react/icons/chevrons-up-down";
-import { useState } from "react";
 import { isSuspended, type WorkspaceStatus } from "../../shared/limits";
 import { type OrgRole } from "../../shared/roles";
-import { authFetch } from "../lib/auth-fetch";
 import { afterSwitch } from "../lib/path";
-import { shellCache } from "../lib/shell-cache";
-import { SwitchSplash } from "./switch-splash";
-import { showError } from "@foundry/ui/toast";
 
 type Active = { id: string; name: string; status: WorkspaceStatus; roles: OrgRole[] };
 
@@ -21,34 +16,14 @@ const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function WorkspaceSwitcher({ active, workspaces }: { active: Active | null; workspaces: { id: string; name: string }[] }) {
   const router = useRouter();
-  const [switchingTo, setSwitchingTo] = useState<string | null>(null);
   const role = active?.roles[0];
 
-  async function switchTo(organizationId: string, name: string) {
-    if (organizationId === active?.id || switchingTo) return;
-    setSwitchingTo(name);
-    try {
-      const res = await authFetch("/organization/set-active", { organizationId });
-      if (!res.ok) {
-        showError("Could not switch workspace.");
-        return;
-      }
-      const { location, matches } = router.state;
-      // The cached shell and the router's cached pages all describe the old workspace: dropping them means the next load, and only that one, reads the new one.
-      shellCache.clear();
-      router.clearCache();
-      // Search filters can hold ids from the old workspace, so they are dropped too.
-      const to = afterSwitch(location.pathname, matches.at(-1)?.params ?? {});
-      if (to !== location.pathname) await router.navigate({ to, search: {}, replace: true });
-      else {
-        if (location.searchStr) await router.navigate({ to, search: {}, replace: true });
-        await router.invalidate();
-      }
-    } catch {
-      showError("Could not switch workspace.");
-    } finally {
-      setSwitchingTo(null);
-    }
+  function switchTo(id: string, name: string) {
+    if (id === active?.id) return;
+    const { location, matches } = router.state;
+    // Search filters can hold ids from the old workspace, so only the path is kept.
+    const to = afterSwitch(location.pathname, matches.at(-1)?.params ?? {});
+    void router.navigate({ to: "/switching", replace: true, state: { switchTo: { id, name, to, from: location.href } } });
   }
 
   return (
@@ -70,7 +45,7 @@ export function WorkspaceSwitcher({ active, workspaces }: { active: Active | nul
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="min-w-56 transition-none">
             {workspaces.map((w) => (
-              <DropdownMenuItem key={w.id} onClick={() => void switchTo(w.id, w.name)}>
+              <DropdownMenuItem key={w.id} onClick={() => switchTo(w.id, w.name)}>
                 <span className="truncate">{w.name}</span>
                 {w.id === active?.id ? <Check className="ml-auto" /> : null}
               </DropdownMenuItem>
@@ -80,7 +55,6 @@ export function WorkspaceSwitcher({ active, workspaces }: { active: Active | nul
             <DropdownMenuItem render={<Link to="/settings" />}>Workspace settings</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        {switchingTo ? <SwitchSplash name={switchingTo} /> : null}
       </SidebarMenuItem>
     </SidebarMenu>
   );
