@@ -92,12 +92,13 @@ function DomainPage() {
 
   useEffect(() => {
     if (!setup) return;
+    // The page can load twice on the way back, so the message has an id: a repeat replaces it.
     void router.navigate({ to: "/domains/$domainId", params: { domainId }, replace: true });
     if (error) {
-      toast.error("The records were not added", { description: "Try again, or add them yourself." });
+      toast.error("The records were not added", { id: "dns-setup", description: "Try again, or add them yourself." });
       return;
     }
-    toast.success("Records sent to Cloudflare", { description: "They can take a few minutes to show up here." });
+    toast.success("Records sent to Cloudflare", { id: "dns-setup", description: "They can take a few minutes to show up here." });
     checkDomainFn({ data: { id: domainId } }).then(
       () => router.invalidate(),
       () => undefined, // The button reports errors; the owner can check again.
