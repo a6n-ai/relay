@@ -32,5 +32,5 @@ export function DetailSkeleton(page: Props) {
 export function PageFallback() {
   const pathname = useLocation({ select: (l) => l.pathname });
   const page = usePageOf()(trimSlash(pathname));
-  return <ListSkeleton columns={4} crumbs={[{ label: page?.title ?? "" }]} description={page?.copy ?? ""} />;
+  return <ListSkeleton columns={4} toolbar crumbs={[{ label: page?.title ?? "" }]} description={page?.copy ?? ""} />;
 }

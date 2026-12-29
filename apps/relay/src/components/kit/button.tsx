@@ -45,8 +45,9 @@ function textOf(node: ReactNode): string {
 }
 
 // `render={<Link to="…" />}`: that element is the link, wearing the button's classes and content.
+// Astryx hands a custom link `href` and `to` from the button; both are dropped so the element keeps its own destination.
 const Rendered = createContext<ReactElement<Record<string, unknown>> | null>(null);
-const RenderedLink = forwardRef<HTMLAnchorElement, Record<string, unknown>>(function RenderedLink({ href: _href, className, children, ...props }, ref) {
+const RenderedLink = forwardRef<HTMLAnchorElement, Record<string, unknown>>(function RenderedLink({ href: _href, to: _to, className, children, ...props }, ref) {
   const element = useContext(Rendered)!;
   return cloneElement(element, { ...props, ref, className: [element.props.className, className].filter(Boolean).join(" ") }, children as ReactNode);
 });

@@ -38,7 +38,7 @@ export const Route = createFileRoute("/_app/topics")({
     const results = await Promise.all(scoped.map((a) => fetchTopics({ data: { appId: a.id } })));
     return results.some((r) => !r) ? null : { topics: results.flatMap((r) => r ?? []) };
   },
-  pendingComponent: () => <ListSkeleton columns={3} />,
+  pendingComponent: () => <ListSkeleton columns={3} toolbar />,
   component: TopicsPage,
 });
 

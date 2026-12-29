@@ -14,7 +14,7 @@ const crumbs: Crumb[] = [{ label: "Domains", to: "/domains" }, { label: "Domain"
 
 /** The domain page before its data: the same sections in the same places. */
 export function DomainSkeleton({ tab }: { tab: DomainTab }) {
-  if (tab === "addresses") return <ListSkeleton crumbs={[...crumbs, { label: "Addresses" }]} columns={1} rows={3} />;
+  if (tab === "addresses") return <ListSkeleton crumbs={[...crumbs, { label: "Addresses" }]} columns={5} rows={3} />;
   if (tab === "bounces")
     return (
       <>

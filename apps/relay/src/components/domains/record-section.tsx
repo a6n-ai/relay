@@ -15,7 +15,7 @@ export function RecordSection({ title, description, children }: { title: string;
 /** Inside this slot the table drops its own margins and frame. */
 export function RecordFrame({ children }: { children: ReactNode }) {
   return (
-    <div data-slot="card-content" className="overflow-hidden rounded-(--ui-radius-card) border">
+    <div data-slot="card-content" className="min-w-0">
       {children}
     </div>
   );
