@@ -54,7 +54,7 @@ In a workspace with several apps, an API key can lift only blocks its own app cr
 
 ## Deploy
 
-Push to `main` runs [`deploy-relay.yml`](.github/workflows/deploy-relay.yml): typecheck, test, build, D1 migrations, then `wrangler deploy` of the Worker `relay` at `https://relay.a6n.ai`. Set the repo variable `RELAY_DEPLOY` to `0` to pause deploys.
+A push to `main` that passes `ci` is deployed to `https://relay.a6n.ai` from private configuration, which also applies the D1 migrations and runs the sweep.
 
 Operator jobs (seed, sweep) run through the `relay-ops` Workflow:
 
