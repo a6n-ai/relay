@@ -91,7 +91,7 @@ import { createTopicRow, deleteTopicRow, getTopicRow, listTopicRows, preferences
 import { senderUses } from "./sender-uses";
 import { appHistory, deleteAppData, type AppHistory } from "./app-history";
 import { describeError } from "../core/log";
-import { bumpCampaign, campaignStatsRow, statsOf, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, listSentCampaignRows, previewAudienceRows, recipientQuery, consentParams, updateCampaignRow, type CampaignListFilter, type CampaignPatch, type CampaignSummary } from "./campaigns";
+import { bumpCampaign, campaignStatsRow, statsOf, archiveCampaignRow, createCampaignRow, deleteCampaignRow, getCampaignRow, listCampaignRows, listSentCampaignRows, previewAudienceRows, recipientQuery, consentParams, updateCampaignRow, type CampaignListFilter, type CampaignPatch, type CampaignSummary } from "./campaigns";
 import { CLIENT_MIGRATIONS, migrate } from "./migrations";
 import { addMemberRow, createSegmentRow, deleteSegmentRow, listSegmentRows, listMemberRows, segmentRow, exportMemberRows, IMPORT_CHUNK, importMemberRow, removeMemberRow, moveConsentForward, removeOtherMembers, updateSegmentRow, type ImportResult, type SegmentInput } from "./segments";
 import { maskEmails } from "../core/mask-emails";
@@ -1182,6 +1182,10 @@ export class ClientDO extends DurableObject<Env> {
   async updateCampaign(workspaceId: string, id: string, patch: CampaignPatch): Promise<CampaignView> {
     await this.ready(workspaceId);
     return this.ctx.storage.transactionSync(() => updateCampaignRow(this.ctx.storage.sql, id, patch));
+  }
+  async archiveCampaign(workspaceId: string, id: string, archived: boolean): Promise<void> {
+    await this.ready(workspaceId);
+    this.ctx.storage.transactionSync(() => archiveCampaignRow(this.ctx.storage.sql, id, archived));
   }
   async deleteCampaign(workspaceId: string, id: string): Promise<void> {
     await this.ready(workspaceId);

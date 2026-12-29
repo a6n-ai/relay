@@ -1,4 +1,4 @@
-import { confirmAction } from "../../components/lib/run-action";
+import { confirmAction, runAction } from "../../components/lib/run-action";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import { Button } from "../../components/kit/button";
@@ -10,11 +10,11 @@ import { PageLocalHint } from "../../components/page/page-local-hint";
 import { LoadMore } from "../../components/page/load-more";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { useUrlFilter } from "../../components/page/use-url-filter";
-import { CampaignDetail, campaignColumns, capitalise, openCampaign } from "../../components/campaigns/campaign-list";
+import { CampaignDetail, campaignColumns, capitalise, openCampaign, type CampaignRow } from "../../components/campaigns/campaign-list";
 import { DataTable } from "../../components/data-table/data-table";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
-import { fetchCampaigns, updateCampaignFn, deleteCampaignFn } from "../../console/campaigns.fns";
+import { fetchCampaigns, updateCampaignFn, deleteCampaignFn, archiveCampaignFn } from "../../console/campaigns.fns";
 import { fetchSendingHealth } from "../../console/sending-health.fns";
 import { SendingHealthBanner } from "../../components/sending-health";
 import { appName } from "../../shared/scope";
@@ -25,7 +25,7 @@ import { CAMPAIGN_CHANNELS, type CampaignChannel, CHANNEL_LABEL } from "../../sh
 import { denied, ScopedDenied } from "../../components/page/scoped-page";
 import { scopedLoad } from "../../components/lib/scoped-load";
 
-type CampaignsSearch = { appId?: string; channel?: CampaignChannel; cursor?: string; q?: string; status?: string; section?: string; tag?: string };
+type CampaignsSearch = { appId?: string; channel?: CampaignChannel; cursor?: string; q?: string; status?: string; section?: string; tag?: string; archived?: true };
 
 export const Route = createFileRoute("/_app/campaigns")({
   staticData: { title: "Campaigns", copy: "Emails and WhatsApp messages you send to everyone on a segment.", scoped: "first" },
@@ -37,13 +37,14 @@ export const Route = createFileRoute("/_app/campaigns")({
     status: str(search.status),
     section: str(search.section),
     tag: str(search.tag),
+    archived: search.archived === true ? true : undefined,
   }),
-  loaderDeps: ({ search }) => ({ appId: search.appId, cursor: search.cursor, channel: search.channel }),
+  loaderDeps: ({ search }) => ({ appId: search.appId, cursor: search.cursor, channel: search.channel, archived: search.archived }),
   pendingComponent: loadingState(CampaignsPage),
   loader: ({ deps, context }) =>
     scopedLoad(deps.appId, context.shell, async (appId) => {
       // The notice is extra: the list still opens without it.
-      const [campaigns, health] = await Promise.all([fetchCampaigns({ data: { appId, cursor: deps.cursor, channel: deps.channel } }), fetchSendingHealth().catch(() => null)]);
+      const [campaigns, health] = await Promise.all([fetchCampaigns({ data: { appId, cursor: deps.cursor, channel: deps.channel, archived: deps.archived } }), fetchSendingHealth().catch(() => null)]);
       return campaigns && { campaigns, health };
     }, {
       campaigns: { rows: [], nextCursor: null },
@@ -75,7 +76,9 @@ function CampaignsPage(): ReactNode {
   const all = campaigns?.rows ?? [];
   const filtered = Boolean(search.channel || search.status || search.section || search.tag);
   const empty =
-    all.length === 0 ? (
+    all.length === 0 && search.archived ? (
+      "No archived campaigns."
+    ) : all.length === 0 ? (
       <EmptyState icon={MegaphoneIcon} title="No campaigns yet" description="A campaign sends one message to everyone on a segment." action={(canWrite || canSend) && appId ? <Button variant="outline" render={<Link to="/campaigns/new" search={{ appId: search.appId }} />}>New campaign</Button> : undefined} />
     ) : (
       filtered && campaigns?.nextCursor ? "None on this page" : "No campaigns match."
@@ -95,7 +98,11 @@ function CampaignsPage(): ReactNode {
     { key: "status", label: "Status", options: [...new Set(all.map((c) => c.status))].map((s) => ({ value: s, label: capitalise(s) })) },
     ...(sections.length > 0 ? [{ key: "section", label: "Section", options: sections.map((x) => ({ value: x, label: x })) }] : []),
     ...(tags.length > 0 ? [{ key: "tag", label: "Tag", options: tags.map((x) => ({ value: x, label: x })) }] : []),
+    { key: "archived", label: "Archived campaigns", options: [{ value: "shown", label: "shown" }] },
   ];
+  // Reversible and nothing is lost, so it asks no question first.
+  const archive = (id: string, on: boolean) => runAction(() => archiveCampaignFn({ data: { id, archived: on } }), on ? "Campaign archived" : "Campaign restored", reload);
+  const finished = (c: CampaignRow) => c.channel === "email" && (c.status === "sent" || c.status === "cancelled");
   const labellingCampaign = all.find((c) => c.id === labelling);
   const deletingCampaign = all.find((c) => c.id === deleting);
   const showApp = !search.appId;
@@ -111,8 +118,8 @@ function CampaignsPage(): ReactNode {
         rows={rows}
         columns={campaignColumns(appNameOf)}
         facets={facets}
-        filters={{ channel: search.channel, status: search.status, section: search.section, tag: search.tag }}
-        onFilter={(next) => void navigate({ search: (prev) => ({ ...prev, cursor: undefined, channel: oneOf(CAMPAIGN_CHANNELS, next.channel), status: str(next.status), section: str(next.section), tag: str(next.tag) }), replace: true })}
+        filters={{ archived: search.archived ? "shown" : undefined, channel: search.channel, status: search.status, section: search.section, tag: search.tag }}
+        onFilter={(next) => void navigate({ search: (prev) => ({ ...prev, cursor: undefined, archived: next.archived ? true : undefined, channel: oneOf(CAMPAIGN_CHANNELS, next.channel), status: str(next.status), section: str(next.section), tag: str(next.tag) }), replace: true })}
         searchLabel="Search campaigns"
         query={query}
         onQuery={setQuery}
@@ -120,6 +127,12 @@ function CampaignsPage(): ReactNode {
         rowActions={[
           { label: "Open", onClick: (c) => void navigate(openCampaign(c)) },
           ...(canWrite ? [{ label: "Edit labels", onClick: (c: (typeof rows)[number]) => setLabelling(c.id), hidden: (c: (typeof rows)[number]) => c.channel !== "email" }] : []),
+          ...(canWrite
+            ? [
+                { label: "Archive campaign", onClick: (c: (typeof rows)[number]) => void archive(c.id, true), hidden: (c: (typeof rows)[number]) => !finished(c) || Boolean(c.archived) },
+                { label: "Restore campaign", onClick: (c: (typeof rows)[number]) => void archive(c.id, false), hidden: (c: (typeof rows)[number]) => !c.archived },
+              ]
+            : []),
           // Only a draft: a campaign that has left keeps its results. A WhatsApp draft has no delete yet.
           ...(canWrite ? [{ label: "Delete campaign", onClick: (c: (typeof rows)[number]) => setDeleting(c.id), hidden: (c: (typeof rows)[number]) => c.channel !== "email" || c.status !== "draft" }] : []),
         ]}
@@ -136,9 +149,9 @@ function CampaignsPage(): ReactNode {
             empty={!rows?.length}
             hasMore={Boolean(campaigns?.nextCursor)}
             to="/campaigns"
-            search={{ appId: search.appId, channel: search.channel, q: search.q, status: search.status, section: search.section, tag: search.tag, cursor: campaigns?.nextCursor }}
+            search={{ appId: search.appId, archived: search.archived, channel: search.channel, q: search.q, status: search.status, section: search.section, tag: search.tag, cursor: campaigns?.nextCursor }}
             resetTo={search.cursor ? "/campaigns" : undefined}
-            resetSearch={{ appId: search.appId, channel: search.channel, q: search.q, status: search.status, section: search.section, tag: search.tag }}
+            resetSearch={{ appId: search.appId, archived: search.archived, channel: search.channel, q: search.q, status: search.status, section: search.section, tag: search.tag }}
           />
         }
       />

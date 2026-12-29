@@ -6,6 +6,7 @@ import { READ, WRITE } from "./needs";
 import { postalAddress, validate } from "./schemas";
 import { campaignPatch, id, name } from "../services/schemas";
 import {
+  archiveCampaign,
   campaignOptions,
   campaignStats,
   cancelCampaign,
@@ -33,7 +34,7 @@ const SEND = WRITE("campaign", "send");
 
 // Null means the role cannot see campaigns: the page shows a denied state instead of an error.
 export const fetchCampaigns = createServerFn({ method: "GET" })
-  .validator(validate(z.object({ appId: id, cursor: z.string().max(254).optional(), channel: z.enum(CAMPAIGN_CHANNELS).optional() })))
+  .validator(validate(z.object({ appId: id, cursor: z.string().max(254).optional(), channel: z.enum(CAMPAIGN_CHANNELS).optional(), archived: z.boolean().optional() })))
   .handler(({ data }) => read(VIEW, (p) => listAllCampaigns(env, p, data)));
 
 export const fetchCampaignStats = createServerFn({ method: "GET" })
@@ -65,6 +66,10 @@ export const updateCampaignFn = createServerFn({ method: "POST" })
 export const deleteCampaignFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id })))
   .handler(({ data }) => run(EDIT, (p) => deleteCampaign(env, p, data.id)));
+
+export const archiveCampaignFn = createServerFn({ method: "POST" })
+  .validator(validate(z.object({ id, archived: z.boolean() })))
+  .handler(({ data }) => run(EDIT, (p) => archiveCampaign(env, p, data.id, data.archived)));
 
 export const scheduleCampaignFn = createServerFn({ method: "POST" })
   .validator(validate(z.object({ id, at: z.number().int().positive() })))

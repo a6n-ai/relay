@@ -9,11 +9,12 @@ import { PAGE_SIZE } from "../shared/limits";
 import { RelayError } from "../shared/errors";
 
 export type CampaignSummary = Omit<CampaignView, "html" | "text">;
-export type CampaignListFilter = { q?: string; status?: CampaignView["status"] };
+/** `archived` left out lists both, as the API does. */
+export type CampaignListFilter = { q?: string; status?: CampaignView["status"]; archived?: boolean };
 export type CampaignPatch = Partial<Pick<CampaignView, "name" | "fromEmail" | "subject" | "html" | "text" | "segmentIds" | "audienceKind" | "audienceQuery" | "topicId" | "section" | "tags">>;
 
 const SUMMARY_COLUMNS = `id, app_id AS appId, name, status, from_email AS fromEmail, subject, segment_ids AS segmentIds, audience_kind AS audienceKind, audience_query AS audienceQuery, topic_id AS topicId, section, tags,
-  scheduled_at AS scheduledAt, run_seq AS runSeq, started_at AS startedAt, finished_at AS finishedAt, recipients, error,
+  scheduled_at AS scheduledAt, run_seq AS runSeq, started_at AS startedAt, finished_at AS finishedAt, archived_at AS archivedAt, recipients, error,
   created_at AS createdAt, updated_at AS updatedAt`;
 // Once scheduled, a campaign shows what goes out.
 const VIEW_COLUMNS = `${SUMMARY_COLUMNS}, coalesce(sent_html, html) AS html, coalesce(sent_text, text) AS text`;
@@ -138,6 +139,7 @@ export function listCampaignRows(
     where.push("status = ?");
     bindings.push(filter.status);
   }
+  if (filter.archived !== undefined) where.push(filter.archived ? "archived_at IS NOT NULL" : "archived_at IS NULL");
   if (filter.q) {
     where.push("name LIKE ? ESCAPE '\\'");
     bindings.push(`%${filter.q.replace(/[\\%_]/g, "\\$&")}%`);
@@ -204,6 +206,14 @@ export function updateCampaignRow(sql: SqlStorage, id: string, patch: CampaignPa
   if (bodyChanged) sql.exec("UPDATE campaign SET content = NULL, undo = NULL, rev = rev + 1 WHERE id = ?", id);
   else if (patch.subject !== undefined) sql.exec("UPDATE campaign SET rev = rev + 1 WHERE id = ?", id);
   return getCampaignRow(sql, id)!;
+}
+
+// Only a campaign that has stopped for good: one still to go out must stay in sight.
+export function archiveCampaignRow(sql: SqlStorage, id: string, archived: boolean): void {
+  const row = sql.exec<{ status: string }>("SELECT status FROM campaign WHERE id = ?", id).toArray()[0];
+  if (!row) throw new RelayError("not found");
+  if (row.status !== "sent" && row.status !== "cancelled") throw new RelayError("campaign not editable");
+  sql.exec("UPDATE campaign SET archived_at = ? WHERE id = ?", archived ? Date.now() : null, id);
 }
 
 export function deleteCampaignRow(sql: SqlStorage, id: string): void {

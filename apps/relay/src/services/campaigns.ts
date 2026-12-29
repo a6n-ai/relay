@@ -37,11 +37,12 @@ export async function listCampaigns(
   appId: string,
   cursor?: string,
   filter?: unknown,
+  archived?: boolean,
 ): Promise<{ rows: CampaignSummary[]; nextCursor: string | null }> {
   await ownApp(env, p, appId);
   if (cursor !== undefined && !decodeCursor(cursor)) throw new RelayError("invalid cursor");
   const { q, status } = campaignListInput.parse(filter ?? {});
-  return clientFor(env, p.workspaceId).listCampaigns(p.workspaceId, cursor, appId, { q, status });
+  return clientFor(env, p.workspaceId).listCampaigns(p.workspaceId, cursor, appId, { q, status, archived });
 }
 
 export async function campaignStats(env: Env, p: Principal, id: string): Promise<CampaignStats> {
@@ -79,6 +80,12 @@ export async function updateCampaign(env: Env, p: Principal, id: string, patch: 
   const updated = await clientFor(env, p.workspaceId).updateCampaign(p.workspaceId, id, patch);
   await audit(env, p, "campaign.update", id);
   return resultFor(env, p, updated);
+}
+
+export async function archiveCampaign(env: Env, p: Principal, id: string, archived: boolean): Promise<void> {
+  await getCampaign(env, p, id);
+  await clientFor(env, p.workspaceId).archiveCampaign(p.workspaceId, id, archived);
+  await audit(env, p, archived ? "campaign.archive" : "campaign.restore", id);
 }
 
 export async function deleteCampaign(env: Env, p: Principal, id: string): Promise<void> {

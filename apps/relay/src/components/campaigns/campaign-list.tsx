@@ -18,6 +18,7 @@ export type CampaignRow = {
   scheduledAt?: number | string | null;
   finishedAt?: number | string | null;
   recipients?: number | null;
+  archived?: boolean;
 };
 
 const BADGE: Record<string, "purple" | "green" | "blue" | "cyan" | "yellow" | "red"> = { draft: "purple", sent: "green", scheduled: "blue", sending: "cyan", paused: "yellow", failed: "red" };

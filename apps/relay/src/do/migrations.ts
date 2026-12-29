@@ -590,6 +590,8 @@ CREATE INDEX contact_list_member_contact ON contact_list_member (contact_id);`,
 WHATSAPP,
 SEGMENTS,
 WHATSAPP_CAMPAIGNS,
+// Archiving only hides a finished campaign from the list: its results stay.
+`ALTER TABLE campaign ADD COLUMN archived_at INTEGER;`,
 ];
 
 // PRAGMA user_version is rejected by DO SQL (SQLITE_AUTH), so the version lives in sync KV.

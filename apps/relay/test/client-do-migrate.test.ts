@@ -20,6 +20,7 @@ const TOPIC_TABLES = ["topic", "topic_choice", "preference_undo", "app_page"];
 
 const undoTopics = (sql: SqlStorage) => {
   undoContacts(sql);
+  if (tables(sql).includes("campaign")) sql.exec("ALTER TABLE campaign DROP COLUMN archived_at");
   sql.exec("DROP INDEX IF EXISTS message_event_bounce");
   for (const name of TOPIC_TABLES) sql.exec(`DROP TABLE IF EXISTS ${name}`);
   for (const table of ["campaign", "automation", "message"]) {
@@ -209,7 +210,7 @@ describe("ClientDO migrations", () => {
 
 describe("ClientDO migration 6 (contact lists and campaigns)", () => {
   it("pins every script and creates the list, member, opt-out and campaign tables with the message columns", async () => {
-    expect(CLIENT_MIGRATIONS.length).toBe(24);
+    expect(CLIENT_MIGRATIONS.length).toBe(25);
     const stub = env.CLIENT.get(env.CLIENT.idFromName("migrate-six"));
     const result = await runInDurableObject(stub, (_instance, state) => ({
       version: state.storage.kv.get<number>("schema_version"),
@@ -247,7 +248,7 @@ describe("ClientDO migration 6 (contact lists and campaigns)", () => {
       };
     });
     expect(result.version).toBe(CLIENT_MIGRATIONS.length);
-    expect(result.delta).toBe(19);
+    expect(result.delta).toBe(20);
     expect(result.kept).toEqual(["keep@x.test"]);
     expect(result.tables).toEqual(expect.arrayContaining(["segment", "segment_member", "campaign"]));
   });
@@ -261,7 +262,7 @@ describe("ClientDO migration 7", () => {
       tables: tables(state.storage.sql),
       campaignCols: state.storage.sql.exec<{ name: string }>("PRAGMA table_info('campaign')").toArray().map((r) => r.name),
     }));
-    expect(CLIENT_MIGRATIONS.length).toBe(24);
+    expect(CLIENT_MIGRATIONS.length).toBe(25);
     expect(result.version).toBe(CLIENT_MIGRATIONS.length);
     expect(result.tables).toEqual(expect.arrayContaining(["template", "automation", "automation_run", "audience_hook"]));
     expect(result.campaignCols).toContain("audience_kind");

@@ -26,6 +26,8 @@ export type CampaignView = {
   runSeq: number;
   startedAt: number | null;
   finishedAt: number | null;
+  /** Set on a finished campaign that was put out of the list. */
+  archivedAt: number | null;
   recipients: number;
   error: string | null;
   createdAt: number;

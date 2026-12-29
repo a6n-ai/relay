@@ -1,3 +1,5 @@
+import { listAllCampaigns } from "../src/services/campaign-list";
+import { archiveCampaign, listCampaigns } from "../src/services/campaigns";
 import { env, runInDurableObject, SELF } from "cloudflare:test";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { rate } from "../src/components/campaigns/rate";
@@ -253,6 +255,27 @@ describe("campaign pages", () => {
     expect(html).toContain("Review campaign");
     expect(html).toContain("Edit details");
     expect(html).toContain("No segment chosen");
+  });
+
+  it("archives a finished campaign out of the list, keeps its results, and brings it back", async () => {
+    const { owner, workspaceId } = await workspaceFor("cmp-archive@example.com", "Cmp Archive Co");
+    const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
+    const { id } = await createCampaign(env, owner, appId, { name: "Old news" });
+    await expect(archiveCampaign(env, owner, id, true)).rejects.toMatchObject({ message: "campaign not editable" });
+    await runInDurableObject(clientFor(env, workspaceId), (_instance, state) => {
+      state.storage.sql.exec("UPDATE campaign SET status = 'sent', recipients = 4, delivered = 3 WHERE id = ?", id);
+    });
+    const names = async (archived?: boolean) => (await listAllCampaigns(env, owner, { appId, archived })).rows.map((c) => c.name);
+
+    await archiveCampaign(env, owner, id, true);
+    expect(await names()).toEqual([]);
+    expect(await names(true)).toEqual(["Old news"]);
+    expect((await listCampaigns(env, owner, appId)).rows).toHaveLength(1);
+    expect(await campaignStats(env, owner, id)).toMatchObject({ delivered: 3 });
+
+    await archiveCampaign(env, owner, id, false);
+    expect(await names()).toEqual(["Old news"]);
+    expect(await names(true)).toEqual([]);
   });
 
   it("shows what a sent campaign contained", async () => {

@@ -3,7 +3,7 @@ import { Badge } from "../kit/badge";
 import { Button } from "../kit/button";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { cancelCampaignFn, pauseCampaignFn, previewAudienceFn, resumeCampaignFn, unscheduleCampaignFn, updateCampaignFn } from "../../console/campaigns.fns";
+import { archiveCampaignFn, cancelCampaignFn, pauseCampaignFn, previewAudienceFn, resumeCampaignFn, unscheduleCampaignFn, updateCampaignFn } from "../../console/campaigns.fns";
 import { copyOf } from "../../shared/errors";
 import { errorText } from "../lib/error-text";
 
@@ -122,6 +122,8 @@ export function CampaignReport({
   ].filter((t): t is string => t !== null);
 
   const canAct = canSend && (status === "scheduled" || status === "sending" || status === "paused");
+  const finished = status === "sent" || status === "cancelled";
+  const archived = campaign.archivedAt !== null;
   return (
     <>
       <PageHeader
@@ -134,6 +136,11 @@ export function CampaignReport({
               {canWrite && (
                 <Button variant="outline" onClick={() => setLabelling(true)}>
                   Edit labels
+                </Button>
+              )}
+              {canWrite && finished && (
+                <Button variant="outline" onClick={() => void act(() => archiveCampaignFn({ data: { id, archived: !archived } }), archived ? "Campaign restored" : "Campaign archived")}>
+                  {archived ? "Restore campaign" : "Archive campaign"}
                 </Button>
               )}
               {canAct && status === "scheduled" && (
