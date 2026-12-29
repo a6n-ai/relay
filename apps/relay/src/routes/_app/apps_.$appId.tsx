@@ -4,6 +4,7 @@ import { EmptyState } from "../../components/kit/empty-state";
 import { Entity, EntityContent } from "../../components/kit/entity";
 import { TextWithCopyButton } from "../../components/kit/copy-text";
 import { Badge } from "../../components/kit/badge";
+import { appName } from "../../shared/scope";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { KeyRoundIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -29,12 +30,19 @@ import { createKeyFn, deleteKeyFn, renameKeyFn, revokeKeyFn } from "../../consol
 import { KEY_NAME_MAX } from "../../shared/limits";
 
 export const Route = createFileRoute("/_app/apps_/$appId")({
-  pendingComponent: () => <FormSkeleton description="Details and API keys for this app." crumbs={[{ label: "Apps", to: "/apps" }, { label: "App" }]} fields={4} />,
+  pendingComponent: AppPending,
   loader: ({ params }) => loadApp(params.appId),
   component: AppPage,
 });
 
 const when = (at: number) => <CellWhen when={formatDate(at)} text={formatWhen(at)} />;
+
+// The app's own name and tab while it loads, so the heading does not change under the reader.
+function AppPending() {
+  const { appId } = Route.useParams();
+  const { shell } = Route.useRouteContext();
+  return <FormSkeleton description="Details and API keys for this app." crumbs={[{ label: "Apps", to: "/apps" }, { label: appName(shell.apps, appId, "App") }]} fields={4} />;
+}
 
 function AppPage() {
   const data = Route.useLoaderData();

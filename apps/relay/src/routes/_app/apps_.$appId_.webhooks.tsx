@@ -38,9 +38,16 @@ const DESCRIPTION = "Where Relay tells your app about message events.";
 export const Route = createFileRoute("/_app/apps_/$appId_/webhooks")({
   validateSearch: (raw: Record<string, unknown>): { q?: string } => ({ q: str(raw.q) }),
   loader: ({ params }) => fetchWebhooks({ data: { appId: params.appId } }),
-  pendingComponent: () => <ListSkeleton description={DESCRIPTION} crumbs={[{ label: "Apps", to: "/apps" }, { label: "Webhooks" }]} columns={3} />,
+  pendingComponent: WebhooksPending,
   component: WebhooksPage,
 });
+
+// The app's own name and tab while it loads, so the heading does not change under the reader.
+function WebhooksPending() {
+  const { appId } = Route.useParams();
+  const { shell } = Route.useRouteContext();
+  return <ListSkeleton description={DESCRIPTION} crumbs={[{ label: "Apps", to: "/apps" }, { label: appName(shell.apps, appId, "App"), to: "/apps/$appId", params: { appId } }, { label: "Webhooks" }]} columns={3} toolbar />;
+}
 
 function WebhooksPage() {
   const webhooks = Route.useLoaderData();

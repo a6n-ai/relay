@@ -1,9 +1,16 @@
 import { Badge } from "@astryxdesign/core/Badge";
-import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
+import { Button } from "@astryxdesign/core/Button";
+import { Divider } from "@astryxdesign/core/Divider";
+import { NavHeadingMenu, NavHeadingMenuItem } from "@astryxdesign/core/NavMenu";
+import { Popover } from "@astryxdesign/core/Popover";
 import { SideNavHeading, useSideNavCollapse } from "@astryxdesign/core/SideNav";
 import { useRouter } from "@tanstack/react-router";
 import Building from "lucide-react/icons/building-2";
 import Check from "lucide-react/icons/check";
+import ChevronsUpDown from "lucide-react/icons/chevrons-up-down";
+import Plus from "lucide-react/icons/plus";
+import Settings from "lucide-react/icons/settings";
+import { useState } from "react";
 import { isSuspended, type WorkspaceStatus } from "../../shared/limits";
 import { type OrgRole } from "../../shared/roles";
 import { openSwitch } from "../lib/tab-workspace";
@@ -25,10 +32,11 @@ export function BrandHeading({ active }: { active: Active | null }) {
   );
 }
 
-// Opens on click. Astryx's heading menu opens on hover, so the picker is a button of its own.
+// Astryx's heading menu in a popover of its own: on the heading it opens on hover, which got in the way.
 export function WorkspaceSwitcher({ active, workspaces }: { active: Active | null; workspaces: { id: string; name: string }[] }) {
   const router = useRouter();
   const { isCollapsed } = useSideNavCollapse();
+  const [open, setOpen] = useState(false);
   const name = active?.name ?? "Choose workspace";
 
   function switchTo(id: string, workspace: string) {
@@ -36,19 +44,33 @@ export function WorkspaceSwitcher({ active, workspaces }: { active: Active | nul
   }
 
   return (
-    <DropdownMenu
-      hasChevron={!isCollapsed}
-      button={
-        isCollapsed
-          ? { label: "Workspace", variant: "ghost", isIconOnly: true, icon: <Building className="size-4" /> }
-          : { label: "Workspace", variant: "secondary", icon: <Building className="size-4" />, children: name }
+    <Popover
+      isOpen={open}
+      onOpenChange={setOpen}
+      label="Workspaces"
+      role="none"
+      padding={1}
+      hasCloseButton={false}
+      content={
+        <div onClick={() => setOpen(false)}>
+          <NavHeadingMenu aria-label="Workspaces" size="sm" minWidth={228}>
+            {workspaces.map((w) => (
+              <NavHeadingMenuItem key={w.id} label={w.name} icon={w.id === active?.id ? <Check className="size-4" /> : <Building className="size-4" />} onClick={() => switchTo(w.id, w.name)} />
+            ))}
+            <Divider />
+            <NavHeadingMenuItem label="New workspace" icon={<Plus className="size-4" />} href="/workspaces/new" />
+            <NavHeadingMenuItem label="Workspace settings" icon={<Settings className="size-4" />} href="/settings" />
+          </NavHeadingMenu>
+        </div>
       }
-      items={[
-        ...workspaces.map((w) => ({ label: w.name, endContent: w.id === active?.id ? <Check className="size-4" /> : undefined, onClick: () => switchTo(w.id, w.name) })),
-        { type: "divider" as const },
-        { label: "New workspace", href: "/workspaces/new" },
-        { label: "Workspace settings", href: "/settings" },
-      ]}
-    />
+    >
+      {isCollapsed ? (
+        <Button label="Workspace" variant="ghost" isIconOnly icon={<Building className="size-4" />} />
+      ) : (
+        <Button label="Workspace" variant="secondary" className="w-full" icon={<Building className="size-4" />} endContent={<ChevronsUpDown className="size-4" />}>
+          {name}
+        </Button>
+      )}
+    </Popover>
   );
 }

@@ -61,9 +61,18 @@ export const Route = createFileRoute("/_app/apps_/$appId_/settings")({
     const [detail, pages] = await Promise.all([loadApp(params.appId), fetchPages({ data: { appId: params.appId } })]);
     return detail && { ...detail, pages };
   },
-  pendingComponent: () => <FormSkeleton description={DESCRIPTION} crumbs={[{ label: "Apps", to: "/apps" }, { label: "Settings" }]} fields={6} />,
+  pendingComponent: SettingsPending,
   component: AppSettingsPage,
 });
+
+// The app's own name and tab while it loads, so the heading does not change under the reader.
+function SettingsPending() {
+  const { appId } = Route.useParams();
+  const { shell } = Route.useRouteContext();
+  const { tab = "general" } = Route.useSearch();
+  const current = TABS.find((t) => t.value === tab) ?? TABS[0];
+  return <FormSkeleton description={current.description} crumbs={[{ label: "Apps", to: "/apps" }, { label: appName(shell.apps, appId, "App"), to: "/apps/$appId", params: { appId } }, { label: current.label }]} fields={3} />;
+}
 
 function AppSettingsPage() {
   const data = Route.useLoaderData();

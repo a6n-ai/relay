@@ -31,6 +31,8 @@ function CloseOnNavigate() {
   return null;
 }
 
+const SECTION: Record<NavGroup["id"], string> = { work: "Work", setup: "Set up", platform: "Platform" };
+
 // Astryx's side nav: every top item stays put, and the one you are in opens to show its pages.
 function Groups({ groups, active, grants }: { groups: NavGroup[]; active: Active; grants: Parameters<typeof sectionTabs>[0] }) {
   const hrefOf = useNavHref();
@@ -43,7 +45,7 @@ function Groups({ groups, active, grants }: { groups: NavGroup[]; active: Active
       {groups.map((group, index) => (
         <Fragment key={group.id}>
         {index ? <Divider /> : null}
-        <SideNavSection title={group.id} isHeaderHidden>
+        <SideNavSection title={SECTION[group.id]}>
           {group.items.map((item) => {
             const first = item.children?.[0] ?? item;
             const open = active?.item === item.id;
@@ -98,6 +100,7 @@ export function AppShell({ shell, find, children }: { shell: Shell; find?: React
       sideNav={
         <SideNav
           collapsible={{ hasButton: false }}
+          resizable={{ autoSaveId: "relay-side-nav", minWidth: 220, maxWidth: 360 }}
           header={<BrandHeading active={shell.active} />}
           topContent={
             <div className="grid gap-2">

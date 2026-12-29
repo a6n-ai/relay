@@ -68,34 +68,34 @@ importers:
         version: 0.7.36(@astryxdesign/core@0.7.36(@stylexjs/stylex@0.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.3)(react@19.3.1)
       '@better-auth/api-key':
         specifier: 1.7.29
-        version: 1.7.29(465052223009f7e2d1dcfe50d08feeb3)
+        version: 1.7.29(3edd37093f9f416134e055f75924eb12)
       '@better-auth/cimd':
         specifier: 1.7.29
-        version: 1.7.29(e0d3b6eb941f09ca40e16de40407628e)
+        version: 1.7.29(75c1004147fe7376c085ecd6dc8b4d81)
       '@better-auth/mcp':
         specifier: 1.7.29
-        version: 1.7.29(acbc66f3b273e7ade782d72b06399040)
+        version: 1.7.29(004e5bb6e4de715eb946d7f3a46c5460)
       '@better-auth/oauth-provider':
         specifier: 1.7.29
-        version: 1.7.29(acbc66f3b273e7ade782d72b06399040)
+        version: 1.7.29(004e5bb6e4de715eb946d7f3a46c5460)
       '@foundry/cloud':
         specifier: github:a6n-ai/foundry#path:packages/cloud
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/cloud
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/cloud
       '@foundry/commons':
         specifier: github:a6n-ai/foundry#path:packages/commons
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/commons
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/commons
       '@foundry/editor':
         specifier: github:a6n-ai/foundry#2167da5d3ebef68b772431195599fe6420b9dcba&path:packages/editor
         version: https://codeload.github.com/a6n-ai/foundry/tar.gz/2167da5d3ebef68b772431195599fe6420b9dcba#path:packages/editor(@date-fns/tz@1.5.0)(@floating-ui/dom@1.8.1)(@lezer/common@1.5.5)(@types/hast@3.0.5)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(refractor@5.0.0)(supports-color@10.2.2)(tailwindcss@4.3.5)(typescript@7.0.2)
       '@foundry/navigation':
         specifier: github:a6n-ai/foundry#path:packages/navigation
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/navigation(@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/navigation(@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@foundry/themes':
         specifier: github:a6n-ai/foundry#path:packages/themes
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/themes(react@19.3.1)
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/themes(react@19.3.1)
       '@foundry/ui':
         specifier: github:a6n-ai/foundry#path:packages/ui
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@modelcontextprotocol/server':
         specifier: 2.6.0
         version: 2.6.0
@@ -128,7 +128,7 @@ importers:
         version: 1.2.5
       better-auth:
         specifier: ^1.7.12
-        version: 1.7.29(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(next@16.4.5(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
+        version: 1.7.29(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(next@16.4.5(@babel/core@7.29.17(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9)
@@ -229,10 +229,10 @@ importers:
     dependencies:
       '@foundry/cloud':
         specifier: github:a6n-ai/foundry#path:packages/cloud
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/cloud
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/cloud
       '@foundry/commons':
         specifier: github:a6n-ai/foundry#path:packages/commons
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/commons
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/commons
       dom-serializer:
         specifier: ^3.1.1
         version: 3.1.1
@@ -302,16 +302,16 @@ importers:
         version: 6.43.15
       '@foundry/commons':
         specifier: github:a6n-ai/foundry#path:packages/commons
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/commons
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/commons
       '@foundry/database':
         specifier: github:a6n-ai/foundry#path:packages/database
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/database(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(postgres@3.4.9)
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/database(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(postgres@3.4.9)
       '@foundry/design-system':
         specifier: github:a6n-ai/foundry#path:packages/design-system
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/design-system(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/design-system(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@foundry/ui':
         specifier: github:a6n-ai/foundry#path:packages/ui
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5
@@ -420,7 +420,7 @@ importers:
         version: 6.43.15
       '@foundry/ui':
         specifier: github:a6n-ai/foundry#path:packages/ui
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5
@@ -1662,16 +1662,16 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/cloud':
-    resolution: {gitHosted: true, integrity: sha512-VQsv/HcqmGObz/lYO9ulb7GldU/rHfuNxr44IrmaUq5pbps06A9bLUIN279On7z/z2rwspUJdKLWVSKbOTwPng==, path: packages/cloud, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1}
+  '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/cloud':
+    resolution: {gitHosted: true, integrity: sha512-+AdWJJwuZua4hzw22v5orURR2hbt8hyDvIrleTsAQzUdlMzZz6epQ2sy4Vmfw/hyB2d3FOaxgxcG9D2lGJ35Ng==, path: packages/cloud, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4}
     version: 0.0.0
 
-  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/commons':
-    resolution: {gitHosted: true, integrity: sha512-VQsv/HcqmGObz/lYO9ulb7GldU/rHfuNxr44IrmaUq5pbps06A9bLUIN279On7z/z2rwspUJdKLWVSKbOTwPng==, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1}
+  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/commons':
+    resolution: {gitHosted: true, integrity: sha512-+AdWJJwuZua4hzw22v5orURR2hbt8hyDvIrleTsAQzUdlMzZz6epQ2sy4Vmfw/hyB2d3FOaxgxcG9D2lGJ35Ng==, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4}
     version: 0.0.0
 
-  '@foundry/database@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/database':
-    resolution: {gitHosted: true, integrity: sha512-VQsv/HcqmGObz/lYO9ulb7GldU/rHfuNxr44IrmaUq5pbps06A9bLUIN279On7z/z2rwspUJdKLWVSKbOTwPng==, path: packages/database, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1}
+  '@foundry/database@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/database':
+    resolution: {gitHosted: true, integrity: sha512-+AdWJJwuZua4hzw22v5orURR2hbt8hyDvIrleTsAQzUdlMzZz6epQ2sy4Vmfw/hyB2d3FOaxgxcG9D2lGJ35Ng==, path: packages/database, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4}
     version: 0.0.0
     peerDependencies:
       '@libsql/client': ^0.15.0
@@ -1686,8 +1686,8 @@ packages:
       postgres:
         optional: true
 
-  '@foundry/design-system@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/design-system':
-    resolution: {gitHosted: true, integrity: sha512-VQsv/HcqmGObz/lYO9ulb7GldU/rHfuNxr44IrmaUq5pbps06A9bLUIN279On7z/z2rwspUJdKLWVSKbOTwPng==, path: packages/design-system, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1}
+  '@foundry/design-system@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/design-system':
+    resolution: {gitHosted: true, integrity: sha512-+AdWJJwuZua4hzw22v5orURR2hbt8hyDvIrleTsAQzUdlMzZz6epQ2sy4Vmfw/hyB2d3FOaxgxcG9D2lGJ35Ng==, path: packages/design-system, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4}
     version: 0.0.0
     peerDependencies:
       react: ^19
@@ -1699,21 +1699,21 @@ packages:
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/navigation':
-    resolution: {gitHosted: true, integrity: sha512-VQsv/HcqmGObz/lYO9ulb7GldU/rHfuNxr44IrmaUq5pbps06A9bLUIN279On7z/z2rwspUJdKLWVSKbOTwPng==, path: packages/navigation, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1}
+  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/navigation':
+    resolution: {gitHosted: true, integrity: sha512-+AdWJJwuZua4hzw22v5orURR2hbt8hyDvIrleTsAQzUdlMzZz6epQ2sy4Vmfw/hyB2d3FOaxgxcG9D2lGJ35Ng==, path: packages/navigation, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4}
     version: 0.0.0
     peerDependencies:
       '@foundry/ui': '*'
       react: ^19
 
-  '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/themes':
-    resolution: {gitHosted: true, integrity: sha512-VQsv/HcqmGObz/lYO9ulb7GldU/rHfuNxr44IrmaUq5pbps06A9bLUIN279On7z/z2rwspUJdKLWVSKbOTwPng==, path: packages/themes, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1}
+  '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/themes':
+    resolution: {gitHosted: true, integrity: sha512-+AdWJJwuZua4hzw22v5orURR2hbt8hyDvIrleTsAQzUdlMzZz6epQ2sy4Vmfw/hyB2d3FOaxgxcG9D2lGJ35Ng==, path: packages/themes, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4}
     version: 0.0.0
     peerDependencies:
       react: ^19
 
-  '@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/ui':
-    resolution: {gitHosted: true, integrity: sha512-VQsv/HcqmGObz/lYO9ulb7GldU/rHfuNxr44IrmaUq5pbps06A9bLUIN279On7z/z2rwspUJdKLWVSKbOTwPng==, path: packages/ui, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1}
+  '@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/ui':
+    resolution: {gitHosted: true, integrity: sha512-+AdWJJwuZua4hzw22v5orURR2hbt8hyDvIrleTsAQzUdlMzZz6epQ2sy4Vmfw/hyB2d3FOaxgxcG9D2lGJ35Ng==, path: packages/ui, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4}
     version: 0.0.0
     peerDependencies:
       react: ^19
@@ -6779,19 +6779,19 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  '@better-auth/api-key@1.7.29(465052223009f7e2d1dcfe50d08feeb3)':
+  '@better-auth/api-key@1.7.29(3edd37093f9f416134e055f75924eb12)':
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5)
       '@better-auth/utils': 0.5.1
-      better-auth: 1.7.29(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(next@16.4.5(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
+      better-auth: 1.7.29(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(next@16.4.5(@babel/core@7.29.17(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
       better-call: 1.4.6(zod@4.6.7)
       zod: 4.6.7
 
-  '@better-auth/cimd@1.7.29(e0d3b6eb941f09ca40e16de40407628e)':
+  '@better-auth/cimd@1.7.29(75c1004147fe7376c085ecd6dc8b4d81)':
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5)
-      '@better-auth/oauth-provider': 1.7.29(acbc66f3b273e7ade782d72b06399040)
-      better-auth: 1.7.29(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(next@16.4.5(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
+      '@better-auth/oauth-provider': 1.7.29(004e5bb6e4de715eb946d7f3a46c5460)
+      better-auth: 1.7.29(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(next@16.4.5(@babel/core@7.29.17(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
       better-call: 1.4.6(zod@4.6.7)
 
   '@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5)':
@@ -6821,11 +6821,11 @@ snapshots:
     optionalDependencies:
       kysely: 0.29.9
 
-  '@better-auth/mcp@1.7.29(acbc66f3b273e7ade782d72b06399040)':
+  '@better-auth/mcp@1.7.29(004e5bb6e4de715eb946d7f3a46c5460)':
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5)
-      '@better-auth/oauth-provider': 1.7.29(acbc66f3b273e7ade782d72b06399040)
-      better-auth: 1.7.29(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(next@16.4.5(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
+      '@better-auth/oauth-provider': 1.7.29(004e5bb6e4de715eb946d7f3a46c5460)
+      better-auth: 1.7.29(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(next@16.4.5(@babel/core@7.29.17(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
       better-call: 1.4.6(zod@4.6.7)
       jose: 6.3.0
     transitivePeerDependencies:
@@ -6842,12 +6842,12 @@ snapshots:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5)
       '@better-auth/utils': 0.5.1
 
-  '@better-auth/oauth-provider@1.7.29(acbc66f3b273e7ade782d72b06399040)':
+  '@better-auth/oauth-provider@1.7.29(004e5bb6e4de715eb946d7f3a46c5460)':
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5)
       '@better-auth/utils': 0.5.1
       '@better-fetch/fetch': 1.3.3
-      better-auth: 1.7.29(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(next@16.4.5(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
+      better-auth: 1.7.29(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(next@16.4.5(@babel/core@7.29.17(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
       better-call: 1.4.6(zod@4.6.7)
       jose: 6.3.0
       zod: 4.6.7
@@ -7469,31 +7469,31 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/cloud':
+  '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/cloud':
     dependencies:
-      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/commons
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/commons
       aws4fetch: 1.0.20
 
-  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/commons':
+  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/commons':
     dependencies:
       libphonenumber-js: 1.13.15
       lru-cache: 11.5.3
       pino: 10.4.0
       zod: 4.6.7
 
-  '@foundry/database@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/database(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(postgres@3.4.9)':
+  '@foundry/database@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/database(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(postgres@3.4.9)':
     dependencies:
-      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/commons
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/commons
       drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9)
       nanoid: 6.0.2
     optionalDependencies:
       postgres: 3.4.9
 
-  '@foundry/design-system@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/design-system(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@foundry/design-system@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/design-system(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@date-fns/tz': 1.5.0
-      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/commons
-      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/commons
+      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1
       date-fns: 4.4.0
       lucide-react: 1.88.0(@types/react@19.3.3)(react@19.3.1)
@@ -7512,7 +7512,7 @@ snapshots:
       '@codemirror/language': 6.13.1
       '@codemirror/state': 6.7.6
       '@codemirror/view': 6.43.15
-      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@lezer/highlight': 1.2.5
       codemirror: 6.0.2
       domhandler: 5.0.3
@@ -7547,20 +7547,20 @@ snapshots:
       - y-protocols
       - yjs
 
-  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/navigation(@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/navigation(@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
 
-  '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/themes(react@19.3.1)':
+  '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/themes(react@19.3.1)':
     dependencies:
       allo-font: 1.2.5
       react: 19.3.1
 
-  '@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/commons
-      '@foundry/themes': https://codeload.github.com/a6n-ai/foundry/tar.gz/7991edc508d0111dd481987fc4c60674a55516c1#path:packages/themes(react@19.3.1)
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/commons
+      '@foundry/themes': https://codeload.github.com/a6n-ai/foundry/tar.gz/5efc25beb4fd7b229e162abe261a53d2d1f7bfc4#path:packages/themes(react@19.3.1)
       '@ui-sdk/core': 0.1.0-beta.10
       '@ui-sdk/react': 0.1.0-beta.10(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1
@@ -9172,7 +9172,7 @@ snapshots:
       is-alphanumerical: 2.0.1
       is-decimal: 2.0.1
 
-  better-auth@1.7.29(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(next@16.4.5(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))):
+  better-auth@1.7.29(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))(next@16.4.5(@babel/core@7.29.17(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))):
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5)
       '@better-auth/drizzle-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9))
@@ -9195,7 +9195,7 @@ snapshots:
       '@tanstack/react-start': 1.169.7(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       drizzle-kit: 0.31.11
       drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261203.1)(@opentelemetry/api@1.9.1)(kysely@0.29.9)(postgres@3.4.9)
-      next: 16.4.5(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 16.4.5(@babel/core@7.29.17(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -10840,7 +10840,7 @@ snapshots:
 
   neotraverse@1.0.2: {}
 
-  next@16.4.5(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  next@16.4.5(@babel/core@7.29.17(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@next/env': 16.4.5
       '@swc/helpers': 0.5.23
@@ -10849,7 +10849,7 @@ snapshots:
       postcss: 8.5.23
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      styled-jsx: 5.1.6(@babel/core@7.29.7(supports-color@10.2.2))(react@19.3.1)
+      styled-jsx: 5.1.6(@babel/core@7.29.17(supports-color@10.2.2))(react@19.3.1)
     optionalDependencies:
       '@next/swc-darwin-arm64': 16.4.5
       '@next/swc-darwin-x64': 16.4.5
@@ -11731,12 +11731,12 @@ snapshots:
     dependencies:
       inline-style-parser: 0.2.9
 
-  styled-jsx@5.1.6(@babel/core@7.29.7(supports-color@10.2.2))(react@19.3.1):
+  styled-jsx@5.1.6(@babel/core@7.29.17(supports-color@10.2.2))(react@19.3.1):
     dependencies:
       client-only: 0.0.1
       react: 19.3.1
     optionalDependencies:
-      '@babel/core': 7.29.7(supports-color@10.2.2)
+      '@babel/core': 7.29.17(supports-color@10.2.2)
     optional: true
 
   styleq@0.2.1: {}
@@ -12047,7 +12047,7 @@ snapshots:
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
-      postcss: 8.5.34
+      postcss: 8.5.35
       rolldown: 1.3.4
       tinyglobby: 0.2.17
     optionalDependencies:
@@ -12063,7 +12063,7 @@ snapshots:
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
-      postcss: 8.5.34
+      postcss: 8.5.35
       rolldown: 1.3.4
       tinyglobby: 0.2.17
     optionalDependencies:
