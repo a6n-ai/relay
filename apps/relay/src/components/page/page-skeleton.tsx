@@ -1,4 +1,7 @@
 import { PageLoading, type PageLoadingProps } from "@foundry/navigation/page-loading";
+import { useLocation } from "@tanstack/react-router";
+import { trimSlash } from "../lib/path";
+import { usePageOf } from "../shell/page-data";
 import { type Crumb, PageHeader } from "../shell/page-header";
 
 // Foundry's loading shapes under this console's own header. A page that can draw itself without its data uses
@@ -23,4 +26,11 @@ export function FormSkeleton({ fields, ...page }: Props & { fields?: number }) {
 
 export function DetailSkeleton(page: Props) {
   return <Loading {...page} layout="detail" rows={4} />;
+}
+
+// Holds the page area while the next page's code arrives. It renders above that page's route, so the heading comes from the address bar.
+export function PageFallback() {
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const page = usePageOf()(trimSlash(pathname));
+  return <ListSkeleton columns={4} crumbs={[{ label: page?.title ?? "" }]} description={page?.copy ?? ""} />;
 }
