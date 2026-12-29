@@ -92,7 +92,7 @@ function ImportPage() {
               <Button render={<Link to="/segments/$segmentId" params={{ segmentId }} search={{ appId }} />}>Back to segment</Button>
             }
           >
-            <DescriptionList columns={2}>
+            <DescriptionList columns={2} bare>
               {rows.filter(([label, n]) => n > 0 || label === "Added").map(([label, n, note]) => (
                 <Description
                   key={label}
