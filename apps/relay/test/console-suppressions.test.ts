@@ -197,6 +197,8 @@ describe("suppressions console", () => {
   it("lets the empty table message wrap, so a phone does not cut it off", async () => {
     const { cookie } = await workspaceFor("sup-empty@example.com", "Sup Empty Co");
     const res = await SELF.fetch(`${ORIGIN}/messages/suppressions`, { headers: { cookie } });
-    expect(await res.text()).toMatch(/data-table-empty[^>]*><td[^>]*whitespace-normal/);
+    const html = await res.text();
+    // Outside the table, so the one-line cell rule cannot reach it.
+    expect(html).toMatch(/<div[^>]*data-table-empty/);
   });
 });

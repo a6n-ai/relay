@@ -51,7 +51,7 @@ function AiApps() {
           columns={[
             { header: "App", kind: "name", cell: (c) => c.name },
             { header: "Can", cell: (c) => c.scopes.map((s) => SHORT[s]).join(", ") },
-            { header: "Connected", cell: (c) => formatDate(c.connectedAt ?? NaN, "UTC").slice(0, 10) },
+            { header: "Connected", sort: (c) => Number(new Date(c.connectedAt ?? 0)), cell: (c) => formatDate(c.connectedAt ?? NaN, "UTC").slice(0, 10) },
           ]}
           quick={(c) => ({ label: `Disconnect ${c.name}`, icon: Unplug, onSelect: () => setLeaving(c.clientId) })}
           rows={clients}

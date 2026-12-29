@@ -78,7 +78,7 @@ function MessagesPage(): ReactNode {
       />
       <ResourceTable
         columns={[
-          { header: "When", kind: "time", cell: (m) => formatWhen(m.createdAt) },
+          { header: "When", sort: (m) => Number(new Date(m.createdAt)), kind: "time", cell: (m) => formatWhen(m.createdAt) },
           { header: "From / To", secondary: true, cell: (m) => (m.direction === "out" ? m.toEmail : m.fromEmail) ?? "—" },
           { header: "Subject", kind: "name", cell: (m) => m.subject || "(no subject)" },
           { header: "Status", cell: (m) => <StatusBadge status={shownStatus(m)} direction={m.direction} /> },

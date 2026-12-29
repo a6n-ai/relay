@@ -92,7 +92,7 @@ function FailuresPage(): ReactNode {
       />
       <ResourceTable
         columns={[
-          { header: "Received", kind: "time", secondary: true, cell: (f) => formatWhen(f.receivedAt) },
+          { header: "Received", sort: (f) => Number(new Date(f.receivedAt)), kind: "time", secondary: true, cell: (f) => formatWhen(f.receivedAt) },
           { header: "From", secondary: true, cell: (f) => f.envelopeFrom ?? "—" },
           { header: "To", cell: (f) => f.envelopeTo },
           // No detail page to open, so the reason wraps instead of being cut.

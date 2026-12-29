@@ -1,7 +1,7 @@
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { Input } from "@foundry/ui/admin/input";
-import { Label } from "@foundry/ui/admin/label";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { FieldLabel } from "@astryxdesign/core/Field";
 import { useState } from "react";
 import { canEditVisually, startsVisual } from "../editor/html";
 import { type MergeField, RichEditor } from "../editor/rich-editor";
@@ -32,15 +32,9 @@ export function ContentFields({
   const canWrite = canEditVisually(value.html);
   return (
     <>
-      <Label htmlFor="content-subject">Subject</Label>
-      <Input
-        id="content-subject"
-        value={value.subject}
-        disabled={disabled}
-        onChange={(e) => onChange({ ...value, subject: e.target.value })}
-      />
+      <TextInput id="content-subject" label="Subject" value={value.subject} isDisabled={disabled} onChange={(subject) => onChange({ ...value, subject })} />
       <div className="flex items-center justify-between gap-3">
-        <Label htmlFor="content-body">Message</Label>
+        <FieldLabel label="Message" inputID="content-body" />
         <SegmentedControl label="How to edit the message" value={mode} onChange={(next) => setMode(next as "write" | "html")}>
           <SegmentedControlItem value="write" label="Write" isDisabled={disabled || !canWrite} />
           <SegmentedControlItem value="html" label="HTML" isDisabled={disabled} />

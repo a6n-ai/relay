@@ -1,8 +1,7 @@
 import { Switch } from "@astryxdesign/core/Switch";
 import { Badge } from "../../components/kit/badge";
 import { Button } from "../../components/kit/button";
-import { Input } from "@foundry/ui/admin/input";
-import { Label } from "@foundry/ui/label";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { Entity, EntityContent, EntityList } from "../../components/kit/entity";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { Note } from "../../components/kit/note";
@@ -396,16 +395,16 @@ function AudiencePanel({
         <p className="text-sm">Connected by Relay</p>
       ) : (
         <>
-          <Label htmlFor="audience-url">Audience URL</Label>
-          <Input
+          <TextInput
+            label="Audience URL"
             id="audience-url"
             type="url"
-            required
+            isRequired
             placeholder="https://example.com/relay/audience"
-            aria-invalid={urlInvalid || undefined}
+            status={urlInvalid ? { type: "error" } : undefined}
             value={url}
-            disabled={!canWrite}
-            onChange={(e) => setUrl(e.target.value)}
+            isDisabled={!canWrite}
+            onChange={(next) => setUrl(next)}
           />
           <Switch label="Enabled" value={enabled} onChange={setEnabled} isDisabled={!canWrite} />
           {secret ? <SecretOnce secret={secret} label="Your customer source secret" onDone={() => setSecret(null)} /> : null}

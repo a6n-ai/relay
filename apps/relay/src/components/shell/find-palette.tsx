@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@foundry/ui/command";
+import { CommandPalette, CommandPaletteInput } from "@astryxdesign/core/CommandPalette";
+import { type SearchableItem } from "@astryxdesign/core/Typeahead";
 import { Button } from "@astryxdesign/core/Button";
 import { Kbd } from "@astryxdesign/core/Kbd";
 import { useSideNavCollapse } from "@astryxdesign/core/SideNav";
@@ -17,8 +18,8 @@ const GROUPS: FindEntry["group"][] = ["Pages", "Apps", "Actions"];
 
 export function FindPalette({ shell }: { shell: Shell }) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [recent, setRecent] = useState<string[]>([]);
+  // Null until first opened, so pages do not carry a hidden search box.
+  const [recent, setRecent] = useState<string[] | null>(null);
   const navigate = useNavigate();
   const pageOf = usePageOf();
   const { isCollapsed } = useSideNavCollapse();
@@ -40,7 +41,6 @@ export function FindPalette({ shell }: { shell: Shell }) {
 
   useEffect(() => {
     if (open) {
-      setQuery("");
       setRecent(readRecent(localStore.getJson<unknown>(RECENT_KEY, [])));
     }
   }, [open]);
@@ -51,43 +51,26 @@ export function FindPalette({ shell }: { shell: Shell }) {
     void navigate({ to: entry.to, params: entry.params, search: entry.id.startsWith("new:") ? (prev) => withNew(prev, entry.search?.new ? 1 : undefined) : entry.search });
   };
 
-  const recentEntries = recent.flatMap((id) => entries.find((e) => e.id === id) ?? []);
+  // Empty query shows recent picks first, then every group; typing searches every entry once.
+  const source = useMemo(() => {
+    const item = (e: FindEntry, group: string, id = e.id): SearchableItem => ({ id, label: e.label, auxiliaryData: { group } });
+    const all = GROUPS.flatMap((group) => entries.filter((e) => e.group === group).map((e) => item(e, group)));
+    const recents = (recent ?? []).flatMap((id) => entries.find((e) => e.id === id) ?? []).map((e) => item(e, "Recent", `recent:${e.id}`));
+    return {
+      bootstrap: () => [...recents, ...all],
+      search: (q: string) => all.filter((i) => i.label.toLowerCase().includes(q.trim().toLowerCase())),
+    };
+  }, [entries, recent]);
+
+  const choose = (value: string) => {
+    const entry = entries.find((e) => e.id === value.replace(/^recent:/, ""));
+    if (entry) pick(entry);
+  };
 
   return (
     <>
       <Button label="Find" variant="secondary" width={isCollapsed ? undefined : "100%"} isIconOnly={isCollapsed} icon={<SearchIcon className="size-4" />} endContent={isCollapsed ? undefined : <Kbd keys="F" />} onClick={() => setOpen(true)} />
-      <CommandDialog open={open} onOpenChange={setOpen} title="Find" description="Jump to a page, app or action" className="duration-0">
-        <Command>
-          <CommandInput placeholder="Find…" value={query} onValueChange={setQuery} />
-          <CommandList>
-            <CommandEmpty className="empty:hidden">No results.</CommandEmpty>
-            {query === "" && recentEntries.length > 0 ? (
-              <>
-                <CommandGroup heading="Recent">
-                  {recentEntries.map((e) => (
-                    <CommandItem key={e.id} value={`recent ${e.id}`} onSelect={() => pick(e)}>
-                      {e.label}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-                <CommandSeparator />
-              </>
-            ) : null}
-            {GROUPS.map((group) => {
-              const items = entries.filter((e) => e.group === group);
-              return items.length === 0 ? null : (
-                <CommandGroup key={group} heading={group}>
-                  {items.map((e) => (
-                    <CommandItem key={e.id} value={`${e.label} ${e.id}`} onSelect={() => pick(e)}>
-                      {e.label}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              );
-            })}
-          </CommandList>
-        </Command>
-      </CommandDialog>
+      {recent ? <CommandPalette isOpen={open} onOpenChange={setOpen} label="Find" searchSource={source} value="" onValueChange={choose} emptySearchText="No results." input={<CommandPaletteInput label="Find" placeholder="Find…" />} /> : null}
     </>
   );
 }

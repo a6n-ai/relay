@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { ChoiceField } from "./choice-field";
-import { Label } from "@foundry/ui/admin/label";
+import { FieldLabel } from "@astryxdesign/core/Field";
 import { Hint } from "./text";
 import { liveApps } from "../../shared/scope";
 
@@ -36,7 +36,7 @@ export function AppField({
   if (fixed) {
     return (
       <div className="grid gap-1.5">
-        <Label>App</Label>
+        <FieldLabel label="App" inputID={id} isGroupLabel />
         <Hint className="text-foreground">{fixed.name}</Hint>
       </div>
     );

@@ -1,5 +1,5 @@
 import { Button } from "../../components/kit/button";
-import { FileUpload, FileUploadDropzone, FileUploadTrigger } from "@foundry/ui/file-upload";
+import { FileInput } from "@astryxdesign/core/FileInput";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { consentHint } from "../../components/segments/consent-labels";
@@ -129,22 +129,16 @@ function ImportPage() {
       }
     >
       <FormSection title="CSV file" description="Needs an email or phone column. Optional: first_name, last_name, name, consent_at, whatsapp_consent_at.">
-        <FileUpload
-          accept=".csv,text/csv"
-          maxFiles={1}
-          maxSize={CSV_IMPORT_MAX_BYTES}
-          value={files}
-          onValueChange={(next) => {
-            setFiles(next);
-          }}
-          onFileReject={(_, message) => showError(message)}
+        <FileInput
+          mode="dropzone"
           label="CSV file"
-        >
-          <FileUploadDropzone className="gap-2 text-sm text-muted-foreground">
-            <span>Drop a .csv file here, up to 2 MB</span>
-            <FileUploadTrigger>Choose file</FileUploadTrigger>
-          </FileUploadDropzone>
-        </FileUpload>
+          isLabelHidden
+          placeholder="Drop a .csv file here, up to 2 MB"
+          accept=".csv,text/csv"
+          maxSize={CSV_IMPORT_MAX_BYTES}
+          value={files[0] ?? null}
+          onChange={(next) => setFiles(next ? [next].flat() : [])}
+        />
         <p className="text-xs text-muted-foreground">{consentHint(segment.consentSource)}</p>
         <AgreedField checked={whatsappAgreed} onChange={setWhatsappAgreed} label="Everyone with a phone number in this file agreed to WhatsApp messages" />
       </FormSection>

@@ -3,7 +3,8 @@ import { Badge } from "../kit/badge";
 import { Button } from "../kit/button";
 import { ResponsiveDialog } from "../kit/responsive-dialog";
 import { toast } from "../kit/toast";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@foundry/ui/popover";
+import { Popover } from "@astryxdesign/core/Popover";
+import { Heading } from "@astryxdesign/core/Heading";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { checkTemplateFn, createTemplateFn, deleteTemplateFn, type openTemplateEditorFn, publishTemplateFn, restoreTemplateVersionFn, saveTemplateDraftFn, testSendTemplateFn, updateTemplateFn } from "../../console/templates.fns";
@@ -136,25 +137,33 @@ export function TemplateEditor({ opened, crumbs, canWrite, onReload }: { opened:
                     { label: "Delete template", destructive: true, onSelect: () => setPanel("delete") },
                   ]}
                 />
-                <Popover open={reviewing} onOpenChange={(open) => (open ? void openReview() : setReviewing(false))}>
-                  <PopoverTrigger
-                    render={<Button disabled={draft.status === "conflict" || (draft.status === "saved" && (!unpublished || isBlank(draft.value)))} />}
-                  >
-                    Publish template
-                  </PopoverTrigger>
-                  <PopoverContent align="end" className="max-h-[70dvh] w-96 max-w-[calc(100vw-2rem)] gap-4 overflow-y-auto">
-                    <PopoverTitle>Publish this template</PopoverTitle>
-                    <EmailReview
-                      checks={checks}
-                      onShow={(target) => {
-                        setReviewing(false);
-                        setShow({ ...target });
-                      }}
-                    />
-                    <Button className="justify-self-end self-end" disabled={publishing || blocked || checks.state === "loading"} onClick={() => void startPublish()}>
+                <Popover
+                  isOpen={reviewing}
+                  onOpenChange={(open) => (open ? void openReview() : setReviewing(false))}
+                  alignment="end"
+                  width="min(24rem, calc(100vw - 2rem))"
+                  label="Publish this template"
+                  content={
+                    <div className="grid max-h-[70dvh] gap-4 overflow-y-auto">
+                      <Heading level={3}>Publish this template</Heading>
+                      <EmailReview
+                        checks={checks}
+                        onShow={(target) => {
+                          setReviewing(false);
+                          setShow({ ...target });
+                        }}
+                      />
+                      <Button className="justify-self-end self-end" disabled={publishing || blocked || checks.state === "loading"} onClick={() => void startPublish()}>
+                        Publish template
+                      </Button>
+                    </div>
+                  }
+                >
+                  {(trigger) => (
+                    <Button {...trigger} disabled={draft.status === "conflict" || (draft.status === "saved" && (!unpublished || isBlank(draft.value)))}>
                       Publish template
                     </Button>
-                  </PopoverContent>
+                  )}
                 </Popover>
               </>
             ) : null}

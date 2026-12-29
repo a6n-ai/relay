@@ -99,7 +99,7 @@ function DomainsPage() {
           { header: "Domain", kind: "name", cell: (d) => d.domain },
           { header: "Status", cell: (d) => <StatusBadge status={d.status} /> },
           { header: "Addresses", numeric: true, secondary: true, cell: (d) => addressesByDomain.get(d.domain)?.length ?? 0 },
-          { header: "Added", secondary: true, cell: (d) => <span className="tabular-nums">{formatWhen(d.createdAt)}</span> },
+          { header: "Added", sort: (d) => Number(new Date(d.createdAt)), secondary: true, cell: (d) => <span className="tabular-nums">{formatWhen(d.createdAt)}</span> },
         ]}
         rows={shown}
         rowKey={(d) => d.id}

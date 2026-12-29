@@ -1,5 +1,4 @@
 import { Button } from "./kit/button";
-import { FormItem } from "@foundry/ui/form";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inertLinks, isPlainLetter, letterSrcDoc } from "./letter-frame";
 import { LinkifiedText } from "./linkified-text";
@@ -82,13 +81,13 @@ export function LetterView({
 }) {
   const asText = htmlSafe === null || (!draft && !!text?.trim() && blockedRemote === 0 && isPlainLetter(htmlSafe));
   return (
-    <FormItem>
+    <div className="grid gap-2">
       {asText ? <TextLetter>{text?.trim() || "Content no longer available"}</TextLetter> : <LetterFrame htmlSafe={htmlSafe!} images={images} draft={draft} />}
       {blockedRemote > 0 ? (
         <Button variant="outline" className="w-fit" onClick={onShowImages}>
           Show images ({blockedRemote} blocked)
         </Button>
       ) : null}
-    </FormItem>
+    </div>
   );
 }

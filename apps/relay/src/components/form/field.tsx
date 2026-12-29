@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { cn } from "@foundry/ui/cn";
-import { Label } from "@foundry/ui/admin/label";
+import { FieldLabel } from "@astryxdesign/core/Field";
 import { Hint } from "./text";
 import { showError } from "../kit/toast";
 
@@ -30,9 +30,7 @@ export function Field({
   return (
     <div className={cn("grid grid-cols-1 gap-1.5", className)}>
       {label ? (
-        <Label id={`${id}-label`} className={hideLabel ? "sr-only" : undefined} htmlFor={htmlFor === null ? undefined : (htmlFor ?? id)}>
-          {label}
-        </Label>
+        <FieldLabel labelID={`${id}-label`} inputID={htmlFor ?? id} isGroupLabel={htmlFor === null} isLabelHidden={hideLabel} label={label as string} />
       ) : null}
       {children}
       {error ? (

@@ -1,4 +1,6 @@
 import { Button } from "../kit/button";
+import { DropdownMenu, DropdownMenuItem } from "@astryxdesign/core/DropdownMenu";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -128,22 +130,11 @@ function Toolbar({ editor, disabled, fields }: { editor: Editor | null; disabled
           <Link2 className="size-4" />
         </Button>
         {fields?.length ? (
-          <select
-            aria-label="Insert field"
-            disabled={disabled}
-            className="ml-1 h-8 rounded-md border border-border bg-background px-2 text-sm text-muted-foreground"
-            value=""
-            onChange={(e) => {
-              if (e.target.value) editor.chain().focus().insertContent(e.target.value).run();
-            }}
-          >
-            <option value="">Insert field</option>
+          <DropdownMenu hasChevron button={{ label: "Insert field", variant: "ghost", size: "sm", isDisabled: disabled }}>
             {fields.map((f) => (
-              <option key={f.token} value={f.token}>
-                {f.label}
-              </option>
+              <DropdownMenuItem key={f.token} label={f.label} onClick={() => editor.chain().focus().insertContent(f.token).run()} />
             ))}
-          </select>
+          </DropdownMenu>
         ) : null}
       </div>
       {href !== null ? (
@@ -154,14 +145,7 @@ function Toolbar({ editor, disabled, fields }: { editor: Editor | null; disabled
             applyLink();
           }}
         >
-          <input
-            autoFocus
-            aria-label="Link address"
-            className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-sm"
-            placeholder="Paste a link"
-            value={href}
-            onChange={(e) => setHref(e.target.value)}
-          />
+          <TextInput label="Link address" isLabelHidden hasAutoFocus size="sm" width="100%" placeholder="Paste a link" value={href} onChange={setHref} />
           <Button type="submit" variant="secondary" size="small">
             Apply link
           </Button>

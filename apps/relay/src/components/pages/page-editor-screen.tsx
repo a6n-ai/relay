@@ -1,7 +1,8 @@
 import type { ShowTarget } from "@foundry/editor/client";
 import { Button } from "../kit/button";
 import { toast } from "../kit/toast";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@foundry/ui/popover";
+import { Popover } from "@astryxdesign/core/Popover";
+import { Heading } from "@astryxdesign/core/Heading";
 import { useState } from "react";
 import { checkPageFn, type openPageFn, publishPageFn, resetPageFn, savePageFn } from "../../console/pages.fns";
 import { PAGE_LABEL, type PageStatus } from "../../shared/pages";
@@ -79,23 +80,33 @@ export function PageEditorScreen({ appId, opened, crumbs, canWrite, onReload }: 
                 {status === "default" ? null : (
                   <RowMenu label="Page options" actions={[{ label: "Use default page", destructive: true, onSelect: () => setResetting(true) }]} />
                 )}
-                <Popover open={reviewing} onOpenChange={(open) => (open ? void openReview() : setReviewing(false))}>
-                  <PopoverTrigger render={<Button disabled={draft.status === "conflict" || (draft.status === "saved" && status !== "draft")} />}>
-                    Publish page
-                  </PopoverTrigger>
-                  <PopoverContent align="end" className="max-h-[70dvh] w-96 max-w-[calc(100vw-2rem)] gap-4 overflow-y-auto">
-                    <PopoverTitle>Publish this page</PopoverTitle>
-                    <EmailReview
-                      checks={checks}
-                      onShow={(target) => {
-                        setReviewing(false);
-                        setShow({ ...target });
-                      }}
-                    />
-                    <Button className="justify-self-end self-end" disabled={publishing || blocked || checks.state === "loading"} onClick={() => void publish()}>
+                <Popover
+                  isOpen={reviewing}
+                  onOpenChange={(open) => (open ? void openReview() : setReviewing(false))}
+                  alignment="end"
+                  width="min(24rem, calc(100vw - 2rem))"
+                  label="Publish this page"
+                  content={
+                    <div className="grid max-h-[70dvh] gap-4 overflow-y-auto">
+                      <Heading level={3}>Publish this page</Heading>
+                      <EmailReview
+                        checks={checks}
+                        onShow={(target) => {
+                          setReviewing(false);
+                          setShow({ ...target });
+                        }}
+                      />
+                      <Button className="justify-self-end self-end" disabled={publishing || blocked || checks.state === "loading"} onClick={() => void publish()}>
+                        Publish page
+                      </Button>
+                    </div>
+                  }
+                >
+                  {(trigger) => (
+                    <Button {...trigger} disabled={draft.status === "conflict" || (draft.status === "saved" && status !== "draft")}>
                       Publish page
                     </Button>
-                  </PopoverContent>
+                  )}
                 </Popover>
               </>
             ) : null}

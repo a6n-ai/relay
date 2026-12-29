@@ -107,7 +107,7 @@ function RequestsPage(): ReactNode {
               </div>
             ),
           },
-          { header: "Asked", secondary: true, cell: (r) => formatDate(r.createdAt) },
+          { header: "Asked", sort: (r) => Number(new Date(r.createdAt)), secondary: true, cell: (r) => formatDate(r.createdAt) },
           { header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
         ]}
       />

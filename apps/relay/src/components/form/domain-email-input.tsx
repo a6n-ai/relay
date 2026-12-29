@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@foundry/ui/input-group";
+import { InputGroup, InputGroupText } from "@astryxdesign/core/InputGroup";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { Hint } from "./text";
 import { Field, fieldDescribedBy } from "./field";
 import { ChoiceControl, type ChoiceOption } from "./choice-field";
@@ -55,11 +56,9 @@ export function DomainEmailInput({
   const blocked = kind === "sender" ? undefined : (only?.disabled ? only : current?.disabled ? current : undefined);
   return (
     <Field id={id} label={label} hideLabel={hideLabel} hint={hint} error={error} className="max-w-96">
-      <InputGroup>
-        <InputGroupInput id={id} autoFocus={autoFocus} aria-invalid={error ? true : undefined} aria-describedby={fieldDescribedBy(id, hint, error)} value={value.local} onChange={(e) => typed(e.target.value)} placeholder="name" autoComplete="off" />
-        <InputGroupAddon align="inline-end">
-          <InputGroupText>@{only?.domain ?? domain}</InputGroupText>
-        </InputGroupAddon>
+      <InputGroup label={label} isLabelHidden>
+        <TextInput id={id} label={label} isLabelHidden hasAutoFocus={autoFocus} status={error ? { type: "error" } : undefined} aria-describedby={fieldDescribedBy(id, hint, error)} value={value.local} onChange={typed} placeholder="name" autoComplete="off" />
+        <InputGroupText>@{only?.domain ?? domain}</InputGroupText>
       </InputGroup>
       {only ? null : (
         <>

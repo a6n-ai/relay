@@ -107,7 +107,7 @@ function SuppressionsPage(): ReactNode {
             ),
           },
           { header: "Applies to", secondary: true, cell: (s) => (s.stream ? streamLabel(s.stream) : "All mail") },
-          { header: "Added", secondary: true, kind: "time", cell: (s) => formatWhen(s.createdAt) },
+          { header: "Added", sort: (s) => Number(new Date(s.createdAt)), secondary: true, kind: "time", cell: (s) => formatWhen(s.createdAt) },
         ]}
         rows={rows}
         rowKey={(s) => `${s.email}:${s.reason}`}

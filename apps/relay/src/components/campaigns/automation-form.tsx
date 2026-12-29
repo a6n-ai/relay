@@ -1,4 +1,4 @@
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@foundry/ui/input-group";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
 import { toast } from "../kit/toast";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -50,10 +50,23 @@ function DelayField({ value, onChange, error, onClearError }: { value: string; o
         ]}
       />
       {custom ? (
-        <InputGroup>
-          <InputGroupInput type="number" min={0} max={AUTOMATION_DELAY_MAX} step={1} aria-label="Delay in hours" aria-invalid={error ? true : undefined} aria-describedby={error ? "automation-delay-error" : undefined} value={value} onChange={(e) => { onClearError(); onChange(e.target.value); }} />
-          <InputGroupAddon align="inline-end">hours</InputGroupAddon>
-        </InputGroup>
+        <NumberInput
+          label="Delay in hours"
+          isLabelHidden
+          units="hours"
+          hasClear
+          isIntegerOnly
+          min={0}
+          max={AUTOMATION_DELAY_MAX}
+          step={1}
+          status={error ? { type: "error" } : undefined}
+          aria-describedby={error ? "automation-delay-error" : undefined}
+          value={value === "" ? null : Number(value)}
+          onChange={(hours) => {
+            onClearError();
+            onChange(hours === null ? "" : String(hours));
+          }}
+        />
       ) : null}
     </div>
   );

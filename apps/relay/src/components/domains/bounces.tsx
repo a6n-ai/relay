@@ -61,7 +61,7 @@ export function BouncesTable({ rows, domain, searched = false }: { rows: BounceV
         },
         { header: "Kind", cell: (b) => <Badge variant={KIND[b.kind].tone}>{KIND[b.kind].label}</Badge> },
         { header: "From", secondary: true, cell: (b) => b.fromEmail ?? "—" },
-        { header: "Bounced", secondary: true, kind: "time", cell: (b) => formatWhen(b.createdAt) },
+        { header: "Bounced", sort: (b) => Number(new Date(b.createdAt)), secondary: true, kind: "time", cell: (b) => formatWhen(b.createdAt) },
       ]}
       rows={rows}
       rowKey={(b) => b.id}

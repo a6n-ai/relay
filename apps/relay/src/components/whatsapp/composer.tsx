@@ -1,7 +1,7 @@
 import { Button } from "../kit/button";
-import { Textarea } from "@foundry/ui/admin/textarea";
+import { TextArea } from "@astryxdesign/core/TextArea";
 import { toast } from "../kit/toast";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuItem } from "@astryxdesign/core/DropdownMenu";
 import FileText from "lucide-react/icons/file-text";
 import Lock from "lucide-react/icons/lock";
 import Paperclip from "lucide-react/icons/paperclip";
@@ -129,43 +129,24 @@ export function Composer({ conversationId, closedReason, templatesOf, replyTo, o
           <input ref={picker} type="file" accept={WHATSAPP_FILE_ACCEPT} hidden onChange={(e) => choose(e.target.files)} />
           <div className="flex items-end gap-2">
             {mode === "reply" ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" disabled={busy} aria-label="Add to conversation" />}>
-                  <Plus className="size-5" aria-hidden />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" side="top" className="min-w-48">
-                  <DropdownMenuItem onClick={() => picker.current?.click()}>
-                    <Paperclip aria-hidden />
-                    Attach file
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setAdding(true)}>
-                    <SquareMousePointer aria-hidden />
-                    Send buttons
-                  </DropdownMenuItem>
-                  {templatesOf ? (
-                    <DropdownMenuItem onClick={() => setChoosing(true)}>
-                      <FileText aria-hidden />
-                      Send template
-                    </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuItem onClick={() => setMode("note")}>
-                    <Lock aria-hidden />
-                    Write a note
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
+              <DropdownMenu placement="above" button={{ label: "Add to conversation", variant: "ghost", isIconOnly: true, isDisabled: busy, icon: <Plus className="size-5" aria-hidden /> }}>
+                <DropdownMenuItem icon={<Paperclip className="size-4" aria-hidden />} label="Attach file" onClick={() => picker.current?.click()} />
+                <DropdownMenuItem icon={<SquareMousePointer className="size-4" aria-hidden />} label="Send buttons" onClick={() => setAdding(true)} />
+                {templatesOf ? <DropdownMenuItem icon={<FileText className="size-4" aria-hidden />} label="Send template" onClick={() => setChoosing(true)} /> : null}
+                <DropdownMenuItem icon={<Lock className="size-4" aria-hidden />} label="Write a note" onClick={() => setMode("note")} />
               </DropdownMenu>
             ) : null}
-            <div className="min-w-0 flex-1">
-              <Textarea
+            <div className="min-w-0 flex-1 [&_textarea]:field-sizing-content [&_textarea]:max-h-40 [&_textarea]:resize-none">
+              <TextArea
                 key={mode}
-                aria-label={mode === "note" ? "Note" : "Message"}
+                label={mode === "note" ? "Note" : "Message"}
+                isLabelHidden
                 rows={1}
-                className="field-sizing-content max-h-40 min-h-9 resize-none"
-                maxLength={WHATSAPP_TEXT_MAX}
+                htmlMaxLength={WHATSAPP_TEXT_MAX}
                 placeholder={hint}
                 value={text}
-                readOnly={busy}
-                onChange={(e) => setDrafts((prev) => ({ ...prev, [mode]: e.target.value }))}
+                isReadOnly={busy}
+                onChange={(next) => setDrafts((prev) => ({ ...prev, [mode]: next }))}
                 onKeyDown={(e) => {
                   // Enter also picks a word in some keyboards, and starts a new line on a phone.
                   if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;

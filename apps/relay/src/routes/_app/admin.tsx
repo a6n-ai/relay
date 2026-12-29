@@ -76,7 +76,7 @@ function FailedTasks({ rows }: { rows: Awaited<ReturnType<typeof fetchDeadLetter
             ),
           },
           { header: "Reference", secondary: true, cell: (r) => r.reference ?? "—" },
-          { header: "Failed on", cell: (r) => formatDate(r.createdAt) },
+          { header: "Failed on", sort: (r) => Number(new Date(r.createdAt)), cell: (r) => formatDate(r.createdAt) },
         ]}
       />
     </SettingsCard>

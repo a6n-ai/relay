@@ -1,20 +1,32 @@
-import type { Column } from "@foundry/ui/admin/resource-table";
+import type { Column as FoundryColumn } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
-import { Skeleton } from "../kit/skeleton";
-import { Table, TableBody, TableCell, TableHeader, TableHeaderCell as TableHead, TableRow } from "@astryxdesign/core/Table";
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { Button } from "@astryxdesign/core/Button";
+import { useMediaQuery } from "@astryxdesign/core/hooks";
+import { Layout, LayoutContent, LayoutPanel } from "@astryxdesign/core/Layout";
 import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
-import { useRouter } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
-import { usePhone } from "../lib/use-phone";
-import { DetailPane } from "./detail-pane";
+import { ResizeHandle, useResizable } from "@astryxdesign/core/Resizable";
+import { pixel, proportional, Table, type TableColumn } from "@astryxdesign/core/Table";
+import { useLocation, useRouter } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { FileRouteTypes } from "../../routeTree.gen";
+import { downloadCsv, toCsv } from "../data-table/export-csv";
+import type { DataColumn, ViewState } from "../data-table/types";
+import { type Data, useTableView } from "../data-table/use-table-view";
+import { ViewOptions } from "../data-table/view-options";
+import { Skeleton } from "../kit/skeleton";
 import { fillPath } from "../lib/path";
+import { usePhone } from "../lib/use-phone";
+import { cellText } from "./cell-text";
+import { DetailPane } from "./detail-pane";
 import { IconAction, type QuickAction } from "./icon-action";
 import { type RowAction, RowMenu } from "./row-menu";
 
-export { CellWhen, type Column } from "@foundry/ui/admin/resource-table";
+export { CellWhen } from "@foundry/ui/admin/resource-table";
+
+// `sort` and `text` are only needed where the cell does not read as its own value, such as a date.
+export type Column<T> = FoundryColumn<T> & { sort?: (row: T) => string | number; text?: (row: T) => string };
 
 type RowHref = {
   to: FileRouteTypes["to"];
@@ -35,174 +47,225 @@ type Props<T> = {
   | { rowHref?: (row: T) => RowHref; menu?: (row: T) => RowAction[]; rowLabel: (row: T) => string }
 );
 
-const KIND = { name: "font-medium", mono: "font-mono text-xs", url: "break-all font-mono text-xs", time: "text-xs tabular-nums" } as const;
+const KIND = { name: "font-medium", mono: "font-mono text-xs", url: "font-mono text-xs", time: "text-xs tabular-nums" } as const;
 
 // One height for every row: nothing wraps, so a long value is cut short instead of growing its row.
 const ROWS = "[&_td]:h-12 [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap";
-// Clicks on these are theirs; anywhere else on a row opens its details.
-const OWN_CLICK = "a,button,input,select,textarea,label,[role=switch],[role=checkbox],[role=combobox],[role=menuitem]";
-
-// Secondary columns drop out under sm, so a phone never cuts a cell mid-word.
-const cellClass = (c: { numeric?: boolean; secondary?: boolean }) =>
-  [c.numeric && "text-right tabular-nums", c.secondary && "hidden sm:table-cell"].filter(Boolean).join(" ") || undefined;
-
-// Plain text is cut short so one long address or subject cannot push the row off a phone.
-const TRUNCATE = "block max-w-32 truncate sm:max-w-64 xl:max-w-80";
-
-function cellContent<T>(column: Column<T>, row: T) {
-  const content = column.cell(row);
-  const kind = column.kind ? KIND[column.kind] : undefined;
-  if (typeof content === "string" && !column.numeric && column.kind !== "time")
-    return (
-      <span className={kind ? `${TRUNCATE} ${kind}` : TRUNCATE} title={content}>
-        {content}
-      </span>
-    );
-  return kind ? <span className={kind}>{content}</span> : content;
-}
-
+// A date reads as words, which sort wrongly, so these sort only where the page gives the time itself.
+const DATE = /^(added|updated|asked|received|bounced|connected|when|failed on)$/i;
+// Columns with few distinct values, which make sense as sections.
+const GROUPS = new Set(["Status", "App", "Type", "Kind", "Reason", "Role", "Team", "Workspace", "Email status", "Applies to", "Region", "Event", "Language"]);
+const COMPACT = "(max-width: 768px), (max-width: 1024px) and (pointer: coarse) and (hover: none)";
 const WAITING_WIDTHS = ["w-2/3", "w-1/2", "w-3/4"];
+const INSET = "px-4 pb-4 in-data-[slot=card-content]:p-0";
 
-function WaitingRows<T>({ columns, trailing }: { columns: Column<T>[]; trailing: boolean }) {
-  return Array.from({ length: 5 }, (_, r) => (
-    <TableRow key={r}>
-      <TableCell className="w-10 text-muted-foreground tabular-nums">{r + 1}</TableCell>
-      {columns.map((c, i) => (
-        <TableCell key={c.header} className={cellClass(c)}>
-          <Skeleton className={`h-4 ${c.numeric ? "ml-auto w-8" : WAITING_WIDTHS[(r + i) % WAITING_WIDTHS.length]}`} />
-        </TableCell>
-      ))}
-      {trailing ? <TableCell className="w-px" /> : null}
-    </TableRow>
-  ));
+type Item<T> = { id: string; row: T };
+
+const textOf = <T,>(c: Column<T>, row: T) => c.text?.(row) ?? cellText(c.cell(row));
+
+// A value too long for its column is cut short, with the whole of it on hover.
+function content<T>(column: Column<T>, row: T) {
+  const value = column.cell(row);
+  const kind = column.kind ? KIND[column.kind] : undefined;
+  return (
+    <span className={["block max-w-full truncate", kind].filter(Boolean).join(" ")} title={typeof value === "string" ? value : undefined}>
+      {value}
+    </span>
+  );
 }
 
-// Every table opens with a row number; the trailing cell holds the row's icon action and its menu.
+const width = <T,>(c: Column<T>, i: number) => (c.numeric ? pixel(120) : proportional(i === 0 ? 2 : 1, { minWidth: i === 0 ? 160 : 110 }));
+
+// Every table opens with a row number; the last cell holds the row's icon action and its menu.
+// A table of records (it opens or has a menu) gets the list screen's features; one inside a card stays plain.
 export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLabel, menu, quick }: Props<T>) {
-  const trailing = Boolean(menu || quick);
   const router = useRouter();
   const phone = usePhone();
-  const [selected, setSelected] = useState<string | null>(null);
-  // Only record lists have details; a table inside a card (keys, DNS records) stays a plain table.
-  const opens = Boolean(rowHref || menu);
-  const picked = opens ? rows?.find((r) => rowKey(r) === selected) : undefined;
-  // With the details open, the pane carries the secondary columns.
-  const shown = (c: Column<T>) => (picked && c.secondary ? "hidden" : cellClass(c));
-  const close = () => setSelected(null);
+  const isCompact = useMediaQuery(COMPACT);
+  const name = useLocation({ select: (l) => l.pathname.split("/").filter(Boolean).join("-") || "list" });
+  const records = Boolean(rowHref || menu);
+  const label = (row: T) => rowLabel?.(row) ?? (columns[0] ? textOf(columns[0], row) : "Row");
 
-  const detail = picked
-    ? {
-        title: rowLabel?.(picked) ?? "Details",
-        onClose: close,
-        body: (
-          <>
-            <div className="flex flex-wrap gap-2">
-              {rowHref ? <Button label="Open" variant="primary" onClick={() => void router.navigate({ to: rowHref(picked).to, params: rowHref(picked).params, search: rowHref(picked).search } as never)} /> : null}
-              {menu?.(picked)
-                .filter((a) => !a.hidden)
-                .map((a) => (
-                  <Button key={a.label} label={a.label} variant={a.destructive ? "destructive" : "secondary"} onClick={() => (a.onSelect ? a.onSelect() : void router.navigate({ to: a.to, params: a.params, search: a.search } as never))} />
-                ))}
-            </div>
-            <MetadataList columns="single" label={{ position: "start", width: 120 }}>
-              {columns.map((c) => (
-                <MetadataListItem key={c.header} label={c.header}>
-                  {c.cell(picked)}
-                </MetadataListItem>
-              ))}
-            </MetadataList>
-          </>
-        ),
-      }
-    : null;
-
-  return (
-    <div className="flex items-start in-data-[slot=card-content]:p-0">
-    <div className="min-w-0 flex-1 overflow-x-auto px-4 pb-4 in-data-[slot=card-content]:p-0">
-      <Table hasHover dividers="rows" className={ROWS} aria-busy={!rows || undefined}>
-        {rows?.length === 0 ? (
-          <TableBody>
-            <TableRow data-table-empty="">
-              {/* Cells are nowrap; the empty message must wrap on a phone. */}
-              <TableCell colSpan={columns.length + 1 + (trailing ? 1 : 0)} className="whitespace-normal">
-                {typeof empty === "string" ? <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p> : empty}
-              </TableCell>
-            </TableRow>
-          </TableBody>
+  const dataColumns: DataColumn<Item<T>>[] = columns.map((c, i) => {
+    const readable = records && c.kind !== "time" && !DATE.test(c.header) && rows?.some((r) => textOf(c, r));
+    const value = c.sort ?? (readable ? (r: T) => textOf(c, r) : undefined);
+    return {
+      key: c.header,
+      header: c.header,
+      width: width(c, i),
+      align: c.numeric ? "end" : undefined,
+      phone: !c.secondary,
+      locked: i === 0,
+      text: (item) => textOf(c, item.row),
+      sortValue: value ? (item) => value(item.row) : undefined,
+      group: records && GROUPS.has(c.header) ? (item) => textOf(c, item.row) || `No ${c.header.toLowerCase()}` : undefined,
+      cell: (item) => {
+        const href = i === 0 ? rowHref?.(item.row) : undefined;
+        return href ? (
+          <ConsoleLink
+            to={fillPath(href.to, href.params)}
+            search={href.search as Record<string, unknown> | undefined}
+            data-row-link
+            aria-label={`Open ${label(item.row)}`}
+            className="block min-w-0 underline-offset-4 hover:underline"
+          >
+            {content(c, item.row)}
+          </ConsoleLink>
         ) : (
-          <>
-            <TableHeader>
-              <TableRow isHeaderRow>
-                <TableHead className="w-10 text-muted-foreground">#</TableHead>
-                {columns.map((c) => (
-                  <TableHead key={c.header} className={shown(c)}>
-                    {c.header}
-                  </TableHead>
-                ))}
-                {trailing ? (
-                  <TableHead className="w-px">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                ) : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows ? null : <WaitingRows columns={columns} trailing={trailing} />}
-              {rows?.map((row, index) => {
-                const href = rowHref?.(row);
-                const action = quick?.(row);
-                const link = href ? { to: fillPath(href.to, href.params), search: href.search as Record<string, unknown> | undefined } : null;
-                const key = rowKey(row);
-                const pick = (target: EventTarget) => {
-                  if (opens && !(target as Element).closest(OWN_CLICK)) setSelected(key);
-                };
-                return (
-                  <TableRow
-                    key={key}
-                    className={opens ? `cursor-pointer ${key === selected ? "bg-muted" : ""}` : undefined}
-                    tabIndex={opens ? 0 : undefined}
-                    aria-selected={opens ? key === selected : undefined}
-                    onClick={opens ? (e) => pick(e.target) : undefined}
-                    onKeyDown={opens ? (e) => e.key === "Enter" && pick(e.target) : undefined}
-                  >
-                    <TableCell className="w-10 text-muted-foreground tabular-nums">{index + 1}</TableCell>
-                    {columns.map((c, i) => (
-                      <TableCell key={c.header} className={shown(c)}>
-                        {link && i === 0 ? (
-                          <ConsoleLink {...link} data-row-link aria-label={`Open ${rowLabel?.(row)}`} className="underline-offset-4 hover:underline">
-                            {cellContent(c, row)}
-                          </ConsoleLink>
-                        ) : (
-                          cellContent(c, row)
-                        )}
-                      </TableCell>
-                    ))}
-                    {trailing ? (
-                      <TableCell className="w-px py-0">
-                        <div className="flex items-center justify-end gap-1">
-                          {action ? <IconAction {...action} /> : null}
-                          {menu ? <RowMenu actions={menu(row)} label={`${rowLabel?.(row)} actions`} /> : null}
-                        </div>
-                      </TableCell>
-                    ) : null}
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </>
-        )}
-      </Table>
-    </div>
-      {detail && !phone ? (
-        <aside aria-label={`${detail.title} details`} className="sticky top-14 w-90 shrink-0 self-stretch border-l border-border">
-          <DetailPane {...detail} />
-        </aside>
+          content(c, item.row)
+        );
+      },
+    };
+  });
+
+  const defaults: ViewState = { columnKeys: dataColumns.map((c) => c.key), density: "balanced", stickyStart: "none", stickyEnd: "none", grouping: "none" };
+  // Null until the reader changes something, so a column that only appears later is still shown.
+  const [chosen, setChosen] = useState<ViewState | null>(null);
+  const view = chosen ?? defaults;
+  // With the details open, the pane carries the secondary columns.
+  const [narrow, setNarrow] = useState(false);
+  const kept = new Set(dataColumns.filter((c, i) => c.phone || i === 0).map((c) => c.key));
+
+  const actions = (item: Item<T>) => {
+    const action = quick?.(item.row);
+    return (
+      <div className="flex items-center justify-end gap-1">
+        {action ? <IconAction {...action} /> : null}
+        {menu ? <RowMenu actions={menu(item.row)} label={`${label(item.row)} actions`} /> : null}
+      </div>
+    );
+  };
+
+  const table = useTableView<Item<T>>({
+    rows: (rows ?? []).map((row) => ({ id: rowKey(row), row })),
+    columns: dataColumns,
+    view: narrow ? { ...view, columnKeys: view.columnKeys.filter((key) => kept.has(key)) } : view,
+    rowLabel: (item) => label(item.row),
+    actions: menu || quick ? actions : undefined,
+    actionsWidth: quick ? 100 : 64,
+    openable: records,
+    selectable: records,
+    isCompact,
+    phone,
+  });
+  const active = records ? (table.active?.row ?? null) : null;
+  if (Boolean(active && !isCompact) !== narrow) setNarrow(Boolean(active && !isCompact));
+  const detailWidth = useResizable({ defaultSize: 380, minSize: 320, maxSize: 560 });
+
+  // The view options sit at the end of the page's filter row where there is one.
+  const [slot, setSlot] = useState<Element | null>(null);
+  useEffect(() => {
+    if (records) setSlot(document.querySelector('[data-slot="table-tools"]'));
+  }, [records]);
+
+  if (!rows) {
+    const waiting: TableColumn<Data>[] = [
+      { key: "__index", header: "#", width: pixel(48), renderCell: (item) => <span className="tabular-nums text-muted-foreground">{String(item.n)}</span> },
+      ...columns.filter((c) => !phone || !c.secondary).map((c, i): TableColumn<Data> => ({
+        key: c.header,
+        header: c.header,
+        width: width(c, i),
+        renderCell: (item) => <Skeleton className={`h-4 ${c.numeric ? "ml-auto w-8" : WAITING_WIDTHS[(Number(item.n) + i) % WAITING_WIDTHS.length]}`} />,
+      })),
+    ];
+    return (
+      <div className={INSET}>
+        <Table<Data> data={Array.from({ length: 5 }, (_, i) => ({ id: String(i), n: i + 1 }))} columns={waiting} idKey="id" dividers="rows" className={ROWS} aria-busy />
+      </div>
+    );
+  }
+
+  if (!rows.length)
+    return (
+      <div className={INSET} data-table-empty="">
+        {typeof empty === "string" ? <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p> : empty}
+      </div>
+    );
+
+  const href = active ? rowHref?.(active) : undefined;
+  const pane = active ? (
+    <DetailPane
+      title={label(active)}
+      onClose={table.close}
+      body={
+        <>
+          <div className="flex flex-wrap gap-2">
+            {href ? <Button label="Open" variant="primary" onClick={() => void router.navigate({ to: href.to, params: href.params, search: href.search } as never)} /> : null}
+            {menu?.(active)
+              .filter((a) => !a.hidden)
+              .map((a) => (
+                <Button key={a.label} label={a.label} variant={a.destructive ? "destructive" : "secondary"} onClick={() => (a.onSelect ? a.onSelect() : void router.navigate({ to: a.to, params: a.params, search: a.search } as never))} />
+              ))}
+          </div>
+          <MetadataList columns="single" label={{ position: "start", width: 120 }}>
+            {columns.map((c) => (
+              <MetadataListItem key={c.header} label={c.header}>
+                {c.cell(active)}
+              </MetadataListItem>
+            ))}
+          </MetadataList>
+        </>
+      }
+    />
+  ) : null;
+
+  const options =
+    records && !phone ? (
+      <ViewOptions
+        view={view}
+        onChange={(next) => {
+          if (next.grouping !== view.grouping) table.resetGroups();
+          setChosen(next);
+        }}
+        columns={dataColumns}
+        locked={dataColumns.filter((c) => c.locked).map((c) => c.key)}
+        defaults={defaults.columnKeys}
+        groupable={dataColumns.filter((c) => c.group)}
+        isCompact={isCompact}
+      />
+    ) : null;
+
+  const list = (
+    <div className={INSET}>
+      {table.selected.length ? (
+        <div className="flex min-h-10 flex-wrap items-center gap-3 pb-1" role="toolbar" aria-label="Selected rows">
+          <span className="text-sm font-medium">{table.selected.length} selected</span>
+          <Button label="Export CSV" variant="secondary" size="sm" onClick={() => downloadCsv(name, toCsv(table.selected, dataColumns))} />
+          <Button label="Clear selection" variant="ghost" size="sm" onClick={table.clearSelection} />
+        </div>
       ) : null}
-      {phone && opens ? (
-        <BottomSheet isOpen={Boolean(detail)} onOpenChange={(open) => !open && close()} label={detail?.title ?? "Details"} height="tall" padding={0}>
-          {detail ? <DetailPane {...detail} /> : null}
+      {options ? slot ? createPortal(options, slot) : <div className="flex justify-end pb-1">{options}</div> : null}
+      <Table<Data> {...table.tableProps} className={ROWS} />
+    </div>
+  );
+
+  if (!records) return list;
+  return (
+    <>
+      <Layout
+        height="auto"
+        padding={0}
+        content={
+          <LayoutContent padding={0} isScrollable={false}>
+            {list}
+          </LayoutContent>
+        }
+        end={
+          active && !isCompact ? (
+            <>
+              <ResizeHandle resizable={detailWidth.props} isReversed isAlwaysVisible={false} label="Resize details" />
+              <LayoutPanel resizable={detailWidth.props} hasDivider padding={0} label={`${label(active)} details`}>
+                {pane}
+              </LayoutPanel>
+            </>
+          ) : undefined
+        }
+      />
+      {isCompact ? (
+        <BottomSheet isOpen={Boolean(active)} onOpenChange={(open) => !open && table.close()} label={active ? label(active) : "Details"} height="tall" padding={0}>
+          {pane}
         </BottomSheet>
       ) : null}
-    </div>
+    </>
   );
 }

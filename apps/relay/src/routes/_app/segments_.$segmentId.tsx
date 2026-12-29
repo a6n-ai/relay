@@ -208,7 +208,7 @@ function SegmentDetailPage() {
           },
           { header: "Name", secondary: true, cell: (m) => [m.firstName, m.lastName].filter(Boolean).join(" ") || "—" },
           { header: "WhatsApp", secondary: true, cell: (m) => (m.whatsappConsentAt ? "Agreed" : "—") },
-          { header: "Added", secondary: true, cell: (m) => <CellWhen when={formatDate(m.createdAt)} text={formatWhen(m.createdAt)} /> },
+          { header: "Added", sort: (m) => Number(new Date(m.createdAt)), secondary: true, cell: (m) => <CellWhen when={formatDate(m.createdAt)} text={formatWhen(m.createdAt)} /> },
           {
             header: "Email status",
             cell: (m) =>

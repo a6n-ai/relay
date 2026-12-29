@@ -2,14 +2,13 @@ import { Avatar } from "../kit/avatar";
 import { Button } from "../kit/button";
 import { EmptyState } from "../kit/empty-state";
 import { cn } from "@foundry/ui/cn";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuItem } from "@astryxdesign/core/DropdownMenu";
 import { Skeleton } from "../kit/skeleton";
 import { Link } from "@tanstack/react-router";
 import Ban from "lucide-react/icons/ban";
 import BellRing from "lucide-react/icons/bell-ring";
 import Check from "lucide-react/icons/check";
 import ChevronLeft from "lucide-react/icons/chevron-left";
-import ChevronsUpDown from "lucide-react/icons/chevrons-up-down";
 import EllipsisVertical from "lucide-react/icons/ellipsis-vertical";
 import MailOpen from "lucide-react/icons/mail-open";
 import MessageCircle from "lucide-react/icons/message-circle";
@@ -148,30 +147,25 @@ function OpenConversation({ conversation: c, search, currentUserId, refresh, onC
               </Button>
             </>
           ) : null}
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="More for this conversation" />}>
-              <EllipsisVertical className="size-4" aria-hidden />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-48">
+          <DropdownMenu menuWidth={192} button={{ label: "More for this conversation", variant: "ghost", isIconOnly: true, icon: <EllipsisVertical className="size-4" aria-hidden /> }}>
               <DropdownMenuItem
+                icon={<MailOpen className="size-4" aria-hidden />}
+                label="Mark unread"
                 onClick={() =>
                   void runAction(() => markWhatsAppReadFn({ data: { conversationId: c.id, readTo: null } }), "Marked unread", async () => {
                     onClose();
                     await refresh();
                   })
                 }
-              >
-                <MailOpen aria-hidden />
-                Mark unread
-              </DropdownMenuItem>
+              />
               {canSend ? (
-                <DropdownMenuItem onClick={() => (c.blocked ? setAskAllow(true) : void runAction(block(true), "Templates blocked for this customer", refresh))}>
-                  {c.blocked ? <BellRing aria-hidden /> : <Ban aria-hidden />}
-                  {c.blocked ? "Allow templates" : "Block templates"}
-                </DropdownMenuItem>
+                <DropdownMenuItem
+                  icon={c.blocked ? <BellRing className="size-4" aria-hidden /> : <Ban className="size-4" aria-hidden />}
+                  label={c.blocked ? "Allow templates" : "Block templates"}
+                  onClick={() => (c.blocked ? setAskAllow(true) : void runAction(block(true), "Templates blocked for this customer", refresh))}
+                />
               ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </DropdownMenu>
         </div>
       </header>
 
@@ -265,25 +259,21 @@ function AssignMenu({ conversation: c, currentUserId, refresh }: { conversation:
   const assign = (userId: string | null) =>
     void runAction(() => assignWhatsAppFn({ data: { conversationId: c.id, userId } }), userId ? "Conversation assigned" : "Conversation unassigned", refresh);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="outline" aria-label={`Assigned to ${c.assignee?.name ?? "nobody"}`} suffix={<ChevronsUpDown aria-hidden className="text-muted-foreground" />} />}
-      >
-        <span className="max-w-32 truncate">{c.assignee ? c.assignee.name : "Assign to"}</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-56">
-        {people.map((p) => (
-          <DropdownMenuItem key={p.id} onClick={() => assign(p.id)}>
-            <Avatar size={20} username={p.name} className="shrink-0" />
-            <span className="truncate">{p.id === currentUserId ? `${p.name} (you)` : p.name}</span>
-            {p.id === c.assignee?.id ? <Check className="ml-auto" aria-hidden /> : null}
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuItem onClick={() => assign(null)}>
-          <span>Nobody</span>
-          {c.assignee ? null : <Check className="ml-auto" aria-hidden />}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
+    <DropdownMenu
+      menuWidth={224}
+      hasChevron
+      button={{ label: `Assigned to ${c.assignee?.name ?? "nobody"}`, "aria-label": `Assigned to ${c.assignee?.name ?? "nobody"}`, variant: "secondary", children: <span className="block max-w-32 truncate">{c.assignee ? c.assignee.name : "Assign to"}</span> }}
+    >
+      {people.map((p) => (
+        <DropdownMenuItem
+          key={p.id}
+          icon={<Avatar size={20} username={p.name} className="shrink-0" />}
+          label={<span className="truncate">{p.id === currentUserId ? `${p.name} (you)` : p.name}</span>}
+          endContent={p.id === c.assignee?.id ? <Check className="size-4" aria-hidden /> : undefined}
+          onClick={() => assign(p.id)}
+        />
+      ))}
+      <DropdownMenuItem label="Nobody" endContent={c.assignee ? undefined : <Check className="size-4" aria-hidden />} onClick={() => assign(null)} />
     </DropdownMenu>
   );
 }

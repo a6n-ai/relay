@@ -1,8 +1,9 @@
 import { Button } from "../kit/button";
-import { Command, CommandInput, CommandItem, CommandList } from "@foundry/ui/command";
+import { CommandPalette, CommandPaletteInput } from "@astryxdesign/core/CommandPalette";
+import { type SearchableItem } from "@astryxdesign/core/Typeahead";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../kit/dialog";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { findWhatsAppPeopleFn, startWhatsAppChatFn } from "../../console/whatsapp.fns";
 import { phoneSchema } from "../../shared/schemas";
 import { ChoiceField } from "../form/choice-field";
@@ -62,14 +63,14 @@ export function NewChatDialog({ numbers, numberId, onOpenChange }: Props) {
             />
           </>
         ) : (
-          <PersonPicker onPick={setPerson} />
+          <PersonPicker onPick={setPerson} onClose={() => onOpenChange(false)} />
         )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function PersonPicker({ onPick }: { onPick: (person: Person) => void }) {
+function PersonPicker({ onPick, onClose }: { onPick: (person: Person) => void; onClose: () => void }) {
   const seesContacts = useCan({ segment: ["read"] });
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<Found | "failed" | null>(null);
@@ -106,30 +107,59 @@ function PersonPicker({ onPick }: { onPick: (person: Person) => void }) {
             ? "No contact matches. To message someone new, type their full number with the country code, such as +65 8123 4567."
             : "Type a phone number with its country code, such as +65 8123 4567.";
 
+  // The search runs above; the palette only lists what came back and handles the arrow keys.
+  const source = useMemo(() => {
+    const items: SearchableItem[] = [
+      ...(newPhone ? [{ id: newPhone, label: `Message ${newPhone}` }] : []),
+      ...(Array.isArray(found) ? found : []).map((x) => ({ id: x.id, label: x.name ?? x.phone })),
+    ];
+    return { bootstrap: () => items, search: () => items };
+  }, [found, newPhone]);
+
   return (
     <div className="grid gap-3">
-      <Command shouldFilter={false}>
-        <CommandInput autoFocus placeholder={seesContacts ? "Search or type a phone number" : "Type a phone number"} value={query} onValueChange={setQuery} />
-        <CommandList>
-          {newPhone ? (
-            <CommandItem value={newPhone} onSelect={() => onPick({ name: null, phone: newPhone })}>
-              Message {newPhone}
-            </CommandItem>
-          ) : null}
-          {people.map((x) => (
-            <CommandItem key={x.id} value={x.id} label={x.name ?? x.phone} disabled={x.stopped} onSelect={() => onPick(x)}>
-              <span className="grid min-w-0">
-                <span className="truncate">{x.name ?? x.phone}</span>
+      {/* The inline palette swallows Escape; it has to keep closing the dialog. */}
+      <div
+        onKeyDownCapture={(e) => {
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          e.stopPropagation();
+          onClose();
+        }}
+      >
+        <CommandPalette
+          isInline
+          isOpen
+          onOpenChange={() => {}}
+          label="Choose a person"
+          width="100%"
+          maxHeight="40dvh"
+          searchSource={source}
+          value=""
+          emptySearchText={null}
+          emptyBootstrapText={null}
+          onValueChange={(id) => {
+            if (id === newPhone) return onPick({ name: null, phone: newPhone });
+            const x = people.find((person) => person.id === id);
+            if (x && !x.stopped) onPick(x);
+          }}
+          input={<CommandPaletteInput hasAutoFocus label="Search people" placeholder={seesContacts ? "Search or type a phone number" : "Type a phone number"} value={query} onValueChange={setQuery} />}
+          renderItem={(item) => {
+            const x = people.find((person) => person.id === item.id);
+            if (!x) return item.label;
+            return (
+              <span className={x.stopped ? "grid min-w-0 opacity-50" : "grid min-w-0"} aria-disabled={x.stopped || undefined}>
+                <span className="truncate">{item.label}</span>
                 {x.name || x.stopped ? (
                   <Hint as="span" size="xs" className="truncate tabular-nums">
                     {[x.name ? x.phone : null, x.stopped ? "Asked for no more messages" : null].filter(Boolean).join(" · ")}
                   </Hint>
                 ) : null}
               </span>
-            </CommandItem>
-          ))}
-        </CommandList>
-      </Command>
+            );
+          }}
+        />
+      </div>
       <div role="status">{note ? <Hint>{note}</Hint> : null}</div>
       <Hint>Message only people who agreed to hear from you on WhatsApp.</Hint>
     </div>

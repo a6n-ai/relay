@@ -92,7 +92,7 @@ function TemplatesPage(): ReactNode {
           ...(showApp ? [{ header: "App", cell: (t: NonNullable<typeof rows>[number]) => appName(apps, t.appId, "—") }] : []),
           { header: "Event", secondary: true, cell: (t) => t.event ?? "—" },
           { header: "Enabled", cell: (t) => <Badge variant={t.enabled ? "secondary" : "outline"}>{t.enabled ? "On" : "Off"}</Badge> },
-          { header: "Updated", secondary: true, cell: (t) => <span className="tabular-nums">{formatWhen(t.updatedAt)}</span> },
+          { header: "Updated", sort: (t) => Number(new Date(t.updatedAt)), secondary: true, cell: (t) => <span className="tabular-nums">{formatWhen(t.updatedAt)}</span> },
         ]}
         rows={rows}
         rowKey={(t) => t.id}

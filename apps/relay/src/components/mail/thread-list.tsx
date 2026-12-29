@@ -253,6 +253,7 @@ export function ThreadList({
           </ul>
         )}
         <LoadMore
+          empty={visible.length + campaignRows.length === 0}
           hasMore={Boolean(nextCursor)}
           to="/mail"
           search={{ tab: search.tab, appId: search.appId, addressId: search.addressId, cursor: nextCursor ?? undefined }}

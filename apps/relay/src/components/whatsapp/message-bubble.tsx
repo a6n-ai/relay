@@ -1,6 +1,5 @@
-import { Button } from "../kit/button";
 import { cn } from "@foundry/ui/cn";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuItem } from "@astryxdesign/core/DropdownMenu";
 import Lock from "lucide-react/icons/lock";
 import Reply from "lucide-react/icons/reply";
 import SmilePlus from "lucide-react/icons/smile-plus";
@@ -29,20 +28,13 @@ export function MessageActions({ onQuote, onReact }: { onQuote: () => void; onRe
   return (
     // Out of the way until wanted. A touch screen has no hover, so there they always show.
     <div className="flex shrink-0 items-center transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/message:opacity-100 pointer-fine:focus-within:opacity-100 pointer-fine:has-[[aria-expanded=true]]:opacity-100">
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Add reaction" />}>
-          <SmilePlus className="size-4" aria-hidden />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="min-w-40">
-          <div className="grid grid-cols-3">
-            {REACTIONS.map((emoji) => (
-              <DropdownMenuItem key={emoji} className="justify-center text-lg" onClick={() => onReact(emoji)}>
-                {emoji}
-              </DropdownMenuItem>
-            ))}
-          </div>
-          <DropdownMenuItem onClick={() => onReact("")}>Remove reaction</DropdownMenuItem>
-        </DropdownMenuContent>
+      <DropdownMenu button={{ label: "Add reaction", variant: "ghost", isIconOnly: true, icon: <SmilePlus className="size-4" aria-hidden /> }}>
+        <div className="grid grid-cols-3">
+          {REACTIONS.map((emoji) => (
+            <DropdownMenuItem key={emoji} label={emoji} onClick={() => onReact(emoji)} />
+          ))}
+        </div>
+        <DropdownMenuItem label="Remove reaction" onClick={() => onReact("")} />
       </DropdownMenu>
       <IconAction icon={Reply} label="Quote message" onSelect={onQuote} />
     </div>

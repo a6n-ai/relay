@@ -104,7 +104,7 @@ function DeliveriesPage() {
         </DescriptionList>
         <ResourceTable
           columns={[
-            { header: "When", cell: (d) => <CellWhen when={formatDate(d.createdAt)} text={formatWhen(d.createdAt)} /> },
+            { header: "When", sort: (d) => Number(new Date(d.createdAt)), cell: (d) => <CellWhen when={formatDate(d.createdAt)} text={formatWhen(d.createdAt)} /> },
             {
               header: "Message",
               cell: (d) => (

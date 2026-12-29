@@ -4,8 +4,8 @@ import { EmptyState } from "../kit/empty-state";
 import { FilterPills } from "../kit/filter-pills";
 import { SearchInput } from "../kit/toolbar";
 import { cn } from "@foundry/ui/cn";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
-import { Link } from "@tanstack/react-router";
+import { DropdownMenu, DropdownMenuDivider, DropdownMenuItem } from "@astryxdesign/core/DropdownMenu";
+import { Link, useRouter } from "@tanstack/react-router";
 import Check from "lucide-react/icons/check";
 import EllipsisVertical from "lucide-react/icons/ellipsis-vertical";
 import MessageCircle from "lucide-react/icons/message-circle";
@@ -151,6 +151,7 @@ export function ConversationList({ list, search, onTabChange }: { list: Conversa
           </ul>
         )}
         <LoadMore
+          empty={rows.length === 0}
           hasMore={Boolean(list.nextCursor)}
           to="/whatsapp"
           search={{ ...kept, cursor: list.nextCursor ?? undefined }}
@@ -165,6 +166,7 @@ export function ConversationList({ list, search, onTabChange }: { list: Conversa
 type ListHeaderProps = { numbers: ConversationListData["numbers"]; search: WhatsAppSearch; manages: boolean };
 
 function ListHeader({ numbers, search, manages }: ListHeaderProps) {
+  const router = useRouter();
   const chosen = numbers.length === 1 ? numbers[0] : numbers.find((n) => n.id === search.numberId);
   const canSend = useCan({ whatsapp: ["send"] });
   const [starting, setStarting] = useState(false);
@@ -183,22 +185,19 @@ function ListHeader({ numbers, search, manages }: ListHeaderProps) {
       ) : null}
       {starting ? <NewChatDialog numbers={sending} numberId={search.numberId} onOpenChange={setStarting} /> : null}
       {choices.length > 0 || manages ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Numbers and settings" />}>
-            <EllipsisVertical className="size-4" aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-56">
+        <DropdownMenu menuWidth={224} button={{ label: "Numbers and settings", variant: "ghost", isIconOnly: true, icon: <EllipsisVertical className="size-4" aria-hidden /> }}>
             {choices.map((n) => (
-              <DropdownMenuItem key={n.id ?? "all"} render={<Link to="/whatsapp" search={{ tab: search.tab, numberId: n.id }} />}>
-                <span className="truncate tabular-nums">{n.phone}</span>
-                {n.id === search.numberId ? <Check className="ml-auto" aria-hidden /> : null}
-              </DropdownMenuItem>
+              <DropdownMenuItem
+                key={n.id ?? "all"}
+                label={<span className="truncate tabular-nums">{n.phone}</span>}
+                href={router.buildLocation({ to: "/whatsapp", search: { tab: search.tab, numberId: n.id } }).href}
+                endContent={n.id === search.numberId ? <Check className="size-4" aria-hidden /> : undefined}
+              />
             ))}
-            {choices.length > 0 && manages ? <DropdownMenuSeparator /> : null}
-            {manages ? <DropdownMenuItem render={<Link to="/numbers" />}>Manage numbers</DropdownMenuItem> : null}
-            {manages ? <DropdownMenuItem render={<Link to="/settings/whatsapp" />}>WhatsApp accounts</DropdownMenuItem> : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
+            {choices.length > 0 && manages ? <DropdownMenuDivider /> : null}
+            {manages ? <DropdownMenuItem label="Manage numbers" href={router.buildLocation({ to: "/numbers" }).href} /> : null}
+            {manages ? <DropdownMenuItem label="WhatsApp accounts" href={router.buildLocation({ to: "/settings/whatsapp" }).href} /> : null}
+          </DropdownMenu>
       ) : null}
     </div>
   );
