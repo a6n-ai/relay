@@ -5,7 +5,7 @@ import { AppFilter } from "../shell/app-filter";
 export function Toolbar({ search, filters, view }: { search?: ReactNode; filters?: ReactNode; view?: ReactNode }) {
   // Stays put while the table scrolls under it.
   return (
-    <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 bg-background px-4 py-3">
+    <div className="sticky top-0 z-20 mb-4 flex flex-wrap items-center gap-2 border-b border-border bg-background px-4 py-3">
       {search ? <div className="w-full sm:w-60">{search}</div> : null}
       <AppFilter />
       {filters}

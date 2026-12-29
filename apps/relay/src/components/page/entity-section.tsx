@@ -1,3 +1,4 @@
+import { TableBox } from "../data-table/table-box";
 import { EntityList } from "../kit/entity";
 import { Children, type ReactNode } from "react";
 
@@ -17,9 +18,9 @@ export function EntitySection({ title, description, action, empty, children }: {
       {Children.count(children) > 0 ? (
         <EntityList>{children}</EntityList>
       ) : (
-        <div className="rounded-(--ui-radius-card) border bg-card">
-          {typeof empty === "string" ? <p className="px-4 py-10 text-center text-sm text-muted-foreground">{empty}</p> : empty}
-        </div>
+        <TableBox>
+          <div className="p-6">{typeof empty === "string" ? <p className="py-4 text-center text-sm text-muted-foreground">{empty}</p> : empty}</div>
+        </TableBox>
       )}
     </section>
   );

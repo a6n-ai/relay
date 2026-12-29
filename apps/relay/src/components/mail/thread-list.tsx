@@ -112,7 +112,7 @@ export function ThreadList({
     >
       <div className="grid gap-2.5 border-b border-border p-3">
         <h1 className="text-base font-semibold tracking-tight max-md:sr-only">{search.tab === "sent" ? "Sent" : search.tab === "campaigns" ? "Campaigns" : "Inbox"}</h1>
-        <p className="-mt-2 text-xs text-muted-foreground max-md:sr-only">Conversations with your contacts.</p>
+        <p className="-mt-2 text-xs text-muted-foreground max-md:sr-only">{search.tab === "sent" ? "Mail you have sent." : search.tab === "campaigns" ? "Campaigns you have sent." : "Conversations with your contacts."}</p>
         <AppFilter />
         {rail ? <MailboxSwitcher rail={rail} addressId={search.addressId} /> : null}
         <div className="flex items-center gap-2">

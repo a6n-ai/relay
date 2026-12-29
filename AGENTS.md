@@ -22,7 +22,7 @@ pnpm --filter relay build
 
 ## Learned User Preferences
 
-- The console uses Astryx with its neutral theme as shipped (owner 2026-12-29; it replaced the Vercel style in `.agents/docs/DESIGN.md`). Two overrides (owner 2026-12-29): the font is Allo, and dark mode takes the public site's black (`apps/relay/src/styles.css`). Corners, control sizes, text sizes and the other colours are Astryx's own; no per-page or app-wide rule changes them. Status and channel pills use Astryx's named badge colours, so lists are not all black and grey. Conventions: the Astryx block in `apps/relay/AGENTS.md`.
+- The console uses Astryx (owner 2026-12-29; it replaced the Vercel style in `.agents/docs/DESIGN.md`). Its theme is `apps/relay/src/themes/relay.ts`: neutral, with a blue accent and blue hover, the Allo font, and the public site's black on the side nav in dark mode. Change the look there, then run `pnpm theme:build` in `apps/relay`. Corners, control sizes, text sizes and the other colours are Astryx's own; no per-page or app-wide rule changes them. Status and channel pills use Astryx's named badge colours, so lists are not all black and grey. Conventions: the Astryx block in `apps/relay/AGENTS.md`.
 - Buttons: one primary per view placed last, secondary otherwise, ghost tertiary, destructive only in the confirm dialog and the footer button of `DangerCard`, which opens it. Labels are a verb plus a noun.
 - Do not push `.cursor/` MCP/AI config to GitHub.
 - Use semantic design tokens (`bg-primary`, etc.), not raw color utilities, and no per-page colour or radius classes.

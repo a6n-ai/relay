@@ -71,7 +71,7 @@ function TopicsPage() {
         ) : null}
       </>} />
       <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search topics" />} />
-      <FormPanel className="max-w-none">
+      <FormPanel>
         <EntitySection
           empty={
             topics.length > 0 ? <EmptyState icon={Tags} title="No topics match" description="Try a different name." /> : <EmptyState

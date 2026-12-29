@@ -130,7 +130,7 @@ function AutomationsPage() {
         confirmLabel="Delete automation"
         onConfirm={() => confirmAction(() => deleteAutomationFn({ data: { id: deleting?.id ?? "" } }), "Automation deleted", () => router.invalidate())}
       />
-      <FormPanel className="max-w-none">
+      <FormPanel>
         <EntitySection empty={empty}>
           {rows.map((a) => (
             <Entity

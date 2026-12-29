@@ -10,7 +10,6 @@ import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { CampaignDetail, campaignColumns, capitalise, openCampaign } from "../../components/campaigns/campaign-list";
 import { DataTable } from "../../components/data-table/data-table";
-import { AppFilter } from "../../components/shell/app-filter";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
 import { fetchCampaigns, updateCampaignFn } from "../../console/campaigns.fns";
@@ -100,23 +99,19 @@ function CampaignsPage(): ReactNode {
   const canAdd = (canWrite || canSend) && appId;
   return (
     <>
-      <PageHeader showTitle={false} />
+      <PageHeader actions={canAdd ? <Button onClick={() => void navigate({ to: "/campaigns/new", search: { appId: search.appId } })}>New campaign</Button> : undefined} />
       <DataTable
         name="campaigns"
         storageKey={`relay.views.campaigns.${workspace?.id}`}
         title={Route.options.staticData!.title!}
-        description={Route.options.staticData!.copy}
-        action={canAdd ? <Button onClick={() => void navigate({ to: "/campaigns/new", search: { appId: search.appId } })}>New campaign</Button> : undefined}
         rows={rows}
         columns={campaignColumns(appNameOf)}
         facets={facets}
         filters={{ channel: search.channel, status: search.status, section: search.section, tag: search.tag }}
         onFilter={(next) => void navigate({ search: (prev) => ({ ...prev, cursor: undefined, channel: oneOf(CAMPAIGN_CHANNELS, next.channel), status: str(next.status), section: str(next.section), tag: str(next.tag) }), replace: true })}
-        scope={<AppFilter />}
         searchLabel="Search campaigns"
         query={query}
         onQuery={setQuery}
-        hasMore={Boolean(campaigns?.nextCursor)}
         rowLabel={(c) => c.name}
         rowActions={[
           { label: "Open", onClick: (c) => void navigate(openCampaign(c)) },

@@ -122,7 +122,7 @@ function TeamPage() {
         empty={<EmptyState icon={Users} title={needle || search.membership ? "No one matches" : "No members yet"} description={needle || search.membership ? "Try a different name or filter." : "Invite people to the workspace first."} />}
       />
       {canDelete && !suspended ? (
-        <FormPanel className="max-w-none">
+        <FormPanel>
           <DangerCard
             title="Delete team"
             description="Members stay in the workspace. Addresses shared with this team lose that access."

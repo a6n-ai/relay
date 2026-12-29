@@ -14,6 +14,7 @@ import type { FileRouteTypes } from "../../routeTree.gen";
 import { downloadCsv, toCsv } from "../data-table/export-csv";
 import type { DataColumn, ViewState } from "../data-table/types";
 import { type Data, useTableView } from "../data-table/use-table-view";
+import { TableBox } from "../data-table/table-box";
 import { ViewOptions } from "../data-table/view-options";
 import { Skeleton } from "../kit/skeleton";
 import { fillPath } from "../lib/path";
@@ -118,7 +119,7 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
     };
   });
 
-  const defaults: ViewState = { columnKeys: dataColumns.map((c) => c.key), density: "balanced", stickyStart: "none", stickyEnd: "none", grouping: "none" };
+  const defaults: ViewState = { columnKeys: dataColumns.map((c) => c.key), density: "spacious", stickyStart: "none", stickyEnd: "none", grouping: "none" };
   // Null until the reader changes something, so a column that only appears later is still shown.
   const [chosen, setChosen] = useState<ViewState | null>(null);
   const view = chosen ?? defaults;
@@ -153,7 +154,8 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
   const detailWidth = useResizable({ defaultSize: 380, minSize: 320, maxSize: 560 });
 
   // The view options sit at the end of the page's filter row where there is one.
-  const [slot, setSlot] = useState<Element | null>(null);
+  // Undefined until the page has loaded: drawing them below first made them jump up afterwards.
+  const [slot, setSlot] = useState<Element | null>();
   useEffect(() => {
     if (records) setSlot(document.querySelector('[data-slot="table-tools"]'));
   }, [records]);
@@ -170,17 +172,27 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
     ];
     return (
       <div className={INSET}>
+        <TableBox>
         <Table<Data> data={Array.from({ length: 5 }, (_, i) => ({ id: String(i), n: i + 1 }))} columns={waiting} idKey="id" dividers="rows" className={ROWS} aria-busy />
+        </TableBox>
       </div>
     );
   }
 
-  if (!rows.length)
+  if (!rows.length) {
+    const nothing = typeof empty === "string" ? <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p> : empty;
     return (
       <div className={INSET} data-table-empty="">
-        {typeof empty === "string" ? <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p> : empty}
+        {records && nothing ? (
+          <TableBox>
+            <div className="p-6">{nothing}</div>
+          </TableBox>
+        ) : (
+          nothing
+        )}
       </div>
     );
+  }
 
   const href = active ? rowHref?.(active) : undefined;
   const pane = active ? (
@@ -234,8 +246,14 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
           <Button label="Clear selection" variant="ghost" size="sm" onClick={table.clearSelection} />
         </div>
       ) : null}
-      {options ? slot ? createPortal(options, slot) : <div className="flex justify-end pb-1">{options}</div> : null}
-      <Table<Data> {...table.tableProps} className={ROWS} />
+      {options && slot !== undefined ? slot ? createPortal(options, slot) : <div className="flex justify-end pb-1">{options}</div> : null}
+      {records ? (
+        <TableBox>
+          <Table<Data> {...table.tableProps} className={ROWS} />
+        </TableBox>
+      ) : (
+        <Table<Data> {...table.tableProps} className={ROWS} />
+      )}
     </div>
   );
 

@@ -1,3 +1,4 @@
+import { TableBox } from "../data-table/table-box";
 import { Card } from "../kit/card";
 import { Skeleton } from "../kit/skeleton";
 import { Link, type LinkProps } from "@tanstack/react-router";
@@ -46,7 +47,14 @@ export function ResourceGrid<T>({
   empty: ReactNode;
 }) {
   if (!items) return <GridCards count={6} />;
-  if (items.length === 0) return <div className="p-4">{typeof empty === "string" ? <Hint>{empty}</Hint> : empty}</div>;
+  if (items.length === 0)
+    return (
+      <div className="p-4">
+        <TableBox>
+          <div className="p-6">{typeof empty === "string" ? <Hint>{empty}</Hint> : empty}</div>
+        </TableBox>
+      </div>
+    );
   return (
     <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((row) => {

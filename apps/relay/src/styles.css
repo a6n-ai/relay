@@ -2,8 +2,7 @@
 @import "tailwindcss";
 @import "@astryxdesign/core/reset.css";
 @import "@astryxdesign/core/astryx.css";
-@import "@astryxdesign/theme-neutral/theme.css";
-@import "@astryxdesign/theme-neutral/fonts.css";
+@import "./components/astryx/theme/relay.css";
 @import "@foundry/themes/tokens.css";
 @import "@foundry/themes/admin.css";
 @import "@foundry/themes/font.css";
@@ -34,6 +33,11 @@
 }
 .dark {
   color-scheme: dark;
+}
+
+/* The logo's blue: the accent in themes/relay.ts, for pages outside the theme too. */
+:root {
+  --relay-blue: light-dark(#1a63d8, #4c8dff);
 }
 
 @layer base {
@@ -101,7 +105,8 @@
 }
 
 /* Pages not yet on Astryx take its colours, font and corners, so the console reads as one. */
-html[data-astryx-theme] .admin-ui,
+html [data-astryx-theme] .admin-ui,
+html .admin-ui [data-astryx-theme],
 html[data-astryx-theme] body:has(.admin-ui) {
   --background: var(--color-background-surface);
   --foreground: var(--color-text-primary);
@@ -134,22 +139,4 @@ html[data-astryx-theme] body:has(.admin-ui) {
   --ui-radius-badge: var(--radius-inner);
   --font-sans: var(--font-family-body);
   font-family: var(--font-family-body);
-}
-
-/* The two changes to the theme: the font is Allo, and dark mode is the public site's black (landing.css). Light stays Astryx's. */
-[data-astryx-theme],
-[data-astryx-theme] body:has(.admin-ui) {
-  --font-family-body: var(--allo-font);
-  --font-family-heading: var(--allo-font);
-  --font-family-code: var(--allo-font);
-  --color-background-surface: light-dark(#ffffff, #0a0a0a);
-  --color-background-body: light-dark(#f1f1f1, #0a0a0a);
-  --color-background-card: light-dark(#ffffff, #121315);
-  --color-background-popover: light-dark(#ffffff, #121315);
-  --color-background-muted: light-dark(#f1f1f1, #1a1b1d);
-}
-
-.dark [data-astryx-theme],
-.dark[data-astryx-theme] {
-  --color-border: #2b2d30;
 }

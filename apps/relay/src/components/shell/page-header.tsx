@@ -30,6 +30,8 @@ export function PageHeader({ crumbs, badge, actions, description, showTitle = tr
   const parents: Crumb[] =
     section?.title && section.title !== title ? [{ label: section.title, to: section.tabs[0].to, search: section.tabs[0].search }] : own.slice(0, -1);
 
+  const heading = tabs ? (own[1]?.label ?? title) : title;
+
   useEffect(() => {
     if (title) document.title = `${title} · Relay`;
   }, [title]);
@@ -39,9 +41,8 @@ export function PageHeader({ crumbs, badge, actions, description, showTitle = tr
       <header className="border-b border-border">
         <div className="flex h-14 items-center justify-between gap-2 px-3">
           <div className="flex min-w-0 items-center gap-2">
-            {/* A phone has room for the scope and the page; the sections between are in the sidebar. */}
+            {/* A phone has room for the first crumb and the page; the sections between are in the sidebar. */}
             <Breadcrumbs label="Breadcrumb" className="[&_ol]:flex-nowrap max-sm:[&_li:not(:first-child):not(:nth-last-child(-n+2))]:hidden">
-              <BreadcrumbItem key="scope">{shell.active?.name}</BreadcrumbItem>
               {parents.map((c) =>
                 c.to ? (
                   <BreadcrumbItem key={c.label} href={router.buildLocation({ to: c.to, params: c.params, search: c.search } as never).href}>
@@ -65,7 +66,7 @@ export function PageHeader({ crumbs, badge, actions, description, showTitle = tr
           </div>
         </div>
       </header>
-      {showTitle && title ? <PageTitle title={title} description={description ?? page?.copy} badge={badge} actions={actions} /> : null}
+      {showTitle && heading ? <PageTitle title={heading} description={description ?? page?.copy} badge={badge} actions={actions} /> : null}
       {tabs ? (
         <nav aria-label="Record sections" className="px-4 pb-4">
           <TabList value={tabs.active} onChange={() => {}} hasDivider overflow="scroll">

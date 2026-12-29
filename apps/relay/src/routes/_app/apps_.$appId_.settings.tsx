@@ -46,11 +46,11 @@ const DESCRIPTION = "Name, websites, senders and audience for this app.";
 
 // The sidebar lists these, one group at a time, so no page is a long run of cards.
 const TABS = [
-  { value: "general", label: "General" },
-  { value: "senders", label: "Senders" },
-  { value: "audience", label: "Customer source" },
-  { value: "pages", label: "Unsubscribe page" },
-  { value: "advanced", label: "Advanced" },
+  { value: "general", label: "Settings", description: "Name and websites for this app." },
+  { value: "senders", label: "Senders", description: "Who this app sends mail as." },
+  { value: "audience", label: "Customer source", description: "Where campaigns find the people to reach." },
+  { value: "pages", label: "Unsubscribe page", description: "What people see when they unsubscribe." },
+  { value: "advanced", label: "Advanced", description: "Remove this app." },
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
 
@@ -72,10 +72,11 @@ function AppSettingsPage() {
   const { tab = "general" } = Route.useSearch();
   const canWrite = useCan({ tenant: ["write"] });
   const canWritePages = useCan({ campaign: ["write"] });
+  const current = TABS.find((t) => t.value === tab) ?? TABS[0];
   const crumbs: Crumb[] = [
     { label: "Apps", to: "/apps" },
     { label: data?.app.name ?? appName(shell.apps, appId, "App"), to: "/apps/$appId", params: { appId } },
-    ...(tab === "general" ? [{ label: "Settings" }] : [{ label: "Settings", to: "/apps/$appId/settings" as const, params: { appId } }, { label: TABS.find((t) => t.value === tab)?.label ?? "" }]),
+    { label: current.label },
   ];
   if (!data) return <PageDenied crumbs={crumbs} description={DESCRIPTION} />;
   const { app, hook, senders, origins, standing, pages } = data;
@@ -83,7 +84,7 @@ function AppSettingsPage() {
 
   return (
     <>
-      <PageHeader crumbs={crumbs} description={tab === "general" ? "Name and websites for this app." : undefined} badge={app.archivedAt ? <Badge variant="outline">Archived</Badge> : undefined} />
+      <PageHeader crumbs={crumbs} description={current.description} badge={app.archivedAt ? <Badge variant="outline">Archived</Badge> : undefined} />
       <FormPanel>
         {app.archivedAt ? <Note>This app is archived, so its settings can't change.</Note> : null}
         {tab === "general" ? (

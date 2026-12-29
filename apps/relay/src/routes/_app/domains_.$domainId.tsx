@@ -141,7 +141,7 @@ function DomainPage() {
           description={`Your apps send from these addresses on ${d.domain}, and mail sent to them arrives in Mail.`}
           actions={addresses.length > 0 ? add : undefined}
         />
-        <FormPanel className="max-w-none">
+        <FormPanel>
           <AddressList
             addresses={addresses}
             empty={
@@ -158,7 +158,7 @@ function DomainPage() {
     return (
       <>
         <PageHeader description="Sending and receiving for this domain." crumbs={crumbs} />
-        <FormPanel className="max-w-none gap-6">
+        <FormPanel className="gap-6">
           <DomainSettings domain={d} />
         </FormPanel>
       </>
@@ -188,7 +188,7 @@ function DomainPage() {
             ) : undefined
           }
         />
-        <FormPanel className="max-w-none gap-10">
+        <FormPanel className="gap-10">
           <DescriptionList columns={2}>
             <Description title="Bounce domain" content={<BounceDomainStatus bounce={d.bounce} recordsFound={!spfMissing} />} />
             <Description title="Sending region" content={d.sesRegion} />
@@ -248,7 +248,7 @@ function DomainPage() {
           ) : undefined
         }
       />
-      <FormPanel className="max-w-none gap-10">
+      <FormPanel className="gap-10">
         {/* Once verified, the badge says it all. */}
         {d.status === "verified" ? (
           <>

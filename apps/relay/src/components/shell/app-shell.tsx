@@ -1,15 +1,16 @@
-import { useAppShellMobile } from "@astryxdesign/core";
+import { useAppShellMobile } from "@astryxdesign/core/AppShell";
 import { AppShell as Frame } from "@astryxdesign/core/AppShell";
-import { SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
+import { Divider } from "@astryxdesign/core/Divider";
+import { SideNav, SideNavCollapseButton, SideNavItem, SideNavSection, useSideNavCollapse } from "@astryxdesign/core/SideNav";
 import { useLocation, useRouter, useSearch } from "@tanstack/react-router";
-import { type ReactNode, useEffect } from "react";
+import { Fragment, type ReactNode, useEffect } from "react";
 import { useMailRail } from "../mail/use-mail-rail";
 import { activeNav, type NavGroup, sectionTabs, visibleNav } from "./nav";
 import { usePageOf } from "./page-data";
 import { navSearch } from "./scope";
 import { UserMenu } from "./user-menu";
 import { SuspendedBanner } from "./suspended-banner";
-import { WorkspaceSwitcher } from "./workspace-switcher";
+import { BrandHeading, WorkspaceSwitcher } from "./workspace-switcher";
 import { type Shell } from "../../shared/views";
 import { isSuspended } from "../../shared/limits";
 
@@ -39,8 +40,10 @@ function Groups({ groups, active, grants }: { groups: NavGroup[]; active: Active
   const rail = useMailRail(active?.item === "messages", appId);
   return (
     <>
-      {groups.map((group) => (
-        <SideNavSection key={group.id} title={group.id} isHeaderHidden>
+      {groups.map((group, index) => (
+        <Fragment key={group.id}>
+        {index ? <Divider /> : null}
+        <SideNavSection title={group.id} isHeaderHidden>
           {group.items.map((item) => {
             const first = item.children?.[0] ?? item;
             const open = active?.item === item.id;
@@ -63,8 +66,23 @@ function Groups({ groups, active, grants }: { groups: NavGroup[]; active: Active
             );
           })}
         </SideNavSection>
+        </Fragment>
       ))}
     </>
+  );
+}
+
+// The account and the collapse arrow share the bottom row; the icon rail stacks them.
+function Account({ email, name }: { email: string; name: string }) {
+  const { isCollapsed } = useSideNavCollapse();
+  return (
+    <div className="grid gap-2">
+      <Divider />
+      <div className={isCollapsed ? "grid justify-items-center gap-2" : "flex min-w-0 items-center justify-between gap-2 [&>div:first-child]:min-w-0"}>
+        <UserMenu email={email} name={name} />
+        <SideNavCollapseButton />
+      </div>
+    </div>
   );
 }
 
@@ -79,10 +97,16 @@ export function AppShell({ shell, find, children }: { shell: Shell; find?: React
       contentPadding={0}
       sideNav={
         <SideNav
-          collapsible
-          header={<WorkspaceSwitcher active={shell.active} workspaces={shell.workspaces} />}
-          topContent={find}
-          footer={<UserMenu email={shell.user.email} name={shell.user.name} />}
+          collapsible={{ hasButton: false }}
+          header={<BrandHeading active={shell.active} />}
+          topContent={
+            <div className="grid gap-2">
+              <WorkspaceSwitcher active={shell.active} workspaces={shell.workspaces} />
+              {find}
+              <Divider />
+            </div>
+          }
+          footer={<Account email={shell.user.email} name={shell.user.name} />}
         >
           <Groups groups={groups} active={active} grants={grants} />
         </SideNav>

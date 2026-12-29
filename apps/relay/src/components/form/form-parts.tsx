@@ -64,5 +64,5 @@ export function FormActions({
 // The one body wrapper for every form and settings page: it matches the title row and the tables, so nothing floats alone at 1440.
 export function FormPanel({ as: Tag = "div", className, ...props }: ComponentProps<"div"> & { as?: "form" | "div" }) {
   const T = Tag as "div";
-  return <T className={cn("grid w-full max-w-6xl gap-4 px-4 pb-8", className)} {...props} />;
+  return <T className={cn("grid w-full gap-4 px-4 pb-8", className)} {...props} />;
 }

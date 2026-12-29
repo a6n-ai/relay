@@ -1,5 +1,6 @@
 import { Card } from "@astryxdesign/core/Card";
 import { type ReactNode } from "react";
+import { TableBox } from "../data-table/table-box";
 import { Skeleton } from "../kit/skeleton";
 import { type Crumb, PageHeader } from "../shell/page-header";
 
@@ -39,8 +40,17 @@ function Table({ columns, rows }: { columns: number; rows: number }) {
 export function ListSkeleton({ crumbs, description, columns, rows = 8, toolbar }: Props & { columns: number; rows?: number; toolbar?: boolean }) {
   return (
     <Loading header={<PageHeader crumbs={crumbs} description={description} />}>
-      {toolbar ? <Skeleton className="h-8 w-72" /> : null}
-      <Table columns={columns} rows={rows} />
+      {toolbar ? (
+        <div className="-mx-4 flex gap-2 border-b border-border px-4 py-3">
+          <Skeleton className="h-7 w-60" />
+          <Skeleton className="h-7 w-24" />
+        </div>
+      ) : null}
+      <TableBox>
+        <div className="px-4">
+          <Table columns={columns} rows={rows} />
+        </div>
+      </TableBox>
     </Loading>
   );
 }

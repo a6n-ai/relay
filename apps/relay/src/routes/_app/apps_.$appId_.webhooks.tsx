@@ -74,7 +74,7 @@ function WebhooksPage() {
         ) : null}
       </>} />
       <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search webhooks" />} />
-      <FormPanel className="max-w-none">
+      <FormPanel>
         <EntitySection
           empty={
             webhooks.length > 0 ? <EmptyState icon={WebhookIcon} title="No webhooks match" description="Try a different address." /> : <EmptyState

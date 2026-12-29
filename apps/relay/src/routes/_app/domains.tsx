@@ -108,7 +108,7 @@ function DomainsPage() {
         empty={domainsEmpty}
       />
       {orphans.length > 0 ? (
-        <FormPanel className="max-w-none">
+        <FormPanel>
           <AddressList title="Other addresses" description="These are not on any of your domains." addresses={orphans} empty="" />
         </FormPanel>
       ) : null}

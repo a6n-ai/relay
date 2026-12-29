@@ -81,7 +81,7 @@ function ContactPage() {
         <Description title="Section" content={contact.section} />
         <Description title="Tags" content={contact.tags.join(", ") || null} />
       </DescriptionList>
-      <FormPanel className="max-w-none">
+      <FormPanel>
         <EntitySection
           title="Segments"
           description="Where this person said yes, and to what."
