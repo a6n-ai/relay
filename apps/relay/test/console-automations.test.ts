@@ -25,7 +25,7 @@ async function workspaceFor(email: string, name: string) {
 const input = { name: "Welcome", segmentId: "ctl_none", templateId: "tpl_none", fromEmail: "relay@a6n.ai", delayHours: 0 };
 
 describe("automations console", () => {
-  it("lists automations as entity rows, with a switch only for senders", async () => {
+  it("lists automations in a table, with a switch only for senders", async () => {
     const { owner, workspaceId, cookie } = await workspaceFor("aut-rows@example.com", "Aut Rows Co");
     const { id: appId } = await addApp(env, owner, { name: "Web", slug: "web" });
     const list = await createSegment(env, owner, appId, { name: "Joiners", consentSource: "express_optin" });
@@ -35,9 +35,8 @@ describe("automations console", () => {
     const page = async (as: string) => (await SELF.fetch(`${ORIGIN}/campaigns/automations?appId=${appId}`, { headers: { cookie: as } })).text();
 
     const html = await page(cookie);
-    expect(html).toContain('data-slot="entity-list"');
-    expect(html).not.toContain("<table");
-    for (const text of ["Welcome", "Joiners", "Right away", "Hello", "0 waiting", 'role="switch"']) expect(html).toContain(text);
+    expect(html).toContain("<table");
+    for (const text of ["Welcome", "Joiners", "Right away", "Hello", "Waiting", 'role="switch"']) expect(html).toContain(text);
 
     const readOnly = await page(member);
     expect(readOnly).toContain("Welcome");

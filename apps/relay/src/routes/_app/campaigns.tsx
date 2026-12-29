@@ -1,3 +1,5 @@
+import { confirmAction } from "../../components/lib/run-action";
+import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import { Button } from "../../components/kit/button";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
@@ -12,7 +14,7 @@ import { CampaignDetail, campaignColumns, capitalise, openCampaign } from "../..
 import { DataTable } from "../../components/data-table/data-table";
 import { PageHeader } from "../../components/shell/page-header";
 import { useCan } from "../../components/lib/use-can";
-import { fetchCampaigns, updateCampaignFn } from "../../console/campaigns.fns";
+import { fetchCampaigns, updateCampaignFn, deleteCampaignFn } from "../../console/campaigns.fns";
 import { fetchSendingHealth } from "../../console/sending-health.fns";
 import { SendingHealthBanner } from "../../components/sending-health";
 import { appName } from "../../shared/scope";
@@ -66,6 +68,7 @@ function CampaignsPage(): ReactNode {
   const [query, setQuery] = useUrlFilter("q");
   const navigate = useNavigate({ from: "/campaigns" });
   const [labelling, setLabelling] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   if (denied(page)) return <ScopedDenied page={page} />;
   const appId = page ? page.appId : search.appId;
   const campaigns = page?.campaigns;
@@ -94,6 +97,7 @@ function CampaignsPage(): ReactNode {
     ...(tags.length > 0 ? [{ key: "tag", label: "Tag", options: tags.map((x) => ({ value: x, label: x })) }] : []),
   ];
   const labellingCampaign = all.find((c) => c.id === labelling);
+  const deletingCampaign = all.find((c) => c.id === deleting);
   const showApp = !search.appId;
   const appNameOf = showApp ? (id: string) => appName(apps, id, "—") : undefined;
   const canAdd = (canWrite || canSend) && appId;
@@ -116,6 +120,8 @@ function CampaignsPage(): ReactNode {
         rowActions={[
           { label: "Open", onClick: (c) => void navigate(openCampaign(c)) },
           ...(canWrite ? [{ label: "Edit labels", onClick: (c: (typeof rows)[number]) => setLabelling(c.id), hidden: (c: (typeof rows)[number]) => c.channel !== "email" }] : []),
+          // Only a draft: a campaign that has left keeps its results. A WhatsApp draft has no delete yet.
+          ...(canWrite ? [{ label: "Delete campaign", onClick: (c: (typeof rows)[number]) => setDeleting(c.id), hidden: (c: (typeof rows)[number]) => c.channel !== "email" || c.status !== "draft" }] : []),
         ]}
         detail={(c) => <CampaignDetail campaign={c} appName={appNameOf} onEditLabels={canWrite ? setLabelling : undefined} />}
         empty={empty}
@@ -136,6 +142,16 @@ function CampaignsPage(): ReactNode {
           />
         }
       />
+      {deletingCampaign ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+          title={`Delete ${deletingCampaign.name}?`}
+          description="The draft and its content are removed. This can't be undone."
+          confirmLabel="Delete campaign"
+          onConfirm={() => confirmAction(() => deleteCampaignFn({ data: { id: deletingCampaign.id } }), "Campaign deleted", reload)}
+        />
+      ) : null}
       {labellingCampaign ? <EditLabelsDialog key={labellingCampaign.id} name={labellingCampaign.name} section={labellingCampaign.section} tags={labellingCampaign.tags} sections={sections} save={(labels) => updateCampaignFn({ data: { id: labellingCampaign.id, patch: labels } })} onOpenChange={(o) => !o && setLabelling(null)} /> : null}
     </>
   );

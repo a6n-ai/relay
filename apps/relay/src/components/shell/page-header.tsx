@@ -5,7 +5,7 @@ import { type ReactNode, useEffect } from "react";
 import type { FileRouteTypes } from "../../routeTree.gen";
 import { PageTitle } from "./page-title";
 import { AddNewMenu } from "./add-new";
-import { sectionTabs } from "./nav";
+import { navIcon, sectionTabs } from "./nav";
 import { trimSlash } from "../lib/path";
 import { usePageOf } from "./page-data";
 
@@ -66,7 +66,7 @@ export function PageHeader({ crumbs, badge, actions, description, showTitle = tr
           </div>
         </div>
       </header>
-      {showTitle && heading ? <PageTitle title={heading} description={description ?? page?.copy} badge={badge} actions={actions} /> : null}
+      {showTitle && heading ? <PageTitle icon={navIcon(pathname, search)} title={heading} description={description ?? page?.copy} badge={badge} actions={actions} /> : null}
       {tabs ? (
         <nav aria-label="Record sections" className="px-4 pb-4">
           <TabList value={tabs.active} onChange={() => {}} hasDivider overflow="scroll">

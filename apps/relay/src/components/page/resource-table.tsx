@@ -42,6 +42,8 @@ type Props<T> = {
   rowKey: (row: T) => string;
   empty: ReactNode;
   quick?: (row: T) => QuickAction | undefined;
+  /** Rows drawn while loading, for a table whose length is known. */
+  waitingRows?: number;
 } & (
   | { rowHref?: undefined; menu?: undefined; rowLabel?: (row: T) => string }
   // rowLabel is the record's name: it is read out as "Open <name>" and "<name> actions".
@@ -78,8 +80,8 @@ function content<T>(column: Column<T>, row: T) {
 const width = <T,>(c: Column<T>, i: number) => (c.numeric ? pixel(120) : proportional(i === 0 ? 2 : 1, { minWidth: i === 0 ? 160 : 110 }));
 
 // Every table opens with a row number; the last cell holds the row's icon action and its menu.
-// A table of records (it opens or has a menu) gets the list screen's features; one inside a card stays plain.
-export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLabel, menu, quick }: Props<T>) {
+// Every table sits in the same box. A table of records (it opens or has a menu) also gets the list screen's features.
+export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLabel, menu, quick, waitingRows = 5 }: Props<T>) {
   const router = useRouter();
   const phone = usePhone();
   const isCompact = useMediaQuery(COMPACT);
@@ -173,7 +175,7 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
     return (
       <div className={INSET}>
         <TableBox>
-        <Table<Data> data={Array.from({ length: 5 }, (_, i) => ({ id: String(i), n: i + 1 }))} columns={waiting} idKey="id" dividers="rows" className={ROWS} aria-busy />
+          <Table<Data> data={Array.from({ length: waitingRows }, (_, i) => ({ id: String(i), n: i + 1 }))} columns={waiting} idKey="id" dividers="rows" className={ROWS} aria-busy />
         </TableBox>
       </div>
     );
@@ -183,13 +185,11 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
     const nothing = typeof empty === "string" ? <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p> : empty;
     return (
       <div className={INSET} data-table-empty="">
-        {records && nothing ? (
+        {nothing ? (
           <TableBox>
             <div className="p-6">{nothing}</div>
           </TableBox>
-        ) : (
-          nothing
-        )}
+        ) : null}
       </div>
     );
   }
@@ -247,13 +247,9 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
         </div>
       ) : null}
       {options && slot !== undefined ? slot ? createPortal(options, slot) : <div className="flex justify-end pb-1">{options}</div> : null}
-      {records ? (
-        <TableBox>
-          <Table<Data> {...table.tableProps} className={ROWS} />
-        </TableBox>
-      ) : (
+      <TableBox>
         <Table<Data> {...table.tableProps} className={ROWS} />
-      )}
+      </TableBox>
     </div>
   );
 

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { BounceNameForm } from "../../components/domains/bounce-name-form";
 import { AutoSetupButton, DnsHostButton } from "../../components/domains/dns-host-button";
 import { RecordsTable } from "../../components/domains/dns-records";
-import { RecordFrame } from "../../components/domains/record-section";
+import { RecordFrame } from "../../components/page/record-section";
 import { SetupStep, SetupSteps } from "../../components/domains/setup-steps";
 import { errorText } from "../../components/lib/error-text";
 import { str } from "../../components/lib/route-search";

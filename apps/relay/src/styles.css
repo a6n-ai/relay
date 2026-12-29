@@ -85,6 +85,10 @@
   --ui-table-ring: transparent;
   border-radius: 0;
 }
+/* The shared Foundry skeletons draw in a colour that all but vanishes on the dark theme: use Astryx's own, so every page's loading state shows. */
+[data-slot="skeleton"] {
+  background: var(--color-skeleton) !important;
+}
 /* The kit's `truncate` halves are nowrap, which drops a space that falls on the split ("Ann Wellington" read "AnnWellington"). */
 [data-slot="middle-truncate"] > span {
   white-space: pre;

@@ -1,6 +1,4 @@
 import { Badge } from "../kit/badge";
-import { Button } from "../kit/button";
-import { Link } from "@tanstack/react-router";
 import type { BounceDomain } from "../../shared/domains";
 import { Hint } from "../form/text";
 
@@ -21,25 +19,20 @@ const statusOf = (bounce: BounceDomain | null, recordsFound: boolean) => {
 type Props = {
   bounce: BounceDomain | null;
   recordsFound: boolean;
-  /** Set to link to that domain's Bounces page. */
-  linkTo?: string;
+  /** In a narrow table cell the hint is cut off, so it moves to a tooltip. */
+  compact?: boolean;
 };
 
 /** The bounce domain in use and how far it is. */
-export function BounceDomainStatus({ bounce, recordsFound, linkTo }: Props) {
+export function BounceDomainStatus({ bounce, recordsFound, compact = false }: Props) {
   const { tone, label, hint } = statusOf(bounce, recordsFound);
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="flex flex-col items-start gap-1" title={compact ? (hint ?? undefined) : undefined}>
       <span className="flex flex-wrap items-center gap-2">
         {bounce?.domain}
         <Badge variant={tone}>{label}</Badge>
       </span>
-      {hint ? <Hint size="xs">{hint}</Hint> : null}
-      {linkTo ? (
-        <Button variant="link" className="px-0" render={<Link to="/domains/$domainId" params={{ domainId: linkTo }} search={{ tab: "bounces" }} />}>
-          View bounce details
-        </Button>
-      ) : null}
+      {hint && !compact ? <Hint size="xs">{hint}</Hint> : null}
     </div>
   );
 }

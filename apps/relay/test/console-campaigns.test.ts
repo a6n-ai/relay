@@ -265,7 +265,7 @@ describe("campaign pages", () => {
     });
     const html = await page(campaign.id, cookie);
     expect(html).toContain("Fresh menu inside");
-    for (const group of ["Delivery", "Engagement", "Queue"]) expect(html).toContain(`aria-label="${group}"`);
+    for (const group of ["Delivery", "Engagement"]) expect(html).toContain(`aria-label="${group}"`);
     expect(html).toContain(">50%<");
 
     const member = await addMember(workspaceId, "cmp-report-member@example.com", "member");

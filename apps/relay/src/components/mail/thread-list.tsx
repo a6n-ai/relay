@@ -6,7 +6,7 @@ import { FilterPills } from "../kit/filter-pills";
 import { SearchInput } from "../kit/toolbar";
 import { cn } from "@foundry/ui/cn";
 import { Link, useRouter } from "@tanstack/react-router";
-import { MailIcon, MegaphoneIcon, PencilIcon, RefreshCwIcon } from "lucide-react";
+import { InboxIcon, MailIcon, MegaphoneIcon, PencilIcon, RefreshCwIcon, SendIcon } from "lucide-react";
 import { useState } from "react";
 import type { MailTab } from "../../shared/mail";
 import type { MailRailView, SentCampaignView, ThreadSummaryView } from "../../shared/views";
@@ -102,6 +102,7 @@ export function ThreadList({
       <EmptyState icon={MailIcon} title="No mail yet" description="Messages received at your addresses show up here." />
     );
 
+  const TitleIcon = search.tab === "sent" ? SendIcon : search.tab === "campaigns" ? MegaphoneIcon : InboxIcon;
   return (
     <aside
       aria-label="Conversations"
@@ -111,7 +112,10 @@ export function ThreadList({
       )}
     >
       <div className="grid gap-2.5 border-b border-border p-3">
-        <h1 className="text-base font-semibold tracking-tight max-md:sr-only">{search.tab === "sent" ? "Sent" : search.tab === "campaigns" ? "Campaigns" : "Inbox"}</h1>
+        <h1 className="flex items-center gap-2 text-base font-semibold tracking-tight max-md:sr-only">
+          <TitleIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          {search.tab === "sent" ? "Sent" : search.tab === "campaigns" ? "Campaigns" : "Inbox"}
+        </h1>
         <p className="-mt-2 text-xs text-muted-foreground max-md:sr-only">{search.tab === "sent" ? "Mail you have sent." : search.tab === "campaigns" ? "Campaigns you have sent." : "Conversations with your contacts."}</p>
         <AppFilter />
         {rail ? <MailboxSwitcher rail={rail} addressId={search.addressId} /> : null}

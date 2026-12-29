@@ -1,7 +1,6 @@
 import { loadingState } from "@foundry/navigation/loading";
 import { Badge } from "../../components/kit/badge";
 import { Button } from "../../components/kit/button";
-import { Description, DescriptionList } from "../../components/kit/description";
 import { EmptyState } from "../../components/kit/empty-state";
 import { Note } from "../../components/kit/note";
 import { toast } from "../../components/kit/toast";
@@ -10,13 +9,15 @@ import { MailIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AddressList } from "../../components/domains/address-list";
 import { BounceDomainStatus } from "../../components/domains/bounce-domain";
+import { DomainFacts } from "../../components/domains/domain-facts";
 import { BounceStats, BouncesTable, RECENT_BOUNCES } from "../../components/domains/bounces";
 import { AutoSetupButton, DnsHostButton } from "../../components/domains/dns-host-button";
 import { RecordsTable } from "../../components/domains/dns-records";
 import { DomainSkeleton } from "../../components/domains/domain-skeleton";
 import { DomainSettings } from "../../components/domains/domain-settings";
-import { RecordSection } from "../../components/domains/record-section";
-import { SetupStep, SetupSteps } from "../../components/domains/setup-steps";
+import { RecordSection } from "../../components/page/record-section";
+import { SearchInput } from "../../components/kit/toolbar";
+import { Toolbar } from "../../components/page/toolbar";
 import { FormPanel } from "../../components/form/form-parts";
 import { errorText } from "../../components/lib/error-text";
 import { formatWhen } from "../../components/lib/format-date";
@@ -72,6 +73,8 @@ function DomainPage() {
   const router = useRouter();
   const canWrite = useCan({ sending: ["write"] });
   const [checking, setChecking] = useState(false);
+  // The search on the Addresses and Bounces tabs: over what is loaded, so it needs no new read.
+  const [query, setQuery] = useState("");
   const waiting = Boolean(canWrite && data && !("missing" in data) && data.domain.status !== "verified");
 
   // While setup is open the page checks by itself, so nobody has to keep pressing the button.
@@ -127,6 +130,8 @@ function DomainPage() {
     }
   }
 
+  const needle = query.trim().toLowerCase();
+  const matches = (...values: (string | null | undefined)[]) => !needle || values.some((v) => v?.toLowerCase().includes(needle));
   const here: Crumb = { label: d.domain, to: "/domains/$domainId", params: { domainId } };
   if (tab === "addresses") {
     const add = canWrite ? (
@@ -141,11 +146,16 @@ function DomainPage() {
           description={`Your apps send from these addresses on ${d.domain}, and mail sent to them arrives in Mail.`}
           actions={addresses.length > 0 ? add : undefined}
         />
+        <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search addresses" />} />
         <FormPanel>
           <AddressList
-            addresses={addresses}
+            addresses={addresses.filter((a) => matches(a.email, a.appName, a.displayName))}
             empty={
-              <EmptyState icon={MailIcon} title="No addresses yet" description={`Add an address like hello@${d.domain} to send from it.`} action={add} />
+              needle ? (
+                "No addresses match."
+              ) : (
+                <EmptyState icon={MailIcon} title="No addresses yet" description={`Add an address like hello@${d.domain} to send from it.`} action={add} />
+              )
             }
           />
         </FormPanel>
@@ -188,16 +198,19 @@ function DomainPage() {
             ) : undefined
           }
         />
-        <FormPanel className="gap-10">
-          <DescriptionList columns={2}>
-            <Description title="Bounce domain" content={<BounceDomainStatus bounce={d.bounce} recordsFound={!spfMissing} />} />
-            <Description title="Sending region" content={d.sesRegion} />
-          </DescriptionList>
+        <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search bounces by address" />} />
+        <FormPanel className="gap-8">
+          <DomainFacts
+            facts={[
+              { header: "Bounce domain", value: <BounceDomainStatus bounce={d.bounce} recordsFound={!spfMissing} /> },
+              { header: "Sending region", value: d.sesRegion },
+            ]}
+          />
           {bounces ? (
             <>
               <BounceStats domains={bounces.domains} domain={d.domain} />
               <RecordSection title="Recent bounces" description={RECENT_BOUNCES}>
-                <BouncesTable rows={bounces.rows} domain={d.domain} />
+                <BouncesTable rows={bounces.rows.filter((b) => matches(b.toEmail, b.fromEmail))} domain={d.domain} searched={Boolean(needle)} />
               </RecordSection>
               {bounces.nextCursor ? (
                 <Button variant="outline" className="self-start" render={<Link to="/messages/bounces" search={{ domain: d.domain }} />}>
@@ -212,12 +225,14 @@ function DomainPage() {
     );
   }
   const facts = (
-    <DescriptionList columns={2}>
-      <Description title="Added" content={formatWhen(d.createdAt)} />
-      <Description title="DNS provider" content={d.host?.provider ?? "Not found"} />
-      <Description title="Sending region" content={d.sesRegion} />
-      <Description title="Bounce domain" content={<BounceDomainStatus bounce={d.bounce} recordsFound={!spfMissing} linkTo={domainId} />} />
-    </DescriptionList>
+    <DomainFacts
+      facts={[
+        { header: "Added", value: formatWhen(d.createdAt) },
+        { header: "DNS provider", value: d.host?.provider ?? "Not found" },
+        { header: "Sending region", value: d.sesRegion },
+        { header: "Bounce domain", value: <BounceDomainStatus bounce={d.bounce} recordsFound={!spfMissing} compact /> },
+      ]}
+    />
   );
   const tables = (
     <>
@@ -248,40 +263,22 @@ function DomainPage() {
           ) : undefined
         }
       />
-      <FormPanel className="gap-10">
-        {/* Once verified, the badge says it all. */}
-        {d.status === "verified" ? (
-          <>
-            {facts}
-            {spfMissing ? (
-              <Note variant="warning">
-                Mail is going out, but SPF is not set up for this domain. Add the SPF records at {provider} so mailbox providers see {d.domain} as the sender.
-              </Note>
-            ) : null}
-            {tables}
-          </>
-        ) : (
-          <SetupSteps>
-            <SetupStep state="done" title="Domain">
-              {facts}
-            </SetupStep>
-            <SetupStep
-              state={d.status === "failed" ? "failed" : "current"}
-              title="Add your DNS records"
-              description={
-                d.status === "failed"
-                  ? `The check failed. Compare these records with the ones at ${provider}.`
-                  : d.setupUrl
-                    ? "Approve these records at Cloudflare and they are added for you, or add them yourself. Relay keeps checking, which can take a few hours."
-                    : `Add these records at ${provider}. Relay keeps checking, which can take a few hours.`
-              }
-              action={<DnsHostButton host={d.host} />}
-            >
-              <div className="flex min-w-0 flex-col gap-10">{tables}</div>
-            </SetupStep>
-            <SetupStep state="next" title="Ready to send" description={`You can send from ${d.domain} once the DKIM records are verified.`} />
-          </SetupSteps>
-        )}
+      <FormPanel className="gap-8">
+        {facts}
+        {d.status !== "verified" ? (
+          <Note variant={d.status === "failed" ? "error" : "warning"} action={<DnsHostButton host={d.host} />}>
+            {d.status === "failed"
+              ? `The check failed. Compare these records with the ones at ${provider}.`
+              : d.setupUrl
+                ? "Approve these records at Cloudflare and they are added for you, or add them yourself. Relay keeps checking, which can take a few hours."
+                : `Add these records at ${provider}. You can send from ${d.domain} once the DKIM records are verified, which can take a few hours.`}
+          </Note>
+        ) : spfMissing ? (
+          <Note variant="warning">
+            Mail is going out, but SPF is not set up for this domain. Add the SPF records at {provider} so mailbox providers see {d.domain} as the sender.
+          </Note>
+        ) : null}
+        {tables}
       </FormPanel>
     </>
   );

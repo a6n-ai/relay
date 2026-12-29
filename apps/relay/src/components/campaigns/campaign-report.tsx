@@ -11,14 +11,15 @@ import { ConfirmDialog } from "../page/confirm-dialog";
 import { formatWhen } from "../lib/format-date";
 import { MeterBar } from "../page/meter-bar";
 import { confirmAction, runAction } from "../lib/run-action";
-import { StatTile } from "../page/stat-tile";
+import { StatStrip } from "../page/stat-tile";
+import { ResourceTable } from "../page/resource-table";
+import { RecordSection } from "../page/record-section";
 import { Description, DescriptionList } from "../kit/description";
 import { type Crumb, PageHeader } from "../shell/page-header";
 import { EditLabelsDialog } from "./edit-labels-dialog";
 import { LetterPreview } from "./letter-preview";
 import { rate } from "./rate";
 import { useCan } from "../lib/use-can";
-import { Hint, SectionTitle } from "../form/text";
 import { type AudiencePreview, type CampaignStats, type CampaignView, type SegmentView } from "../../shared/views";
 import { shellCache } from "../lib/shell-cache";
 import { useLive } from "../lib/use-live";
@@ -27,6 +28,25 @@ import { useLoad } from "../lib/use-load";
 // A paused campaign stores a code on its row, not an Error.
 export const reasonText = (code: string | null): string | null => (code ? (copyOf(code) ?? errorText(null)) : null);
 
+
+type Result = { label: string; count: number; share: string | undefined };
+
+function ResultTable({ title, description, rows }: { title: string; description: string; rows: Result[] }) {
+  return (
+    <RecordSection title={title} description={description}>
+      <ResourceTable
+        columns={[
+          { header: "Result", cell: (r) => r.label },
+          { header: "Messages", numeric: true, cell: (r) => r.count },
+          { header: "Share", numeric: true, cell: (r) => r.share || "—" },
+        ]}
+        rows={rows}
+        rowKey={(r) => r.label}
+        empty="Nothing yet."
+      />
+    </RecordSection>
+  );
+}
 
 export function CampaignReport({
   campaign,
@@ -74,33 +94,19 @@ export function CampaignReport({
   const percent = sendable > 0 ? (campaign.recipients / sendable) * 100 : 0;
   const { recipients } = campaign;
   // Delivery counts against who it was for or what left, engagement against what arrived.
-  const groups: [string, [string, number, string?][]][] = [
-    [
-      "Delivery",
-      [
-        ["Sent", stats.sent, rate(stats.sent, recipients)],
-        ["Delivered", stats.delivered, rate(stats.delivered, stats.sent)],
-        ["Bounced", stats.bounced, rate(stats.bounced, stats.sent)],
-        ["Failed", stats.failed, rate(stats.failed, recipients)],
-      ],
-    ],
-    [
-      "Engagement",
-      [
-        ["Opened", stats.opened, rate(stats.opened, stats.delivered)],
-        ["Clicked", stats.clicked, rate(stats.clicked, stats.delivered)],
-        ["Unsubscribed", stats.unsubscribed, rate(stats.unsubscribed, stats.delivered)],
-        ["Complaints", stats.complained, rate(stats.complained, stats.delivered)],
-      ],
-    ],
-    [
-      "Queue",
-      [
-        ["Recipients", recipients],
-        ["Waiting", stats.queued, rate(stats.queued, recipients)],
-        ["Suppressed", stats.suppressed, rate(stats.suppressed, recipients)],
-      ],
-    ],
+  const delivery: Result[] = [
+    { label: "Sent", count: stats.sent, share: rate(stats.sent, recipients) },
+    { label: "Delivered", count: stats.delivered, share: rate(stats.delivered, stats.sent) },
+    { label: "Bounced", count: stats.bounced, share: rate(stats.bounced, stats.sent) },
+    { label: "Failed", count: stats.failed, share: rate(stats.failed, recipients) },
+    { label: "Waiting", count: stats.queued, share: rate(stats.queued, recipients) },
+    { label: "Suppressed", count: stats.suppressed, share: rate(stats.suppressed, recipients) },
+  ];
+  const engagement: Result[] = [
+    { label: "Opened", count: stats.opened, share: rate(stats.opened, stats.delivered) },
+    { label: "Clicked", count: stats.clicked, share: rate(stats.clicked, stats.delivered) },
+    { label: "Unsubscribed", count: stats.unsubscribed, share: rate(stats.unsubscribed, stats.delivered) },
+    { label: "Complaints", count: stats.complained, share: rate(stats.complained, stats.delivered) },
   ];
   const segmentNames = campaign.segmentIds.map((segmentId) => options?.segments.find((l) => l.id === segmentId)?.name).filter(Boolean);
   const sentTo =
@@ -121,6 +127,7 @@ export function CampaignReport({
       <PageHeader
         crumbs={crumbs}
         badge={badge}
+        description={[`To ${sentTo}`, ...times].join(" · ")}
         actions={
           canAct || canWrite ? (
             <>
@@ -168,7 +175,6 @@ export function CampaignReport({
             <NoteContent>{reasonText(campaign.error)}</NoteContent>
           </Note>
         ) : null}
-        {times.length > 0 && <Hint>{times.join(" · ")}</Hint>}
         {status === "sending" && (
           <div className="flex items-center gap-3">
             <MeterBar percent={percent} />
@@ -177,21 +183,24 @@ export function CampaignReport({
             </span>
           </div>
         )}
-        {groups.map(([title, tiles]) => (
-          <section key={title} aria-label={title} className="grid gap-2">
-            <SectionTitle>{title}</SectionTitle>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {tiles.map(([label, value, share]) => (
-                <StatTile key={label} label={label} value={String(value)} rate={share} />
-              ))}
-            </div>
-          </section>
-        ))}
+        <StatStrip
+          stats={[
+            { label: "Recipients", value: String(recipients) },
+            { label: "Delivered", value: String(stats.delivered), rate: rate(stats.delivered, stats.sent) },
+            { label: "Opened", value: String(stats.opened), rate: rate(stats.opened, stats.delivered) },
+            { label: "Clicked", value: String(stats.clicked), rate: rate(stats.clicked, stats.delivered) },
+          ]}
+        />
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          <ResultTable title="Delivery" description="What happened to each message." rows={delivery} />
+          <ResultTable title="Engagement" description="What people did with it." rows={engagement} />
+        </div>
         <div className="grid grid-cols-1 gap-4 pt-2 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
           <DescriptionList>
             <Description title="Subject" content={campaign.subject || "(no subject)"} />
             <Description title="Sent from" content={campaign.fromEmail ?? "—"} />
             <Description title="Audience" content={sentTo} />
+            <Description title="Recipients" content={String(recipients)} />
             <Description title="Section" content={campaign.section ?? "—"} />
             <Description
               title="Tags"

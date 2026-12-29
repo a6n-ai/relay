@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { Button } from "../../components/kit/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GlobeIcon } from "lucide-react";
@@ -10,7 +12,6 @@ import { AddressList } from "../../components/domains/address-list";
 import { formatWhen } from "../../components/lib/format-date";
 import { ResourceTable } from "../../components/page/resource-table";
 import { StatusBadge } from "../../components/page/status-badge";
-import { ListSkeleton } from "../../components/page/page-skeleton";
 import { SearchInput } from "../../components/kit/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/_app/domains")({
     if (!domains || !addresses) return null;
     return { domains, addresses };
   },
-  pendingComponent: () => <ListSkeleton columns={3} rows={3} toolbar />,
+  pendingComponent: loadingState(DomainsPage),
   component: DomainsPage,
 });
 
@@ -43,28 +44,30 @@ const STATUS_FACET = {
   ],
 };
 
-function DomainsPage() {
-  const data = Route.useLoaderData();
+function DomainsPage(): ReactNode {
+  const data = whileLoading(Route.useLoaderData());
   const [q, setQ] = useUrlFilter("q");
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const canWrite = useCan({ sending: ["write"] });
-  if (!data) {
+  if (data === null) {
     return <PageDenied />;
   }
   const needle = q.trim().toLowerCase();
   const domainOf = (email: string) => email.slice(email.lastIndexOf("@") + 1);
-  const matchesAddress = (a: (typeof data.addresses)[number]) => [a.email, a.appName, a.displayName ?? ""].some((v) => v.toLowerCase().includes(needle));
-  const addressesByDomain = new Map<string, typeof data.addresses>();
-  for (const a of data.addresses) addressesByDomain.set(domainOf(a.email), [...(addressesByDomain.get(domainOf(a.email)) ?? []), a]);
+  const matchesAddress = (a: NonNullable<typeof data>["addresses"][number]) => [a.email, a.appName, a.displayName ?? ""].some((v) => v.toLowerCase().includes(needle));
+  const addressesByDomain = new Map<string, NonNullable<typeof data>["addresses"]>();
+  const addresses = data?.addresses ?? [];
+  const domains = data?.domains ?? [];
+  for (const a of addresses) addressesByDomain.set(domainOf(a.email), [...(addressesByDomain.get(domainOf(a.email)) ?? []), a]);
   // A search finds a domain by its own name or by an address on it.
-  const shown = data.domains.filter(
+  const shown = domains.filter(
     (d) =>
       (!search.status || d.status === search.status) &&
       (!needle || d.domain.includes(needle) || (addressesByDomain.get(d.domain) ?? []).some(matchesAddress)),
   );
-  const known = new Set(data.domains.map((d) => d.domain));
-  const orphans = data.addresses.filter((a) => !known.has(domainOf(a.email)) && (!needle || matchesAddress(a)));
+  const known = new Set(domains.map((d) => d.domain));
+  const orphans = addresses.filter((a) => !known.has(domainOf(a.email)) && (!needle || matchesAddress(a)));
   const openRow = (d: { id: string }) => ({ to: "/domains/$domainId" as const, params: { domainId: d.id } });
 
   const domainsEmpty = needle || search.status ? (
@@ -101,7 +104,7 @@ function DomainsPage() {
           { header: "Addresses", numeric: true, secondary: true, cell: (d) => addressesByDomain.get(d.domain)?.length ?? 0 },
           { header: "Added", sort: (d) => Number(new Date(d.createdAt)), secondary: true, cell: (d) => <span className="tabular-nums">{formatWhen(d.createdAt)}</span> },
         ]}
-        rows={shown}
+        rows={data ? shown : undefined}
         rowKey={(d) => d.id}
         rowHref={openRow}
         rowLabel={(d) => d.domain}

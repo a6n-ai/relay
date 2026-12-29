@@ -1,3 +1,4 @@
+import { MessageCircleIcon } from "lucide-react";
 import { Avatar } from "../kit/avatar";
 import { Button } from "../kit/button";
 import { EmptyState } from "../kit/empty-state";
@@ -175,7 +176,10 @@ function ListHeader({ numbers, search, manages }: ListHeaderProps) {
   return (
     <div className="flex min-h-9 items-center gap-2">
       <div className="min-w-0 flex-1">
-        <h1 className="text-lg leading-6 font-semibold tracking-tight max-md:sr-only">WhatsApp</h1>
+        <h1 className="flex items-center gap-2 text-lg leading-6 font-semibold tracking-tight max-md:sr-only">
+          <MessageCircleIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          WhatsApp
+        </h1>
         <p className="truncate text-xs text-muted-foreground tabular-nums">{chosen ? chosen.phone : "Chats with your customers."}</p>
       </div>
       {canSend && sending.length > 0 ? (

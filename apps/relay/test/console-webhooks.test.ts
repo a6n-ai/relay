@@ -312,8 +312,7 @@ describe("console webhooks: delivery log and retry", { timeout: 60_000 }, () => 
     expect(list.status).toBe(200);
     const listHtml = await list.text();
     expect(listHtml).toContain(HOOK_URL);
-    expect(listHtml).toContain('data-slot="entity-list"');
-    expect(listHtml).not.toContain("<table");
+    expect(listHtml).toContain("<table");
     expect(listHtml).toContain('role="switch"');
 
     await rowsOf(workspaceId, "UPDATE webhook_delivery SET status = 'failed', attempts = 6 WHERE message_id = ?", messageId);

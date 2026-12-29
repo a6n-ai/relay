@@ -6,7 +6,7 @@ import { useCan } from "../lib/use-can";
 import { ConfirmDialog } from "../page/confirm-dialog";
 import { KIND_LABEL } from "../lib/address-kinds";
 import { ResourceTable } from "../page/resource-table";
-import { RecordFrame, RecordSection } from "./record-section";
+import { RecordFrame, RecordSection } from "../page/record-section";
 
 type Address = NonNullable<Awaited<ReturnType<typeof fetchAddresses>>>[number];
 
@@ -17,7 +17,8 @@ export function AddressList({
   description,
   empty,
 }: {
-  addresses: Address[];
+  /** Undefined while the page loads. */
+  addresses: Address[] | undefined;
   title?: string;
   description?: string;
   empty: ReactNode;

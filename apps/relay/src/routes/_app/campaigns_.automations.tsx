@@ -1,3 +1,6 @@
+import type { RowAction } from "../../components/page/row-menu";
+import { loadingState, whileLoading } from "@foundry/navigation/loading";
+import { ResourceTable } from "../../components/page/resource-table";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Button } from "../../components/kit/button";
 import WorkflowIcon from "lucide-react/icons/workflow";
@@ -5,15 +8,11 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { FilterMenu } from "../../components/page/filter-menu";
-import { EntitySection } from "../../components/page/entity-section";
 import { EmptyState } from "../../components/kit/empty-state";
 import { SearchInput } from "../../components/kit/toolbar";
-import { ListSkeleton } from "../../components/page/page-skeleton";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { Toolbar } from "../../components/page/toolbar";
-import { Entity, EntityContent } from "../../components/kit/entity";
 import { Badge } from "../../components/kit/badge";
-import { FormPanel } from "../../components/form/form-parts";
 import { PageHeader } from "../../components/shell/page-header";
 import { confirmAction, runAction } from "../../components/lib/run-action";
 import { useCan } from "../../components/lib/use-can";
@@ -23,9 +22,8 @@ import { fetchTemplates } from "../../console/templates.fns";
 import { appName } from "../../shared/scope";
 import { type AutomationView } from "../../shared/views";
 import { oneOf, str } from "../../components/lib/route-search";
-import { loaded, ScopedDenied } from "../../components/page/scoped-page";
+import { denied, ScopedDenied } from "../../components/page/scoped-page";
 import { scopedLoad } from "../../components/lib/scoped-load";
-import { type RowAction, RowMenu } from "../../components/page/row-menu";
 
 type AutomationsSearch = { appId?: string; q?: string; status?: "on" | "off" };
 
@@ -37,7 +35,7 @@ export const Route = createFileRoute("/_app/campaigns_/automations")({
     status: oneOf(["on", "off"] as const, search.status),
   }),
   loaderDeps: ({ search }) => ({ appId: search.appId }),
-  pendingComponent: () => <ListSkeleton columns={7} toolbar />,
+  pendingComponent: loadingState(AutomationsPage),
   loader: ({ deps, context }) =>
     scopedLoad(
       deps.appId,
@@ -56,15 +54,19 @@ export const Route = createFileRoute("/_app/campaigns_/automations")({
 
 
 function AutomationsPage() {
-  const page = Route.useLoaderData();
+  const page = whileLoading(Route.useLoaderData());
   const search = Route.useSearch();
   const router = useRouter();
   const canSend = useCan({ campaign: ["send"] });
   const navigate = useNavigate({ from: "/campaigns/automations" });
   const [deleting, setDeleting] = useState<AutomationView | null>(null);
   const [query, setQuery] = useUrlFilter("q");
-  if (!loaded(page)) return <ScopedDenied page={page} />;
-  const { apps, appId, automations, segments, templates } = page;
+  const { apps } = Route.useRouteContext().shell;
+  if (denied(page)) return <ScopedDenied page={page} />;
+  const appId = page ? page.appId : search.appId;
+  const automations = page?.automations ?? [];
+  const segments = page?.segments ?? [];
+  const templates = page?.templates ?? [];
   const canCreate = canSend && Boolean(appId);
   const newButton = canCreate ? <Button render={<Link to="/campaigns/automations/new" search={{ appId: search.appId }} />}>New automation</Button> : null;
   const q = query.trim().toLowerCase();
@@ -130,41 +132,24 @@ function AutomationsPage() {
         confirmLabel="Delete automation"
         onConfirm={() => confirmAction(() => deleteAutomationFn({ data: { id: deleting?.id ?? "" } }), "Automation deleted", () => router.invalidate())}
       />
-      <FormPanel>
-        <EntitySection empty={empty}>
-          {rows.map((a) => (
-            <Entity
-              key={a.id}
-              link={<Link {...openRow(a)} aria-label={`Open ${a.name}`} />}
-              right={
-                <>
-                  {canSend ? toggle(a) : <Badge variant={a.enabled ? "secondary" : "outline"}>{a.enabled ? "On" : "Off"}</Badge>}
-                  <RowMenu actions={menu(a)} label={`${a.name} actions`} />
-                </>
-              }
-            >
-              <EntityContent
-                fill
-                title={a.name}
-                description={
-                  <>
-                    <span className="flex flex-wrap gap-x-3">
-                      {[showApp && appName(apps, a.appId, "—"), segmentName(a.segmentId), delayText(a), templateName(a.templateId)].map((fact, i) =>
-                        fact ? (
-                          <span key={i} className="max-w-full truncate">
-                            {fact}
-                          </span>
-                        ) : null,
-                      )}
-                    </span>
-                    <span className="block tabular-nums">{`${a.pending} waiting · ${a.sent} sent`}</span>
-                  </>
-                }
-              />
-            </Entity>
-          ))}
-        </EntitySection>
-      </FormPanel>
+      <ResourceTable
+        columns={[
+          { header: "Automation", kind: "name", cell: (a) => a.name },
+          ...(showApp ? [{ header: "App", cell: (a: AutomationView) => appName(apps, a.appId, "—") }] : []),
+          { header: "Segment", cell: (a) => segmentName(a.segmentId) },
+          { header: "Template", secondary: true, cell: (a) => templateName(a.templateId) },
+          { header: "When", secondary: true, cell: (a) => delayText(a) },
+          { header: "Waiting", numeric: true, secondary: true, cell: (a) => a.pending },
+          { header: "Sent", numeric: true, secondary: true, cell: (a) => a.sent },
+          { header: "Enabled", text: (a) => (a.enabled ? "On" : "Off"), cell: (a) => (canSend ? toggle(a) : <Badge variant={a.enabled ? "secondary" : "outline"}>{a.enabled ? "On" : "Off"}</Badge>) },
+        ]}
+        rows={page ? rows : undefined}
+        rowKey={(a) => a.id}
+        rowLabel={(a) => a.name}
+        rowHref={openRow}
+        menu={menu}
+        empty={empty}
+      />
     </>
   );
 }

@@ -204,6 +204,13 @@ export function activeNav(
   return child ? { item: item.id, child: child.id } : { item: item.id };
 }
 
+/** The side nav icon of the page at this address, or of the section it belongs to. */
+export function navIcon(pathname: string, search: Record<string, unknown>): LucideIcon | undefined {
+  const active = activeNav(pathname, search);
+  const item = NAV.flatMap((g) => g.items).find((i) => i.id === active?.item);
+  return item?.children?.find((c) => c.id === active?.child)?.icon ?? item?.icon;
+}
+
 export function createItems(grants: Grants, suspended: boolean): CreateItem[] {
   if (suspended) return [];
   return CREATE.filter((c) => allows(grants, c.need));
