@@ -1,9 +1,9 @@
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { Entity, EntityContent } from "@foundry/ui/admin/entity";
-import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
-import { Badge } from "@foundry/ui/admin/badge";
+import { Description, DescriptionList } from "../../components/kit/description";
+import { CreateDialog } from "../../components/kit/create-dialog";
+import { EmptyState } from "../../components/kit/empty-state";
+import { Entity, EntityContent } from "../../components/kit/entity";
+import { TextWithCopyButton } from "../../components/kit/copy-text";
+import { Badge } from "../../components/kit/badge";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { KeyRoundIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";

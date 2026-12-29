@@ -1,4 +1,4 @@
-import { toast } from "@foundry/ui/admin/toast";
+import { toast } from "../kit/toast";
 import { useRef, useState } from "react";
 import { errorText } from "../lib/error-text";
 

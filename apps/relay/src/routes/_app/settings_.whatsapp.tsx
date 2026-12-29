@@ -1,7 +1,7 @@
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
-import { Button } from "@foundry/ui/admin/button";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { Button } from "../../components/kit/button";
+import { EmptyState } from "../../components/kit/empty-state";
+import { SearchInput } from "../../components/kit/toolbar";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import MessageCircle from "lucide-react/icons/message-circle";
 import { oneOf, str } from "../../components/lib/route-search";
@@ -40,15 +40,15 @@ function WhatsAppAccountsPage() {
   const numbersOf = (accountId: string) => page?.numbers.filter((n) => n.accountId === accountId).length ?? 0;
   return (
     <>
-      <PageHeader />
+      <PageHeader actions={<>
+        <Button render={<Link to="/settings/whatsapp/connect" />}>Connect account</Button>
+      </>} />
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search accounts" />}
         filters={
           <FilterMenu facets={FACETS} value={{ status }} onChange={(next) => void navigate({ search: (prev) => ({ ...prev, status: oneOf(STATES, next.status) }), replace: true })} />
         }
-      >
-        <Button render={<Link to="/settings/whatsapp/connect" />}>Connect account</Button>
-      </Toolbar>
+      />
       <ResourceTable
         columns={[
           { header: "Account", kind: "name", cell: (a) => a.name || a.wabaId },

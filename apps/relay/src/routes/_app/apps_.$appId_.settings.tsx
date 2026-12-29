@@ -1,11 +1,11 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Badge } from "../../components/kit/badge";
+import { Button } from "../../components/kit/button";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/label";
-import { Entity, EntityContent, EntityList } from "@foundry/ui/admin/entity";
+import { Entity, EntityContent, EntityList } from "../../components/kit/entity";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
-import { Note } from "@foundry/ui/admin/note";
-import { Switch } from "@foundry/ui/switch";
+import { Note } from "../../components/kit/note";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { AppLifecycleCard } from "../../components/apps/app-lifecycle-card";
@@ -407,10 +407,7 @@ function AudiencePanel({
             disabled={!canWrite}
             onChange={(e) => setUrl(e.target.value)}
           />
-          <Label className="font-normal">
-            <Switch checked={enabled} onCheckedChange={setEnabled} disabled={!canWrite} />
-            Enabled
-          </Label>
+          <Switch label="Enabled" value={enabled} onChange={setEnabled} isDisabled={!canWrite} />
           {secret ? <SecretOnce secret={secret} label="Your customer source secret" onDone={() => setSecret(null)} /> : null}
         </>
       )}

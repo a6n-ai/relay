@@ -1,4 +1,4 @@
-import { Badge } from "@foundry/ui/admin/badge";
+import { Badge } from "../kit/badge";
 import FileText from "lucide-react/icons/file-text";
 import ImageIcon from "lucide-react/icons/image";
 import Video from "lucide-react/icons/video";

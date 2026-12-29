@@ -1,10 +1,10 @@
 import { loadingState } from "@foundry/navigation/loading";
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { Note } from "@foundry/ui/admin/note";
-import { toast } from "@foundry/ui/admin/toast";
+import { Badge } from "../../components/kit/badge";
+import { Button } from "../../components/kit/button";
+import { Description, DescriptionList } from "../../components/kit/description";
+import { EmptyState } from "../../components/kit/empty-state";
+import { Note } from "../../components/kit/note";
+import { toast } from "../../components/kit/toast";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -157,7 +157,7 @@ function DomainPage() {
     if (!shell.platformAdmin) return <PageDenied crumbs={crumbs} />;
     return (
       <>
-        <PageHeader crumbs={crumbs} />
+        <PageHeader description="Sending and receiving for this domain." crumbs={crumbs} />
         <FormPanel className="max-w-none gap-6">
           <DomainSettings domain={d} />
         </FormPanel>
@@ -229,7 +229,7 @@ function DomainPage() {
   );
   return (
     <>
-      <PageHeader
+      <PageHeader description="Sending and receiving for this domain."
         crumbs={[domainsCrumb, { label: d.domain }]}
         badge={
           <>

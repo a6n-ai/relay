@@ -1,9 +1,9 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../../components/kit/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GlobeIcon } from "lucide-react";
 import { PageDenied } from "../../components/page/page-denied";
 import { useCan } from "../../components/lib/use-can";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { FormPanel } from "../../components/form/form-parts";
 import { AddressList } from "../../components/domains/address-list";
@@ -11,7 +11,7 @@ import { formatWhen } from "../../components/lib/format-date";
 import { ResourceTable } from "../../components/page/resource-table";
 import { StatusBadge } from "../../components/page/status-badge";
 import { ListSkeleton } from "../../components/page/page-skeleton";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "../../components/kit/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { PageHeader } from "../../components/shell/page-header";
@@ -86,13 +86,13 @@ function DomainsPage() {
 
   return (
     <>
-      <PageHeader />
+      <PageHeader actions={<>
+        {canWrite ? <Button render={<Link to="/domains/new" />}>Add domain</Button> : null}
+      </>} />
       <Toolbar
         search={<SearchInput value={q} onChange={setQ} placeholder="Search domains and addresses" />}
         filters={<FilterMenu facets={[STATUS_FACET]} value={search} onChange={(next) => void navigate({ to: ".", search: (prev) => ({ ...prev, status: oneOf(["verified", "pending", "failed"] as const, next.status) }) })} />}
-      >
-        {canWrite ? <Button render={<Link to="/domains/new" />}>Add domain</Button> : null}
-      </Toolbar>
+      />
 
       <ResourceTable
         columns={[

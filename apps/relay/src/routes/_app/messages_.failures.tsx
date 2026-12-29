@@ -1,4 +1,4 @@
-import { toast } from "@foundry/ui/admin/toast";
+import { toast } from "../../components/kit/toast";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { confirmAction } from "../../components/lib/run-action";
@@ -10,8 +10,8 @@ import { LoadMore } from "../../components/page/load-more";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { EmptyState } from "../../components/kit/empty-state";
+import { SearchInput } from "../../components/kit/toolbar";
 import { MailCheckIcon } from "lucide-react";
 import { PageHeader } from "../../components/shell/page-header";
 import { formatWhen } from "../../components/lib/format-date";
@@ -121,6 +121,7 @@ function FailuresPage(): ReactNode {
         }}
       />
       <LoadMore
+        empty={!page?.rows?.length}
         hasMore={Boolean(page?.nextCursor)}
         to="/messages/failures"
         search={{ appId: search.appId, q: search.q, cursor: page?.nextCursor }}

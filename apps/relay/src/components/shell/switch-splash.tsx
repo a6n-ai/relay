@@ -1,5 +1,5 @@
 import { Avatar, AvatarFallback } from "@foundry/ui/avatar";
-import { Spinner } from "@foundry/ui/admin/spinner";
+import { Spinner } from "@astryxdesign/core/Spinner";
 import { initials } from "@foundry/ui/initials";
 
 export function SwitchSplash({ name }: { name: string }) {

@@ -1,6 +1,6 @@
-import { Button } from "@foundry/ui/admin/button";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { Skeleton } from "@foundry/ui/skeleton";
+import { Button } from "../kit/button";
+import { EmptyState } from "../kit/empty-state";
+import { Skeleton } from "../kit/skeleton";
 import { cn } from "@foundry/ui/cn";
 import { Link } from "@tanstack/react-router";
 import Megaphone from "lucide-react/icons/megaphone";

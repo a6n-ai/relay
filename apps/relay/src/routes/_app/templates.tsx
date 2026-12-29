@@ -1,14 +1,14 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
+import { Badge } from "../../components/kit/badge";
+import { Button } from "../../components/kit/button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import FileTextIcon from "lucide-react/icons/file-text";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { PageLocalHint } from "../../components/page/page-local-hint";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { LoadMore } from "../../components/page/load-more";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "../../components/kit/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ResourceTable } from "../../components/page/resource-table";
@@ -78,13 +78,13 @@ function TemplatesPage(): ReactNode {
     );
   return (
     <>
-      <PageHeader />
+      <PageHeader actions={<>
+        {newButton}
+      </>} />
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search templates" />}
         filters={<FilterMenu facets={facets} value={search} onChange={(next) => navigate({ search: (prev) => ({ ...prev, event: str(next.event), locale: str(next.locale) }), replace: true })} />}
-      >
-        {newButton}
-      </Toolbar>
+      />
       <PageLocalHint active={Boolean(search.event || search.locale)} hasMore={Boolean(templates?.nextCursor)} />
       <ResourceTable
           columns={[
@@ -102,6 +102,7 @@ function TemplatesPage(): ReactNode {
         empty={empty}
       />
       <LoadMore
+        empty={!rows?.length}
         hasMore={Boolean(templates?.nextCursor)}
         to="/templates"
         search={{ appId: search.appId, q: search.q, event: search.event, locale: search.locale, cursor: templates?.nextCursor }}

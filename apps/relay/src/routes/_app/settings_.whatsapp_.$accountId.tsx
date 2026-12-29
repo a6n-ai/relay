@@ -1,9 +1,9 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
-import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
-import { toast } from "@foundry/ui/admin/toast";
+import { Badge } from "../../components/kit/badge";
+import { Button } from "../../components/kit/button";
+import { CreateDialog } from "../../components/kit/create-dialog";
+import { Description, DescriptionList } from "../../components/kit/description";
+import { TextWithCopyButton } from "../../components/kit/copy-text";
+import { toast } from "../../components/kit/toast";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { FormActions, FormBody, FormPanel } from "../../components/form/form-parts";

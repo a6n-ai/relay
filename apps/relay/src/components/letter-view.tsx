@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "./kit/button";
 import { FormItem } from "@foundry/ui/form";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inertLinks, isPlainLetter, letterSrcDoc } from "./letter-frame";

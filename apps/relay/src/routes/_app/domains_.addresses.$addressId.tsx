@@ -1,10 +1,10 @@
-import { showError, toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "../../components/kit/toast";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type RefObject, useRef, useState } from "react";
 import { AccessSection } from "../../components/page/access-section";
 import { PageDenied } from "../../components/page/page-denied";
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
-import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
+import { Description, DescriptionList } from "../../components/kit/description";
+import { TextWithCopyButton } from "../../components/kit/copy-text";
 import { StatusBadge } from "../../components/page/status-badge";
 import { useCan } from "../../components/lib/use-can";
 import { NameField, TextField } from "../../components/form/text-field";

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@foundry/ui/cn";
 import { Label } from "@foundry/ui/admin/label";
 import { Hint } from "./text";
-import { showError } from "@foundry/ui/toast";
+import { showError } from "../kit/toast";
 
 export function fieldDescribedBy(id: string, hint?: ReactNode, error?: string | null) {
   return [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined;

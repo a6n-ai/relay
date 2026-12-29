@@ -1,7 +1,7 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { Skeleton } from "@foundry/ui/skeleton";
+import { Badge } from "../kit/badge";
+import { Button } from "../kit/button";
+import { EmptyState } from "../kit/empty-state";
+import { Skeleton } from "../kit/skeleton";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon, MegaphoneIcon } from "lucide-react";
 import { useState } from "react";

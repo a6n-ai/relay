@@ -1,8 +1,8 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../kit/button";
 import { useState } from "react";
 import { FormBody, FormActions } from "../form/form-parts";
 import { Hint, SectionTitle } from "../form/text";
-import { showError } from "@foundry/ui/toast";
+import { showError } from "../kit/toast";
 
 export function SecretOnce({ secret, label, onDone }: { secret: string; label: string; onDone: () => void }) {
   const [copied, setCopied] = useState(false);

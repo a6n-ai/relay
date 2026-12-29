@@ -1,16 +1,16 @@
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
+import { Description, DescriptionList } from "../../components/kit/description";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
-import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
-import { toast } from "@foundry/ui/admin/toast";
+import { TextWithCopyButton } from "../../components/kit/copy-text";
+import { Badge } from "../../components/kit/badge";
+import { Button } from "../../components/kit/button";
+import { toast } from "../../components/kit/toast";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { SendIcon } from "lucide-react";
 import { useState } from "react";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { CreateDialog } from "../../components/kit/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
 import { errorText } from "../../components/lib/error-text";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { LoadMore } from "../../components/page/load-more";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { CellWhen, ResourceTable } from "../../components/page/resource-table";
@@ -76,7 +76,7 @@ function DeliveriesPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader description="Where Relay sends this app's events, and what was delivered."
         crumbs={[...base, { label: host }]}
         actions={
           canWrite ? (

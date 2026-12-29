@@ -1,9 +1,9 @@
-import { Avatar } from "@foundry/ui/admin/avatar";
-import { Button } from "@foundry/ui/admin/button";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Avatar } from "../kit/avatar";
+import { Button } from "../kit/button";
+import { EmptyState } from "../kit/empty-state";
 import { cn } from "@foundry/ui/cn";
-import { Skeleton } from "@foundry/ui/skeleton";
+import { Skeleton } from "../kit/skeleton";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon, MailOpenIcon, PaperclipIcon } from "lucide-react";
 import { Fragment, useState } from "react";
@@ -137,10 +137,10 @@ export function ConversationView({
           ) : null}
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <Switch aria-label="Message view" value={mode} onChange={(next) => onModeChange(next as MailViewMode)}>
-            <SwitchControl value="text" label="Text" />
-            <SwitchControl value="mail" label="Mail view" />
-          </Switch>
+          <SegmentedControl label="Message view" value={mode} onChange={(next) => onModeChange(next as MailViewMode)}>
+            <SegmentedControlItem value="text" label="Text" />
+            <SegmentedControlItem value="mail" label="Mail view" />
+          </SegmentedControl>
           <Button
             variant="secondary"
             render={<Link to="/messages/$messageId" params={{ messageId: thread.latestMessageId }} />}

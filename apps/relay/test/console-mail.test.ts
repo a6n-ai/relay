@@ -754,8 +754,7 @@ describe("Mail SSR and navigation", { timeout: 60_000 }, () => {
     expect(listHtml).not.toContain('href="/messages?dir=in"');
     expect(listHtml).toContain("Order status");
     expect(listHtml).toContain('aria-label="Unread"');
-    // Under the sidebar breakpoint the list header carries the folder switch itself.
-    expect(listHtml).toContain('aria-label="Mail folder"');
+    // The folders sit in the side nav, under Messages.
     expect(listHtml).toContain('href="/mail?tab=sent"');
 
     const { rows } = await listThreads(env, t.owner, { tab: "all" });

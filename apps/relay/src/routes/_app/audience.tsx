@@ -1,8 +1,8 @@
-import { Button } from "@foundry/ui/admin/button";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { Button } from "../../components/kit/button";
+import { CreateDialog } from "../../components/kit/create-dialog";
+import { EmptyState } from "../../components/kit/empty-state";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "../../components/kit/toolbar";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { UsersIcon } from "lucide-react";
@@ -63,7 +63,9 @@ function AudiencePage() {
 
   return (
     <>
-      <PageHeader />
+      <PageHeader actions={<>
+        {canWrite ? <Button onClick={() => setAdding(true)}>Add contact</Button> : null}
+      </>} />
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search name, email or phone" />}
         filters={
@@ -84,9 +86,7 @@ function AudiencePage() {
             }
           />
         }
-      >
-        {canWrite ? <Button onClick={() => setAdding(true)}>Add contact</Button> : null}
-      </Toolbar>
+      />
       <CreateDialog title="Add contact" open={adding} onOpenChange={setAdding}>
         {(done) => (
           <ContactForm
@@ -132,6 +132,7 @@ function AudiencePage() {
         }
       />
       <LoadMore
+        empty={!page?.rows?.length}
         hasMore={!!page?.nextCursor}
         to="/audience"
         search={{ ...filters, cursor: page?.nextCursor }}

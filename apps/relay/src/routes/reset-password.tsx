@@ -3,7 +3,7 @@ import { type FormEvent, useState } from "react";
 import { AuthButton, AuthCard, AuthField, AuthForm, AuthLink, AuthText } from "../components/auth-card";
 import { PASSWORD_MAX, PASSWORD_MIN } from "../shared/limits";
 import { authFetch } from "../components/lib/auth-fetch";
-import { showError } from "@foundry/ui/toast";
+import { showError } from "../components/kit/toast";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({ meta: [{ title: "Choose a new Relay password" }, { name: "robots", content: "noindex" }] }),

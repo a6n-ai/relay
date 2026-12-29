@@ -1,6 +1,6 @@
-import { Button } from "@foundry/ui/admin/button";
-import { Note } from "@foundry/ui/admin/note";
-import { Card, CardContent, CardHeader, CardTitle } from "@foundry/ui/card";
+import { Button } from "./kit/button";
+import { Note } from "./kit/note";
+import { Card, CardContent, CardHeader, CardTitle } from "./kit/card";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { type fetchSendingHealth, requestHealthReviewFn } from "../console/sending-health.fns";

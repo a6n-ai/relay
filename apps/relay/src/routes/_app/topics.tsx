@@ -1,9 +1,9 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { Entity, EntityContent } from "@foundry/ui/admin/entity";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { Badge } from "../../components/kit/badge";
+import { Button } from "../../components/kit/button";
+import { CreateDialog } from "../../components/kit/create-dialog";
+import { EmptyState } from "../../components/kit/empty-state";
+import { Entity, EntityContent } from "../../components/kit/entity";
+import { SearchInput } from "../../components/kit/toolbar";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import Tags from "lucide-react/icons/tags";
 import { useState } from "react";
@@ -63,14 +63,14 @@ function TopicsPage() {
 
   return (
     <>
-      <PageHeader />
-      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search topics" />}>
+      <PageHeader actions={<>
         {canWrite ? (
           <CreateDialog trigger="New topic" title="New topic" open={createOpen} onOpenChange={setCreateOpen}>
             {(done) => <TopicForm apps={apps} scopedAppId={appId} done={done} />}
           </CreateDialog>
         ) : null}
-      </Toolbar>
+      </>} />
+      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search topics" />} />
       <FormPanel className="max-w-none">
         <EntitySection
           empty={

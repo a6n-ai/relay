@@ -1,4 +1,4 @@
-import { showError } from "@foundry/ui/toast";
+import { showError } from "../kit/toast";
 import { type DependencyList, useEffect, useState } from "react";
 import { errorText } from "./error-text";
 

@@ -1,7 +1,6 @@
-import { Button } from "@foundry/ui/admin/button";
-import { Label } from "@foundry/ui/label";
-import { Switch } from "@foundry/ui/switch";
-import { Textarea } from "@foundry/ui/admin/textarea";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Button } from "../../components/kit/button";
 import { createFileRoute, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import { DangerCard } from "../../components/page/danger-card";
@@ -125,7 +124,7 @@ function TemplateForm({ template, canWrite, appName }: { template: TemplateView;
 
   return (
     <>
-      <PageHeader
+      <PageHeader description="Edit the design and see how it reads."
         crumbs={crumbs(template.appId, template.name)}
         actions={
           canWrite ? (
@@ -143,13 +142,8 @@ function TemplateForm({ template, canWrite, appName }: { template: TemplateView;
               <FixedField label="App" value={appName} hint="To use another app, create a new template there." />
               <NameField required={false} id="template-name-edit" maxLength={TEMPLATE_NAME_MAX} value={name} disabled={!canWrite} onChange={(e) => setName(e.target.value)} />
               <ContentFields value={content} onChange={setContent} dataFields disabled={!canWrite} />
-              <Label htmlFor="template-intro">Intro</Label>
-              <Textarea id="template-intro" rows={3} value={intro} disabled={!canWrite} onChange={(e) => setIntro(e.target.value)} />
-              <Hint size="xs">An opening paragraph your app can put in its own email for this event.</Hint>
-              <Label className="font-normal">
-                <Switch checked={enabled} onCheckedChange={setEnabled} disabled={!canWrite} />
-                Enabled
-              </Label>
+              <TextArea label="Intro" description="An opening paragraph your app can put in its own email for this event." rows={3} value={intro} isDisabled={!canWrite} onChange={setIntro} />
+              <Switch label="Enabled" value={enabled} onChange={setEnabled} isDisabled={!canWrite} />
               <Hint size="xs">When off, your app cannot send with this template.</Hint>
             </FormBody>
           </SettingsCard>

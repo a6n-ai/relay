@@ -1,7 +1,7 @@
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@foundry/ui/input-otp";
+import { Divider } from "@astryxdesign/core/Divider";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
-import { AuthButton, AuthCard, AuthField, AuthForm, AuthLink, AuthText, authLink } from "../components/auth-card";
+import { AuthButton, AuthCard, AuthField, AuthForm, AuthLink, AuthText } from "../components/auth-card";
 import { authOptionsFn } from "../console/shell.fns";
 import { aiRequestTarget } from "../shared/ai-connect";
 import { safeRedirect } from "../shared/redirect";
@@ -9,7 +9,7 @@ import { signInErrorText } from "../shared/sign-in";
 import { PASSWORD_MAX } from "../shared/limits";
 import { SITE_ORIGIN } from "../shared/site";
 import { authFetch } from "../components/lib/auth-fetch";
-import { showError } from "@foundry/ui/toast";
+import { showError } from "../components/kit/toast";
 
 const TITLE = "Sign in to Relay";
 const DESCRIPTION = "Sign in to Relay with a one-time code sent to your email, a password, or Google.";
@@ -128,26 +128,13 @@ function SignIn() {
   }
 
   return (
-    <AuthCard title={step === "email" ? "Sign in to Relay" : "Check your email"} footer={
+    <AuthCard title={step === "email" ? "Sign in to Relay" : "Check your email"} subtitle={step === "email" ? "Use your email to continue." : undefined} footer={
         <>
-          Access is by invite. Ask your workspace owner, or <AuthLink to="/request-access" className="underline underline-offset-4">request access</AuthLink>.
+          Access is by invite. Ask your workspace owner, or <AuthLink to="/request-access" className="text-xs underline underline-offset-4">request access</AuthLink>.
         </>
       }>
       {step === "email" ? (
         <AuthForm onSubmit={usePassword ? signInWithPassword : sendCode}>
-          {google ? (
-            <>
-              <AuthButton type="button" variant="outline" disabled={pending} onClick={() => void signInWithGoogle()}>
-                <GoogleMark />
-                Continue with Google
-              </AuthButton>
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                or
-                <span className="h-px flex-1 bg-border" />
-              </div>
-            </>
-          ) : null}
           <AuthField label="Email" id="email" name="email"
             type="email"
             autoComplete="email"
@@ -178,16 +165,24 @@ function SignIn() {
               {pending ? "Sending code…" : "Continue with email"}
             </AuthButton>
           )}
-          <button
+          <AuthButton
             type="button"
-            className={`${authLink} min-h-11`}
+            variant="ghost"
             onClick={() => {
               setUsePassword(!usePassword);
               setPassword("");
             }}
           >
             {usePassword ? "Use an email code instead" : "Sign in with password"}
-          </button>
+          </AuthButton>
+          {google ? (
+            <>
+              <Divider label="Or continue with" />
+              <AuthButton type="button" variant="outline" disabled={pending} prefix={<GoogleMark />} onClick={() => void signInWithGoogle()}>
+                Continue with Google
+              </AuthButton>
+            </>
+          ) : null}
         </AuthForm>
       ) : (
         <AuthForm
@@ -199,13 +194,24 @@ function SignIn() {
           <AuthText>
             Check your email for a code. For a mailbox account, the code goes to your recovery email. Enter the 6-digit code.
           </AuthText>
-          <InputOTP autoFocus disabled={pending} maxLength={6} pattern="digits" value={otp} onChange={setOtp} onComplete={verify} aria-label="Sign-in code">
-            <InputOTPGroup className="w-full">
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <InputOTPSlot key={i} index={i} className="h-11 flex-1 bg-background text-base" />
-              ))}
-            </InputOTPGroup>
-          </InputOTP>
+          <AuthField
+            label="Sign-in code"
+            id="code"
+            name="code"
+            autoFocus
+            disabled={pending}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            placeholder="6-digit code"
+            value={otp}
+            onChange={(e) => {
+              const code = e.target.value.replace(/\D/g, "").slice(0, 6);
+              setOtp(code);
+              // The sixth digit signs in, with no extra click.
+              if (code.length === 6 && code !== otp) verify(code);
+            }}
+          />
           <AuthButton type="submit" disabled={pending || otp.length !== 6}>
             {verifying ? "Signing in…" : "Sign in"}
           </AuthButton>

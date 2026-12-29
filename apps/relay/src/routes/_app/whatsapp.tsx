@@ -1,4 +1,4 @@
-import { Skeleton } from "@foundry/ui/skeleton";
+import { Skeleton } from "../../components/kit/skeleton";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { shellCache } from "../../components/lib/shell-cache";

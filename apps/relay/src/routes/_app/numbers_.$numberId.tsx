@@ -1,5 +1,5 @@
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
-import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
+import { Description, DescriptionList } from "../../components/kit/description";
+import { TextWithCopyButton } from "../../components/kit/copy-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FormPanel } from "../../components/form/form-parts";
 import { AccessSection } from "../../components/page/access-section";

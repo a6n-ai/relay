@@ -1,4 +1,4 @@
-import { Fieldset, FieldsetContent, FieldsetFooter } from "@foundry/ui/admin/fieldset";
+import { Fieldset, FieldsetContent, FieldsetFooter } from "../kit/fieldset";
 import { type FormEvent, useState } from "react";
 import { FormActions } from "../form/form-parts";
 import { TextField } from "../form/text-field";

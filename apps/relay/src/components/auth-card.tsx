@@ -1,79 +1,97 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Card } from "@astryxdesign/core/Card";
+import { Center } from "@astryxdesign/core/Center";
+import { VStack } from "@astryxdesign/core/Layout";
 import { cn } from "@foundry/ui/cn";
-import { Input } from "@foundry/ui/admin/input";
-import { Label } from "@foundry/ui/admin/label";
+import { Heading, Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { Link } from "@tanstack/react-router";
-import type { ComponentProps, ReactNode } from "react";
+import type { ChangeEvent, ComponentProps, ReactNode } from "react";
 import { DOCS_BASE } from "../shared/site";
+import { Button, type ButtonProps } from "./kit/button";
+import { RelayTheme } from "./astryx/relay-theme";
 import { RelayMark } from "./relay-mark";
 
-const focusOutline = "focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
-const authControl = `h-11 w-full text-base ${focusOutline}`;
-
-export function AuthTitle({ className, ...props }: ComponentProps<"h1">) {
-  return <h1 className={cn("text-balance text-center text-title-1 font-semibold tracking-tight", className)} {...props} />;
-}
-
-export function AuthText({ className, ...props }: ComponentProps<"p">) {
-  return <p className={cn("text-center text-base text-muted-foreground", className)} {...props} />;
-}
-
-export function AuthButton({ className, ...props }: ComponentProps<typeof Button>) {
-  return <Button size="lg" className={cn(authControl, className)} {...props} />;
-}
-
-function AuthInput({ className, ...props }: ComponentProps<typeof Input>) {
-  return <Input className={cn(authControl, "px-3", className)} {...props} />;
-}
-
-export function AuthForm({ className, ...props }: ComponentProps<"form">) {
-  return <form className={cn("flex flex-col gap-3", className)} {...props} />;
-}
-
-// The label is for screen readers; the placeholder is the visible hint.
-export function AuthField({ label, id, ...props }: ComponentProps<typeof Input> & { label: string; id: string }) {
+export function AuthTitle({ children }: { children: ReactNode }) {
   return (
-    <>
-      <Label htmlFor={id} className="sr-only">
-        {label}
-      </Label>
-      <AuthInput id={id} {...props} />
-    </>
+    <Heading level={2} accessibilityLevel={1} justify="center">
+      {children}
+    </Heading>
   );
 }
 
-export const authLink = `rounded-sm text-center text-sm text-muted-foreground hover:text-foreground ${focusOutline}`;
+export function AuthText({ children }: { children: ReactNode }) {
+  return (
+    <Text as="p" color="secondary" justify="center">
+      {children}
+    </Text>
+  );
+}
+
+export function AuthButton(props: ButtonProps) {
+  return <Button size="lg" fullWidth {...props} />;
+}
+
+export function AuthForm({ className, ...props }: ComponentProps<"form">) {
+  return <form className={["flex flex-col gap-3", className].filter(Boolean).join(" ")} {...props} />;
+}
+
+// The label is for screen readers; the placeholder is the visible hint.
+export function AuthField({ label, id, name, value, onChange, autoFocus, required, disabled, ...input }: Omit<ComponentProps<"input">, "size" | "value"> & { label: string; id: string; value: string }) {
+  return (
+    <TextInput
+      // autoComplete, maxLength, inputMode and the other native attributes go through to the input.
+      {...(input as object)}
+      id={id}
+      htmlName={name}
+      label={label}
+      isLabelHidden
+      size="lg"
+      width="100%"
+      value={value}
+      onChange={(_: string, e: ChangeEvent<HTMLInputElement>) => onChange?.(e)}
+      hasAutoFocus={autoFocus}
+      isRequired={required}
+      isDisabled={disabled}
+    />
+  );
+}
+
+export const authLink = "rounded-sm text-center text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export function AuthLink({ className, ...props }: ComponentProps<typeof Link>) {
   return <Link className={cn(authLink, className)} {...props} />;
 }
 
-function AuthHeader() {
+// Astryx's login-card template, shared by sign in, invite, password and connect.
+export function AuthCard({ title, subtitle, children, footer }: { title?: string; subtitle?: string; children?: ReactNode; footer?: ReactNode }) {
   return (
-    <header className="border-b">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 sm:px-8">
-        <RelayMark />
-        <nav aria-label="Primary">
-          <Button variant="outline" render={<a href={`${DOCS_BASE}/`} />}>
-            Docs
-          </Button>
-        </nav>
+    <RelayTheme>
+      <div className="admin-ui min-h-svh bg-background text-foreground">
+        <Center axis="both" padding={6} role="main" minHeight="100svh">
+          <VStack gap={4} hAlign="center" width="100%" maxWidth={400}>
+            <RelayMark />
+            <Card padding={8} width="100%">
+              <VStack gap={4} hAlign="stretch">
+                {title ? (
+                  <VStack gap={1} hAlign="center">
+                    <AuthTitle>{title}</AuthTitle>
+                    {subtitle ? <AuthText>{subtitle}</AuthText> : null}
+                  </VStack>
+                ) : null}
+                {children}
+                {footer ? (
+                  <Text as="p" type="supporting" color="secondary" justify="center">
+                    {footer}
+                  </Text>
+                ) : null}
+              </VStack>
+            </Card>
+            <a href={`${DOCS_BASE}/`} className={authLink}>
+              Docs
+            </a>
+          </VStack>
+        </Center>
       </div>
-    </header>
-  );
-}
-
-export function AuthCard({ title, children, footer }: { title?: string; children?: ReactNode; footer?: ReactNode }) {
-  return (
-    <div className="flex min-h-svh flex-col bg-background">
-      <AuthHeader />
-      <main className="flex flex-1 flex-col items-center justify-center gap-8 px-4 py-12">
-        <div className="flex w-full max-w-[360px] flex-col gap-6 text-foreground">
-          {title ? <AuthTitle>{title}</AuthTitle> : null}
-          {children}
-        </div>
-        {footer ? <p className="text-center text-sm text-muted-foreground">{footer}</p> : null}
-      </main>
-    </div>
+    </RelayTheme>
   );
 }

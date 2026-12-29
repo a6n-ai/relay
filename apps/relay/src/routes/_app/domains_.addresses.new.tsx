@@ -1,9 +1,9 @@
-import { ChoiceboxGroup, ChoiceboxGroupItem } from "@foundry/ui/admin/choicebox";
-import { showError, toast } from "@foundry/ui/admin/toast";
+import { ChoiceboxGroup, ChoiceboxGroupItem } from "../../components/kit/choicebox";
+import { showError, toast } from "../../components/kit/toast";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../../components/kit/button";
 import { PageDenied } from "../../components/page/page-denied";
 import { errorText } from "../../components/lib/error-text";
 import { codeOf } from "../../shared/errors";
@@ -11,7 +11,7 @@ import { AppField, needsAppChoice } from "../../components/form/app-field";
 import { DomainEmailInput } from "../../components/form/domain-email-input";
 import { TextField } from "../../components/form/text-field";
 import { CreatePage, FormSection } from "../../components/page/create-page";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { FormActions } from "../../components/form/form-parts";
 import { FormSkeleton } from "../../components/page/page-skeleton";
 import { PageHeader } from "../../components/shell/page-header";
@@ -73,7 +73,7 @@ function AddAddressPage() {
   if (blocker) {
     return (
       <>
-        <PageHeader crumbs={crumbs} />
+        <PageHeader description="An email address on this domain." crumbs={crumbs} />
         <EmptyState
           icon={MailIcon}
           title={blocker.title}

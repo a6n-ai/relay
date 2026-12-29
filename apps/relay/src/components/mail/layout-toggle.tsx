@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../kit/button";
 import { Columns2Icon, Maximize2Icon } from "lucide-react";
 import type { MailLayout } from "./mail-view-pref";
 

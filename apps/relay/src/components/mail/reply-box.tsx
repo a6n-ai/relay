@@ -1,5 +1,5 @@
-import { Button } from "@foundry/ui/admin/button";
-import { toast } from "@foundry/ui/admin/toast";
+import { Button } from "../kit/button";
+import { toast } from "../kit/toast";
 import { useRouter } from "@tanstack/react-router";
 import Paperclip from "lucide-react/icons/paperclip";
 import { type FormEvent, useRef, useState } from "react";

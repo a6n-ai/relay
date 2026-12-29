@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../kit/button";
 
 type Host = { provider: string | null; zone: string } | null;
 

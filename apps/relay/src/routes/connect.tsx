@@ -4,7 +4,7 @@ import { AuthButton, AuthCard, AuthText } from "../components/auth-card";
 import { authFetch } from "../components/lib/auth-fetch";
 import { fetchAiRequest } from "../console/ai.fns";
 import { AI_SCOPES } from "../shared/ai-scopes";
-import { showError } from "@foundry/ui/toast";
+import { showError } from "../components/kit/toast";
 
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 

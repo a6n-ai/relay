@@ -6,8 +6,8 @@ import {
   FieldsetFooterStatus,
   FieldsetSubtitle,
   FieldsetTitle,
-} from "@foundry/ui/admin/fieldset";
-import { Button } from "@foundry/ui/admin/button";
+} from "../kit/fieldset";
+import { Button } from "../kit/button";
 import { type FormEvent, type ReactNode, type RefObject, useId } from "react";
 import { UnsavedGuard } from "./unsaved-guard";
 

@@ -1,5 +1,5 @@
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "../../components/kit/toolbar";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { BounceStats, BouncesTable } from "../../components/domains/bounces";
@@ -51,6 +51,7 @@ function BouncesPage(): ReactNode {
       />
       <BouncesTable rows={page?.rows} domain={domain} searched={Boolean(q)} />
       <LoadMore
+        empty={!page?.rows?.length}
         hasMore={Boolean(page?.nextCursor)}
         to="/messages/bounces"
         search={{ domain, q, cursor: page?.nextCursor }}

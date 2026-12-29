@@ -1,20 +1,15 @@
-import { Toolbar as KitToolbar } from "@foundry/ui/admin/toolbar";
-import type { ComponentProps } from "react";
+import type { ReactNode } from "react";
+import { AppFilter } from "../shell/app-filter";
 
-// The kit caps the search box; here it takes the rest of the row, with filters, view and actions after it, on a phone too.
-// Foundry sizes buttons 44px on phones but not its search box yet, so the search box is raised to match.
-export function Toolbar({ search, filters, view, children }: ComponentProps<typeof KitToolbar>) {
+// The list's filter row, the same as the table template's: search, the app, the other filters, then the view switch.
+export function Toolbar({ search, filters, view }: { search?: ReactNode; filters?: ReactNode; view?: ReactNode }) {
+  // Stays put while the table scrolls under it.
   return (
-    <KitToolbar
-      view={view}
-      filters={
-        <>
-          {search ? <div className="min-w-36 flex-1 sm:min-w-48 pointer-coarse:[&_[data-slot=input-group]]:h-11">{search}</div> : null}
-          {filters}
-        </>
-      }
-    >
-      {children}
-    </KitToolbar>
+    <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 bg-background px-4 py-3">
+      {search ? <div className="w-full sm:w-60">{search}</div> : null}
+      <AppFilter />
+      {filters}
+      {view ? <div className="ml-auto">{view}</div> : null}
+    </div>
   );
 }

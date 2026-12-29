@@ -1,5 +1,5 @@
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@foundry/ui/input-group";
-import { toast } from "@foundry/ui/admin/toast";
+import { toast } from "../kit/toast";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { createAutomationFn, deleteAutomationFn, updateAutomationFn } from "../../console/automations.fns";
@@ -8,7 +8,7 @@ import { fetchTemplates } from "../../console/templates.fns";
 import { AppField, needsAppChoice } from "../form/app-field";
 import { ChoiceControl, ChoiceField } from "../form/choice-field";
 import { EmptyChoice } from "../form/empty-choice";
-import { Field, useFieldErrors } from "../form/field";
+import { useFieldErrors } from "../form/field";
 import { FixedField } from "../form/fixed-field";
 import { SenderField } from "../form/sender-field";
 import { NameField } from "../form/text-field";
@@ -30,12 +30,11 @@ const PRESETS = ["0", "1", "24"];
 function DelayField({ value, onChange, error, onClearError }: { value: string; onChange: (hours: string) => void; error?: string; onClearError: () => void }) {
   const [custom, setCustom] = useState(!PRESETS.includes(value));
   return (
-    <Field id="automation-delay" label="Send after" error={error} className="max-w-96">
+    <div className="grid max-w-96 gap-1.5">
       <ChoiceControl
         id="automation-delay"
-        labelledBy="automation-delay-label"
-        describedBy={error ? "automation-delay-error" : undefined}
-        invalid={!!error}
+        label="Send after"
+        error={error}
         mode="select"
         value={custom ? "custom" : value}
         onChange={(v) => {
@@ -56,7 +55,7 @@ function DelayField({ value, onChange, error, onClearError }: { value: string; o
           <InputGroupAddon align="inline-end">hours</InputGroupAddon>
         </InputGroup>
       ) : null}
-    </Field>
+    </div>
   );
 }
 

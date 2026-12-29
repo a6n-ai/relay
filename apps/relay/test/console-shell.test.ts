@@ -75,8 +75,9 @@ describe("console shell", { timeout: 60_000 }, () => {
     const res = await getPage("/", cookie);
     expect(res.status).toBe(200);
     const html = await res.text();
+    // The side nav heading names the product and the workspace.
     expect(html).toContain("Shell Owner Co");
-    expect(html).toContain('aria-label="Switch workspace"');
+    expect(html).toContain("Relay");
   });
 
   it("sends a signed-in user with no workspace to /no-workspace", async () => {
@@ -171,13 +172,6 @@ describe("console shell", { timeout: 60_000 }, () => {
     }
   });
 
-  it("renders the inset shell", async () => {
-    const owner = await cookieFor("owner-inset@example.com", "admin");
-    const wsId = await createWorkspace(owner, "Inset Co");
-    await setActive(owner, wsId);
-    expect(await (await getPage("/", owner)).text()).toContain('data-variant="inset"');
-  });
-
   it("titles each section tab by its own name", async () => {
     const owner = await cookieFor("owner-titles@example.com", "admin");
     const wsId = await createWorkspace(owner, "Titles Co");
@@ -195,24 +189,22 @@ describe("console shell", { timeout: 60_000 }, () => {
     await setActive(owner, wsId);
     await db.insert(team).values(["Support desk", "Kitchen"].map((name) => ({ id: newId("tem"), name, organizationId: wsId, createdAt: new Date() })));
     const roles = await (await getPage("/settings/roles?q=bill", owner)).text();
-    expect(roles).toContain('aria-label="Search roles"');
+    expect(roles).toContain('placeholder="Search roles"');
     expect(roles).toContain("Billing actions");
     expect(roles).not.toContain("Member actions");
     const teams = await (await getPage("/settings/teams?q=kit", owner)).text();
-    expect(teams).toContain('aria-label="Search teams"');
+    expect(teams).toContain('placeholder="Search teams"');
     expect(teams).toContain("Open Kitchen");
     expect(teams).not.toContain("Open Support desk");
   });
 
-  it("drills the sidebar into a section instead of showing tabs in the header", async () => {
+  it("keeps every top item in the side nav and lists the open section's pages under it", async () => {
     const owner = await cookieFor("owner-drill@example.com", "admin");
     const wsId = await createWorkspace(owner, "Drill Co");
     await setActive(owner, wsId);
     const members = await (await getPage("/settings/members", owner)).text();
-    expect(members).toContain('aria-label="Settings sections"');
-    expect(members).toContain('aria-label="Settings, back to menu"');
-    expect(members.slice(members.indexOf("<header"), members.indexOf("</header>"))).not.toContain("sections");
-    expect(await (await getPage("/", owner)).text()).not.toContain("back to menu");
+    expect(members).toContain('href="/settings/teams"');
+    expect(members).toContain('href="/audience"');
   });
 
   it("shows the Audience nav item to an owner and hides it from billing", async () => {

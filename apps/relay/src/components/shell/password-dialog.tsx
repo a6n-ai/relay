@@ -1,7 +1,6 @@
-import { Checkbox } from "@foundry/ui/admin/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
-import { Label } from "@foundry/ui/label";
-import { showError, toast } from "@foundry/ui/admin/toast";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../kit/dialog";
+import { showError, toast } from "../kit/toast";
 import { type FormEvent, useEffect, useState } from "react";
 import { passwordStatusFn, setPasswordFn } from "../../console/password.fns";
 import { PASSWORD_MAX, PASSWORD_MIN } from "../../shared/limits";
@@ -78,10 +77,7 @@ export function PasswordDialog({ onOpenChange }: { onOpenChange: (open: boolean)
               <TextField id="new-password" label="New password" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={PASSWORD_MAX} value={next} onChange={(e) => setNext(e.target.value)} wide />
               <TextField id="confirm-password" label="Confirm new password" type="password" autoComplete="new-password" maxLength={PASSWORD_MAX} value={confirm} onChange={(e) => setConfirm(e.target.value)} wide />
               {hasPassword ? (
-                <Label className="font-normal">
-                  <Checkbox checked={others} onCheckedChange={(on) => setOthers(on === true)} />
-                  Sign out my other sessions
-                </Label>
+                <CheckboxInput label="Sign out my other sessions" value={others} onChange={setOthers} />
               ) : null}
             </>
           )}

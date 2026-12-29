@@ -1,8 +1,7 @@
 import type { ComponentProps } from "react";
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../kit/button";
 import { cn } from "@foundry/ui/cn";
-import { DialogClose } from "@foundry/ui/dialog";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";
+import { DialogClose } from "../kit/dialog";
 import { useId } from "react";
 
 export function FormBody({ as: Tag = "form", className, ...props }: ComponentProps<"form"> & { as?: "form" | "div" }) {
@@ -57,14 +56,7 @@ export function FormActions({
         <DialogClose render={<Button type="button" variant="ghost" />}>{cancelLabel}</DialogClose>
       ) : null}
       {children}
-      {submitLabel ? (
-        <Tooltip disabled={!reason}>
-          <TooltipTrigger render={<span tabIndex={reason ? 0 : undefined} aria-label={reason ? submitLabel : undefined} className="inline-flex" />}>
-            {primary}
-          </TooltipTrigger>
-          <TooltipContent>{reason}</TooltipContent>
-        </Tooltip>
-      ) : null}
+      {primary}
     </div>
   );
 }

@@ -108,10 +108,12 @@ describe("TextField", () => {
   it("puts the error on the field and wires aria", () => {
     const html = renderToStaticMarkup(createElement(TextField, { id: "n", label: "Name", hint: "Shown in segments.", error: "Enter a name.", value: "", onChange: () => {} }));
     expect(html).toContain('aria-invalid="true"');
-    expect(html).toContain('aria-describedby="n-error n-hint"');
-    expect(html).toContain('id="n-error"');
-    expect(html).toContain('role="alert"');
-    expect(html).toContain('for="n"');
+    // Astryx makes its own ids: the input is described by them and its label points at it.
+    expect(html).toContain("aria-describedby=");
+    expect(html).toContain("Enter a name.");
+    expect(html).toContain("Shown in segments.");
+    const inputId = /<input[^>]*\sid="([^"]+)"/.exec(html)?.[1];
+    expect(html).toContain(`for="${inputId}"`);
   });
   it("has no aria-invalid without an error", () => {
     const html = renderToStaticMarkup(createElement(TextField, { id: "n", label: "Name", value: "", onChange: () => {} }));
@@ -148,19 +150,18 @@ describe("FormActions disabledReason", () => {
     const out = html({ disabled: true, disabledReason: "Enter a name first." });
     expect(out).toContain("Enter a name first.");
     expect(out).toContain("text-muted-foreground");
-    expect(out).toMatch(/<button[^>]*disabled[^>]*aria-describedby=/);
+    // Astryx keeps a disabled button focusable, so the reason is read out: aria-disabled, not the disabled attribute.
+    expect(out).toMatch(/<button(?=[^>]*aria-disabled="true")(?=[^>]*aria-describedby=)/);
   });
   it("shows nothing when enabled, pending or no reason is given", () => {
     expect(html({ disabledReason: "Enter a name first." })).not.toContain("Enter a name first.");
     expect(html({ disabled: true, pending: true, disabledReason: "Enter a name first." })).not.toContain("Enter a name first.");
     expect(html({ disabled: true })).not.toContain("text-muted-foreground");
   });
-  it("is a tab stop only while a reason shows, and adds no group name", () => {
+  it("needs no wrapper to be reached: the disabled button itself stays in the tab order", () => {
     const withReason = html({ disabled: true, disabledReason: "Enter a name first." });
-    const without = html({});
     expect(withReason).not.toContain('role="group"');
-    expect(withReason).toContain('tabindex="0"');
-    expect(without).not.toContain("tabindex");
+    expect(withReason).not.toContain("tabindex");
   });
 });
 

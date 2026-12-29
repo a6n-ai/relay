@@ -1,5 +1,5 @@
-import { Card, CardContent } from "@foundry/ui/card";
-import { Skeleton } from "@foundry/ui/skeleton";
+import { Card, CardContent } from "../kit/card";
+import { Skeleton } from "../kit/skeleton";
 import { Hint } from "../form/text";
 
 /** `value` is undefined while the page loads. */

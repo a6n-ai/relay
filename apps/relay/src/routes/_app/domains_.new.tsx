@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Collapse } from "@foundry/ui/admin/collapse";
-import { Fieldset, FieldsetContent, FieldsetFooter } from "@foundry/ui/admin/fieldset";
-import { showError, toast } from "@foundry/ui/admin/toast";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { Fieldset, FieldsetContent, FieldsetFooter } from "../../components/kit/fieldset";
+import { showError, toast } from "../../components/kit/toast";
 import { type FormEvent, useState } from "react";
 import { SenderPreview } from "../../components/domains/sender-preview";
 import { SetupStep, SetupSteps } from "../../components/domains/setup-steps";
@@ -113,7 +113,7 @@ function AddDomainPage() {
                         onChange={(e) => setBounceName(e.target.value)}
                       />
                       {shell.platformAdmin ? (
-                        <Collapse size="small" title="Advanced options" className="border-b-0">
+                        <Collapsible trigger={"Advanced options"} defaultIsOpen={false}>
                           <ChoiceField
                             id="domain-region"
                             label="Region"
@@ -121,7 +121,7 @@ function AddDomainPage() {
                             onChange={setRegion}
                             options={[{ value: "default", label: "Workspace default" }, ...SES_REGIONS.map((r) => ({ value: r.id, label: r.label }))]}
                           />
-                        </Collapse>
+                        </Collapsible>
                       ) : null}
                     </div>
                   </FieldsetContent>

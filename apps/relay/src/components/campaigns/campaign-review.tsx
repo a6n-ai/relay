@@ -1,8 +1,8 @@
 import type { ShowTarget } from "@foundry/editor/client";
-import { Button } from "@foundry/ui/admin/button";
-import { Note, NoteContent } from "@foundry/ui/admin/note";
-import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
-import { toast } from "@foundry/ui/admin/toast";
+import { Button } from "../kit/button";
+import { Note, NoteContent } from "../kit/note";
+import { ResponsiveDialog } from "../kit/responsive-dialog";
+import { toast } from "../kit/toast";
 import { withFooter } from "@relay/email/footer";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -10,7 +10,7 @@ import { previewAudienceFn, setPostalAddressFn } from "../../console/campaigns.f
 import { campaignProblems } from "../../shared/campaign-problems";
 import type { CampaignView } from "../../shared/views";
 import { EmailReview, type useEmailChecks } from "../email-editor/email-review";
-import { LoadFailed } from "@foundry/ui/load-failed";
+import { LoadFailed } from "../kit/load-failed";
 import { TextField } from "../form/text-field";
 import { errorText } from "../lib/error-text";
 import { useCan } from "../lib/use-can";

@@ -1,4 +1,4 @@
-import { toast } from "@foundry/ui/admin/toast";
+import { toast } from "../../components/kit/toast";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { ChoiceField } from "../../components/form/choice-field";

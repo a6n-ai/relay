@@ -1,5 +1,5 @@
-import { Button } from "@foundry/ui/admin/button";
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
+import { Button } from "../../components/kit/button";
+import { Description, DescriptionList } from "../../components/kit/description";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { SectionTitle } from "../../components/form/text";
 import { confirmAction, runAction } from "../../components/lib/run-action";
@@ -39,7 +39,7 @@ function WhatsAppCampaignPage() {
   const canAct = canSend && (status === "scheduled" || status === "sending" || status === "paused");
   return (
     <>
-      <PageHeader
+      <PageHeader description="A WhatsApp message to a segment, and how it went."
         crumbs={[crumb, { label: name }]}
         badge={<StatusBadge status={status} />}
         actions={

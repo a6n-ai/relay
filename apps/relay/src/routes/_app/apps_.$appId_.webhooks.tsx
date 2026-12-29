@@ -1,21 +1,21 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
-import { Switch } from "@foundry/ui/switch";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Badge } from "../../components/kit/badge";
+import { Button } from "../../components/kit/button";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { WebhookIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { CreateDialog } from "../../components/kit/create-dialog";
 import { str } from "../../components/lib/route-search";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { Toolbar } from "../../components/page/toolbar";
 import { PageDenied } from "../../components/page/page-denied";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { EmptyState } from "../../components/kit/empty-state";
+import { SearchInput } from "../../components/kit/toolbar";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { EntitySection } from "../../components/page/entity-section";
 import { RowMenu } from "../../components/page/row-menu";
-import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { Entity, EntityContent } from "../../components/kit/entity";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { FormPanel } from "../../components/form/form-parts";
 import { PageHeader } from "../../components/shell/page-header";
@@ -66,14 +66,14 @@ function WebhooksPage() {
 
   return (
     <>
-      <PageHeader crumbs={crumbs} description={DESCRIPTION} />
-      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search webhooks" />}>
+      <PageHeader crumbs={crumbs} description={DESCRIPTION} actions={<>
         {canWrite ? (
           <CreateDialog trigger="New webhook" title="New webhook" open={createOpen} onOpenChange={setCreateOpen}>
             {(done, lock) => <NewWebhookForm appId={appId} done={done} lock={lock} />}
           </CreateDialog>
         ) : null}
-      </Toolbar>
+      </>} />
+      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search webhooks" />} />
       <FormPanel className="max-w-none">
         <EntitySection
           empty={
@@ -93,8 +93,10 @@ function WebhooksPage() {
                 <>
                   {canWrite ? (
                     <Switch
-                      checked={w.enabled}
-                      onCheckedChange={(on) =>
+                      label="Enabled"
+                      isLabelHidden
+                      value={w.enabled}
+                      onChange={(on) =>
                         runAction(
                           () => updateWebhookFn({ data: { appId, id: w.id, enabled: on } }),
                           on ? "Webhook turned on" : "Webhook turned off",

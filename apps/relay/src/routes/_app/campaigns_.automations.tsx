@@ -1,18 +1,18 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Button } from "../../components/kit/button";
 import WorkflowIcon from "lucide-react/icons/workflow";
-import { Switch } from "@foundry/ui/switch";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { EntitySection } from "../../components/page/entity-section";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { EmptyState } from "../../components/kit/empty-state";
+import { SearchInput } from "../../components/kit/toolbar";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { Toolbar } from "../../components/page/toolbar";
-import { Entity, EntityContent } from "@foundry/ui/admin/entity";
-import { Badge } from "@foundry/ui/admin/badge";
+import { Entity, EntityContent } from "../../components/kit/entity";
+import { Badge } from "../../components/kit/badge";
 import { FormPanel } from "../../components/form/form-parts";
 import { PageHeader } from "../../components/shell/page-header";
 import { confirmAction, runAction } from "../../components/lib/run-action";
@@ -90,9 +90,10 @@ function AutomationsPage() {
   ];
   const toggle = (a: AutomationView) => (
     <Switch
-      checked={a.enabled}
-      aria-label={`Enabled for ${a.name}`}
-      onCheckedChange={(on) =>
+      value={a.enabled}
+      isLabelHidden
+      label={`Enabled for ${a.name}`}
+      onChange={(on: boolean) =>
         runAction(
           () => enableAutomationFn({ data: { id: a.id, on } }),
           on ? "Automation turned on" : "Automation turned off",
@@ -114,13 +115,13 @@ function AutomationsPage() {
     );
   return (
     <>
-      <PageHeader />
+      <PageHeader actions={<>
+        {newButton}
+      </>} />
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search automations" />}
         filters={<FilterMenu facets={facets} value={search} onChange={(next) => navigate({ search: (prev) => ({ ...prev, appId: str(next.appId), status: oneOf(["on", "off"] as const, next.status) }), replace: true })} />}
-      >
-        {newButton}
-      </Toolbar>
+      />
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(o) => !o && setDeleting(null)}

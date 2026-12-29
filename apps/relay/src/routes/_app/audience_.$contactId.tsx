@@ -1,9 +1,9 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { Badge } from "../../components/kit/badge";
+import { Button } from "../../components/kit/button";
+import { CreateDialog } from "../../components/kit/create-dialog";
+import { Description, DescriptionList } from "../../components/kit/description";
+import { EmptyState } from "../../components/kit/empty-state";
+import { Entity, EntityContent } from "../../components/kit/entity";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { ListIcon } from "lucide-react";
 import { useState } from "react";
@@ -22,7 +22,6 @@ import { PageDenied } from "../../components/page/page-denied";
 import { ListSkeleton } from "../../components/page/page-skeleton";
 import { RowMenu } from "../../components/page/row-menu";
 import { StatusBadge } from "../../components/page/status-badge";
-import { Toolbar } from "../../components/page/toolbar";
 import { type Crumb, PageHeader } from "../../components/shell/page-header";
 import { deleteContactFn, fetchContact } from "../../console/contacts.fns";
 import { removeMemberFn } from "../../console/segments.fns";
@@ -59,7 +58,7 @@ function ContactPage() {
 
   return (
     <>
-      <PageHeader crumbs={[ROOT, { label: name }]} />
+      <PageHeader description="This contact's details and where they said yes." crumbs={[ROOT, { label: name }]} actions={canWrite ? <Button onClick={() => setEditing(true)}>Edit contact</Button> : undefined} />
       <DescriptionList columns={2} className="px-4 pb-2">
         <Description title="Email" content={contact.email} />
         <Description title="Phone" content={contact.phone} />
@@ -82,11 +81,6 @@ function ContactPage() {
         <Description title="Section" content={contact.section} />
         <Description title="Tags" content={contact.tags.join(", ") || null} />
       </DescriptionList>
-      {canWrite ? (
-        <Toolbar>
-          <Button onClick={() => setEditing(true)}>Edit contact</Button>
-        </Toolbar>
-      ) : null}
       <FormPanel className="max-w-none">
         <EntitySection
           title="Segments"

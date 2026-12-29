@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import { FilterPills } from "@foundry/ui/admin/filter-pills";
+import { FilterPills } from "../../components/kit/filter-pills";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
 import { PageDenied } from "../../components/page/page-denied";
 import { type MessagesSearch, parseMessagesSearch } from "../../components/messages/messages-search";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { LoadMore } from "../../components/page/load-more";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "../../components/kit/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
@@ -90,6 +90,7 @@ function MessagesPage(): ReactNode {
         empty={empty}
       />
       <LoadMore
+        empty={!page?.rows?.length}
         hasMore={Boolean(page?.nextCursor)}
         to="/messages"
         search={{ ...search, cursor: page?.nextCursor }}

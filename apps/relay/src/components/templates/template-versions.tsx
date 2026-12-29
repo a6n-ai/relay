@@ -1,10 +1,10 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
-import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
-import { showError, toast } from "@foundry/ui/admin/toast";
+import { Badge } from "../kit/badge";
+import { Button } from "../kit/button";
+import { ResponsiveDialog } from "../kit/responsive-dialog";
+import { showError, toast } from "../kit/toast";
 import { useState } from "react";
 import { fetchTemplateVersions } from "../../console/templates.fns";
-import { LoadFailed } from "@foundry/ui/load-failed";
+import { LoadFailed } from "../kit/load-failed";
 import { errorText } from "../lib/error-text";
 import { formatWhen } from "../lib/format-date";
 import { useLoad } from "../lib/use-load";

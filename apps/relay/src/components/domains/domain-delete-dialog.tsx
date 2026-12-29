@@ -1,6 +1,5 @@
-import { Checkbox } from "@foundry/ui/admin/checkbox";
-import { Label } from "@foundry/ui/label";
-import { toast } from "@foundry/ui/admin/toast";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { toast } from "../kit/toast";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { deleteDomainFn, domainDeletePreview } from "../../console/domains.fns";
@@ -100,10 +99,7 @@ export function DomainDeleteDialog({
         {preview?.protected ? (
           <p>This domain is protected. Mail sent from this domain stops when it is deleted.</p>
         ) : null}
-        <Label className="font-normal">
-          <Checkbox checked={deleteHistory} onCheckedChange={(on) => setDeleteHistory(on === true)} />
-          Also delete mail history
-        </Label>
+        <CheckboxInput label="Also delete mail history" value={deleteHistory} onChange={setDeleteHistory} />
       </div>
     </ConfirmDialog>
   );

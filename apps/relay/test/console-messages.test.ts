@@ -759,7 +759,8 @@ describe("record list pages", () => {
     for (const [path, row] of pages) {
       const html = await page(path);
       expect(html, path).toContain(row);
-      expect(html, path).toMatch(/>#<\/th>/);
+      // Astryx wraps a header in a span where the column truncates.
+      expect(html, path).toMatch(/>#(<\/span>)?<\/th>/);
       expect(html, path).not.toContain('aria-label="Grid view"');
     }
     const messages = await page("/messages?dir=out");
@@ -771,6 +772,6 @@ describe("record list pages", () => {
     expect(await page("/messages?dir=out&status=queued")).toContain(">Queued<");
     expect(await page("/messages?dir=out&status=suppressed")).toContain(">Suppressed<");
     expect(messages).not.toContain("lucide-list-filter");
-    expect(await page(`/segments?appId=${t.appA}`)).toContain("lucide-list-filter");
+    expect(await page(`/segments?appId=${t.appA}`)).toContain("astryx-selector");
   });
 });

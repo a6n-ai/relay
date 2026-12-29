@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { showError, toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "../kit/toast";
 import { useState } from "react";
 import { errorText } from "./error-text";
 

@@ -63,12 +63,10 @@ export function DomainEmailInput({
       </InputGroup>
       {only ? null : (
         <>
-          <span id={`${id}-domain-label`} className="sr-only">
-            Domain
-          </span>
           <ChoiceControl
             id={`${id}-domain`}
-            labelledBy={`${id}-domain-label`}
+            label="Domain"
+            isLabelHidden
             value={value.domain}
             onChange={(d) => onChange({ ...value, domain: d })}
             options={options}

@@ -1,4 +1,4 @@
-import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { Entity, EntityContent } from "../kit/entity";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import type { ReactElement } from "react";
 import { KIND_LABEL } from "../lib/address-kinds";

@@ -1,7 +1,7 @@
-import { Switch, SwitchControl } from "@foundry/ui/admin/switch";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Input } from "@foundry/ui/admin/input";
 import { Label } from "@foundry/ui/admin/label";
-import { Textarea } from "@foundry/ui/admin/textarea";
 import { useState } from "react";
 import { canEditVisually, startsVisual } from "../editor/html";
 import { type MergeField, RichEditor } from "../editor/rich-editor";
@@ -41,10 +41,10 @@ export function ContentFields({
       />
       <div className="flex items-center justify-between gap-3">
         <Label htmlFor="content-body">Message</Label>
-        <Switch aria-label="How to edit the message" value={mode} onChange={(next) => setMode(next as "write" | "html")}>
-          <SwitchControl value="write" label="Write" disabled={disabled || !canWrite} />
-          <SwitchControl value="html" label="HTML" disabled={disabled} />
-        </Switch>
+        <SegmentedControl label="How to edit the message" value={mode} onChange={(next) => setMode(next as "write" | "html")}>
+          <SegmentedControlItem value="write" label="Write" isDisabled={disabled || !canWrite} />
+          <SegmentedControlItem value="html" label="HTML" isDisabled={disabled} />
+        </SegmentedControl>
       </div>
       {mode === "write" ? (
         <>
@@ -61,21 +61,8 @@ export function ContentFields({
       ) : (
         <>
           {!canWrite ? <Hint size="xs">This message uses layout the writing view can't show, so it stays as HTML.</Hint> : null}
-          <Textarea
-            id="content-body"
-            rows={10}
-            value={value.html}
-            disabled={disabled}
-            onChange={(e) => onChange({ ...value, html: e.target.value })}
-          />
-          <Label htmlFor="content-text">Plain text</Label>
-          <Textarea
-            id="content-text"
-            rows={6}
-            value={value.text}
-            disabled={disabled}
-            onChange={(e) => onChange({ ...value, text: e.target.value })}
-          />
+          <TextArea label="Message" isLabelHidden rows={10} value={value.html} isDisabled={disabled} onChange={(html) => onChange({ ...value, html })} />
+          <TextArea label="Plain text" rows={6} value={value.text} isDisabled={disabled} onChange={(text) => onChange({ ...value, text })} />
         </>
       )}
       <Hint size="xs">

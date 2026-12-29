@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../../components/kit/button";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { PageDenied } from "../../components/page/page-denied";

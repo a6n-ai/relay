@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FilterMenu } from "../src/components/page/filter-menu";
+import { withoutCursor } from "../src/components/page/filter-menu";
 import { fillPath } from "../src/components/lib/path";
 import { viewPref } from "../src/components/page/view-pref";
 import { eventLabel } from "../src/components/messages/event-label";
@@ -8,7 +8,7 @@ describe("list kit", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("drops the cursor on a new filter", () => {
-    expect(FilterMenu({ facets: [], value: {}, onChange: () => {} }).props.reset).toEqual(["cursor"]);
+    expect(withoutCursor({ cursor: "c", status: "sent" })).toEqual({ status: "sent" });
   });
 
   it("falls back to list for unknown stored values", () => {

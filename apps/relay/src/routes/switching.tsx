@@ -1,4 +1,4 @@
-import { showError } from "@foundry/ui/toast";
+import { showError } from "../components/kit/toast";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { authFetch } from "../components/lib/auth-fetch";

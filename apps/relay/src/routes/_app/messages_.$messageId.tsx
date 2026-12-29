@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../../components/kit/button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageDenied } from "../../components/page/page-denied";
 import { EventTimeline, type TimelineItem } from "../../components/messages/event-timeline";
@@ -14,7 +14,7 @@ import { DetailSkeleton } from "../../components/page/page-skeleton";
 import { appName } from "../../shared/scope";
 import { shownStatus } from "../../shared/mail";
 import { flag } from "../../components/lib/route-search";
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
+import { Description, DescriptionList } from "../../components/kit/description";
 import type { Crumb } from "../../components/shell/page-header";
 
 const crumbs: Crumb[] = [{ label: "Messages", to: "/messages" }, { label: "Message" }];
@@ -63,7 +63,7 @@ function MessagePage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader description="One email and what happened to it."
         crumbs={[
           { label: "Messages" },
           { label: m.direction === "in" ? "Received" : "Sent", to: "/messages", search: { dir: m.direction } },

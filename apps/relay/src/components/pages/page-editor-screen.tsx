@@ -1,6 +1,6 @@
 import type { ShowTarget } from "@foundry/editor/client";
-import { Button } from "@foundry/ui/admin/button";
-import { toast } from "@foundry/ui/admin/toast";
+import { Button } from "../kit/button";
+import { toast } from "../kit/toast";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@foundry/ui/popover";
 import { useState } from "react";
 import { checkPageFn, type openPageFn, publishPageFn, resetPageFn, savePageFn } from "../../console/pages.fns";

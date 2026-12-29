@@ -1,5 +1,5 @@
-import { Button } from "@foundry/ui/admin/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@foundry/ui/card";
+import { Button } from "./kit/button";
+import { Card, CardContent, CardHeader, CardTitle } from "./kit/card";
 import { cn } from "@foundry/ui/cn";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";

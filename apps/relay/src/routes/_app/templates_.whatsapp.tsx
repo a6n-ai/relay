@@ -1,8 +1,8 @@
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
-import { Button } from "@foundry/ui/admin/button";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
+import { Button } from "../../components/kit/button";
+import { EmptyState } from "../../components/kit/empty-state";
+import { SearchInput } from "../../components/kit/toolbar";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../components/kit/dialog";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import FileText from "lucide-react/icons/file-text";
 import { useState } from "react";
@@ -55,8 +55,7 @@ function TemplatesPage() {
   }
   return (
     <>
-      <PageHeader />
-      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search templates" />}>
+      <PageHeader actions={<>
         {create ? (
           <>
             <Button variant="outline" disabled={refreshing} onClick={() => void refresh()}>
@@ -65,7 +64,8 @@ function TemplatesPage() {
             <Button render={<Link to="/templates/whatsapp/new" />}>New template</Button>
           </>
         ) : null}
-      </Toolbar>
+      </>} />
+      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search templates" />} />
       <ResourceTable
         columns={[
           { header: "Name", kind: "name", cell: (t) => t.name },

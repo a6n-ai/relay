@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../kit/button";
 import Paperclip from "lucide-react/icons/paperclip";
 import { useRef, useState } from "react";
 import type { MediaHeader } from "../../shared/whatsapp-template";

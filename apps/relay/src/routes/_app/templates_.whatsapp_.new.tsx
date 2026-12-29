@@ -1,12 +1,10 @@
-import { Button } from "@foundry/ui/admin/button";
-import { Checkbox } from "@foundry/ui/admin/checkbox";
-import { Label } from "@foundry/ui/admin/label";
-import { Textarea } from "@foundry/ui/admin/textarea";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { Button } from "../../components/kit/button";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import X from "lucide-react/icons/x";
 import { type FormEvent, useState } from "react";
 import { ChoiceField } from "../../components/form/choice-field";
-import { Field } from "../../components/form/field";
 import { FormActions } from "../../components/form/form-parts";
 import { TextField } from "../../components/form/text-field";
 import { useCan } from "../../components/lib/use-can";
@@ -206,9 +204,7 @@ function NewTemplatePage() {
             {headerKind !== "none" && headerKind !== "text" ? (
               <HeaderFileField id="template-sample-file" kind={headerKind} hint="A sample for Meta's review. You choose the real file when you send." file={file} onChange={setFile} disabled={pending} />
             ) : null}
-            <Field id="template-body" label="Message">
-              <Textarea id="template-body" rows={5} maxLength={TEMPLATE_LIMITS.body} placeholder="Hi {{1}}, your order {{2}} is on its way." value={body} onChange={(e) => setBody(e.target.value)} />
-            </Field>
+            <TextArea label="Message" rows={5} maxLength={TEMPLATE_LIMITS.body} placeholder="Hi {{1}}, your order {{2}} is on its way." value={body} onChange={setBody} />
             {names.map((n) => (
               <TextField key={n} id={`template-sample-${n}`} label={`Sample for {{${n}}}`} maxLength={TEMPLATE_LIMITS.body} value={samples[n] ?? ""} onChange={(e) => setSamples((prev) => ({ ...prev, [n]: e.target.value }))} />
             ))}
@@ -248,10 +244,7 @@ function NewTemplatePage() {
         </>
       ) : (
         <FormSection title="Login code" description="Your app sends the code. Relay forgets it as soon as it is sent.">
-          <Label className="flex items-center gap-2 font-normal">
-            <Checkbox checked={securityLine} onCheckedChange={(on) => setSecurityLine(on === true)} />
-            Tell customers not to share the code
-          </Label>
+          <CheckboxInput label="Tell customers not to share the code" value={securityLine} onChange={setSecurityLine} />
           <TextField id="template-minutes" label="Minutes the code lasts (optional)" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.trim())} />
           <TextField id="template-package" label="Android package name (optional)" hint="Fills in the code for customers who have your Android app." placeholder="com.example.shop" value={packageName} onChange={(e) => setPackageName(e.target.value.trim())} />
           <TextField id="template-hash" label="Android app hash (optional)" maxLength={11} value={signatureHash} onChange={(e) => setSignatureHash(e.target.value.trim())} />

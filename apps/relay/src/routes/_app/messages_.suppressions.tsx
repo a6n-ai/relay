@@ -3,17 +3,17 @@ import { TextField } from "../../components/form/text-field";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { CreateDialog } from "../../components/kit/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
 import { ChoiceField } from "../../components/form/choice-field";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { LoadMore } from "../../components/page/load-more";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { Hint } from "../../components/form/text";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "../../components/kit/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { BanIcon } from "lucide-react";
 import { PageHeader } from "../../components/shell/page-header";
 import { ResourceTable } from "../../components/page/resource-table";
@@ -71,7 +71,13 @@ function SuppressionsPage(): ReactNode {
   const rows = search.stream ? page?.rows.filter((s) => (search.stream === "all" ? !s.stream : s.stream === search.stream)) : page?.rows;
   return (
     <>
-      <PageHeader />
+      <PageHeader actions={<>
+        {canWrite ? (
+          <CreateDialog trigger="Suppress address" title="Suppress address">
+            {(done) => <AddForm done={done} />}
+          </CreateDialog>
+        ) : null}
+      </>} />
       <Toolbar
         search={<PrefixSearch />}
         filters={
@@ -81,17 +87,11 @@ function SuppressionsPage(): ReactNode {
             onChange={(next) => void navigate({ to: ".", search: (prev) => ({ ...prev, stream: oneOf(STREAM_FILTERS, next.stream) }) })}
           />
         }
-      >
-        {canWrite ? (
-          <CreateDialog trigger="Suppress address" title="Suppress address">
-            {(done) => <AddForm done={done} />}
-          </CreateDialog>
-        ) : null}
-      </Toolbar>
+      />
       {search.stream ? (
         <Hint>
           Showing {streamLabel(search.stream)} suppressions on this page only.
-          {page?.nextCursor ? " Use Show older to see more." : null}
+          {page?.nextCursor ? " Go to the next page to see more." : null}
         </Hint>
       ) : null}
       <ResourceTable
@@ -128,6 +128,7 @@ function SuppressionsPage(): ReactNode {
         }}
       />
       <LoadMore
+        empty={!rows?.length}
         hasMore={Boolean(page?.nextCursor)}
         to="/messages/suppressions"
         search={{ prefix: search.prefix, stream: search.stream, cursor: page?.nextCursor }}

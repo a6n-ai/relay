@@ -1,9 +1,9 @@
-import { Avatar } from "@foundry/ui/admin/avatar";
-import { Button } from "@foundry/ui/admin/button";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { Avatar } from "../kit/avatar";
+import { Button } from "../kit/button";
+import { EmptyState } from "../kit/empty-state";
 import { cn } from "@foundry/ui/cn";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
-import { Skeleton } from "@foundry/ui/skeleton";
+import { Skeleton } from "../kit/skeleton";
 import { Link } from "@tanstack/react-router";
 import Ban from "lucide-react/icons/ban";
 import BellRing from "lucide-react/icons/bell-ring";

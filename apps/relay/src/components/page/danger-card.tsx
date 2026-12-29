@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../kit/button";
 import { useState } from "react";
 import { ConfirmDialog } from "./confirm-dialog";
 import { SettingsCard } from "./settings-card";

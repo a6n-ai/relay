@@ -1,14 +1,13 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
-import ListFilter from "lucide-react/icons/list-filter";
+import { Badge } from "../../components/kit/badge";
+import { Button } from "../../components/kit/button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BoxesIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { FilterMenu } from "../../components/page/filter-menu";
 import { PageDenied } from "../../components/page/page-denied";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { ResourceCard, ResourceGrid } from "../../components/page/resource-grid";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "../../components/kit/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { ViewToggle } from "../../components/page/view-toggle";
 import { type View, viewPref } from "../../components/page/view-pref";
@@ -50,21 +49,6 @@ function AppsPage(): ReactNode {
     { label: "Open", to: "/apps/$appId", params: { appId: a.id } },
     { label: "Webhooks", to: "/apps/$appId/webhooks", params: { appId: a.id } },
   ];
-  const filter = (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" prefix={<ListFilter />} />}>
-        Filter
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
-        <DropdownMenuCheckboxItem
-          checked={!!archived}
-          onCheckedChange={(on) => void navigate({ to: ".", search: (prev) => ({ ...prev, archived: on ? true : undefined }), replace: true })}
-        >
-          Show archived
-        </DropdownMenuCheckboxItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
   const archivedBadge = (a: NonNullable<typeof apps>[number]) => (a.archivedAt ? <Badge variant="outline">Archived</Badge> : null);
   const empty =
     !apps?.length ? (
@@ -79,14 +63,14 @@ function AppsPage(): ReactNode {
     );
   return (
     <>
-      <PageHeader />
+      <PageHeader actions={<>
+        {create}
+      </>} />
       <Toolbar
         search={!apps || apps.length > 0 ? <SearchInput value={query} onChange={setQuery} placeholder="Search apps" /> : undefined}
-        filters={filter}
+        filters={<FilterMenu facets={[{ key: "archived", label: "Archived apps", options: [{ value: "shown", label: "shown" }] }]} value={{ archived: archived ? "shown" : undefined }} onChange={(next) => void navigate({ to: ".", search: (prev) => ({ ...prev, archived: next.archived ? true : undefined }), replace: true })} />}
         view={!apps || apps.length > 0 ? <ViewToggle route={Route.fullPath} value={view} onChange={setView} /> : undefined}
-      >
-        {create}
-      </Toolbar>
+      />
       {view === "grid" ? (
         <ResourceGrid
           items={rows}

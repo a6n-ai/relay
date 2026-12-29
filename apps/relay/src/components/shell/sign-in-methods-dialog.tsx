@@ -1,11 +1,11 @@
-import { Button } from "@foundry/ui/admin/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
+import { Button } from "../kit/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../kit/dialog";
 import { useEffect, useState } from "react";
 import { FormActions, FormBody } from "../form/form-parts";
 import { signInErrorText } from "../../shared/sign-in";
 import { Hint } from "../form/text";
 import { authFetch } from "../lib/auth-fetch";
-import { showError } from "@foundry/ui/toast";
+import { showError } from "../kit/toast";
 
 export const LINK_MARKER = "sign-in-methods";
 

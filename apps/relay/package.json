@@ -16,6 +16,8 @@
     "deploy": "node scripts/deploy.ts"
   },
   "dependencies": {
+    "@astryxdesign/core": "0.7.36",
+    "@astryxdesign/theme-neutral": "0.7.36",
     "@better-auth/api-key": "1.7.29",
     "@better-auth/cimd": "1.7.29",
     "@better-auth/mcp": "1.7.29",
@@ -28,6 +30,7 @@
     "@foundry/ui": "github:a6n-ai/foundry#path:packages/ui",
     "@modelcontextprotocol/server": "2.6.0",
     "@relay/email": "workspace:*",
+    "@stylexjs/stylex": "^0.19.2",
     "@tanstack/react-router": "~1.170.46",
     "@tanstack/react-start": "~1.169.7",
     "@tiptap/extension-placeholder": "^3.35.2",
@@ -46,10 +49,12 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "0.7.36",
     "@cloudflare/vite-plugin": "^1.72.1",
     "@cloudflare/vitest-plugin": "^1.10.3",
     "@cloudflare/workers-types": "^5.20261203.1",
     "@relay/sdk": "workspace:*",
+    "@stylexjs/unplugin": "0.19.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.0",
@@ -57,6 +62,7 @@
     "drizzle-kit": "^0.31.11",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
+    "unplugin": "^2.3.11",
     "vite": "^8.4.1",
     "vitest": "~4.1.0",
     "wrangler": "^4.171.0"

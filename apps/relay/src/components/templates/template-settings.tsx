@@ -1,7 +1,6 @@
-import { Button } from "@foundry/ui/admin/button";
-import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
-import { Label } from "@foundry/ui/label";
-import { Switch } from "@foundry/ui/switch";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Button } from "../kit/button";
+import { ResponsiveDialog } from "../kit/responsive-dialog";
 import { type FormEvent, useState } from "react";
 import { updateTemplateFn } from "../../console/templates.fns";
 import { TEMPLATE_NAME_MAX } from "../../shared/limits";
@@ -37,10 +36,7 @@ function SettingsForm({ template, onClose }: { template: TemplateView; onClose: 
   return (
     <form onSubmit={save} className="grid gap-4">
       <NameField id="template-name-edit" maxLength={TEMPLATE_NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />
-      <Label className="font-normal">
-        <Switch checked={enabled} onCheckedChange={setEnabled} />
-        Enabled
-      </Label>
+      <Switch label="Enabled" value={enabled} onChange={setEnabled} />
       <Hint size="xs">When off, your app cannot send with this template.</Hint>
       <TextField id="template-event" label="Event key" value={event} onChange={(e) => setEvent(e.target.value)} />
       <TextField id="template-locale" label="Locale" value={locale} onChange={(e) => setLocale(e.target.value)} />

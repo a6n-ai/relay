@@ -1,6 +1,6 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../kit/button";
 import { Command, CommandInput, CommandItem, CommandList } from "@foundry/ui/command";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../kit/dialog";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { findWhatsAppPeopleFn, startWhatsAppChatFn } from "../../console/whatsapp.fns";

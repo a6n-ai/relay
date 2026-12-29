@@ -2,17 +2,18 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { UsersRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { CreateDialog } from "../../components/kit/create-dialog";
+import { SearchInput } from "../../components/kit/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { oneOf, str } from "../../components/lib/route-search";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { Toolbar } from "../../components/page/toolbar";
 import { PageDenied } from "../../components/page/page-denied";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { ResourceTable } from "../../components/page/resource-table";
-import { Avatar, AvatarGroup, AvatarGroupCount } from "@foundry/ui/admin/avatar";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { AvatarGroup, AvatarGroupOverflow } from "@astryxdesign/core/AvatarGroup";
 import { confirmAction } from "../../components/lib/run-action";
 import { NewTeamForm } from "../../components/settings/new-team-form";
 import { RenameForm } from "../../components/form/rename-form";
@@ -64,18 +65,18 @@ function TeamsPage(): ReactNode {
 
   return (
     <>
-      <PageHeader />
-      {suspended ? <SuspendedNotice /> : null}
-      <Toolbar
-        search={<SearchInput value={query} onChange={setQuery} placeholder="Search teams" />}
-        filters={<FilterMenu facets={FACETS} value={search} onChange={(next) => void navigate({ search: (prev) => ({ ...prev, members: oneOf(MEMBER_STATES, next.members) }), replace: true })} />}
-      >
+      <PageHeader actions={<>
         {canCreateTeam ? (
           <CreateDialog trigger="New team" title="New team">
             {(done) => <NewTeamForm done={done} />}
           </CreateDialog>
         ) : null}
-      </Toolbar>
+      </>} />
+      {suspended ? <SuspendedNotice /> : null}
+      <Toolbar
+        search={<SearchInput value={query} onChange={setQuery} placeholder="Search teams" />}
+        filters={<FilterMenu facets={FACETS} value={search} onChange={(next) => void navigate({ search: (prev) => ({ ...prev, members: oneOf(MEMBER_STATES, next.members) }), replace: true })} />}
+      />
       <ResourceTable
         columns={[
           { header: "Team", kind: "name", cell: (t) => t.name },
@@ -86,11 +87,11 @@ function TeamsPage(): ReactNode {
               if (members.length === 0) return "None yet";
               return (
                 <span className="flex items-center gap-2">
-                  <AvatarGroup className="gap-1 space-x-0">
+                  <AvatarGroup size="sm">
                     {members.slice(0, 3).map((m) => (
-                      <Avatar key={m.id} size="sm" username={m.name} title={m.name} />
+                      <Avatar key={m.id} name={m.name} tooltip />
                     ))}
-                    {members.length > 3 ? <AvatarGroupCount>+{members.length - 3}</AvatarGroupCount> : null}
+                    {members.length > 3 ? <AvatarGroupOverflow count={members.length - 3} /> : null}
                   </AvatarGroup>
                   <span className="text-muted-foreground">{members.length === 1 ? "1 member" : `${members.length} members`}</span>
                 </span>

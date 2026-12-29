@@ -1,4 +1,4 @@
-import { Note } from "@foundry/ui/admin/note";
+import { Note } from "../kit/note";
 
 export function SuspendedBanner() {
   return (

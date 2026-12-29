@@ -1,7 +1,7 @@
 import { Editor } from "@foundry/editor/client";
 import type { EmailValue, ShowTarget, TemplateChoice } from "@foundry/editor/protocol";
-import { Button } from "@foundry/ui/admin/button";
-import { showError } from "@foundry/ui/toast";
+import { Button } from "../kit/button";
+import { showError } from "../kit/toast";
 import { useEffect, useState } from "react";
 import { fetchTemplates, openTemplateEditorFn, uploadImageFn } from "../../console/templates.fns";
 import { MERGE_SAMPLES } from "../../shared/merge";

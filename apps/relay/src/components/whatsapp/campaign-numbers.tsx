@@ -1,4 +1,4 @@
-import { Note, NoteContent } from "@foundry/ui/admin/note";
+import { Note, NoteContent } from "../kit/note";
 import { useState } from "react";
 import { type fetchWhatsAppCampaign, previewWhatsAppAudienceFn } from "../../console/whatsapp.fns";
 import { copyOf } from "../../shared/errors";

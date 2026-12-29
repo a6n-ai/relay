@@ -1,7 +1,7 @@
 import type { TopicView } from "../../shared/topics";
 import type { ShowTarget } from "@foundry/editor/client";
-import { Button } from "@foundry/ui/admin/button";
-import { toast } from "@foundry/ui/admin/toast";
+import { Button } from "../kit/button";
+import { toast } from "../kit/toast";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useRef, useState } from "react";
 import { checkCampaignFn, createCampaignFn, deleteCampaignFn, type openCampaignEditorFn, saveCampaignDraftFn, testSendCampaignFn, undoCampaignConversionFn } from "../../console/campaigns.fns";

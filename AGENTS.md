@@ -22,12 +22,11 @@ pnpm --filter relay build
 
 ## Learned User Preferences
 
-- Relay follows `.agents/docs/DESIGN.md` (local) (Vercel style, owner 2026-11-26; it replaced Linear). Read it before any UI change; it beats every older note here. Never TiffinGrab orange/cream.
-- Monochrome. Primary is foreground on background; colour carries meaning only (blue link and focus ring, green success, amber warning, red destructive). No accent hue. Allo for text and code, from `@foundry/themes/font.css`.
-- Controls and cards are 6px, popups and modals 12px, badges are pills. Buttons use the Foundry default size (no `size="sm"`): one primary per view placed last, outline secondary, ghost tertiary, destructive only in the confirm dialog and the footer button of `DangerCard`, which opens it. Labels are a verb plus a noun.
+- The console uses Astryx with its neutral theme as shipped (owner 2026-12-29; it replaced the Vercel style in `.agents/docs/DESIGN.md`). Two overrides (owner 2026-12-29): the font is Allo, and dark mode takes the public site's black (`apps/relay/src/styles.css`). Corners, control sizes, text sizes and the other colours are Astryx's own; no per-page or app-wide rule changes them. Status and channel pills use Astryx's named badge colours, so lists are not all black and grey. Conventions: the Astryx block in `apps/relay/AGENTS.md`.
+- Buttons: one primary per view placed last, secondary otherwise, ghost tertiary, destructive only in the confirm dialog and the footer button of `DangerCard`, which opens it. Labels are a verb plus a noun.
 - Do not push `.cursor/` MCP/AI config to GitHub.
 - Use semantic design tokens (`bg-primary`, etc.), not raw color utilities, and no per-page colour or radius classes.
-- Reuse first: build screens from `apps/relay/src/components/`, `@foundry/ui` and the semantic tokens. A pattern used twice becomes a component; no one-off class strings on pages.
+- Reuse first: build screens from `apps/relay/src/components/`, Astryx (`components/kit/` keeps the older prop names) and the semantic tokens; `@foundry/ui` only for what has not moved yet. A pattern used twice becomes a component; no one-off class strings on pages.
 - Operator copy stays non-technical. Never SMTP, IMAP, outbox or Durable Object in the UI; routes and schema keep those names.
 
 ## Learned Workspace Facts

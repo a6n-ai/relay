@@ -3,16 +3,16 @@ import { useState, type ReactNode } from "react";
 import { MailPlusIcon, PencilIcon, SendIcon, Users } from "lucide-react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
 import { PageDenied } from "../../components/page/page-denied";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { EmptyState } from "../../components/kit/empty-state";
+import { SearchInput } from "../../components/kit/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { ResourceTable } from "../../components/page/resource-table";
 import type { RowAction } from "../../components/page/row-menu";
-import { Badge } from "@foundry/ui/admin/badge";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { Badge } from "../../components/kit/badge";
+import { CreateDialog } from "../../components/kit/create-dialog";
 import { StatusBadge } from "../../components/page/status-badge";
 import { ROLE_LABEL, isOrgRole } from "../../shared/roles";
 import { confirmAction, runAction } from "../../components/lib/run-action";
@@ -170,7 +170,13 @@ function MembersPage(): ReactNode {
 
   return (
     <>
-      <PageHeader />
+      <PageHeader actions={<>
+        {canInvite && !suspended ? (
+          <CreateDialog trigger="Invite member" title="Invite member" open={open} onOpenChange={setOpen}>
+            {(done) => <InviteForm done={done} grants={grants} domains={domains} apps={apps} customRoles={customRoles} />}
+          </CreateDialog>
+        ) : null}
+      </>} />
       {suspended ? <SuspendedNotice /> : null}
       <Toolbar
         search={<SearchInput value={q} placeholder="Search name or email" onChange={setQ} />}
@@ -181,13 +187,7 @@ function MembersPage(): ReactNode {
             onChange={(next) => void navigate({ search: (prev) => ({ ...prev, status: oneOf(STATUSES, next.status), mailbox: oneOf(MAILBOX_STATES, next.mailbox) }), replace: true })}
           />
         }
-      >
-        {canInvite && !suspended ? (
-          <CreateDialog trigger="Invite member" title="Invite member" open={open} onOpenChange={setOpen}>
-            {(done) => <InviteForm done={done} grants={grants} domains={domains} apps={apps} customRoles={customRoles} />}
-          </CreateDialog>
-        ) : null}
-      </Toolbar>
+      />
       <ResourceTable
         columns={[
           { header: "Name", kind: "name", cell: (r) => r.name || r.email },

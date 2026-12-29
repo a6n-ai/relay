@@ -1,14 +1,14 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../../components/kit/button";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { BuildingIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { isNotFound } from "../../components/lib/scoped-load";
 import { type Facet } from "@foundry/ui/admin/filters";
 import { FilterMenu } from "../../components/page/filter-menu";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { SettingsCard } from "../../components/page/settings-card";
 import { WorkspaceStatusCell } from "../../components/platform/workspace-status";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "../../components/kit/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";

@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../kit/dialog";
 import { type FormEvent, useId, useState } from "react";
 import { LABEL_MAX } from "../../shared/limits";
 import { FormActions, FormBody } from "../form/form-parts";

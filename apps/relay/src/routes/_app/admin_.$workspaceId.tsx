@@ -1,7 +1,7 @@
+import { Switch } from "@astryxdesign/core/Switch";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
-import { Button } from "@foundry/ui/admin/button";
-import { showError, toast } from "@foundry/ui/admin/toast";
-import { Switch } from "@foundry/ui/switch";
+import { Button } from "../../components/kit/button";
+import { showError, toast } from "../../components/kit/toast";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { ChoiceField } from "../../components/form/choice-field";
@@ -249,11 +249,11 @@ function WorkspaceAdminPage() {
         <PauseCard w={w} confirm={confirm} />
         <SettingsCard title="Personal mailboxes">
           <div className="flex items-center justify-between gap-3">
-            <label htmlFor={`personal-${w.id}`} className="text-sm">Owners and admins can read personal mailboxes</label>
             <Switch
-              id={`personal-${w.id}`}
-              checked={w.adminsReadPersonal}
-              onCheckedChange={(allowed) => run(() => setWorkspacePersonalReadFn({ data: { workspaceId: w.id, allowed } }), "Setting saved")}
+              label="Owners and admins can read personal mailboxes"
+              labelPosition="start"
+              value={w.adminsReadPersonal}
+              onChange={(allowed) => run(() => setWorkspacePersonalReadFn({ data: { workspaceId: w.id, allowed } }), "Setting saved")}
             />
           </div>
         </SettingsCard>

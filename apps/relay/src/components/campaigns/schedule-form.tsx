@@ -1,9 +1,8 @@
 import { TextField } from "../form/text-field";
-import { showError, toast } from "@foundry/ui/admin/toast";
+import { showError, toast } from "../kit/toast";
 import { type FormEvent, useState } from "react";
 import { scheduleCampaignFn } from "../../console/campaigns.fns";
 import { ChoiceControl } from "../form/choice-field";
-import { Field } from "../form/field";
 import { FormBody, FormActions } from "../form/form-parts";
 import { useSubmit } from "../lib/use-submit";
 
@@ -41,11 +40,10 @@ export function ScheduleForm({
   }
   return (
     <FormBody onSubmit={submit}>
-      <Field id="schedule-mode" label="When to send" hideLabel>
       <ChoiceControl
         id="schedule-mode"
-        labelledBy="schedule-mode-label"
-        autoFocus
+        label="When to send"
+        isLabelHidden
         mode="select"
         value={mode}
         onChange={(v) => {
@@ -57,7 +55,6 @@ export function ScheduleForm({
           { value: "at", label: "Later" },
         ]}
       />
-      </Field>
       {mode === "at" ? (
         <TextField
           id="schedule-time"

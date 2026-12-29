@@ -1,5 +1,4 @@
-import { Checkbox } from "@foundry/ui/admin/checkbox";
-import { Label } from "@foundry/ui/label";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { type FormEvent, useState } from "react";
 import { updateWebhookFn } from "../../console/webhooks.fns";
 import { TextField } from "../form/text-field";
@@ -35,16 +34,7 @@ export function WebhookEventsField({ value, onChange }: { value: WebhookEvent[];
     <fieldset className="grid gap-2">
       <SectionTitle as="legend">Events</SectionTitle>
       {WEBHOOK_EVENT_LIST.map((ev) => (
-        <Label
-          key={ev}
-          className="items-start gap-3 rounded-(--ui-radius-control) border border-input p-3 font-normal has-data-checked:border-ring"
-        >
-          <Checkbox
-            checked={value.includes(ev)}
-            onCheckedChange={(on) => onChange(on ? [...value, ev] : value.filter((e) => e !== ev))}
-          />
-          {WEBHOOK_EVENT_LABELS[ev]}
-        </Label>
+        <CheckboxInput key={ev} label={WEBHOOK_EVENT_LABELS[ev]} value={value.includes(ev)} onChange={(on) => onChange(on ? [...value, ev] : value.filter((e) => e !== ev))} />
       ))}
       {value.length === 0 ? <Hint size="xs">Pick at least one event.</Hint> : null}
     </fieldset>

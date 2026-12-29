@@ -1,9 +1,9 @@
 import { createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { CheckIcon, InboxIcon, XIcon } from "lucide-react";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { type Facet } from "@foundry/ui/admin/filters";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "../../components/kit/toolbar";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { Hint } from "../../components/form/text";
 import { formatDate } from "../../components/lib/format-date";

@@ -1,5 +1,5 @@
 import { Avatar, AvatarFallback } from "@foundry/ui/avatar";
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../kit/button";
 import { initials } from "@foundry/ui/initials";
 import { Input } from "@foundry/ui/admin/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";

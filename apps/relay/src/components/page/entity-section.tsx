@@ -1,4 +1,4 @@
-import { EntityList } from "@foundry/ui/admin/entity";
+import { EntityList } from "../kit/entity";
 import { Children, type ReactNode } from "react";
 
 // A list of entity rows; with no rows, the empty state takes its place. No title when the page title already names it.

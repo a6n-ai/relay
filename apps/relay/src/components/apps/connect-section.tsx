@@ -1,7 +1,8 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
-import { CodeBlock } from "@foundry/ui/admin/code-block";
-import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { Badge } from "../kit/badge";
+import { Button } from "../kit/button";
+import { CodeBlock } from "@astryxdesign/core/CodeBlock";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Entity, EntityContent } from "../kit/entity";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatDate, formatWhen } from "../lib/format-date";
@@ -50,19 +51,15 @@ export function ConnectSection({ appId, hook, lastRequest, sameAccount }: { appI
           <EntityContent fill title="Campaign audience" description={peopleSource(hook)} />
         </Entity>
       </EntitySection>
-      <CodeBlock
-        aria-label="How to connect"
-        language={binding ? "ts" : "bash"}
-        hideLineNumbers
-        filename={sameAccount ? undefined : "HTTP API"}
-        tabs={
-          sameAccount
-            ? { value: way, onChange: setWay, options: [{ label: "Worker binding", value: "binding" }, { label: "HTTP API", value: "http" }] }
-            : undefined
-        }
-      >
-        {binding ? BINDING : HTTP}
-      </CodeBlock>
+      {sameAccount ? (
+        <div>
+          <SegmentedControl label="How to connect" value={way} onChange={setWay}>
+            <SegmentedControlItem value="binding" label="Worker binding" />
+            <SegmentedControlItem value="http" label="HTTP API" />
+          </SegmentedControl>
+        </div>
+      ) : null}
+      <CodeBlock language={binding ? "ts" : "bash"} title={sameAccount ? undefined : "HTTP API"} code={binding ? BINDING : HTTP} hasCopyButton />
       <p className="text-xs text-muted-foreground">
         <a className="underline underline-offset-4" href={binding ? "/docs/worker-binding/" : "/docs/api/"}>
           {binding ? "See every binding method" : "See the API reference"}

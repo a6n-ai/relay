@@ -1,6 +1,6 @@
-import { Note, NoteContent } from "@foundry/ui/admin/note";
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
+import { Note, NoteContent } from "../kit/note";
+import { Badge } from "../kit/badge";
+import { Button } from "../kit/button";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { cancelCampaignFn, pauseCampaignFn, previewAudienceFn, resumeCampaignFn, unscheduleCampaignFn, updateCampaignFn } from "../../console/campaigns.fns";
@@ -12,7 +12,7 @@ import { formatWhen } from "../lib/format-date";
 import { MeterBar } from "../page/meter-bar";
 import { confirmAction, runAction } from "../lib/run-action";
 import { StatTile } from "../page/stat-tile";
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
+import { Description, DescriptionList } from "../kit/description";
 import { type Crumb, PageHeader } from "../shell/page-header";
 import { EditLabelsDialog } from "./edit-labels-dialog";
 import { LetterPreview } from "./letter-preview";

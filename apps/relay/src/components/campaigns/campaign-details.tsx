@@ -1,6 +1,5 @@
-import { Checkbox } from "@foundry/ui/admin/checkbox";
-import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
-import { Label } from "@foundry/ui/label";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { ResponsiveDialog } from "../kit/responsive-dialog";
 import { type FormEvent, useState } from "react";
 import { updateCampaignFn } from "../../console/campaigns.fns";
 import type { CampaignView } from "../../shared/views";
@@ -68,10 +67,7 @@ function DetailsForm({ campaign, options, hookReady, appName, onClose }: Props &
           <legend className="sr-only">Segments</legend>
           {options.segments.length === 0 ? <Hint>No segments in this app yet.</Hint> : null}
           {options.segments.map((l) => (
-            <Label key={l.id} className="min-w-0 font-normal">
-              <Checkbox checked={segmentIds.includes(l.id)} onCheckedChange={(on) => setSegmentIds((ids) => (on === true ? [...ids, l.id] : ids.filter((x) => x !== l.id)))} />
-              <span className="min-w-0 wrap-anywhere">{l.name}</span>
-            </Label>
+            <CheckboxInput key={l.id} label={l.name} value={segmentIds.includes(l.id)} onChange={(on) => setSegmentIds((ids) => (on ? [...ids, l.id] : ids.filter((x) => x !== l.id)))} />
           ))}
         </fieldset>
       )}

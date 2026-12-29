@@ -1,4 +1,4 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../../components/kit/button";
 import { FileUpload, FileUploadDropzone, FileUploadTrigger } from "@foundry/ui/file-upload";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -14,10 +14,10 @@ import { useCan } from "../../components/lib/use-can";
 import { fetchSegmentApp, fetchSegments, importCsvFn } from "../../console/segments.fns";
 import { CSV_IMPORT_MAX_BYTES } from "../../shared/limits";
 import { str } from "../../components/lib/route-search";
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
+import { Description, DescriptionList } from "../../components/kit/description";
 import { useSubmit } from "../../components/lib/use-submit";
 import type { Crumb } from "../../components/shell/page-header";
-import { showError } from "@foundry/ui/toast";
+import { showError } from "../../components/kit/toast";
 
 
 export const Route = createFileRoute("/_app/segments_/$segmentId_/import")({

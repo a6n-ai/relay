@@ -1,25 +1,21 @@
 import { useState, type ReactNode } from "react";
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../../components/kit/button";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import MegaphoneIcon from "lucide-react/icons/megaphone";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { EditLabelsDialog } from "../../components/campaigns/edit-labels-dialog";
 import { PageLocalHint } from "../../components/page/page-local-hint";
-import { FilterMenu } from "../../components/page/filter-menu";
 import { LoadMore } from "../../components/page/load-more";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
-import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
-import { ResourceTable } from "../../components/page/resource-table";
+import { CampaignDetail, campaignColumns, capitalise, openCampaign } from "../../components/campaigns/campaign-list";
+import { DataTable } from "../../components/data-table/data-table";
+import { AppFilter } from "../../components/shell/app-filter";
 import { PageHeader } from "../../components/shell/page-header";
-import { StatusBadge } from "../../components/page/status-badge";
 import { useCan } from "../../components/lib/use-can";
 import { fetchCampaigns, updateCampaignFn } from "../../console/campaigns.fns";
 import { fetchSendingHealth } from "../../console/sending-health.fns";
 import { SendingHealthBanner } from "../../components/sending-health";
-import { formatWhen } from "../../components/lib/format-date";
 import { appName } from "../../shared/scope";
 import { oneOf, str } from "../../components/lib/route-search";
 import { shellCache } from "../../components/lib/shell-cache";
@@ -57,7 +53,7 @@ export const Route = createFileRoute("/_app/campaigns")({
 
 function CampaignsPage(): ReactNode {
   const page = whileLoading(Route.useLoaderData());
-  const { apps } = Route.useRouteContext().shell;
+  const { apps, active: workspace } = Route.useRouteContext().shell;
   const search = Route.useSearch();
   const canWrite = useCan({ campaign: ["write"] });
   const canSend = useCan({ campaign: ["send"] });
@@ -82,9 +78,8 @@ function CampaignsPage(): ReactNode {
     ) : (
       filtered && campaigns?.nextCursor ? "None on this page" : "No campaigns match."
     );
-  const newButton = (canWrite || canSend) && appId ? <Button render={<Link to="/campaigns/new" search={{ appId: search.appId }} />}>New campaign</Button> : null;
   const q = query.trim().toLowerCase();
-  const rows = campaigns?.rows.filter(
+  const rows = all.filter(
     (c) =>
       (!search.status || c.status === search.status) &&
       (!search.section || c.section === search.section) &&
@@ -95,74 +90,56 @@ function CampaignsPage(): ReactNode {
   const tags = [...new Set(all.flatMap((c) => c.tags))].sort();
   const facets = [
     { key: "channel", label: "Channel", options: CAMPAIGN_CHANNELS.map((c) => ({ value: c, label: CHANNEL_LABEL[c] })) },
-    { key: "status", label: "Status", options: [...new Set(all.map((c) => c.status))].map((s) => ({ value: s, label: `${s[0]?.toUpperCase()}${s.slice(1)}` })) },
+    { key: "status", label: "Status", options: [...new Set(all.map((c) => c.status))].map((s) => ({ value: s, label: capitalise(s) })) },
     ...(sections.length > 0 ? [{ key: "section", label: "Section", options: sections.map((x) => ({ value: x, label: x })) }] : []),
     ...(tags.length > 0 ? [{ key: "tag", label: "Tag", options: tags.map((x) => ({ value: x, label: x })) }] : []),
   ];
   const labellingCampaign = all.find((c) => c.id === labelling);
   const showApp = !search.appId;
-  const when = (c: (typeof all)[number]) => {
-    const at = c.finishedAt ?? c.scheduledAt;
-    return at ? formatWhen(at) : "—";
-  };
-  const openRow = (c: (typeof all)[number]) =>
-    c.channel === "whatsapp"
-      ? { to: "/campaigns/whatsapp/$campaignId" as const, params: { campaignId: c.id } }
-      : { to: "/campaigns/$campaignId" as const, params: { campaignId: c.id }, search: { appId: c.appId } };
+  const appNameOf = showApp ? (id: string) => appName(apps, id, "—") : undefined;
+  const canAdd = (canWrite || canSend) && appId;
   return (
     <>
-      <PageHeader />
-      {page?.health?.reason ? (
-        <div className="px-4 pt-3">
-          <SendingHealthBanner health={page.health} />
-        </div>
-      ) : null}
-      <Toolbar
-        search={<SearchInput value={query} onChange={setQuery} placeholder="Search campaigns" />}
-        filters={<FilterMenu facets={facets} value={search} onChange={(next) => navigate({ search: (prev) => ({ ...prev, cursor: undefined, channel: oneOf(CAMPAIGN_CHANNELS, next.channel), status: str(next.status), section: str(next.section), tag: str(next.tag) }), replace: true })} />}
-      >
-        {newButton}
-      </Toolbar>
-      <PageLocalHint active={filtered} hasMore={Boolean(campaigns?.nextCursor)} />
-      <ResourceTable
-          columns={[
-          { header: "Name", kind: "name", cell: (c) => c.name },
-          { header: "Channel", secondary: true, cell: (c) => CHANNEL_LABEL[c.channel] },
-          { header: "Status", cell: (c) => <StatusBadge status={c.status} /> },
-          ...(showApp ? [{ header: "App", cell: (c: (typeof all)[number]) => appName(apps, c.appId, "—") }] : []),
-          { header: "Section", secondary: true, cell: (c) => c.section ?? "—" },
-          {
-            header: "Tags",
-            secondary: true,
-            cell: (c) =>
-              c.tags.length === 0 ? (
-                "—"
-              ) : (
-                <span className="flex flex-wrap gap-1">
-                  {c.tags.map((t) => (
-                    <Badge key={t} variant="outline">
-                      {t}
-                    </Badge>
-                  ))}
-                </span>
-              ),
-          },
-          { header: "Scheduled or sent", secondary: true, cell: when },
-          { header: "Recipients", secondary: true, numeric: true, cell: (c) => c.recipients ?? "—" },
-        ]}
+      <PageHeader showTitle={false} />
+      <DataTable
+        name="campaigns"
+        storageKey={`relay.views.campaigns.${workspace?.id}`}
+        title={Route.options.staticData!.title!}
+        description={Route.options.staticData!.copy}
+        action={canAdd ? <Button onClick={() => void navigate({ to: "/campaigns/new", search: { appId: search.appId } })}>New campaign</Button> : undefined}
         rows={rows}
-        rowKey={(c) => c.id}
-        rowHref={openRow}
-        rowLabel={(c) => c.name}
-        menu={(c) => [{ label: "Open", ...openRow(c) }, { label: "Edit labels", hidden: !canWrite || c.channel !== "email", onSelect: () => setLabelling(c.id) }]}
-        empty={empty}
-      />
-      <LoadMore
+        columns={campaignColumns(appNameOf)}
+        facets={facets}
+        filters={{ channel: search.channel, status: search.status, section: search.section, tag: search.tag }}
+        onFilter={(next) => void navigate({ search: (prev) => ({ ...prev, cursor: undefined, channel: oneOf(CAMPAIGN_CHANNELS, next.channel), status: str(next.status), section: str(next.section), tag: str(next.tag) }), replace: true })}
+        scope={<AppFilter />}
+        searchLabel="Search campaigns"
+        query={query}
+        onQuery={setQuery}
         hasMore={Boolean(campaigns?.nextCursor)}
-        to="/campaigns"
-        search={{ appId: search.appId, channel: search.channel, q: search.q, status: search.status, section: search.section, tag: search.tag, cursor: campaigns?.nextCursor }}
-        resetTo={search.cursor ? "/campaigns" : undefined}
-        resetSearch={{ appId: search.appId, channel: search.channel, q: search.q, status: search.status, section: search.section, tag: search.tag }}
+        rowLabel={(c) => c.name}
+        rowActions={[
+          { label: "Open", onClick: (c) => void navigate(openCampaign(c)) },
+          ...(canWrite ? [{ label: "Edit labels", onClick: (c: (typeof rows)[number]) => setLabelling(c.id), hidden: (c: (typeof rows)[number]) => c.channel !== "email" }] : []),
+        ]}
+        detail={(c) => <CampaignDetail campaign={c} appName={appNameOf} onEditLabels={canWrite ? setLabelling : undefined} />}
+        empty={empty}
+        before={
+          <>
+            {page?.health?.reason ? <SendingHealthBanner health={page.health} /> : null}
+            <PageLocalHint active={filtered} hasMore={Boolean(campaigns?.nextCursor)} />
+          </>
+        }
+        after={
+          <LoadMore
+            empty={!rows?.length}
+            hasMore={Boolean(campaigns?.nextCursor)}
+            to="/campaigns"
+            search={{ appId: search.appId, channel: search.channel, q: search.q, status: search.status, section: search.section, tag: search.tag, cursor: campaigns?.nextCursor }}
+            resetTo={search.cursor ? "/campaigns" : undefined}
+            resetSearch={{ appId: search.appId, channel: search.channel, q: search.q, status: search.status, section: search.section, tag: search.tag }}
+          />
+        }
       />
       {labellingCampaign ? <EditLabelsDialog key={labellingCampaign.id} name={labellingCampaign.name} section={labellingCampaign.section} tags={labellingCampaign.tags} sections={sections} save={(labels) => updateCampaignFn({ data: { id: labellingCampaign.id, patch: labels } })} onOpenChange={(o) => !o && setLabelling(null)} /> : null}
     </>

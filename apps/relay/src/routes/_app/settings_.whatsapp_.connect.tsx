@@ -1,7 +1,7 @@
-import { Button } from "@foundry/ui/admin/button";
-import { ChoiceboxGroup, ChoiceboxGroupItem } from "@foundry/ui/admin/choicebox";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { showError } from "@foundry/ui/admin/toast";
+import { Button } from "../../components/kit/button";
+import { ChoiceboxGroup, ChoiceboxGroupItem } from "../../components/kit/choicebox";
+import { EmptyState } from "../../components/kit/empty-state";
+import { showError } from "../../components/kit/toast";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import Phone from "lucide-react/icons/phone";
 import { type FormEvent, useState } from "react";
@@ -54,7 +54,7 @@ function ConnectPage() {
   if (apps.length === 0) {
     return (
       <>
-        <PageHeader crumbs={crumbs} />
+        <PageHeader description="Link a WhatsApp Business account to this workspace." crumbs={crumbs} />
         <EmptyState
           icon={Phone}
           title="Create an app first"

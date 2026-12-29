@@ -1,19 +1,8 @@
-import { Avatar, AvatarFallback } from "@foundry/ui/avatar";
-import { Button } from "@foundry/ui/admin/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@foundry/ui/dropdown-menu";
-import { initials } from "@foundry/ui/initials";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
+import { useSideNavCollapse } from "@astryxdesign/core/SideNav";
 import { localStore } from "@foundry/ui/safe-storage";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@foundry/ui/tooltip";
-import Ellipsis from "lucide-react/icons/ellipsis";
+import Check from "lucide-react/icons/check";
 import { useEffect, useState } from "react";
 import { authOptionsFn } from "../../console/shell.fns";
 import { useSignOut } from "./sign-out";
@@ -28,8 +17,9 @@ function apply(pref: ThemePref) {
   document.documentElement.classList.toggle("dark", dark);
 }
 
-export function UserMenu({ email, name }: { email: string; name?: string }) {
+export function UserMenu({ email }: { email: string; name?: string }) {
   const signOut = useSignOut();
+  const { isCollapsed } = useSideNavCollapse();
   const [pref, setPref] = useState<ThemePref>("dark");
   const [google, setGoogle] = useState(false);
   const [methodsOpen, setMethodsOpen] = useState(false);
@@ -63,32 +53,26 @@ export function UserMenu({ email, name }: { email: string; name?: string }) {
     apply(next);
   }
 
+  const theme = (["dark", "light", "system"] as const).map((v) => ({
+    label: `${v[0].toUpperCase()}${v.slice(1)}`,
+    onClick: () => choose(v),
+    endContent: pref === v ? <Check className="size-4" /> : undefined,
+  }));
+
   return (
-    <div className="flex items-center gap-2 px-2 py-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
-      <Avatar size="sm">
-        <AvatarFallback>{initials(name ?? email)}</AvatarFallback>
-      </Avatar>
-      <Tooltip>
-        <TooltipTrigger render={<span className="min-w-0 flex-1 truncate text-sm text-sidebar-foreground group-data-[collapsible=icon]:hidden" />}>{email}</TooltipTrigger>
-        <TooltipContent side="top">{email}</TooltipContent>
-      </Tooltip>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="User menu" />}>
-          <Ellipsis />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" side="top" className="min-w-44 transition-none">
-          <DropdownMenuLabel>Theme</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={pref} onValueChange={choose}>
-            <DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="system">System</DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => setPasswordOpen(true)}>Password</DropdownMenuItem>
-          {google ? <DropdownMenuItem onClick={() => setMethodsOpen(true)}>Sign-in methods</DropdownMenuItem> : null}
-          <DropdownMenuItem onClick={signOut}>Sign out</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <div>
+      <DropdownMenu
+        placement="above"
+        hasChevron={!isCollapsed}
+        button={isCollapsed ? { label: "User menu", variant: "ghost", isIconOnly: true, icon: <Avatar name={email} size="xsm" /> } : { label: "User menu", variant: "ghost", children: email }}
+        items={[
+          { type: "section", title: "Theme", items: theme },
+          { type: "divider" },
+          { label: "Password", onClick: () => setPasswordOpen(true) },
+          ...(google ? [{ label: "Sign-in methods", onClick: () => setMethodsOpen(true) }] : []),
+          { label: "Sign out", onClick: signOut },
+        ]}
+      />
       {passwordOpen ? <PasswordDialog onOpenChange={setPasswordOpen} /> : null}
       {methodsOpen ? <SignInMethodsDialog onOpenChange={setMethodsOpen} /> : null}
     </div>

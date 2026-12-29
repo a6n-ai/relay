@@ -1,8 +1,8 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Bot, Unplug } from "lucide-react";
 import { useState } from "react";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
+import { EmptyState } from "../../components/kit/empty-state";
+import { TextWithCopyButton } from "../../components/kit/copy-text";
 import { formatDate } from "../../components/lib/format-date";
 import { confirmAction } from "../../components/lib/run-action";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";

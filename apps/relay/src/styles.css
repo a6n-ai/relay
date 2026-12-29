@@ -1,4 +1,9 @@
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
 @import "tailwindcss";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
+@import "@astryxdesign/theme-neutral/fonts.css";
 @import "@foundry/themes/tokens.css";
 @import "@foundry/themes/admin.css";
 @import "@foundry/themes/font.css";
@@ -6,13 +11,25 @@
 @source "../node_modules/@foundry/ui/src";
 @custom-variant dark (&:is(.dark *));
 
+/* Every Tailwind corner is an Astryx one. */
+@theme inline {
+  --radius-xs: var(--radius-inner, 0.375rem);
+  --radius-sm: var(--radius-inner, 0.375rem);
+  --radius-md: var(--radius-element, 0.625rem);
+  --radius-lg: var(--radius-element, 0.625rem);
+  --radius-xl: var(--radius-container, 0.75rem);
+  --radius-2xl: var(--radius-container, 0.75rem);
+  --radius-3xl: var(--radius-container, 0.75rem);
+  --radius-4xl: var(--radius-container, 0.75rem);
+}
+
 @theme inline {
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /* The palette comes from admin.css on <body>; the scrollbars and canvas belong to <html>, so it needs the scheme too. */
-:root {
+:where(html:not([data-theme])) {
   color-scheme: light;
 }
 .dark {
@@ -52,61 +69,9 @@
   display: block;
   overflow-wrap: anywhere;
 }
-/* Foundry sets data-active="false" on idle items and its data-active: variants match any value, so idle items look active. */
-:is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active="false"]:not(:hover, :focus-visible, [data-open]) {
-  background-color: transparent;
-  color: var(--sidebar-foreground);
-  font-weight: 400;
-}
 /* The preset sets --ui-primary-hover on body too, so match it at the same specificity; Relay's own mix is a visible step. */
 .admin-ui, body:has(.admin-ui) {
   --ui-primary-hover: var(--primary-hover);
-}
-[data-slot="sidebar-menu-button"] {
-  border-radius: var(--ui-radius-control);
-}
-
-/* Vercel 2026 scale: 14px body, 36px controls, 40px table rows, 20px card titles. */
-.admin-ui, body:has(.admin-ui) {
-  --ui-table-font-size: 0.875rem;
-  --ui-table-head-size: 0.875rem;
-  --ui-table-row-height: 2.5rem;
-  --ui-card-title-size: 1.25rem;
-  --ui-card-title-weight: 600;
-  --ui-card-description-size: 0.875rem;
-  --ui-tabs-size: 0.875rem;
-}
-body:has(.admin-ui) {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-}
-/* Foundry sizes default controls at h-8; the default size is 36px here. Smaller sizes keep their own class.
-   A Button that opens a menu or dialog loses its "button" slot, so buttons are matched by size, not slot.
-   On touch, controls with Foundry's own 44px size keep it. Recheck this selector when Foundry is upgraded. */
-:is([data-variant][data-size="default"], [data-slot="button"], [data-slot="toggle"], [data-slot="input"], [data-slot="input-group"], [data-slot="select-trigger"], [data-slot="sidebar-menu-button"]).h-8 {
-  @media not (pointer: coarse) {
-    height: 2.25rem;
-  }
-  &:not(.pointer-coarse\:h-11) {
-    height: 2.25rem;
-  }
-}
-[data-slot="sidebar"] [data-slot="sidebar-menu-button"] {
-  font-size: 0.875rem;
-}
-/* The inset content panel: Foundry gives the margin, Relay swaps its shadow for a border. */
-@media (min-width: 768px) {
-  .admin-ui {
-    --ui-radius-panel: 1rem;
-  }
-  [data-slot="sidebar-inset"] {
-    border: 1px solid var(--border);
-    border-radius: var(--ui-radius-panel);
-    box-shadow: none;
-    /* clip, not hidden: hidden makes a scroll box and the sticky editor preview would stop sticking. */
-    overflow: clip;
-    min-width: 0;
-  }
 }
 /* A table inside a card is flush with the card edges: the card is the frame, so the table drops its own ring and inset.
    Only the table moves out; the forms and notes beside it keep the card padding. */
@@ -133,4 +98,58 @@ body:has(.admin-ui) {
   .rich-editor .ProseMirror h1, .rich-editor .ProseMirror h2, .rich-editor .ProseMirror h3 { @apply font-semibold; }
   .rich-editor .ProseMirror h1 { @apply text-lg; }
   .rich-editor .ProseMirror h2 { @apply text-base; }
+}
+
+/* Pages not yet on Astryx take its colours, font and corners, so the console reads as one. */
+html[data-astryx-theme] .admin-ui,
+html[data-astryx-theme] body:has(.admin-ui) {
+  --background: var(--color-background-surface);
+  --foreground: var(--color-text-primary);
+  --card: var(--color-background-card);
+  --card-foreground: var(--color-text-primary);
+  --popover: var(--color-background-popover);
+  --popover-foreground: var(--color-text-primary);
+  --primary: var(--color-accent);
+  --primary-foreground: var(--color-on-accent);
+  --secondary: var(--color-background-muted);
+  --secondary-foreground: var(--color-text-primary);
+  --muted: var(--color-background-muted);
+  --muted-foreground: var(--color-text-secondary);
+  --accent: var(--color-background-muted);
+  --accent-foreground: var(--color-text-primary);
+  --destructive: var(--color-error);
+  --success: var(--color-success);
+  --warning: var(--color-warning);
+  --border: var(--color-border);
+  --input: var(--color-border-control);
+  --ring: var(--color-accent);
+  --radius: var(--radius-element);
+  --ui-radius-card: var(--radius-container);
+  --ui-radius-modal: var(--radius-container);
+  --ui-radius-popup: var(--radius-container);
+  --ui-radius-control: var(--radius-element);
+  --ui-radius-control-sm: var(--radius-element);
+  --ui-radius-control-xs: var(--radius-inner);
+  --ui-radius-skeleton: var(--radius-inner);
+  --ui-radius-badge: var(--radius-inner);
+  --font-sans: var(--font-family-body);
+  font-family: var(--font-family-body);
+}
+
+/* The two changes to the theme: the font is Allo, and dark mode is the public site's black (landing.css). Light stays Astryx's. */
+[data-astryx-theme],
+[data-astryx-theme] body:has(.admin-ui) {
+  --font-family-body: var(--allo-font);
+  --font-family-heading: var(--allo-font);
+  --font-family-code: var(--allo-font);
+  --color-background-surface: light-dark(#ffffff, #0a0a0a);
+  --color-background-body: light-dark(#f1f1f1, #0a0a0a);
+  --color-background-card: light-dark(#ffffff, #121315);
+  --color-background-popover: light-dark(#ffffff, #121315);
+  --color-background-muted: light-dark(#f1f1f1, #1a1b1d);
+}
+
+.dark [data-astryx-theme],
+.dark[data-astryx-theme] {
+  --color-border: #2b2d30;
 }

@@ -1,7 +1,7 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Collapse } from "@foundry/ui/admin/collapse";
+import { Badge } from "../kit/badge";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
-import { TextWithCopyButton } from "@foundry/ui/admin/text-with-copy-button";
+import { TextWithCopyButton } from "../kit/copy-text";
 import type { DnsRecord, DomainRecord, RecordStatus } from "../../shared/domains";
 import { Hint } from "../form/text";
 import { ResourceTable } from "../page/resource-table";
@@ -50,7 +50,7 @@ export function RecordsTable({ records, zone, label }: { records: DomainRecord[]
 export function DnsRecords({ domain, records }: { domain: string; records: DnsRecord[] }) {
   if (records.length === 0) return <Hint size="xs" className="py-2.5">DNS records are not available yet</Hint>;
   return (
-    <Collapse size="small" title={`DNS records (${records.length})`} className="border-b-0">
+    <Collapsible trigger={`DNS records (${records.length})`} defaultIsOpen={false}>
       <ul className="flex flex-col gap-3 text-xs">
         {records.map((r, i) => (
           <li key={`${r.type} ${r.name}`} className="flex min-w-0 flex-col items-start">
@@ -62,6 +62,6 @@ export function DnsRecords({ domain, records }: { domain: string; records: DnsRe
           </li>
         ))}
       </ul>
-    </Collapse>
+    </Collapsible>
   );
 }

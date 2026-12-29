@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { UserMinusIcon, UserPlusIcon, Users } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "@foundry/ui/admin/badge";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { Badge } from "../../components/kit/badge";
+import { CreateDialog } from "../../components/kit/create-dialog";
+import { EmptyState } from "../../components/kit/empty-state";
+import { SearchInput } from "../../components/kit/toolbar";
 import { FormPanel } from "../../components/form/form-parts";
 import { RenameForm } from "../../components/form/rename-form";
 import { oneOf, str } from "../../components/lib/route-search";

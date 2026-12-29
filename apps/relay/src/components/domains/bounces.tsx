@@ -1,5 +1,5 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { Badge } from "../kit/badge";
+import { EmptyState } from "../kit/empty-state";
 import { MailXIcon } from "lucide-react";
 import { BOUNCE_DAYS, type BounceKind, type BounceView, type DomainBounces } from "../../shared/bounces";
 import { Hint } from "../form/text";

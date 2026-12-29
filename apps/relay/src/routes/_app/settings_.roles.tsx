@@ -2,16 +2,16 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { EyeIcon, PencilIcon, ShieldCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { CreateDialog } from "../../components/kit/create-dialog";
+import { SearchInput } from "../../components/kit/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { str } from "../../components/lib/route-search";
 import { Toolbar } from "../../components/page/toolbar";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { PageDenied } from "../../components/page/page-denied";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
 import { ResourceTable } from "../../components/page/resource-table";
-import { Badge } from "@foundry/ui/admin/badge";
+import { Badge } from "../../components/kit/badge";
 import { confirmAction } from "../../components/lib/run-action";
 import { useCan } from "../../components/lib/use-can";
 import { RoleForm } from "../../components/settings/role-form";
@@ -51,14 +51,14 @@ function RolesPage(): ReactNode {
 
   return (
     <>
-      <PageHeader />
-      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search roles" />}>
+      <PageHeader actions={<>
         {canCreate ? (
           <CreateDialog trigger="New role" title="New role">
             {(done) => <RoleForm grants={grants} done={done} />}
           </CreateDialog>
         ) : null}
-      </Toolbar>
+      </>} />
+      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search roles" />} />
       <ResourceTable
         columns={[
           { header: "Role", kind: "name", cell: (r) => label(r.name) },

@@ -1,6 +1,6 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../kit/button";
 import { Textarea } from "@foundry/ui/admin/textarea";
-import { toast } from "@foundry/ui/admin/toast";
+import { toast } from "../kit/toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
 import FileText from "lucide-react/icons/file-text";
 import Lock from "lucide-react/icons/lock";

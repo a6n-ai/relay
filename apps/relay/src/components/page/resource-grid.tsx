@@ -1,5 +1,5 @@
-import { Card } from "@foundry/ui/card";
-import { Skeleton } from "@foundry/ui/skeleton";
+import { Card } from "../kit/card";
+import { Skeleton } from "../kit/skeleton";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { type RowAction, RowMenu } from "./row-menu";
@@ -16,7 +16,7 @@ function GridCards({ count }: { count: number }) {
     <div role="status" aria-label="Loading" className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }, (_, i) => (
         <Card key={i}>
-          <div className="grid gap-2 px-(--card-spacing)">
+          <div className="grid gap-2 px-4">
             <Skeleton className="h-4 w-32" />
             <Skeleton className="h-3 w-20" />
             <Skeleton className="h-3 w-24" />
@@ -53,7 +53,7 @@ export function ResourceGrid<T>({
         const to = href?.(row);
         return (
           <Card key={rowKey(row)} className={to ? CARD_LINK : "relative"}>
-            <div className="px-(--card-spacing)">{card(row)}</div>
+            <div className="px-4">{card(row)}</div>
             {to ? (
               <Link
                 {...to}

@@ -1,8 +1,8 @@
 import type { EmailValue, ShowTarget } from "@foundry/editor/client";
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
-import { ResponsiveDialog } from "@foundry/ui/admin/responsive-dialog";
-import { toast } from "@foundry/ui/admin/toast";
+import { Badge } from "../kit/badge";
+import { Button } from "../kit/button";
+import { ResponsiveDialog } from "../kit/responsive-dialog";
+import { toast } from "../kit/toast";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@foundry/ui/popover";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";

@@ -1,5 +1,5 @@
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
-import { Skeleton } from "@foundry/ui/skeleton";
+import { Description, DescriptionList } from "../kit/description";
+import { Skeleton } from "../kit/skeleton";
 import type { DomainTab } from "../../shared/domains";
 import { FormPanel } from "../form/form-parts";
 import { ListSkeleton } from "../page/page-skeleton";

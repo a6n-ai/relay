@@ -1,14 +1,12 @@
-import { Avatar, AvatarFallback } from "@foundry/ui/avatar";
-import { Badge } from "@foundry/ui/admin/badge";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@foundry/ui/dropdown-menu";
-import { initials } from "@foundry/ui/initials";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@foundry/ui/sidebar";
-import { Link, useRouter } from "@tanstack/react-router";
+import { Badge } from "@astryxdesign/core/Badge";
+import { NavHeadingMenu, NavHeadingMenuItem } from "@astryxdesign/core/NavMenu";
+import { SideNavHeading } from "@astryxdesign/core/SideNav";
+import { useRouter } from "@tanstack/react-router";
 import Check from "lucide-react/icons/check";
-import ChevronsUpDown from "lucide-react/icons/chevrons-up-down";
 import { isSuspended, type WorkspaceStatus } from "../../shared/limits";
 import { type OrgRole } from "../../shared/roles";
 import { openSwitch } from "../lib/tab-workspace";
+import { RelayStar } from "../relay-mark";
 
 type Active = { id: string; name: string; status: WorkspaceStatus; roles: OrgRole[] };
 
@@ -23,35 +21,21 @@ export function WorkspaceSwitcher({ active, workspaces }: { active: Active | nul
   }
 
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" aria-label="Switch workspace" />}>
-            <Avatar size="sm" className="rounded-md after:rounded-md">
-              <AvatarFallback className="rounded-md bg-primary text-primary-foreground">{initials(active?.name)}</AvatarFallback>
-            </Avatar>
-            <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 leading-none">
-              <span className="w-full truncate font-medium">{active?.name ?? "Choose workspace"}</span>
-              <span className="flex items-center gap-1">
-                {role ? <Badge variant="neutral" size="sm">{capitalise(role)}</Badge> : null}
-                {isSuspended(active?.status) ? <Badge variant="warning" size="sm">Suspended</Badge> : null}
-              </span>
-            </span>
-            <ChevronsUpDown className="ml-auto text-muted-foreground" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-56 transition-none">
-            {workspaces.map((w) => (
-              <DropdownMenuItem key={w.id} onClick={() => switchTo(w.id, w.name)}>
-                <span className="truncate">{w.name}</span>
-                {w.id === active?.id ? <Check className="ml-auto" /> : null}
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem render={<Link to="/workspaces/new" />}>New workspace</DropdownMenuItem>
-            <DropdownMenuItem render={<Link to="/settings" />}>Workspace settings</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
+    <SideNavHeading
+      heading="Relay"
+      icon={<RelayStar />}
+      headingHref="/"
+      subheading={active?.name ?? "Choose workspace"}
+      headerEndContent={isSuspended(active?.status) ? <Badge variant="warning" label="Suspended" /> : role ? <Badge label={capitalise(role)} /> : undefined}
+      menu={
+        <NavHeadingMenu>
+          {workspaces.map((w) => (
+            <NavHeadingMenuItem key={w.id} label={w.name} icon={w.id === active?.id ? <Check className="size-4" /> : undefined} onClick={() => switchTo(w.id, w.name)} />
+          ))}
+          <NavHeadingMenuItem label="New workspace" href="/workspaces/new" />
+          <NavHeadingMenuItem label="Workspace settings" href="/settings" />
+        </NavHeadingMenu>
+      }
+    />
   );
 }

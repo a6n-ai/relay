@@ -1,12 +1,11 @@
-import { Button } from "@foundry/ui/admin/button";
-import { Textarea } from "@foundry/ui/admin/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Button } from "../kit/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../kit/dialog";
 import X from "lucide-react/icons/x";
 import { type FormEvent, useRef, useState } from "react";
 import { type ReplyContent, replyWhatsAppFn } from "../../console/whatsapp.fns";
 import { buttonsSchema, CHOICE_LIMITS, linkSchema, listSchema, locationRequestSchema } from "../../shared/whatsapp-choices";
 import { ChoiceField } from "../form/choice-field";
-import { Field } from "../form/field";
 import { FormActions, FormBody } from "../form/form-parts";
 import { TextField } from "../form/text-field";
 import { useSubmit } from "../lib/use-submit";
@@ -122,9 +121,7 @@ export function ChoicesDialog({ conversationId, replyTo, onOpenChange, onSent }:
             <TextField id="choices-header" label={kind === "buttons" ? "Header text" : "Header (optional)"} wide maxLength={CHOICE_LIMITS.header} value={headerText} onChange={(e) => setHeaderText(e.target.value)} />
           ) : null}
           {fileKind ? <HeaderFileField id="choices-file" kind={fileKind} file={file} onChange={setFile} disabled={pending} /> : null}
-          <Field id="choices-body" label="Message">
-            <Textarea id="choices-body" rows={4} maxLength={isList ? CHOICE_LIMITS.listBody : CHOICE_LIMITS.body} value={body} onChange={(e) => setBody(e.target.value)} />
-          </Field>
+          <TextArea label="Message" rows={4} maxLength={isList ? CHOICE_LIMITS.listBody : CHOICE_LIMITS.body} value={body} onChange={setBody} />
           {kind === "location_request" ? null : (
             <TextField id="choices-footer" label="Footer (optional)" wide maxLength={CHOICE_LIMITS.footer} value={footer} onChange={(e) => setFooter(e.target.value)} />
           )}

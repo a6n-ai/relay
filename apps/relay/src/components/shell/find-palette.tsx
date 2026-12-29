@@ -1,6 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@foundry/ui/command";
-import { Kbd } from "@foundry/ui/kbd";
+import { Button } from "@astryxdesign/core/Button";
+import { Kbd } from "@astryxdesign/core/Kbd";
+import { useSideNavCollapse } from "@astryxdesign/core/SideNav";
 import { localStore } from "@foundry/ui/safe-storage";
 import SearchIcon from "lucide-react/icons/search";
 import { useEffect, useMemo, useState } from "react";
@@ -9,8 +11,6 @@ import { usePageOf } from "./page-data";
 import { type FindEntry, findEntries, pushRecent, readRecent } from "./find";
 import { withNew } from "./scope";
 import { type Shell } from "../../shared/views";
-import { cn } from "@foundry/ui/cn";
-import { focusRing } from "../lib/focus";
 
 const RECENT_KEY = "relay-find-recent";
 const GROUPS: FindEntry["group"][] = ["Pages", "Apps", "Actions"];
@@ -21,6 +21,7 @@ export function FindPalette({ shell }: { shell: Shell }) {
   const [recent, setRecent] = useState<string[]>([]);
   const navigate = useNavigate();
   const pageOf = usePageOf();
+  const { isCollapsed } = useSideNavCollapse();
   const entries = useMemo(() => findEntries(shell, pageOf), [shell, pageOf]);
 
   useEffect(() => {
@@ -54,16 +55,7 @@ export function FindPalette({ shell }: { shell: Shell }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={cn(focusRing, "flex h-9 w-full items-center gap-2 rounded-(--ui-radius-control) border bg-sidebar px-3 text-sm text-muted-foreground hover:text-foreground group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0")}
-        aria-label="Find"
-      >
-        <SearchIcon className="size-4" />
-        <span className="flex-1 text-left group-data-[collapsible=icon]:hidden">Find</span>
-        <Kbd className="group-data-[collapsible=icon]:hidden">F</Kbd>
-      </button>
+      <Button label="Find" variant="secondary" width={isCollapsed ? undefined : "100%"} isIconOnly={isCollapsed} icon={<SearchIcon className="size-4" />} endContent={isCollapsed ? undefined : <Kbd keys="F" />} onClick={() => setOpen(true)} />
       <CommandDialog open={open} onOpenChange={setOpen} title="Find" description="Jump to a page, app or action" className="duration-0">
         <Command>
           <CommandInput placeholder="Find…" value={query} onValueChange={setQuery} />

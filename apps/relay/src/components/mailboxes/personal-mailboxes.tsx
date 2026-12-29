@@ -1,7 +1,7 @@
-import { Avatar } from "@foundry/ui/admin/avatar";
-import { Badge } from "@foundry/ui/admin/badge";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { Avatar } from "../kit/avatar";
+import { Badge } from "../kit/badge";
+import { CreateDialog } from "../kit/create-dialog";
+import { Entity, EntityContent } from "../kit/entity";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { closePersonalMailboxFn, removePersonalMailboxFn, renamePersonalMailboxFn, reopenPersonalMailboxFn } from "../../console/domains.fns";

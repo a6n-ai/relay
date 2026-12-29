@@ -1,4 +1,4 @@
-import { showError } from "@foundry/ui/toast";
+import { showError } from "../kit/toast";
 import { type FormEvent, useId, useState } from "react";
 import { createContactFn, updateContactDetailsFn } from "../../console/contacts.fns";
 import { LABEL_MAX, NAME_MAX } from "../../shared/limits";

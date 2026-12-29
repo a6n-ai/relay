@@ -1,6 +1,6 @@
-import { Breadcrumb, BreadcrumbItem } from "@foundry/ui/admin/breadcrumbs";
-import { SidebarTrigger } from "@foundry/ui/sidebar";
-import { Link, useMatch, useRouteContext } from "@tanstack/react-router";
+import { BreadcrumbItem, Breadcrumbs } from "@astryxdesign/core/Breadcrumbs";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { useMatch, useRouteContext, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import type { FileRouteTypes } from "../../routeTree.gen";
 import { PageTitle } from "./page-title";
@@ -8,8 +8,6 @@ import { AddNewMenu } from "./add-new";
 import { sectionTabs } from "./nav";
 import { trimSlash } from "../lib/path";
 import { usePageOf } from "./page-data";
-import { isAppScoped } from "./scope";
-import { ScopeSwitcher } from "./scope-switcher";
 
 export type Crumb = { label: string; to?: FileRouteTypes["to"]; params?: Record<string, string>; search?: Record<string, unknown> };
 
@@ -20,11 +18,15 @@ export function PageHeader({ crumbs, badge, actions, description, showTitle = tr
   const search = useMatch({ strict: false, select: (m) => m.search as Record<string, unknown> });
   const { shell } = useRouteContext({ from: "/_app" });
   const pageOf = usePageOf();
+  const router = useRouter();
   const page = pageOf(trimSlash(pathname));
   // A page that passes its own crumbs (a team, a campaign) keeps them; only a tab page takes its crumb from the section.
   const section = crumbs ? null : sectionTabs(shell.active?.grants ?? [], pathname, search, pageOf);
   const own: Crumb[] = section?.title ? [{ label: section.tabs.find((t) => t.id === section.active)?.label ?? "" }] : (crumbs ?? [{ label: page?.title ?? "" }]);
   const title = own.at(-1)?.label;
+  // A record (one app, one domain) is not a side nav item: its pages are tabs under the title.
+  const record = sectionTabs(shell.active?.grants ?? [], pathname, search, pageOf);
+  const tabs = record && !record.title ? record : null;
   const parents: Crumb[] =
     section?.title && section.title !== title ? [{ label: section.title, to: section.tabs[0].to, search: section.tabs[0].search }] : own.slice(0, -1);
 
@@ -34,27 +36,27 @@ export function PageHeader({ crumbs, badge, actions, description, showTitle = tr
 
   return (
     <>
-      <header className="border-b">
+      <header className="border-b border-border">
         <div className="flex h-14 items-center justify-between gap-2 px-3">
           <div className="flex min-w-0 items-center gap-2">
-            <SidebarTrigger size="icon" className="md:hidden" />
             {/* A phone has room for the scope and the page; the sections between are in the sidebar. */}
-            <Breadcrumb separator="/" className="[&_ol]:flex-nowrap max-sm:[&_li:not(:first-child):not(:nth-last-child(-n+2))]:hidden">
-              <BreadcrumbItem key="scope">
-                {isAppScoped(pathname, pageOf) ? <ScopeSwitcher /> : <span>{shell.active?.name}</span>}
-              </BreadcrumbItem>
-              {parents.map((c) => (
-                <BreadcrumbItem key={c.label} render={c.to ? <Link to={c.to} params={c.params} search={c.search} /> : undefined}>
-                  {c.label}
-                </BreadcrumbItem>
-              ))}
+            <Breadcrumbs label="Breadcrumb" className="[&_ol]:flex-nowrap max-sm:[&_li:not(:first-child):not(:nth-last-child(-n+2))]:hidden">
+              <BreadcrumbItem key="scope">{shell.active?.name}</BreadcrumbItem>
+              {parents.map((c) =>
+                c.to ? (
+                  <BreadcrumbItem key={c.label} href={router.buildLocation({ to: c.to, params: c.params, search: c.search } as never).href}>
+                    {c.label}
+                  </BreadcrumbItem>
+                ) : (
+                  <BreadcrumbItem key={c.label}>{c.label}</BreadcrumbItem>
+                ),
+              )}
               {title ? (
-                // The active item is a disabled link, so a title that can be clicked goes in a plain one.
-                <BreadcrumbItem key="page" active={!ownTitle}>
-                  {ownTitle ? <span className="text-foreground font-medium">{ownTitle}</span> : title}
+                <BreadcrumbItem key="page" isCurrent={!ownTitle}>
+                  {ownTitle ?? title}
                 </BreadcrumbItem>
               ) : null}
-            </Breadcrumb>
+            </Breadcrumbs>
           </div>
           <div className="flex items-center gap-1">
             {showTitle ? null : actions}
@@ -64,6 +66,15 @@ export function PageHeader({ crumbs, badge, actions, description, showTitle = tr
         </div>
       </header>
       {showTitle && title ? <PageTitle title={title} description={description ?? page?.copy} badge={badge} actions={actions} /> : null}
+      {tabs ? (
+        <nav aria-label="Record sections" className="px-4 pb-4">
+          <TabList value={tabs.active} onChange={() => {}} hasDivider overflow="scroll">
+            {tabs.tabs.map((tab) => (
+              <Tab key={tab.id} value={tab.id} label={tab.label} href={router.buildLocation({ to: tab.to, params: tab.params, search: { ...tab.search, appId: search.appId } } as never).href} />
+            ))}
+          </TabList>
+        </nav>
+      ) : null}
     </>
   );
 }

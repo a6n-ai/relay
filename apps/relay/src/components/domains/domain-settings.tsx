@@ -1,5 +1,5 @@
-import { Button } from "@foundry/ui/admin/button";
-import { Skeleton } from "@foundry/ui/skeleton";
+import { Button } from "../kit/button";
+import { Skeleton } from "../kit/skeleton";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { releaseDomainFn, setDomainProtectedFn } from "../../console/domains.fns";

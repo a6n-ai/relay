@@ -1,6 +1,6 @@
-import { Button } from "@foundry/ui/admin/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
-import { Skeleton } from "@foundry/ui/skeleton";
+import { Button } from "../kit/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../kit/dialog";
+import { Skeleton } from "../kit/skeleton";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { fetchWhatsAppTemplates, replyWhatsAppFn, type TemplateContent } from "../../console/whatsapp.fns";
 import { badTemplateValue, languageName, templateNote, templateParts } from "../../shared/whatsapp-template";

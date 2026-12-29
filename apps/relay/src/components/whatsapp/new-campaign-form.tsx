@@ -1,7 +1,6 @@
-import { Button } from "@foundry/ui/admin/button";
-import { Checkbox } from "@foundry/ui/admin/checkbox";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { Label } from "@foundry/ui/label";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { Button } from "../kit/button";
+import { EmptyState } from "../kit/empty-state";
 import { Link, useNavigate } from "@tanstack/react-router";
 import Phone from "lucide-react/icons/phone";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -187,10 +186,7 @@ function CampaignForm({ options, crumbs, channel }: Props & { options: Options }
           <legend className="sr-only">Segments</legend>
           {segments.length === 0 ? <Hint>No segments in this app yet.</Hint> : null}
           {segments.map((s) => (
-            <Label key={s.id} className="min-w-0 font-normal">
-              <Checkbox checked={segmentIds.includes(s.id)} onCheckedChange={(on) => setPicked((ids) => (on === true ? [...ids, s.id] : ids.filter((x) => x !== s.id)))} />
-              <span className="min-w-0 wrap-anywhere">{s.name}</span>
-            </Label>
+            <CheckboxInput key={s.id} label={s.name} value={segmentIds.includes(s.id)} onChange={(on) => setPicked((ids) => (on ? [...ids, s.id] : ids.filter((x) => x !== s.id)))} />
           ))}
         </fieldset>
         {segmentIds.length > 0 && audience ? <Hint>{audienceText(audience)}</Hint> : null}

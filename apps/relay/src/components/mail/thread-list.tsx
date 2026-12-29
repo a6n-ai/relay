@@ -1,9 +1,9 @@
-import { Avatar } from "@foundry/ui/admin/avatar";
-import { Button } from "@foundry/ui/admin/button";
-import { Badge } from "@foundry/ui/admin/badge";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { FilterPills } from "@foundry/ui/admin/filter-pills";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { Avatar } from "../kit/avatar";
+import { Button } from "../kit/button";
+import { Badge } from "../kit/badge";
+import { EmptyState } from "../kit/empty-state";
+import { FilterPills } from "../kit/filter-pills";
+import { SearchInput } from "../kit/toolbar";
 import { cn } from "@foundry/ui/cn";
 import { Link, useRouter } from "@tanstack/react-router";
 import { MailIcon, MegaphoneIcon, PencilIcon, RefreshCwIcon } from "lucide-react";
@@ -15,6 +15,7 @@ import { useCan } from "../lib/use-can";
 import { setThreadReadFn } from "../../console/mail.fns";
 import { shellCache } from "../lib/shell-cache";
 import { LoadMore } from "../page/load-more";
+import { AppFilter } from "../shell/app-filter";
 import { formatListTime } from "./mail-dates";
 import { MailboxSwitcher } from "./mailbox-switcher";
 import { SwipeRow } from "./swipe-row";
@@ -111,19 +112,9 @@ export function ThreadList({
     >
       <div className="grid gap-2.5 border-b border-border p-3">
         <h1 className="text-base font-semibold tracking-tight max-md:sr-only">{search.tab === "sent" ? "Sent" : search.tab === "campaigns" ? "Campaigns" : "Inbox"}</h1>
-        <div className="grid gap-2.5 md:hidden">
-          {rail ? <MailboxSwitcher rail={rail} addressId={search.addressId} variant="page" /> : null}
-          <FilterPills
-            label="Mail folder"
-            pills={[
-              { value: "inbox", label: "Inbox" },
-              { value: "sent", label: "Sent" },
-              { value: "campaigns", label: "Campaigns" },
-            ]}
-            value={search.tab === "sent" || search.tab === "campaigns" ? search.tab : "inbox"}
-            onChange={(next) => onTabChange(next === "inbox" ? "all" : next)}
-          />
-        </div>
+        <p className="-mt-2 text-xs text-muted-foreground max-md:sr-only">Conversations with your contacts.</p>
+        <AppFilter />
+        {rail ? <MailboxSwitcher rail={rail} addressId={search.addressId} /> : null}
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1 pointer-coarse:[&_[data-slot=input-group]]:h-11">
             <SearchInput value={query} onChange={onQueryChange} placeholder="Search loaded mail" />

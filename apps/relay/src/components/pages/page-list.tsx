@@ -1,6 +1,6 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
-import { Entity, EntityContent, EntityList } from "@foundry/ui/admin/entity";
+import { Badge } from "../kit/badge";
+import { Button } from "../kit/button";
+import { Entity, EntityContent, EntityList } from "../kit/entity";
 import { Link } from "@tanstack/react-router";
 import { PAGE_LABEL, type PageKind, type PageStatus, type PageSummary } from "../../shared/pages";
 

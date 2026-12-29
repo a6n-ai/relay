@@ -1,7 +1,7 @@
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../../components/kit/button";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { EmptyState } from "../../components/kit/empty-state";
+import { SearchInput } from "../../components/kit/toolbar";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import Phone from "lucide-react/icons/phone";
 import { str } from "../../components/lib/route-search";
@@ -48,7 +48,9 @@ function NumbersPage() {
   ];
   return (
     <>
-      <PageHeader />
+      <PageHeader actions={<>
+        {manages ? <Button render={<Link to="/settings/whatsapp/connect" />}>Connect account</Button> : null}
+      </>} />
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search numbers" />}
         filters={
@@ -58,9 +60,7 @@ function NumbersPage() {
             onChange={(next) => void navigate({ search: (prev) => ({ ...prev, status: str(next.status), accountId: str(next.accountId) }), replace: true })}
           />
         }
-      >
-        {manages ? <Button render={<Link to="/settings/whatsapp/connect" />}>Connect account</Button> : null}
-      </Toolbar>
+      />
       <ResourceTable
         columns={[
           { header: "Number", kind: "name", cell: (n) => n.phone },

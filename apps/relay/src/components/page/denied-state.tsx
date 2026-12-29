@@ -1,10 +1,11 @@
-import { ErrorState } from "@foundry/ui/admin/error-state";
+import { Button } from "@astryxdesign/core/Button";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { useMatch, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { codeOf, isDenied, type ErrorCode } from "../../shared/errors";
 import { isSuspended } from "../../shared/limits";
 import type { Shell } from "../../shared/views";
-import { Hint, Title } from "../form/text";
+import { errorText } from "../lib/error-text";
 
 type DeniedReason = "no-workspace" | "suspended" | "not-allowed" | "not-found";
 
@@ -36,10 +37,8 @@ export function deniedReason(shell: Shell | undefined, code?: ErrorCode): Denied
 // The centred title-and-hint panel the denied, not-found and root 404 states share.
 export function StateMessage({ title, body, as: Tag = "div", heading, children, ...rest }: { title: string; body: string; as?: "div" | "main"; heading?: "h2"; children?: ReactNode; role?: "status" }) {
   return (
-    <Tag className="mx-auto grid max-w-sm gap-2 p-6 text-center" {...rest}>
-      <Title as={heading}>{title}</Title>
-      <Hint>{body}</Hint>
-      {children}
+    <Tag className="p-6" {...rest}>
+      <EmptyState title={title} description={body} headingLevel={heading ? 2 : 1} actions={children} />
     </Tag>
   );
 }
@@ -70,7 +69,11 @@ export function AppError({ error }: { error: unknown }) {
   // A stale link, a deleted record or another workspace's record is not a crash.
   if (code === "not found") return <DeniedState reason="not-found" />;
   if (!isDenied(code)) {
-    return <ErrorState error={error} onRetry={() => void router.invalidate()} />;
+    return (
+      <div role="alert" className="p-6">
+        <EmptyState title="Something went wrong" description={errorText(error)} actions={<Button label="Try again" variant="secondary" onClick={() => void router.invalidate()} />} />
+      </div>
+    );
   }
   return <DeniedState reason={deniedReason(shell, code)} />;
 }

@@ -1,4 +1,4 @@
-import { Note, NoteLabel } from "@foundry/ui/admin/note";
+import { Note, NoteLabel } from "../kit/note";
 
 export function SuspendedNotice() {
   return (

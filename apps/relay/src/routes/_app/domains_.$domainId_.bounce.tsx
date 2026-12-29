@@ -1,6 +1,6 @@
 import { loadingState } from "@foundry/navigation/loading";
-import { Button } from "@foundry/ui/admin/button";
-import { Skeleton } from "@foundry/ui/skeleton";
+import { Button } from "../../components/kit/button";
+import { Skeleton } from "../../components/kit/skeleton";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { BounceNameForm } from "../../components/domains/bounce-name-form";

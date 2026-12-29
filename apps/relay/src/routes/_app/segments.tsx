@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { canReadApps } from "../../components/lib/scoped-load";
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../../components/kit/button";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ListIcon } from "lucide-react";
 import { CONSENT_SHORT } from "../../components/segments/consent-labels";
@@ -9,8 +9,8 @@ import { Hint } from "../../components/form/text";
 import { FilterMenu } from "../../components/page/filter-menu";
 import { useCan } from "../../components/lib/use-can";
 import { loadingState, whileLoading } from "@foundry/navigation/loading";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { EmptyState } from "../../components/kit/empty-state";
+import { SearchInput } from "../../components/kit/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { PageHeader } from "../../components/shell/page-header";
@@ -82,13 +82,13 @@ function SegmentsPage(): ReactNode {
   const href = (l: NonNullable<typeof shown>[number]) => ({ to: "/segments/$segmentId" as const, params: { segmentId: l.id }, search: { appId: l.appId } });
   return (
     <>
-      <PageHeader />
+      <PageHeader actions={<>
+        {canCreate ? <Button render={<Link to="/segments/new" search={{ appId }} />}>New segment</Button> : null}
+      </>} />
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search segments" />}
         filters={<FilterMenu facets={facets} value={search} onChange={(next) => navigate({ search: (prev) => ({ ...prev, consent: str(next.consent) }), replace: true })} />}
-      >
-        {canCreate ? <Button render={<Link to="/segments/new" search={{ appId }} />}>New segment</Button> : null}
-      </Toolbar>
+      />
       {page?.failed ? <Hint>Segments from some apps could not be loaded. Refresh to try again.</Hint> : null}
       <ResourceTable
         columns={[

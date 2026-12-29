@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../kit/dialog";
 import { type FormEvent, useState } from "react";
 import { setMemberAccessFn } from "../../console/members.fns";
 import type { Grants, Statements } from "../../shared/permissions";

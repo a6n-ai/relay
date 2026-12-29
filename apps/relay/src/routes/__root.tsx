@@ -44,11 +44,18 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
+  // StyleX's reload client rewrites the stylesheet link, so it starts only after hydration has compared it.
+  useEffect(() => {
+    const client = "/@id/virtual:stylex:css-only";
+    if (import.meta.env.DEV) void import(/* @vite-ignore */ client);
+  }, []);
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <InlineScript html={themeBootScript} />
         <HeadContent />
+        {/* The dev server serves compiled StyleX here; a build appends it to the app's CSS. */}
+        {import.meta.env.DEV ? <link rel="stylesheet" href="/virtual:stylex.css" /> : null}
       </head>
       <body className="admin-ui">
         {children}

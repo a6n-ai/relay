@@ -1,8 +1,14 @@
 import type { Column } from "@foundry/ui/admin/resource-table";
 import { ConsoleLink } from "@foundry/ui/admin/router";
-import { Skeleton } from "@foundry/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@foundry/ui/table";
-import type { ReactNode } from "react";
+import { Skeleton } from "../kit/skeleton";
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell as TableHead, TableRow } from "@astryxdesign/core/Table";
+import { BottomSheet } from "@astryxdesign/core/BottomSheet";
+import { Button } from "@astryxdesign/core/Button";
+import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
+import { useRouter } from "@tanstack/react-router";
+import { type ReactNode, useState } from "react";
+import { usePhone } from "../lib/use-phone";
+import { DetailPane } from "./detail-pane";
 import type { FileRouteTypes } from "../../routeTree.gen";
 import { fillPath } from "../lib/path";
 import { IconAction, type QuickAction } from "./icon-action";
@@ -31,12 +37,10 @@ type Props<T> = {
 
 const KIND = { name: "font-medium", mono: "font-mono text-xs", url: "break-all font-mono text-xs", time: "text-xs tabular-nums" } as const;
 
-// WebKit ignores `position: relative` on a table row, so one link stretched over the row would cover the whole
-// table there and every click would open the last row. Each cell carries its own link instead; only the first is
-// announced and takes focus.
-// Only real controls sit above the links; text, names and badges fall through to them.
-const ROW_LINK =
-  "hover:bg-muted/50 has-[[data-row-link]:focus-visible]:bg-muted/50 [&_td:has(>[data-row-link])]:relative [&_td_:is(a,button,input,select,textarea,label,[role=switch],[role=checkbox],[role=combobox],[role=menuitem]):not([data-row-link])]:relative [&_td_:is(a,button,input,select,textarea,label,[role=switch],[role=checkbox],[role=combobox],[role=menuitem]):not([data-row-link])]:z-10";
+// One height for every row: nothing wraps, so a long value is cut short instead of growing its row.
+const ROWS = "[&_td]:h-12 [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap";
+// Clicks on these are theirs; anywhere else on a row opens its details.
+const OWN_CLICK = "a,button,input,select,textarea,label,[role=switch],[role=checkbox],[role=combobox],[role=menuitem]";
 
 // Secondary columns drop out under sm, so a phone never cuts a cell mid-word.
 const cellClass = (c: { numeric?: boolean; secondary?: boolean }) =>
@@ -76,12 +80,49 @@ function WaitingRows<T>({ columns, trailing }: { columns: Column<T>[]; trailing:
 // Every table opens with a row number; the trailing cell holds the row's icon action and its menu.
 export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLabel, menu, quick }: Props<T>) {
   const trailing = Boolean(menu || quick);
+  const router = useRouter();
+  const phone = usePhone();
+  const [selected, setSelected] = useState<string | null>(null);
+  // Only record lists have details; a table inside a card (keys, DNS records) stays a plain table.
+  const opens = Boolean(rowHref || menu);
+  const picked = opens ? rows?.find((r) => rowKey(r) === selected) : undefined;
+  // With the details open, the pane carries the secondary columns.
+  const shown = (c: Column<T>) => (picked && c.secondary ? "hidden" : cellClass(c));
+  const close = () => setSelected(null);
+
+  const detail = picked
+    ? {
+        title: rowLabel?.(picked) ?? "Details",
+        onClose: close,
+        body: (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {rowHref ? <Button label="Open" variant="primary" onClick={() => void router.navigate({ to: rowHref(picked).to, params: rowHref(picked).params, search: rowHref(picked).search } as never)} /> : null}
+              {menu?.(picked)
+                .filter((a) => !a.hidden)
+                .map((a) => (
+                  <Button key={a.label} label={a.label} variant={a.destructive ? "destructive" : "secondary"} onClick={() => (a.onSelect ? a.onSelect() : void router.navigate({ to: a.to, params: a.params, search: a.search } as never))} />
+                ))}
+            </div>
+            <MetadataList columns="single" label={{ position: "start", width: 120 }}>
+              {columns.map((c) => (
+                <MetadataListItem key={c.header} label={c.header}>
+                  {c.cell(picked)}
+                </MetadataListItem>
+              ))}
+            </MetadataList>
+          </>
+        ),
+      }
+    : null;
+
   return (
-    <div className="px-4 pb-4 in-data-[slot=card-content]:p-0">
-      <Table aria-busy={!rows || undefined}>
+    <div className="flex items-start in-data-[slot=card-content]:p-0">
+    <div className="min-w-0 flex-1 overflow-x-auto px-4 pb-4 in-data-[slot=card-content]:p-0">
+      <Table hasHover dividers="rows" className={ROWS} aria-busy={!rows || undefined}>
         {rows?.length === 0 ? (
           <TableBody>
-            <TableRow data-table-empty>
+            <TableRow data-table-empty="">
               {/* Cells are nowrap; the empty message must wrap on a phone. */}
               <TableCell colSpan={columns.length + 1 + (trailing ? 1 : 0)} className="whitespace-normal">
                 {typeof empty === "string" ? <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p> : empty}
@@ -91,10 +132,10 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
         ) : (
           <>
             <TableHeader>
-              <TableRow>
+              <TableRow isHeaderRow>
                 <TableHead className="w-10 text-muted-foreground">#</TableHead>
                 {columns.map((c) => (
-                  <TableHead key={c.header} className={cellClass(c)}>
+                  <TableHead key={c.header} className={shown(c)}>
                     {c.header}
                   </TableHead>
                 ))}
@@ -111,25 +152,28 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
                 const href = rowHref?.(row);
                 const action = quick?.(row);
                 const link = href ? { to: fillPath(href.to, href.params), search: href.search as Record<string, unknown> | undefined } : null;
-                const spare = link ? <ConsoleLink {...link} data-row-link aria-hidden tabIndex={-1} className="absolute inset-0 outline-none" /> : null;
+                const key = rowKey(row);
+                const pick = (target: EventTarget) => {
+                  if (opens && !(target as Element).closest(OWN_CLICK)) setSelected(key);
+                };
                 return (
-                  <TableRow key={rowKey(row)} className={href ? ROW_LINK : undefined}>
-                    <TableCell className="w-10 text-muted-foreground tabular-nums">
-                      {index + 1}
-                      {spare}
-                    </TableCell>
+                  <TableRow
+                    key={key}
+                    className={opens ? `cursor-pointer ${key === selected ? "bg-muted" : ""}` : undefined}
+                    tabIndex={opens ? 0 : undefined}
+                    aria-selected={opens ? key === selected : undefined}
+                    onClick={opens ? (e) => pick(e.target) : undefined}
+                    onKeyDown={opens ? (e) => e.key === "Enter" && pick(e.target) : undefined}
+                  >
+                    <TableCell className="w-10 text-muted-foreground tabular-nums">{index + 1}</TableCell>
                     {columns.map((c, i) => (
-                      <TableCell key={c.header} className={cellClass(c)}>
-                        {cellContent(c, row)}
+                      <TableCell key={c.header} className={shown(c)}>
                         {link && i === 0 ? (
-                          <ConsoleLink
-                            {...link}
-                            data-row-link
-                            aria-label={`Open ${rowLabel?.(row)}`}
-                            className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
-                          />
+                          <ConsoleLink {...link} data-row-link aria-label={`Open ${rowLabel?.(row)}`} className="underline-offset-4 hover:underline">
+                            {cellContent(c, row)}
+                          </ConsoleLink>
                         ) : (
-                          spare
+                          cellContent(c, row)
                         )}
                       </TableCell>
                     ))}
@@ -148,6 +192,17 @@ export function ResourceTable<T>({ columns, rows, rowKey, empty, rowHref, rowLab
           </>
         )}
       </Table>
+    </div>
+      {detail && !phone ? (
+        <aside aria-label={`${detail.title} details`} className="sticky top-14 w-90 shrink-0 self-stretch border-l border-border">
+          <DetailPane {...detail} />
+        </aside>
+      ) : null}
+      {phone && opens ? (
+        <BottomSheet isOpen={Boolean(detail)} onOpenChange={(open) => !open && close()} label={detail?.title ?? "Details"} height="tall" padding={0}>
+          {detail ? <DetailPane {...detail} /> : null}
+        </BottomSheet>
+      ) : null}
     </div>
   );
 }

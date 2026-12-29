@@ -1,9 +1,8 @@
+import { TextArea } from "@astryxdesign/core/TextArea";
 import { useState } from "react";
-import { ChoiceboxGroup, ChoiceboxGroupItem } from "@foundry/ui/admin/choicebox";
-import { Button } from "@foundry/ui/admin/button";
-import { Textarea } from "@foundry/ui/admin/textarea";
+import { ChoiceboxGroup, ChoiceboxGroupItem } from "../kit/choicebox";
+import { Button } from "../kit/button";
 import { CONSENT_LABEL } from "./consent-labels";
-import { Field } from "../form/field";
 import { type ConsentSource } from "../../shared/views";
 import { CONSENT_NOTE_MAX } from "../../shared/limits";
 
@@ -31,9 +30,7 @@ export function ConsentFields({
         ))}
       </ChoiceboxGroup>
       {noteOpen ? (
-        <Field id={`${idPrefix}-note`} label="Note (optional)" hint="Kept with the segment as your record of where they came from.">
-          <Textarea id={`${idPrefix}-note`} aria-describedby={`${idPrefix}-note-hint`} rows={2} maxLength={CONSENT_NOTE_MAX} value={note} onChange={(e) => onNote(e.target.value)} placeholder="Where did these contacts come from?" />
-        </Field>
+        <TextArea label="Note (optional)" description="Kept with the segment as your record of where they came from." rows={2} maxLength={CONSENT_NOTE_MAX} value={note} onChange={onNote} placeholder="Where did these contacts come from?" />
       ) : (
         <div>
           <Button type="button" variant="link" className="px-0" onClick={() => setNoteOpen(true)}>

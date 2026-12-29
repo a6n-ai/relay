@@ -1,26 +1,26 @@
-import { Badge } from "@foundry/ui/admin/badge";
+import { Badge } from "../../components/kit/badge";
 import { useIsMobile } from "@foundry/ui/use-mobile";
 import { confirmAction } from "../../components/lib/run-action";
 import { NameField, TextField } from "../../components/form/text-field";
-import { Button } from "@foundry/ui/admin/button";
+import { Button } from "../../components/kit/button";
 import { createFileRoute, Link, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { UsersIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Description, DescriptionList } from "@foundry/ui/admin/description";
+import { Description, DescriptionList } from "../../components/kit/description";
 import { MiddleTruncate } from "@foundry/ui/admin/middle-truncate";
 import { ConsentFields } from "../../components/segments/consent-fields";
 import { CONSENT_LABEL, consentHint } from "../../components/segments/consent-labels";
 import { FixedField } from "../../components/form/fixed-field";
 import { ConfirmDialog } from "../../components/page/confirm-dialog";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { CreateDialog } from "../../components/kit/create-dialog";
 import { PageDenied } from "../../components/page/page-denied";
 import { CellWhen, ResourceTable } from "../../components/page/resource-table";
 import { StatusBadge } from "../../components/page/status-badge";
 import { useCan } from "../../components/lib/use-can";
 import { LoadMore } from "../../components/page/load-more";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { EmptyState } from "../../components/kit/empty-state";
 import { RowMenu } from "../../components/page/row-menu";
-import { SearchInput } from "@foundry/ui/admin/toolbar";
+import { SearchInput } from "../../components/kit/toolbar";
 import { Toolbar } from "../../components/page/toolbar";
 import { useUrlFilter } from "../../components/page/use-url-filter";
 import { ListSkeleton } from "../../components/page/page-skeleton";
@@ -44,7 +44,7 @@ import { emailSchema, typedPhoneSchema } from "../../shared/schemas";
 import { AgreedField } from "../../components/contacts/agreed-field";
 import { contactName, PHONE_ERROR, PHONE_HINT } from "../../components/contacts/contact-form";
 import type { Crumb } from "../../components/shell/page-header";
-import { showError } from "@foundry/ui/toast";
+import { showError } from "../../components/kit/toast";
 
 type ListSearch = { appId?: string; cursor?: string; q?: string };
 
@@ -129,14 +129,7 @@ function SegmentDetailPage() {
   );
   return (
     <>
-      <PageHeader crumbs={[segmentsCrumb, { label: segment.name }]} />
-      <DescriptionList columns={2} className="px-4 pb-2">
-        <Description title="Contacts" content={`${segment.members} · ${segment.emailMembers} agreed to email · ${segment.whatsappMembers} to WhatsApp`} />
-        <Description title="Consent" content={CONSENT_LABEL[segment.consentSource]} />
-        <Description title="App" content={appLabel} />
-        <Description title="Note" content={segment.consentNote} />
-      </DescriptionList>
-      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search contacts" />}>
+      <PageHeader description="The people in this segment." crumbs={[segmentsCrumb, { label: segment.name }]} actions={<>
         {/* The kit's action row does not wrap, so a phone needs this one to. */}
         <div className="flex flex-wrap items-center justify-end gap-2">
           {canImport ? (
@@ -167,7 +160,14 @@ function SegmentDetailPage() {
             />
           ) : null}
         </div>
-      </Toolbar>
+      </>} />
+      <DescriptionList columns={2} className="px-4 pb-2">
+        <Description title="Contacts" content={`${segment.members} · ${segment.emailMembers} agreed to email · ${segment.whatsappMembers} to WhatsApp`} />
+        <Description title="Consent" content={CONSENT_LABEL[segment.consentSource]} />
+        <Description title="App" content={appLabel} />
+        <Description title="Note" content={segment.consentNote} />
+      </DescriptionList>
+      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search contacts" />} />
       {canWrite ? (
         <CreateDialog title="Add contact" open={adding} onOpenChange={setAdding}>
           {(done) => <AddContactForm segmentId={segmentId} consent={segment.consentSource} done={done} />}
@@ -240,6 +240,7 @@ function SegmentDetailPage() {
         empty={empty}
       />
       <LoadMore
+        empty={!shown?.length}
         hasMore={!!members.nextCursor}
         to="/segments/$segmentId"
         params={{ segmentId }}

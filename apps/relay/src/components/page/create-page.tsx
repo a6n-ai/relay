@@ -1,4 +1,4 @@
-import { Fieldset, FieldsetContent, FieldsetFooter, FieldsetSubtitle, FieldsetTitle } from "@foundry/ui/admin/fieldset";
+import { Fieldset, FieldsetContent, FieldsetFooter, FieldsetSubtitle, FieldsetTitle } from "../kit/fieldset";
 import type { FormEvent, ReactNode } from "react";
 import { type Crumb, PageHeader } from "../shell/page-header";
 

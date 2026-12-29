@@ -1,5 +1,4 @@
-import { Checkbox } from "@foundry/ui/admin/checkbox";
-import { Label } from "@foundry/ui/label";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { canGrant, type Grants, PERMISSION_GRID, type Statements } from "../../shared/permissions";
 
 const toggle = (value: Statements, resource: string, action: string, on: boolean): Statements => {
@@ -32,17 +31,15 @@ export function PermissionGrid({
           <div className="flex min-w-0 flex-1 flex-wrap gap-x-5 gap-y-2">
             {actions.map(({ action, label: actionLabel }) => {
               const held = canGrant(grantable, { [resource]: [action] });
-              const checkId = `${id}-${resource}-${action}`;
               return (
-                <Label key={action} htmlFor={checkId} className="inline-flex items-center gap-2 whitespace-nowrap font-normal" title={held ? undefined : "You don't have this permission"}>
-                  <Checkbox
-                    id={checkId}
-                    checked={value[resource]?.includes(action) ?? false}
-                    disabled={disabled || !held}
-                    onCheckedChange={(on) => onChange?.(toggle(value, resource, action, on === true))}
+                <span key={action} className="inline-flex whitespace-nowrap" title={held ? undefined : "You don't have this permission"}>
+                  <CheckboxInput
+                    label={actionLabel}
+                    value={value[resource]?.includes(action) ?? false}
+                    isDisabled={disabled || !held}
+                    onChange={(on) => onChange?.(toggle(value, resource, action, on))}
                   />
-                  {actionLabel}
-                </Label>
+                </span>
               );
             })}
           </div>

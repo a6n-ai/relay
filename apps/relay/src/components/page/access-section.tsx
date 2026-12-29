@@ -1,7 +1,7 @@
-import { Button } from "@foundry/ui/admin/button";
-import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { Entity, EntityContent } from "@foundry/ui/admin/entity";
+import { Button } from "../kit/button";
+import { CreateDialog } from "../kit/create-dialog";
+import { EmptyState } from "../kit/empty-state";
+import { Entity, EntityContent } from "../kit/entity";
 import { useRouter } from "@tanstack/react-router";
 import { UsersIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";

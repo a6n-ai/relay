@@ -1,5 +1,5 @@
-import { Badge } from "@foundry/ui/admin/badge";
-import { Button } from "@foundry/ui/admin/button";
+import { Badge } from "../kit/badge";
+import { Button } from "../kit/button";
 import { Link } from "@tanstack/react-router";
 import type { BounceDomain } from "../../shared/domains";
 import { Hint } from "../form/text";
