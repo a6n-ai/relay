@@ -20,7 +20,6 @@ const TOPIC_TABLES = ["topic", "topic_choice", "preference_undo", "app_page"];
 
 const undoTopics = (sql: SqlStorage) => {
   undoContacts(sql);
-  if (tables(sql).includes("campaign")) sql.exec("ALTER TABLE campaign DROP COLUMN archived_at");
   sql.exec("DROP INDEX IF EXISTS message_event_bounce");
   for (const name of TOPIC_TABLES) sql.exec(`DROP TABLE IF EXISTS ${name}`);
   for (const table of ["campaign", "automation", "message"]) {

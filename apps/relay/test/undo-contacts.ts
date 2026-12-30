@@ -1,5 +1,6 @@
 // Puts a store back to when segments were lists. A test may have dropped some of the tables already.
 export function undoCampaigns(sql: SqlStorage): void {
+  if (sql.exec("SELECT 1 FROM pragma_table_info('campaign') WHERE name = 'archived_at'").toArray().length > 0) sql.exec("ALTER TABLE campaign DROP COLUMN archived_at");
   sql.exec("DROP TABLE IF EXISTS old_list_member");
   if (sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'wa_campaign'").toArray().length === 0) return;
   sql.exec(`DROP TABLE wa_campaign;

@@ -408,9 +408,10 @@ export const campaign = sqliteTable(
     finishedAt: integer("finished_at"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
+    archivedAt: integer("archived_at"),
   },
   (t) => [
-    check("campaign_stream", sql`${t.stream} IN ('transactional', 'tracked', 'marketing')`),
+    check("campaign_stream",sql`${t.stream} IN ('transactional', 'tracked', 'marketing')`),
     check("campaign_status", sql`${t.status} IN ('draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled')`),
     index("campaign_created").on(t.createdAt, t.id),
     uniqueIndex("campaign_import_ref").on(t.appId, t.importRef).where(sql`${t.importRef} IS NOT NULL`),
