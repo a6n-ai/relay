@@ -80,6 +80,6 @@ Do not commit `.dev.vars`, `.env*` or `.cursor/`.
 Relay is dual-licensed:
 
 - [Server Side Public License v1](LICENSE) (SSPL-1.0).
-- A commercial license, available on demand for anyone who cannot accept the SSPL. Email hrithikraj1997@gmail.com.
+- A commercial license, available on demand for anyone who cannot accept the SSPL.
 
 `@foundry/*` stays [Apache 2.0](https://github.com/a6n-ai/foundry). Those files are not relicensed.
