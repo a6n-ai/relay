@@ -13,7 +13,6 @@
     "check:prod-build": "node scripts/check-prod-build.mjs",
     "db:migrate:remote": "wrangler d1 migrations apply relay-security --remote && wrangler d1 migrations apply relay-core --remote",
     "provision": "node scripts/provision.ts",
-    "deploy": "node scripts/deploy.ts",
     "theme:build": "astryx theme build src/themes/relay.ts -o src/components/astryx/theme/relay.css"
   },
   "dependencies": {

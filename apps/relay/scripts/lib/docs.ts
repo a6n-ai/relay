@@ -14,7 +14,7 @@ export function copyDocs(src: string, dest: string): void {
   cpSync(src, dest, { recursive: true });
 }
 
-// Runs before `vite build` (pnpm build and scripts/deploy.ts both): the Cloudflare plugin ships public/ as dist/client, so public/docs is served at /docs.
+// Runs before `vite build` (pnpm build and the deploy both): the Cloudflare plugin ships public/ as dist/client, so public/docs is served at /docs.
 export function buildDocs(): void {
   const res = spawnSync("pnpm", ["--filter", "relay-docs", "build"], { cwd: APP_DIR, stdio: "inherit", env: buildEnv() });
   if (res.status !== 0) throw new Error(`relay-docs build exited with ${res.status}`);
